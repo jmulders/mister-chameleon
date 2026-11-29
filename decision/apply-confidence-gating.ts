@@ -22,12 +22,13 @@
  *   high:      cta=✓  proof=✓  hero=✓  theme=✗  → hero may also change
  *   very_high: cta=✓  proof=✓  hero=✓  theme=✓  → full personalised experience
  *
- * ─── A rule on where the visitor came from ────────────────────────────────────
+ * ─── A rule on facts of the visit ─────────────────────────────────────────────
  *
  *   The bands above weigh behaviour. A rule whose whole condition is about
- *   arrival (traffic source, UTM, ad click id, referrer) does not rest on
- *   behaviour, so its hero, proof and CTA are let through at any band. The
- *   theme is not. See decision/arrival-rule.ts.
+ *   facts of the visit (where the visitor came from, the time, the device, the
+ *   entry page, the recognised company, the place) does not rest on behaviour,
+ *   so its hero, proof and CTA are let through at any band. The theme is not.
+ *   See decision/arrival-rule.ts.
  *
  * ─── How theme gating interacts with the session lock ─────────────────────────
  *
@@ -155,7 +156,7 @@ export function applyConfidenceGating(
   }
 
   const arrivalNote = passed.length > 0
-    ? `\n  • let through for a rule on where the visitor came from: ${passed.join(", ")}`
+    ? `\n  • let through for a rule on facts of the visit: ${passed.join(", ")}`
     : "";
   const gatingSummary = (modified
     ? `Confidence gate applied (band=${confidence.band}, ${Math.round(confidence.overallConfidence * 100)}%):\n  • ${blocked.join("\n  • ")}`
