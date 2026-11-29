@@ -102,6 +102,7 @@ export interface CuratedBlockTokens {
   heroCtaBg?:          string;
   heroCtaText?:        string;
   heroCtaHoverBg?:     string;
+  heroCtaSecondaryText?: string;
 
   // Proof / testimonials
   proofBg?:            string;
@@ -245,6 +246,7 @@ export const BLOCK_TOKEN_GROUPS: readonly BlockTokenGroup[] = [
       { key: "heroCtaBg",         label: "Hero button bg",    kind: "color", vars: ["--hero-cta-bg"] },
       { key: "heroCtaText",       label: "Hero button text",  kind: "color", vars: ["--hero-cta-text"] },
       { key: "heroCtaHoverBg",    label: "Hero button hover", kind: "color", vars: ["--hero-cta-hover-bg"] },
+      { key: "heroCtaSecondaryText", label: "Hero 2nd button text", kind: "color", vars: ["--hero-cta-secondary-text"] },
     ],
   },
   {

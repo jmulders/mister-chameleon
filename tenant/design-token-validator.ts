@@ -195,7 +195,7 @@ export const GROUP_TOKEN_KEYS: Record<GroupedTokenGroup, readonly string[]> = {
     // guard only, since no fixed type fits linear/radial/conic-gradient()).
     "gradient", "gradientHero", "gradientAccent",
     // The first hero button on a hero close to the primary colour.
-    "heroCtaBg", "heroCtaText", "heroCtaHoverBg",
+    "heroCtaBg", "heroCtaText", "heroCtaHoverBg", "heroCtaSecondaryText",
   ],
   typography: [
     // Base font families

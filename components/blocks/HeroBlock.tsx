@@ -198,6 +198,9 @@ const HERO_PRIMARY_CTA = [
   "hover:!bg-[var(--hero-cta-hover-bg,var(--btn-hover-bg,var(--primary-hover)))]",
 ].join(" ");
 
+/** The second hero button's text, by the same rule (--hero-cta-secondary-text). */
+const HERO_SECONDARY_CTA = "!text-[var(--hero-cta-secondary-text,var(--btn-secondary-text,var(--primary,#4338ca)))]";
+
 function HeroCTARow({
   ctas,
   ctaKey,
@@ -231,7 +234,11 @@ function HeroCTARow({
             ctaKey={ctaKey}
             position="hero"
             variant={variant}
-            className={variant === "primary" ? `max-sm:px-5 ${HERO_PRIMARY_CTA}` : "max-sm:px-5"}
+            className={
+              variant === "primary"   ? `max-sm:px-5 ${HERO_PRIMARY_CTA}`
+              : variant === "secondary" ? `max-sm:px-5 ${HERO_SECONDARY_CTA}`
+              : "max-sm:px-5"
+            }
           />
         );
       })}

@@ -201,6 +201,7 @@ export function blockTokensFromOverrides(
   put("heroCtaBg",      c.heroCtaBg);
   put("heroCtaText",    c.heroCtaText);
   put("heroCtaHoverBg", c.heroCtaHoverBg);
+  put("heroCtaSecondaryText", c.heroCtaSecondaryText);
 
   // CTA — same luminance-aware treatment for the gradient banner / split section.
   // On a light gradient the heading (Text color="inverse" -> --text-inverse) and

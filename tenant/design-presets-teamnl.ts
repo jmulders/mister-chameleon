@@ -40,8 +40,9 @@ export const TEAMNL_PRESET_CARDS: readonly DesignPresetCard[] = [
         "gradient": "linear-gradient(135deg, #ff9b00 0%, #193153 120%)",
         "gradientHero": "linear-gradient(120deg, #b83d00 0%, #e05a00 45%, #ff8c00 100%)",
         "heroCtaBg": "#ffffff",
-        "heroCtaText": "#b83d00",
-        "heroCtaHoverBg": "#fff1e0"
+        "heroCtaText": "#16202e",
+        "heroCtaHoverBg": "#fff1e0",
+        "heroCtaSecondaryText": "#ffffff"
       },
       "typography": {
         "fontHeading": "'Oswald', system-ui, sans-serif",

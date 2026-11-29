@@ -280,6 +280,7 @@ const COLOR_CSS_VARS: Record<string, string[]> = {
   heroCtaBg:             ["--hero-cta-bg"],
   heroCtaText:           ["--hero-cta-text"],
   heroCtaHoverBg:        ["--hero-cta-hover-bg"],
+  heroCtaSecondaryText:  ["--hero-cta-secondary-text"],
 };
 
 /**

@@ -23,11 +23,12 @@ describe("the Oranje hero", () => {
     assert.equal(t.heroTitleColor, "#ffffff");
   });
 
-  it("has a white first button with deep orange text", () => {
+  it("has a white first button with black text, and white text on the second", () => {
     const t = blockTokensFromOverrides(oranje.tokenOverrides as never) as Record<string, string>;
     assert.equal(t.heroCtaBg, "#ffffff");
-    assert.equal(t.heroCtaText, "#b83d00");
+    assert.equal(t.heroCtaText, "#16202e");
     assert.equal(t.heroCtaHoverBg, "#fff1e0");
+    assert.equal(t.heroCtaSecondaryText, "#ffffff");
   });
 });
 
@@ -37,6 +38,7 @@ describe("the hero button colours", () => {
     assert.match(hero, /"!bg-\[var\(--hero-cta-bg,var\(--btn-bg,var\(--primary\)\)\)\]"/);
     assert.match(hero, /"!text-\[var\(--hero-cta-text,var\(--btn-text,var\(--primary-text,#fff\)\)\)\]"/);
     assert.match(hero, /"hover:!bg-\[var\(--hero-cta-hover-bg,var\(--btn-hover-bg,var\(--primary-hover\)\)\)\]"/);
+    assert.match(hero, /"!text-\[var\(--hero-cta-secondary-text,var\(--btn-secondary-text,var\(--primary,#4338ca\)\)\)\]"/);
   });
 
   it("are allowed in a preset and reach the page as variables", () => {
