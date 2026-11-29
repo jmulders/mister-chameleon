@@ -98,6 +98,11 @@ export interface CuratedBlockTokens {
   heroSubtitleColor?:  string;
   heroGlowColor?:      string;
   heroGlowOpacity?:    string;
+  /** First hero button. Set when the hero ground is near the primary colour. */
+  heroCtaBg?:          string;
+  heroCtaText?:        string;
+  heroCtaHoverBg?:     string;
+  heroCtaSecondaryText?: string;
 
   // Proof / testimonials
   proofBg?:            string;
@@ -238,6 +243,10 @@ export const BLOCK_TOKEN_GROUPS: readonly BlockTokenGroup[] = [
       { key: "heroSubtitleColor", label: "Hero subtitle",  kind: "color", vars: ["--hero-subtitle-color"] },
       { key: "heroGlowColor",     label: "Hero glow",      kind: "color", vars: ["--hero-glow-color"] },
       { key: "heroGlowOpacity",   label: "Hero glow opacity", kind: "text", vars: ["--hero-glow-opacity"], placeholder: "0.2" },
+      { key: "heroCtaBg",         label: "Hero button bg",    kind: "color", vars: ["--hero-cta-bg"] },
+      { key: "heroCtaText",       label: "Hero button text",  kind: "color", vars: ["--hero-cta-text"] },
+      { key: "heroCtaHoverBg",    label: "Hero button hover", kind: "color", vars: ["--hero-cta-hover-bg"] },
+      { key: "heroCtaSecondaryText", label: "Hero 2nd button text", kind: "color", vars: ["--hero-cta-secondary-text"] },
     ],
   },
   {
