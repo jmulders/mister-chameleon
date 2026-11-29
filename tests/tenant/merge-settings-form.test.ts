@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { mergeFormDesign } from "../../tenant/merge-form-design.ts";
+import { mergeFormDesign, keepStoredTopLevel } from "../../tenant/merge-settings-form.ts";
 
 const stored = {
   theme:                     "custom",
@@ -48,5 +48,32 @@ describe("mergeFormDesign", () => {
   it("is what saveTenantAction uses", () => {
     const src = readFileSync(new URL("../../app/admin/tenants/[tenantId]/actions.ts", import.meta.url), "utf8");
     assert.match(src, /design:\s*mergeFormDesign\(incoming\.design, stored\.design\)/);
+  });
+});
+
+describe("keepStoredTopLevel", () => {
+  const storedTenant = {
+    tenantId: "acme", name: "Acme", timezone: "Europe/Amsterdam",
+    snippet:  { siteKey: "sk_live_x", enabled: true, allowedOrigins: ["acme.nl"] },
+    ga4:      { measurementId: "G-X" },
+    cms:      { provider: "mock" },
+  };
+
+  it("keeps every top-level key the form does not send", () => {
+    const out = keepStoredTopLevel({ tenantId: "acme", cms: { provider: "platform" } } as Record<string, unknown>, storedTenant) as Record<string, unknown>;
+    assert.deepEqual(out.snippet, storedTenant.snippet);
+    assert.deepEqual(out.ga4, storedTenant.ga4);
+    assert.deepEqual(out.cms, { provider: "platform" });
+  });
+
+  it("treats an omitted form-owned key as cleared", () => {
+    const out = keepStoredTopLevel({ tenantId: "acme" } as Record<string, unknown>, storedTenant) as Record<string, unknown>;
+    assert.equal("name" in out, false);
+    assert.equal("timezone" in out, false);
+  });
+
+  it("is applied in saveTenantAction", () => {
+    const src = readFileSync(new URL("../../app/admin/tenants/[tenantId]/actions.ts", import.meta.url), "utf8");
+    assert.match(src, /\.\.\.keepStoredTopLevel\(incoming, stored\)/);
   });
 });

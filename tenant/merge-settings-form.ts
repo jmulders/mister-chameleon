@@ -24,3 +24,25 @@ export function mergeFormDesign(
 
   return { ...(kept as Partial<TenantDesignSettings>), ...incoming } as TenantDesignSettings;
 }
+
+/**
+ * Optional top-level keys the settings form owns. The form omits them when
+ * empty, so a missing key means "cleared" and must not fall back to stored.
+ */
+export const FORM_OPTIONAL_TOP_KEYS = [
+  "name", "slug", "primaryDomain", "additionalDomains", "timezone", "languages",
+] as const;
+
+/**
+ * The settings form sends only the fields it shows. Everything else on the
+ * record (snippet incl. the site key and allowed origins, ga4, gtm, enrichment,
+ * crm, customAttributes, branding, scenario settings, ...) is managed on other
+ * admin pages and must survive a settings save. Before this the action wrote
+ * `...incoming` alone, so one save wiped all of it.
+ */
+export function keepStoredTopLevel<T extends object>(incoming: T, stored: T | null | undefined): T {
+  if (!stored) return incoming;
+  const kept: Record<string, unknown> = { ...(stored as Record<string, unknown>) };
+  for (const key of FORM_OPTIONAL_TOP_KEYS) delete kept[key];
+  return { ...kept, ...incoming } as T;
+}

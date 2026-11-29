@@ -22,7 +22,7 @@ import {
 }                         from "@/lib/admin-auth/authorization";
 import { DEV_TENANT_COOKIE, DEV_TENANT_COOKIE_MAX_AGE } from "@/tenant/dev-tenant-cookie";
 import { validateDesignTokenUpload } from "@/tenant/design-token-validator";
-import { mergeFormDesign }           from "@/tenant/merge-form-design";
+import { mergeFormDesign, keepStoredTopLevel } from "@/tenant/merge-settings-form";
 import { logger } from "@/lib/logger";
 import { parseAvatarConfig, type AdminAvatarConfig } from "@/components/admin/avatar-util";
 import { provisionTenant }           from "@/cms/seed/tenant-provisioner";
@@ -116,6 +116,7 @@ function mergeCmsWriteToken(
  *
  *   1. AI API keys            — stripped before sending to client; restored here.
  *   2. design (all but theme, primaryColor, primaryFont) — set on the Design tab.
+ *   4. every top-level key the form does not show (snippet, ga4, gtm, ...).
  *   3. cmsProvisionedAt       — managed by provisionSiteAction, not the form.
  *
  * Validates the shape server-side (via saveTenant → validateTenantSettings)
@@ -134,7 +135,8 @@ export async function saveTenantAction(
 
   const tenant: TenantSettings = stored
     ? {
-        ...incoming,
+        // Start from the stored record: the form only sends what it shows.
+        ...keepStoredTopLevel(incoming, stored),
         ai:     mergeStoredApiKeys(incoming.ai, stored.ai),
         cms:    mergeCmsWriteToken(incoming.cms, stored.cms),
         design: mergeFormDesign(incoming.design, stored.design),
