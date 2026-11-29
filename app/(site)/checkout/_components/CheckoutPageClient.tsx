@@ -145,7 +145,7 @@ export function CheckoutPageClient({ verificationCents = null, needsPayment = tr
 
   const [loading,  setLoading]  = useState(false);
   const [errors,   setErrors]   = useState<Record<string, string>>({});
-  const [confirmSent, setConfirmSent] = useState<{ email: string; devUrl: string | null } | null>(null);
+  const [confirmSent, setConfirmSent] = useState<{ email: string; devUrl: string | null; approval: boolean } | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
 
   // A signup without payment ends here: the account is made from the link in
@@ -158,7 +158,7 @@ export function CheckoutPageClient({ verificationCents = null, needsPayment = tr
           {t.confirmTitle}
         </h1>
         <p style={{ fontSize: "1rem", lineHeight: 1.6, color: "var(--text, #374151)", margin: "0 0 0.75rem" }}>
-          {t.confirmBody(confirmSent.email)}
+          {confirmSent.approval ? t.confirmBodyApproval(confirmSent.email) : t.confirmBody(confirmSent.email)}
         </p>
         <p style={{ fontSize: "0.9375rem", lineHeight: 1.6, color: "var(--text-muted, #6b7280)", margin: 0 }}>
           {t.confirmHint}
@@ -244,11 +244,11 @@ export function CheckoutPageClient({ verificationCents = null, needsPayment = tr
         }),
       });
 
-      const data = await res.json() as { url?: string; confirm?: boolean; devConfirmUrl?: string; error?: string };
+      const data = await res.json() as { url?: string; confirm?: boolean; devConfirmUrl?: string; approval?: boolean; error?: string };
 
       if (res.ok && data.confirm) {
         // No payment: a mail is on its way and the account is made from its link.
-        setConfirmSent({ email, devUrl: data.devConfirmUrl ?? null });
+        setConfirmSent({ email, devUrl: data.devConfirmUrl ?? null, approval: data.approval === true });
         setLoading(false);
         // The signup is in. The plan in the cart has done its work.
         clearCart();

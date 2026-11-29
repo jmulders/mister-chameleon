@@ -37,6 +37,13 @@ export type TrialTexts = {
   invalidBody:     string;
   failedTitle:     string;
   failedBody:      string;
+  /** The address is confirmed and the signup waits for approval. */
+  awaitingTitle:   string;
+  awaitingBody:    string;
+  /** The signup was turned down. */
+  rejectedTitle:   string;
+  rejectedBody:    string;
+  toHome:          string;
   logIn:           string;
   signUpAgain:     string;
 };
@@ -67,6 +74,11 @@ export const TRIAL_TEXTS: SiteTexts<TrialTexts> = {
     invalidBody:     "De link is niet compleet of niet van ons. Kopieer hem opnieuw uit de mail, of meld je opnieuw aan.",
     failedTitle:     "Je account kon niet worden aangemaakt",
     failedBody:      "Bestaat er al een account met dit e-mailadres? Log dan in. Lukt het niet, mail ons dan en we helpen je verder.",
+    awaitingTitle:   "Je e-mailadres is bevestigd",
+    awaitingBody:    "Bedankt. We bekijken je aanvraag en je hoort binnen een werkdag van ons. Zodra je account klaarstaat, krijg je een mail om in te loggen.",
+    rejectedTitle:   "Je aanvraag is bekeken",
+    rejectedBody:    "We hebben voor deze aanvraag geen account aangemaakt. Je hebt daarover een mail gekregen. Denk je dat het niet klopt, mail dan naar info@misterchameleon.nl.",
+    toHome:          "Naar de homepage",
     logIn:           "Log in",
     signUpAgain:     "Meld je opnieuw aan",
   },
@@ -95,6 +107,11 @@ export const TRIAL_TEXTS: SiteTexts<TrialTexts> = {
     invalidBody:     "The link is incomplete or not ours. Copy it again from the mail, or sign up again.",
     failedTitle:     "Your account could not be created",
     failedBody:      "Is there already an account with this e-mail address? Then log in. If that does not help, mail us and we will sort it out.",
+    awaitingTitle:   "Your e-mail address is confirmed",
+    awaitingBody:    "Thank you. We look at your request and you hear from us within one working day. As soon as your account is ready, you get a mail to log in.",
+    rejectedTitle:   "Your request has been reviewed",
+    rejectedBody:    "We did not create an account for this request. You received a mail about it. If you think this is a mistake, write to info@misterchameleon.nl.",
+    toHome:          "To the homepage",
     logIn:           "Log in",
     signUpAgain:     "Sign up again",
   },

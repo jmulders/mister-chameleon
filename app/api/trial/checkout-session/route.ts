@@ -57,7 +57,7 @@ import { resolveSession }                        from "@/data/session";
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { mollieTrialSignupEnabled, startMollieTrialSignup } from "@/billing/mollie-trial";
-import { trialNeedsPayment, signTrialConfirmation, confirmationUrl, confirmationMail, sendConfirmationMail } from "@/billing/trial-signup";
+import { trialNeedsPayment, trialNeedsApproval, signTrialConfirmation, confirmationUrl, confirmationMail, sendConfirmationMail } from "@/billing/trial-signup";
 import { cleanBillingDetails } from "@/billing/billing-details";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
@@ -166,7 +166,8 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     try {
       const token = await signTrialConfirmation(pendingId, process.env["ADMIN_SESSION_SECRET"] ?? "");
       const url   = confirmationUrl(origin, token);
-      const sent  = await sendConfirmationMail(email, confirmationMail(await getSiteLocale().catch(() => "en" as const), { name, url }));
+      const approval = trialNeedsApproval();
+      const sent  = await sendConfirmationMail(email, confirmationMail(await getSiteLocale().catch(() => "en" as const), { name, url, approval }));
       if (!sent && process.env["NODE_ENV"] === "production") {
         // No mail, no way on. Remove the row so the visitor can try again.
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -176,7 +177,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
       console.log(`[trial/checkout-session] confirmation mail ${sent ? "sent" : "not sent (no transport)"} for pending=${pendingId}`);
       // Outside production there is often no mail transport: hand the link
       // back so the signup can be followed through by hand.
-      return NextResponse.json({ confirm: true, ...(sent || process.env["NODE_ENV"] === "production" ? {} : { devConfirmUrl: url }) });
+      return NextResponse.json({ confirm: true, approval, ...(sent || process.env["NODE_ENV"] === "production" ? {} : { devConfirmUrl: url }) });
     } catch (err) {
       console.error("[trial/checkout-session] confirmation error:", err instanceof Error ? err.message : err);
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
