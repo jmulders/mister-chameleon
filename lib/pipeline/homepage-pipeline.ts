@@ -907,8 +907,10 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
           experience.plan,
           journeyForGating,
           defaultPlan,
-          // A rule that rests only on where the visitor came from is as certain
-          // on the first page view as later, so its slots pass the gate.
+          // A rule that rests only on facts of the visit (where the visitor came
+          // from, the time, the entry page, the recognised company, the place)
+          // is as certain on the first page view as later, so its slots pass
+          // the gate. Behaviour stays gated. See decision/arrival-rule.ts.
           arrivalPlanOf(
             rulesProvider.lastMatchedRuleId
               ? tenantRulesConfig?.rules?.find((r) => r.id === rulesProvider.lastMatchedRuleId)
