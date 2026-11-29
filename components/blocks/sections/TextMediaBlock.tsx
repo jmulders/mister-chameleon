@@ -16,7 +16,7 @@
  * ─── Variants ────────────────────────────────────────────────────────────────
  *
  *   text_media_right   — text left, media right (default)
- *   text_media_left    — media left, text right
+ *   text_media_left    — media left, text right (text first on a phone)
  *   text_media_stacked — media above, text below (full-width single-column)
  *   text_media_below   — text above, media below (full-width single-column)
  *
@@ -360,13 +360,16 @@ export function TextMediaBlock({ data, variant: rawVariant, surface }: TextMedia
   }
 
   // ── text_media_left ──────────────────────────────────────────────────────────
+  // Text first in the markup, drawn on the right from lg up. Stacked on a phone
+  // every split block then reads text, media: with the media first here, a page
+  // that alternates right and left showed two images in a row.
   if (variant === "text_media_left") {
     return (
       <Section spacing="xl" style={{ background: resolveSurface(surface) ?? "var(--bg)" }}>
         <Container size="lg">
-          <div className="flex flex-col gap-10 lg:flex-row lg:items-center" style={{ gap: "var(--block-text-media-gap, 3rem)" }}>
-            {media}
+          <div className="flex flex-col gap-10 lg:flex-row-reverse lg:items-center" style={{ gap: "var(--block-text-media-gap, 3rem)" }}>
             {text}
+            {media}
           </div>
         </Container>
       </Section>
