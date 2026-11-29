@@ -7,11 +7,13 @@
  *
  *   1. Heading and one paragraph: three plans, a price per month, a free trial.
  *   2. The three plans: Starter, Growth, Pro.
- *   3. Four questions every buyer has: what counts as a visit, what happens
+ *   3. Outsourcing: rather not do it yourself? A link to /uitbesteden. No
+ *      price: it is on request.
+ *   4. Four questions every buyer has: what counts as a visit, what happens
  *      over the limit, how company lookups are paid, and the yearly discount.
- *   4. Credits: what they are for. Nothing is sold here; credits are bought
+ *   5. Credits: what they are for. Nothing is sold here; credits are bought
  *      in the account.
- *   5. Closing call to action.
+ *   6. Closing call to action.
  *
  * The page starts with the plans, because that is what a visitor came for.
  * Credits come last: they only matter once you look up companies.
@@ -283,6 +285,32 @@ export default async function PrijzenPage() {
       <section id="pakketten" aria-label="Pakketten" className="mx-auto max-w-5xl px-6 pb-20">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {plans.map((plan) => <PlanCard key={plan.id} plan={plan} advised={advice?.planId as BillingPlan["id"] | undefined} />)}
+        </div>
+      </section>
+
+      {/* ── Outsourcing ──────────────────────────────────────────────────── */}
+      {/* The plans are the platform. Who would rather not do the work, can hand
+          it over: Mister Chameleon writes, sets up and improves. Price on
+          request, so no amount here (owner's request, 29 Nov 2026). */}
+      <section id="uitbesteden" aria-label="Uitbesteden" className="mx-auto max-w-5xl px-6 pb-20">
+        <div
+          className="flex flex-col gap-4 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
+          style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
+        >
+          <div className="max-w-2xl">
+            <h2 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--text)" }}>Liever niet zelf doen?</h2>
+            <p className="mt-2 text-base leading-relaxed" style={{ color: "var(--text-muted)" }}>
+              Dan doen wij het voor je. We schrijven de versies, richten het platform in en verbeteren het,
+              met een vast overleg over wat het opleverde. Je krijgt een voorstel op maat.
+            </p>
+          </div>
+          <Link
+            href="/uitbesteden"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold"
+            style={{ background: "var(--primary)", color: "var(--primary-text)" }}
+          >
+            Lees hoe uitbesteden werkt
+          </Link>
         </div>
       </section>
 
