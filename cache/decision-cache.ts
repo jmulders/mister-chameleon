@@ -157,6 +157,9 @@ export function hashDecisionContext(context: Record<string, unknown>): string {
     device:        context["device"],
     country:       context["geoCountry"] ?? context["country"],
     industry:      context["industry"],
+    // Leadinfo's SBI code arrives a page view later (through a cookie). Without
+    // it here, a session would keep the plan from before the company was known.
+    branchCode:    (context["enrichment"] as { leadinfoBranchCode?: unknown } | undefined)?.leadinfoBranchCode ?? null,
     utmSource:     context["utmSource"],
     utmMedium:     context["utmMedium"],
     utmCampaign:   context["utmCampaign"],

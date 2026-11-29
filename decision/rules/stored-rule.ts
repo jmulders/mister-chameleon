@@ -502,6 +502,16 @@ export interface StoredPlan {
   pageBannerKey?: string;
 
   /**
+   * Highlighted article or use case, chosen apart from the winning rule.
+   *
+   * Set only by highlight-only rules (`StoredRule.highlightOnly`), which run in
+   * their own first-match pass after the variant winner is known. The key is an
+   * adaptive block rendered by the `highlight` context slot. Absent when no
+   * highlight rule matched: the slot then renders nothing.
+   */
+  highlightKey?: string;
+
+  /**
    * Per-form-type variant keys chosen by the engine (forms-as-adaptive-blocks).
    * Maps a form type (contact / application / appointment) to a variant key
    * stored in the tenant's `form:<type>` adaptive-block row. When a type is
@@ -628,6 +638,17 @@ export interface StoredRule {
    * matches is then also a variant winner, as before.
    */
   tagOnly?: boolean;
+
+  /**
+   * HIGHLIGHT-ONLY rule. When true, this rule does not take part in the variant
+   * first-match or in context writes. It only chooses `plan.highlightKey`, in
+   * an independent pass that runs after the winner is known: the first matching
+   * highlight-only rule by priority sets the highlight, whatever rule set the
+   * hero, proof and cta. Requires `plan.highlightKey`; any variant keys it
+   * carries are ignored (and not validated). Cannot be combined with tagOnly or
+   * webhookOnly.
+   */
+  highlightOnly?: boolean;
 
   /**
    * Origin of this rule, used by the blueprint merge system.
@@ -975,12 +996,26 @@ export function validateStoredConfig(
       }
     }
 
+    // highlightOnly (optional boolean — omitted means false)
+    if (r.highlightOnly !== undefined && typeof r.highlightOnly !== "boolean") {
+      errors.push({ ruleId: r.id as string, field: `${idx}.highlightOnly`, message: "highlightOnly must be a boolean." });
+    }
+    if (r.highlightOnly === true) {
+      if (r.tagOnly === true || r.webhookOnly === true) {
+        errors.push({ ruleId: r.id as string, field: `${idx}.highlightOnly`, message: "a highlight-only rule cannot also be tag-only or webhook-only." });
+      }
+      const hk = (r.plan as { highlightKey?: unknown } | undefined)?.highlightKey;
+      if (typeof hk !== "string" || hk.trim() === "") {
+        errors.push({ ruleId: r.id as string, field: `${idx}.plan.highlightKey`, message: "a highlight-only rule requires plan.highlightKey." });
+      }
+    }
+
     // condition
     validateCondition(r.condition, idx, r.id as string | undefined, errors, 0);
 
     // plan — a webhook-only rule needs a webhook, not variant keys; a tag-only
     // rule serves no variant, so its keys are not checked either.
-    validatePlan(r.plan as Record<string, unknown>, idx, r.id as string | undefined, errors, allowedHeroKeys, allowedProofKeys, allowedCtaKeys, r.webhookOnly === true, r.tagOnly === true);
+    validatePlan(r.plan as Record<string, unknown>, idx, r.id as string | undefined, errors, allowedHeroKeys, allowedProofKeys, allowedCtaKeys, r.webhookOnly === true, r.tagOnly === true || r.highlightOnly === true);
   }
 
   return errors;
@@ -1045,6 +1080,11 @@ function validatePlan(
     if (typeof plan.themePresetId !== "string" || !getDesignPreset(plan.themePresetId)) {
       errors.push({ ruleId, field: `${idx}.plan.themePresetId`, message: `Unknown gallery preset id "${String(plan.themePresetId)}".` });
     }
+  }
+
+  // Highlight key: a tenant adaptive block, so only the shape is checked.
+  if (plan.highlightKey !== undefined && !(typeof plan.highlightKey === "string" && /^[a-z0-9_]+$/.test(plan.highlightKey))) {
+    errors.push({ ruleId, field: `${idx}.plan.highlightKey`, message: "highlightKey must be lowercase letters, digits and underscores." });
   }
 
   // Optional extended slots — validate when present

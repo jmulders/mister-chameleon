@@ -563,6 +563,16 @@ export interface ExperiencePlan {
   notificationKey?: NotificationVariantKey | string;
 
   /**
+   * Highlighted article or use case, chosen apart from the winning rule.
+   *
+   * Set only by highlight-only rules (`StoredRule.highlightOnly`), which run in
+   * their own first-match pass after the variant winner is known. The key is an
+   * adaptive block rendered by the `highlight` context slot. Absent when no
+   * highlight rule matched: the slot then renders nothing.
+   */
+  highlightKey?: string;
+
+  /**
    * Adaptive page-banner key for CMS inner pages (e.g. /pricing, /how-it-works).
    *
    * When set, `cms-page-decision.ts` uses this key to override the hero slot on
