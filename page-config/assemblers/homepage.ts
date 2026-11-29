@@ -267,6 +267,9 @@ export function buildHomepagePageConfig(
     // feature context slot never rendered on the homepage engine path even when
     // the variant existed — the no-engine path (other pages) did handle it.
     feature: experience.feature ?? undefined,
+    // Highlight — set by the highlight-only rules, apart from the winner. Absent
+    // when none matched, and then the slot renders nothing.
+    highlight: experience.highlight ?? undefined,
     // Notification is an overlay — enabled when the experience resolved one.
     // It is not gated by enabledContextBlocks (which governs inline sections).
     notification: experience.notification ?? undefined,
@@ -287,6 +290,7 @@ function resolveVariantKey(experience: HomepageExperience, slotId: string): stri
     case "proof":      return experience.plan.proofKey;
     case "cta":        return experience.plan.ctaKey;
     case "conversion": return experience.plan.conversionKey ?? null;
+    case "highlight":  return experience.plan.highlightKey ?? null;
     default:           return null;
   }
 }

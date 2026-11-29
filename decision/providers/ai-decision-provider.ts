@@ -506,6 +506,12 @@ export class AiDecisionProvider implements DecisionProvider {
       servedPlan = useAiPlan ? aiOutput.plan : fallbackPlan;
     }
 
+    // The highlight is chosen by its own rules, never by the AI: keep it when
+    // the AI plan is served.
+    if (useAiPlan && fallbackPlan.highlightKey && servedPlan.highlightKey !== fallbackPlan.highlightKey) {
+      servedPlan = { ...servedPlan, highlightKey: fallbackPlan.highlightKey };
+    }
+
     // Normalise confidence for meta/logging — ensures no NaN or Infinity leaks out
     const normConf = normaliseConfidence(aiOutput.confidence);
 

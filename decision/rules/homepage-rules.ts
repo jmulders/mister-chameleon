@@ -72,6 +72,11 @@ export interface HomepageRule {
      * Only used by cms-page-decision.ts; ignored by the homepage pipeline.
      */
     pageBannerKey?: string;
+    /**
+     * Highlighted article or use case. Only read from highlight-only rules,
+     * in the separate highlight pass. See StoredPlan.highlightKey.
+     */
+    highlightKey?: string;
   };
 
   /** Explanation surfaced in debug output and analytics */

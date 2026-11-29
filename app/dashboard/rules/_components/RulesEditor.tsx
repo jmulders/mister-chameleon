@@ -1423,6 +1423,7 @@ function ruleUsesAdvanced(rule: StoredRule): boolean {
   if (p.setContext    && p.setContext.length > 0)                 return true;
   if (p.webhook?.url)                                             return true;
   if (rule.tagOnly)                                               return true;
+  if (rule.highlightOnly || p.highlightKey)                       return true;
   if (rule.packId || rule.precedenceLevel)                       return true;
   return conditionHasNonFieldLeaf(rule.condition);
 }
@@ -1497,6 +1498,14 @@ function RuleCard({
                 title={rule.webhookOnly ? "Webhook-only rule (does not set a variant)" : "Fires an outbound webhook when it wins"}
               >
                 {rule.webhookOnly ? "Webhook-only" : "Webhook"}
+              </span>
+            )}
+            {rule.highlightOnly === true && (
+              <span
+                className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700"
+                title={`Highlight-only rule: shows ${rule.plan.highlightKey ?? "a highlight"} in the highlight slot, whatever rule sets the hero, proof and cta`}
+              >
+                Highlight
               </span>
             )}
             {rule.tagOnly === true && (

@@ -2445,6 +2445,11 @@ export interface ContextSlotData {
   /** Feature grid slot content */
   readonly feature?:      FeatureBlockData & { readonly tokenRef?: BlockTokenRef; readonly effectRef?: BlockEffectRef };
   /**
+   * Highlighted article or use case (the `highlight` slot), chosen by the
+   * highlight-only rules. Rendered like a feature block. Absent = no section.
+   */
+  readonly highlight?:    FeatureBlockData & { readonly tokenRef?: BlockTokenRef; readonly effectRef?: BlockEffectRef };
+  /**
    * Conversion section content (headline + CTAs, optional booking embed).
    * When present, a ConversionBlock is rendered at the after-content position.
    */
