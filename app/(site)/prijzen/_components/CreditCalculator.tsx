@@ -146,7 +146,7 @@ export function CreditCalculator({ prices }: { prices: PublicLookupPrices }) {
           </p>
         </div>
         <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-          Dit is een bovengrens. Wat je site al weet, zoekt hij niet opnieuw op. Je echte verbruik zie je in je account.
+          Dit is een bovengrens. Wat je site al weet, verrijkt hij niet opnieuw. Je echte verbruik zie je in je account.
         </p>
       </div>
     </div>

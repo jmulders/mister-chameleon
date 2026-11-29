@@ -35,8 +35,9 @@ describe("plan visit limits", () => {
   it("the price list names the same numbers, in Dutch and in English", () => {
     const shop = read("lib/site-texts/shop.ts");
     for (const id of IDS) {
-      assert.ok(shop.includes(`"${nl(limit(id))} gepersonaliseerde bezoeken per maand"`), `${id} in Dutch`);
-      assert.ok(shop.includes(`"${en(limit(id))} personalised sessions/month"`), `${id} in English`);
+      // "Tot" / "Up to": the number is a ceiling (owner's wording, 29 Nov 2026).
+      assert.ok(shop.includes(`"Tot ${nl(limit(id))} gepersonaliseerde bezoeken per maand"`), `${id} in Dutch`);
+      assert.ok(shop.includes(`"Up to ${en(limit(id))} personalised sessions/month"`), `${id} in English`);
     }
     for (const old of ["25.000", "150.000", "500.000", "25,000", "150,000", "500,000"]) {
       assert.equal(shop.includes(`"${old} `), false, `${old} is gone from the price list`);
@@ -45,7 +46,7 @@ describe("plan visit limits", () => {
 
   it("the description for search engines names what Starter includes", () => {
     const page = read("app/(site)/prijzen/page.tsx");
-    assert.ok(page.includes(`voor ${nl(limit("starter"))} gepersonaliseerde bezoeken`));
+    assert.ok(page.includes(`voor tot ${nl(limit("starter"))} gepersonaliseerde bezoeken`));
   });
 
   it("the calculator starts at what Starter includes", () => {

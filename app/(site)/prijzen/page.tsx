@@ -49,7 +49,7 @@ import { CreditCalculator } from "./_components/CreditCalculator";
 
 export const metadata: Metadata = {
   title:       "Prijzen website personalisatie | Mister Chameleon",
-  description: "Vanaf € 149 per maand voor 1.500 gepersonaliseerde bezoeken. Bekijk de drie pakketten en probeer 14 dagen gratis.",
+  description: "Vanaf € 149 per maand, voor tot 1.500 gepersonaliseerde bezoeken. Bekijk de drie pakketten en probeer 14 dagen gratis.",
   alternates:  { canonical: "/prijzen" },
 };
 
@@ -91,11 +91,11 @@ const CREDIT_FACTS = [
   },
   {
     title: "Alleen met toestemming",
-    text:  "Je site zoekt alleen iets op bij een bezoeker die daar toestemming voor gaf. Bekijkt hij meer pagina's in hetzelfde bezoek, dan zoekt je site één keer.",
+    text:  "Je site verrijkt alleen de context van een bezoeker die daar toestemming voor gaf. Bekijkt hij meer pagina's in hetzelfde bezoek, dan gebeurt dat één keer.",
   },
   {
     title: "Je bepaalt het maximum",
-    text:  "Je stelt in je account een maximum per maand in. Daarboven zoekt je site niets meer op.",
+    text:  "Je stelt in je account een maximum per maand in. Daarboven verrijkt je site niets meer.",
   },
   {
     title: "Is je tegoed op, dan stopt het",
@@ -131,8 +131,8 @@ const QUESTIONS = [
     a: "Dan zien nieuwe bezoekers je gewone site. Er komt geen onverwachte rekening. Je kunt een bundel bijkopen of een pakket hoger gaan.",
   },
   {
-    q: "Opzoeken gaat met credits",
-    a: "Voor wat je site opzoekt, zoals het bedrijf achter een bezoek of de klant in je CRM, betaal je met credits. Eén credit is één cent. Je stelt zelf een maximum per maand in.",
+    q: "Context verrijken gaat met credits",
+    a: "Voor het verrijken van de context van een bezoek, zoals het bedrijf erachter of de klant in je CRM, betaal je met credits. Wat het kost hangt af van de bron. Eén credit is één cent. Je stelt zelf een maximum per maand in.",
   },
   {
     q: "Per jaar betalen is voordeliger",
@@ -204,6 +204,8 @@ function PlanCard({ plan, advised }: { plan: BillingPlan; advised?: BillingPlan[
         className="mt-4 rounded-lg px-3 py-2 text-sm"
         style={{ background: popular ? ON_INVERSE_TINT : "var(--bg-subtle)" }}
       >
+        {/* "tot": the number is a ceiling, not a quota you have to use. */}
+        <span style={{ color: muted }}>tot </span>
         <span className="font-semibold" style={{ color: strong }}>
           {count(plan.limits.personalizedSessionsPerMonth)}
         </span>{" "}
@@ -336,10 +338,10 @@ export default async function PrijzenPage() {
       {/* ── Credits ──────────────────────────────────────────────────────── */}
       <section id="credits" className="mx-auto max-w-5xl px-6 py-20">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl" style={{ color: "var(--text)" }}>Credits, voor wat je site opzoekt</h2>
+          <h2 className="text-2xl font-bold sm:text-3xl" style={{ color: "var(--text)" }}>Credits, voor het verrijken van de context</h2>
           <p className="mt-3 text-base" style={{ color: "var(--text-muted)" }}>
-            Je pakket dekt je bezoeken. Credits betalen wat je site daarbij opzoekt, zoals het bedrijf
-            achter een bezoek of de klant in je CRM. Je hebt ze alleen nodig als je zo&apos;n bron aanzet.
+            Je pakket dekt je bezoeken. Credits betalen het verrijken van de context van een bezoek, zoals
+            het bedrijf erachter of de klant in je CRM. Je hebt ze alleen nodig als je zo&apos;n bron aansluit.
           </p>
         </div>
         <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -355,13 +357,16 @@ export default async function PrijzenPage() {
           ))}
         </div>
         <p className="mx-auto mt-8 max-w-2xl text-center text-sm" style={{ color: "var(--text-muted)" }}>
-          Je begint zonder credits. Je koopt ze pas als je een bron aanzet waarvoor ze nodig zijn.
+          Je begint zonder credits. Je koopt ze pas als je een bron aansluit waarvoor ze nodig zijn.
         </p>
 
         {lookupPrices && (
           <>
             <div className="mx-auto mt-14 max-w-2xl">
-              <h3 className="text-center text-lg font-semibold" style={{ color: "var(--text)" }}>Wat een opzoeking kost</h3>
+              <h3 className="text-center text-lg font-semibold" style={{ color: "var(--text)" }}>Wat een contextverrijking kost</h3>
+              <p className="mt-2 text-center text-sm" style={{ color: "var(--text-muted)" }}>
+                Elke bron heeft een eigen prijs per verrijking. Je betaalt alleen voor de bronnen die je aansluit.
+              </p>
               <ul data-part="lookup-prices" className="mt-5 divide-y" style={{ borderColor: "var(--card-border)" }}>
                 {lookupRows(lookupPrices).map((row) => (
                   <li
