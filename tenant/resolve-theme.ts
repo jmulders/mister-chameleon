@@ -275,6 +275,11 @@ const COLOR_CSS_VARS: Record<string, string[]> = {
   gradient:              ["--gradient"],
   gradientHero:          ["--gradient-hero"],
   gradientAccent:        ["--gradient-accent"],
+  // The first hero button, for a hero whose ground is close to the primary
+  // colour (an orange hero with an orange button). Absent = the normal button.
+  heroCtaBg:             ["--hero-cta-bg"],
+  heroCtaText:           ["--hero-cta-text"],
+  heroCtaHoverBg:        ["--hero-cta-hover-bg"],
 };
 
 /**

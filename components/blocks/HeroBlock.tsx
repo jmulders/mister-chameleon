@@ -185,6 +185,19 @@ export interface HeroBlockProps {
  * Renders up to 2 TrackedCTAButtons in a flex row.
  * Position-based variant defaults: idx 0 → primary, idx 1 → secondary.
  */
+/**
+ * The first hero button can take its own colours (--hero-cta-*), for a hero
+ * whose ground is close to the primary colour: an orange hero with an orange
+ * button showed no button at all ("Oranje speelt", 29 Nov 2026). Each value
+ * falls back to exactly what the button uses without them, so every other hero
+ * is unchanged. Important, so these win over the button's own colour classes.
+ */
+const HERO_PRIMARY_CTA = [
+  "!bg-[var(--hero-cta-bg,var(--btn-bg,var(--primary)))]",
+  "!text-[var(--hero-cta-text,var(--btn-text,var(--primary-text,#fff)))]",
+  "hover:!bg-[var(--hero-cta-hover-bg,var(--btn-hover-bg,var(--primary-hover)))]",
+].join(" ");
+
 function HeroCTARow({
   ctas,
   ctaKey,
@@ -208,17 +221,20 @@ function HeroCTARow({
       className="flex flex-wrap items-center gap-3 sm:gap-4"
       style={{ color: "var(--hero-title-color)" }}
     >
-      {visible.map((cta, i) => (
-        <TrackedCTAButton
-          key={`${cta.href}-${i}`}
-          href={cta.href}
-          label={cta.label}
-          ctaKey={ctaKey}
-          position="hero"
-          variant={cta.variant ?? (i === 0 ? "primary" : "secondary")}
-          className="max-sm:px-5"
-        />
-      ))}
+      {visible.map((cta, i) => {
+        const variant = cta.variant ?? (i === 0 ? "primary" : "secondary");
+        return (
+          <TrackedCTAButton
+            key={`${cta.href}-${i}`}
+            href={cta.href}
+            label={cta.label}
+            ctaKey={ctaKey}
+            position="hero"
+            variant={variant}
+            className={variant === "primary" ? `max-sm:px-5 ${HERO_PRIMARY_CTA}` : "max-sm:px-5"}
+          />
+        );
+      })}
     </div>
   );
 }

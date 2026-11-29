@@ -38,7 +38,10 @@ export const TEAMNL_PRESET_CARDS: readonly DesignPresetCard[] = [
         "success": "#3f8a6a",
         "danger": "#bf3922",
         "gradient": "linear-gradient(135deg, #ff9b00 0%, #193153 120%)",
-        "gradientHero": "linear-gradient(135deg, #16202e 0%, #193153 45%, #ff9b00 110%)"
+        "gradientHero": "linear-gradient(120deg, #b83d00 0%, #e05a00 45%, #ff8c00 100%)",
+        "heroCtaBg": "#ffffff",
+        "heroCtaText": "#b83d00",
+        "heroCtaHoverBg": "#fff1e0"
       },
       "typography": {
         "fontHeading": "'Oswald', system-ui, sans-serif",
