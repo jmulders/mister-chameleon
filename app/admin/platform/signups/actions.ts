@@ -152,15 +152,12 @@ export async function processSignupAction(
     const transport                            = resolveTransportConfig(null, platformEmailConfig);
     const adminBaseUrl = await resolveRequestBaseUrl();
     const fromAddress  = serverEnv.email.fromAddress ?? PLATFORM_FROM;
-    const trialEndDate = new Date(trialEndsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-
-    await sendMail({
-      from:    fromAddress,
-      to:      [email],
-      subject: `Welcome to Mister Chameleon, your ${planLabel} trial has started`,
-      text:    `Hi ${name},\n\nYour ${planLabel} trial is active until ${trialEndDate}.\n\nLog in: ${adminBaseUrl}/admin\n\nThe Mister Chameleon team`,
-      html:    `<p>Hi ${name},</p><p>Your <strong>${planLabel} trial</strong> is active until <strong>${trialEndDate}</strong>.</p><p><a href="${adminBaseUrl}/admin" style="background:#4f46e5;color:white;padding:0.75rem 1.5rem;border-radius:0.5rem;text-decoration:none;font-weight:600;display:inline-block;">Go to your dashboard</a></p>`,
-    }, transport);
+    const { buildTrialWelcomeMail } = await import("@/lib/trial/welcome-mail");
+    const welcome = buildTrialWelcomeMail("nl", {
+      name, planLabel, trialEnds: new Date(trialEndsAt), adminUrl: adminBaseUrl,
+      withoutPayment: !(pending as { stripe_session_id?: string | null }).stripe_session_id,
+    });
+    await sendMail({ from: fromAddress, to: [email], ...welcome }, transport);
   } catch {
     // Non-fatal — tenant is created regardless
   }
@@ -180,13 +177,13 @@ export async function retryEmailAction(
 
   const { data: pending } = await client
     .from("pending_trial_signups")
-    .select("name, email, plan_id, completed_at")
+    .select("name, email, plan_id, completed_at, stripe_session_id")
     .eq("id", pendingId)
     .maybeSingle();
 
   if (!pending) return { ok: false, error: "Signup not found." };
 
-  const { name, email, plan_id } = pending as { name: string; email: string; plan_id: string; completed_at: string };
+  const { name, email, plan_id, completed_at, stripe_session_id } = pending as { name: string; email: string; plan_id: string; completed_at: string | null; stripe_session_id: string | null };
   const planLabel   = plan_id.charAt(0).toUpperCase() + plan_id.slice(1);
 
   try {
@@ -199,13 +196,15 @@ export async function retryEmailAction(
     const adminBaseUrl = await resolveRequestBaseUrl();
     const fromAddress = serverEnv.email.fromAddress ?? PLATFORM_FROM;
 
-    const result = await sendMail({
-      from:    fromAddress,
-      to:      [email],
-      subject: `Welcome to Mister Chameleon, your ${planLabel} trial has started`,
-      text:    `Hi ${name},\n\nYour account is ready.\n\nLog in: ${adminBaseUrl}/admin\n\nThe Mister Chameleon team`,
-      html:    `<p>Hi ${name},</p><p>Your <strong>${planLabel}</strong> account is ready.</p><p><a href="${adminBaseUrl}/admin" style="background:#4f46e5;color:white;padding:0.75rem 1.5rem;border-radius:0.5rem;text-decoration:none;font-weight:600;display:inline-block;">Go to your dashboard</a></p>`,
-    }, transport);
+    // The trial runs 14 days from the moment the account was made.
+    const started = completed_at ? new Date(completed_at) : new Date();
+    const { buildTrialWelcomeMail } = await import("@/lib/trial/welcome-mail");
+    const { TRIAL_DAYS }            = await import("@/billing/trial-provisioning");
+    const welcome = buildTrialWelcomeMail("nl", {
+      name, planLabel, trialEnds: new Date(started.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000), adminUrl: adminBaseUrl,
+      withoutPayment: !stripe_session_id,
+    });
+    const result = await sendMail({ from: fromAddress, to: [email], ...welcome }, transport);
 
     if (!result.ok) return { ok: false, error: result.error };
     return { ok: true };

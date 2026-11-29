@@ -219,12 +219,14 @@ export async function completeTrialSignup(
     const adminAddress   = serverEnv.email.backofficeEmail;
     const trialEndDate   = new Date(trialEndsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
 
-    const welcomeResult = await sendMail({
-      from: fromAddress, to: [email],
-      subject: `Welcome to Mister Chameleon — your ${planLabel} trial has started`,
-      text: `Hi ${name},\n\nYour ${planLabel} trial is active until ${trialEndDate}.\n\nLog in: ${adminBaseUrl}/admin\n\nThe Mister Chameleon team`,
-      html: `<p>Hi ${name},</p><p>Your <strong>${planLabel} trial</strong> is active until <strong>${trialEndDate}</strong>.</p><p><a href="${adminBaseUrl}/admin" style="background:#4f46e5;color:white;padding:0.75rem 1.5rem;border-radius:0.5rem;text-decoration:none;font-weight:600;display:inline-block;">Go to your dashboard</a></p>`,
-    }, transport);
+    // In Dutch: the pending row does not record the visitor's language, and
+    // the site is Dutch first (owner's request, 29 Nov 2026).
+    const { buildTrialWelcomeMail } = await import("@/lib/trial/welcome-mail");
+    const welcome = buildTrialWelcomeMail("nl", {
+      name, planLabel, trialEnds: new Date(trialEndsAt), adminUrl: adminBaseUrl,
+      withoutPayment: source === "E-mail",
+    });
+    const welcomeResult = await sendMail({ from: fromAddress, to: [email], ...welcome }, transport);
     if (!welcomeResult.ok) {
       console.warn(`${logTag} trial_signup: welcome email failed:`, welcomeResult.error);
     } else {
