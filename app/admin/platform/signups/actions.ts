@@ -234,3 +234,40 @@ export async function dismissSignupAction(
   revalidatePath("/admin/platform/signups");
   return { ok: true };
 }
+
+/**
+ * Approve a signup whose address is confirmed: make the account now. The
+ * welcome mail goes out as before (billing/trial-provisioning.ts).
+ */
+export async function approveSignupAction(
+  pendingId: string,
+): Promise<{ ok: true; tenantId: string } | { ok: false; error: string }> {
+  await requireSuperAdminAction();
+  await getRequiredAdminSession();
+  try {
+    const { approveTrialSignup } = await import("@/billing/trial-signup");
+    const result = await approveTrialSignup(makeClient(), pendingId);
+    revalidatePath("/admin/platform/signups");
+    return result;
+  } catch (err) {
+    rethrowNextInternal(err);
+    return { ok: false, error: err instanceof Error ? err.message : "Approving failed." };
+  }
+}
+
+/** Turn a waiting signup down. The visitor gets a short mail. */
+export async function rejectSignupAction(
+  pendingId: string,
+): Promise<{ ok: true; mailed: boolean } | { ok: false; error: string }> {
+  await requireSuperAdminAction();
+  await getRequiredAdminSession();
+  try {
+    const { rejectTrialSignup } = await import("@/billing/trial-signup");
+    const result = await rejectTrialSignup(makeClient(), pendingId);
+    revalidatePath("/admin/platform/signups");
+    return result;
+  } catch (err) {
+    rethrowNextInternal(err);
+    return { ok: false, error: err instanceof Error ? err.message : "Rejecting failed." };
+  }
+}

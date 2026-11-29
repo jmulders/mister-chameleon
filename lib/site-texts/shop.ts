@@ -84,6 +84,8 @@ export type ShopTexts = {
   /** The form's answer after a signup without payment: a mail is on its way. */
   confirmTitle:       string;
   confirmBody:        (email: string) => string;
+  /** The same, when the signup waits for approval after the address is confirmed. */
+  confirmBodyApproval: (email: string) => string;
   confirmHint:        string;
   fullName:           string;
   fullNamePlaceholder: string;
@@ -251,6 +253,7 @@ export const SHOP_TEXTS: SiteTexts<ShopTexts> = {
     trialNoPaymentNote:  `14-day free trial, up to ${TRIAL_SESSION_LIMIT} personalised sessions. No payment details needed. After the trial you decide whether to go on.`,
     confirmTitle:        "Check your mail",
     confirmBody:         (email) => `We sent a mail to ${email}. Click the link in it to confirm your e-mail address. After that your account is ready.`,
+    confirmBodyApproval: (email) => `We sent a mail to ${email}. Click the link in it to confirm your e-mail address. We then look at your request and you hear from us within one working day.`,
     confirmHint:         "No mail? Look in your spam folder, or sign up again.",
     fullName:            "Full name",
     fullNamePlaceholder: "Jane Smith",
@@ -408,6 +411,7 @@ export const SHOP_TEXTS: SiteTexts<ShopTexts> = {
     trialNoPaymentNote:  `14 dagen gratis proberen, tot ${TRIAL_SESSION_LIMIT} gepersonaliseerde bezoeken. Je hoeft geen betaalgegevens in te vullen. Na de proefperiode kies je zelf of je doorgaat.`,
     confirmTitle:        "Check je mail",
     confirmBody:         (email) => `We hebben een mail gestuurd naar ${email}. Klik op de link in die mail om je e-mailadres te bevestigen. Daarna staat je account klaar.`,
+    confirmBodyApproval: (email) => `We hebben een mail gestuurd naar ${email}. Klik op de link in die mail om je e-mailadres te bevestigen. Daarna bekijken we je aanvraag en hoor je binnen een werkdag van ons.`,
     confirmHint:         "Geen mail gezien? Kijk bij je spam, of meld je opnieuw aan.",
     fullName:            "Volledige naam",
     fullNamePlaceholder: "Jan Jansen",

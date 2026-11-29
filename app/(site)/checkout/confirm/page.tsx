@@ -5,8 +5,9 @@
  *   /checkout/confirm?token=…
  *
  * A trial asks for no payment details (billing/trial-signup.ts). The form
- * stored a pending signup and mailed this link. Opening it makes the account,
- * once, and this page says what happened.
+ * stored a pending signup and mailed this link. Opening it confirms the address.
+ * Since 29 Nov 2026 the signup then waits for a super admin (state "awaiting");
+ * with TRIAL_APPROVAL=off it makes the account, once. This page says which.
  */
 
 import type { Metadata } from "next";
@@ -49,6 +50,8 @@ export default async function CheckoutConfirmPage({
     expired: { title: t.expiredTitle,   body: t.expiredBody,   href: "/prijzen",     label: t.signUpAgain },
     invalid: { title: t.invalidTitle,   body: t.invalidBody,   href: "/prijzen",     label: t.signUpAgain },
     failed:  { title: t.failedTitle,    body: t.failedBody,    href: "/admin/login", label: t.logIn },
+    awaiting: { title: t.awaitingTitle, body: t.awaitingBody,  href: "/",            label: t.toHome },
+    rejected: { title: t.rejectedTitle, body: t.rejectedBody,  href: "/",            label: t.toHome },
   }[outcome.state];
 
   // Colours come from the theme. The page stands on the site's own background,
