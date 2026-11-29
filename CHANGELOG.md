@@ -1,0 +1,780 @@
+# Changelog
+
+## v0.15.0 — 2026-11-29
+
+### Features
+- Feature grid: a card can link on to the page that explains it (#505)
+- Feature icons as small newspaper photos in a circle (#463)
+- feat(admin): snippet render-mode authoring (D3) — content vs styled block (#390)
+- feat(admin): full tenant teardown — delete all tenant-scoped data (#388)
+- feat(demo): per-demo DNS — auto-register Vercel domain, show the one Strato CNAME (#384)
+- feat(provisioning): bake the cms-content overlay into the build commands (#383)
+- feat(statamic): map the pricing_section block (#382)
+- feat(provisioning): Demo vs Leeg — the rollout button now means what it says (#381)
+- feat(provisioning): one-click demo rollout (#380)
+- feat(provisioning): seed a generated tenant repo to a fully neutral site (#379)
+- feat(forms): per-block submit label and post-submit behaviour (#378)
+- feat(forms): render CP-authored CMS forms in FormSectionBlock (#372)
+- feat(rules): statamic locatie-showcase-regels + demo-presets (#368)
+- feat(forms): form-prefill voor known leads (Fase 2, consent-gated) (#369)
+- feat(enrichment): EP-Online energielabel-enricher (D5 Fase 3, lazy per-adres + licentie-gate) (#366)
+- feat(enrichment): CBS-velden verbreden — demografie/wonen/welvaart/mobiliteit (D5 Fase 0 vervolg) (#364)
+- feat(forms): locatie-test form (postcode + huisnummer) for enrichment QA (#363)
+- feat(enrichment): netbeheer ingest — local files + ZIP/gzip + delimiter-robust (#359)
+- feat(enrichment): netbeheerder PC6 energy enricher (D5 Fase 2) (#357)
+- feat(abm): back-office lead sync API (fase 1) (#353)
+- feat(enrichment): D5 Fase 1 — BAG per-address enricher (year/use/area) (#352)
+- feat(enrichment): D5 Fase 0 — widen CBS fields (energy/solar/WOZ/sector) (#351)
+- feat(tracking): mount Ga4TrackingProvider (analytics-gated) (#350)
+- feat(rules): config-health linter (D7 spoor 1) + panel in the rules editor (#349)
+- feat(tracking): mount ClientContextCollector (mc_cc), consent-gated (#348)
+- feat(tenant): admin timezone field + per-visitor mc_tz capture (#346)
+- feat(enrichment): shared/persistent session enrichment cache (L1 + L2) (#344)
+- feat(scenario): tenant-manageable built-in presets & personas (override layer) (#342)
+- feat(context): register ad-click IDs (gclid/fbclid/msclkid/ttclid) as variables (#339)
+- feat(enrichment): explicit geo precedence + CBS city-first on coord mismatch (#341)
+- feat(demo): Mirror screenshot mode MVP (annotated hotspots) (#335)
+- feat(demo): make the Mirror render outcome visible (launch vs timeout) (#332)
+- feat(enrichment): GA4 last-known city as a coarse CBS-location fallback (#330)
+- feat(debug): surface the CBS location fields in the context snapshot (#327)
+- feat(scenario): add CBS Location override group to the Context tab (#324)
+- feat(design-tokens): extract tokens from the JS-rendered DOM via render service (#323)
+- feat(admin): group the tenant settings page into logical sections (#320)
+- feat(admin): compact, collapsible design-presets gallery (#319)
+- feat(admin): editable tenant avatar on /setup (#318)
+- feat(security): production-ready Content-Security-Policy (report-only + enforce flag) (#299)
+- feat(scenario): per-tenant custom scenario presets (personas) (#304)
+- feat: persist client-Leadinfo data (lead-base + ip_company_cache) (#303)
+- feat(webhooks): derive readable industry from the Leadinfo SBI code (#297)
+- feat(webhooks): expose raw Leadinfo firmographics as selectable payload fields (#296)
+- feat(scenario): per-tenant curation of the Scenario Control panel (#294)
+- feat(rules-editor): floating save bar + unsaved-changes guard (#283)
+- feat(admin): gate page-variants diagnostics to platform-CMS tenants (#172)
+- feat(admin): tab the tenant blocks page per slot with search + status filter (#171)
+- feat(admin): visual card picker for the block Layout variant (#170)
+- feat(admin): make the form submissions inbox discoverable (#169)
+- feat(hero): migrate side-panel video to the shared media stack (hero Part 2) (#167)
+- feat(snippet): honor hero layoutVariant for media-bearing layouts (hero Part 1) (#166)
+- feat(admin): add hero_page_banner to the hero layout options (#164)
+- feat(snippet): render proof_spotlight + feature_spotlight media on the snippet path (#162)
+- feat(snippet): time-driven notification toggle in the live demo switcher (#140)
+- feat(snippet): live demo scenario switcher on the tenant's own site (#139)
+- feat(cluistra): fase 1 (service vs default) + service-variant-blueprint (#135)
+- feat(design): 'Currently applied' overzichtskaartjes per soort (increment 2)
+- feat(billing): safety-net cron die Stripe-backed subs verzoent (B4)
+- feat(design): duidelijke labels + formaat-detectie voor de 3 token-imports
+- feat(rules): template-first Add-rule galerij-UI
+- feat(rules): recept-catalogus + unieke-prioriteit-allocator (datalaag)
+- feat(hero): focuspunt (object-position) op hero-achtergrond
+- feat(rules-editor): rustiger default — presets achter Advanced
+- feat(rules-editor): live "When … → …" sentence preview
+- feat(rules-editor): curated field picker — Common shortlist above All fields
+- feat(rules-editor): progressive disclosure — Advanced options toggle
+- feat(rule-context): increment 7 — bot-uitsluiting in serving + meting
+- feat(rule-context): increment 6 follow-up — override warning + allowedValues in "Context zetten"
+- feat(rule-context): increment 6 — admin-UI FlagCondition + "Context zetten"
+- feat(rule-context): increment 5 — 2-fasen-engine + sticky monotone persistentie
+- feat(rule-context): increment 4 — context-builder laadt overlay + entryPath + isBot
+- feat(rule-context): increment 3 — overlay-resolvers + leesvelden + flag-matcher + validatie
+- feat(rule-context): increment 2 — types voor context-writes
+- feat(rule-context): increment 1 — migration + rule_context JourneyState-laag
+- feat(rules-admin): eigen "Stats"-sub-tab onder Personalization
+- feat(rules-editor): scroll naar en klap nieuwe regel uit na "Add rule"
+- feat(admin/snippet): per-tenant Timing-tab — reveal- en abort-drempel instelbaar, opgeslagen op de tenant en automatisch in de kopieer-embed gebakken als data-mc-reveal-ms/data-mc-call-ms
+- feat(snippet): REVEAL_MS en CALL_MS per-embed instelbaar via data-mc-reveal-ms / data-mc-call-ms op de script-tag (fallback naar defaults, geklemd op veilige grenzen)
+- feat(theme-switching): built-in condities 'Daytime' (timeOfDay in morning/afternoon) en 'Weekend' (isWeekend) toevoegen — conditie-map, prioriteiten, labels en UI-lijst
+- feat(admin/rules): filter op adaptive block/variant toevoegen (dropdown met alle variant-keys die regels gebruiken) + Export/Seed-knoppen netter uitlijnen (toggle eigen regel, data-acties rechts eronder i.p.v. zwevend)
+- feat(snippet): adaptieve varianten voor het snippet-pad komen platform-first — decide + v1/slot lezen variant-content eerst uit de platform-store (platform_cms_content), met fallback naar de tenant-CMS. Platform-gehoste rendering blijft de tenant-CMS gebruiken, zodat een tenant beide modellen kan draaien
+- feat(variants): 10 nieuwe hero-keys registreren (per-preset demo-varianten) in HeroVariantKey + HERO_VARIANT_KEYS + ALLOWED_HERO_KEYS + labels — nodig omdat de statamic-tenant geen Sanity heeft (extraKeys leeg), dus keys moeten in de allowlist staan
+- feat(demo): inklapbare demo-chrome — gedeelde collapse-store vouwt bovenbalk + linker paneel samen; × op de balk klapt in, '🎭 Demo'-handle rechtsboven klapt weer uit
+- feat(demo): inklapbare demo-chrome — gedeelde collapse-store vouwt bovenbalk + linker paneel samen; × op de balk klapt in, '🎭 Demo'-handle rechtsboven klapt weer uit
+- feat(demo): rol-presets tonen interestPrimary in het profielpaneel + docs/demo-copy.md (concept rol-copy per variant-key, klaar om in de CMS te plakken)
+- feat(demo): live 'What the site knows' profile panel (corner) + time slider (Day/Evening/Weekend); switcher labels to English (Who are you? / Marketer / Agency owner / Technical lead / Default)
+- feat(demo): schone rollen-schakelaar bovenin ('Wie ben je?' + 3 rollen + Standaard) — de prospect-gerichte schakelaar die je voorschuift; past preset toe + router.refresh op het echte regel-pad
+- feat(demo): 3 rol-presets (marketeer/bureau/technisch) → audienceSegmentIds; matchen op de demo.role_* regels (dev) op het echte regel-pad, alleen hero+cta wisselen
+- feat: self-service switch now gates AI variant generation (server + UI) — flipping it actually enables/disables self-serve authoring
+- feat: rule-fire logging + aggregation panel (incl. never-fired rules); migration 162. Live after db:migrate
+- feat: failure-signal layer for storage/mail/decide + health panel on debug page
+- feat: per-tenant self-service toggle (default off) + docs: route back to open, observability row, EER confirmed (Ireland), 13a/12a corrections
+- feat: per-tenant post-termination retention window (default 30d + effective date) + DPA wording
+- feat: score-distribution diagnostics panel (per-axis over real sessions)
+- feat: tenant data export (rules + variants + visitor profiles) — portability + no-lock-in
+- feat(provisioning): forms selectable in the Statamic CMS context-slot picker
+- feat(forms): adaptive form blocks via snippet, WP plugin and Statamic add-on
+- feat(design): scope block token sets to block types + filter the picker
+- feat(blocks): show only the token groups relevant to the block type
+- feat(blocks): full-fidelity live preview + opt-in per-block design in editor
+- feat(email): HTML block with a WYSIWYG editor (text/tables/images/links, sanitized) + sandbox preview iframe
+- feat(email): free-text blocks between adaptive blocks in the template editor
+- feat(email): email-native footer (unsubscribe) + preheader + contact/appointment adaptive templates
+- feat(platform-email): send-test-email button on the platform email settings page
+- feat(email): per-tenant template editor (subject + block set/order) + resolve from-address across tenant/platform/env
+- feat(ads): expand each publisher to its per-ad impressions/clicks (ad x publisher breakdown)
+- feat(publishers): per-advertiser revenue share + payouts under the advertiser tenant (migration 161)
+- feat(blocks): contextual CTAs — per-segment heading/text/button on ctaSection via shared rules
+- feat(forms): contextual thank-you page — per-segment redirect after submit (open-redirect guarded)
+- feat(forms): contextual forms — rules→segment, per-segment copy + field overrides + thank-you + live preview
+- feat(ads): per-publisher impression/click breakdown with period + publisher filters and pagination
+- feat(email): batch/ABM campaign send (audience select + confirm + summary)
+- feat(email): live form-submit trigger (opt-in per tenant)
+- feat(email): send layer + test-send (slice 2)
+- feat(email): adaptive email core + preview (slice 1, no send)
+- feat(snippet): consent layer for external/publisher sites
+- feat(ads): manual publisher payout layer (earned / paid / outstanding)
+- feat(ads): account theme preset selector on the ads page
+- feat(ads): publisher revenue-share — accounts, revshare %, earnings overview
+- feat(ads): enrich ad-audience sessions with company + on-demand GA4
+- feat(ads): platform-controlled rate-card (global + per-advertiser override)
+- feat(ads): design-token styling + live preview for ad creatives
+- feat(enrichment): re-enable server-side Leadinfo, tenant-gated
+- feat(ads): friendly per-slot creative editor (no raw JSON)
+- feat(wp-plugin): use the logo mark only (no wordmark) for the plugin icon
+- feat(wp-plugin): use the real Mister Chameleon logo as the plugin icon
+- feat(wp-plugin): show a plugin icon on the WP plugins/updates screen (0.5.7)
+- feat(ads): country picker + firmographic autocomplete in the ad form
+- feat(enrichment): platform-wide IP->company cache to stop re-paying Leadinfo
+- feat(ads): show GA4-for-ads status on the ads page
+- feat(ads): GA4 for ads — record + read the visitor's GA4 by visitor_id
+- feat(ads): hybrid targeting — optional full RuleCondition alongside the simple model
+- feat(ads): live firmographic enrichment (IP->company) + billing
+- feat(ads): firmographic targeting model (company/industry/size)
+- feat(ads): platform rate-card for advertiser CPM/CPC
+- feat(ads): geo targeting (country) + per-visitor/day geo fee
+- feat(ads): edit ad content + manage which slots the account offers
+- feat(ads): show profiling fees in the performance report
+- feat(ads): behavioural targeting + per-visitor/day profiling fee
+- feat(ads): capture ad-audience journeys + advertiser sessions view
+- feat(ads): live report (pending impressions) + hourly settlement cron
+
+### Bug Fixes
+- Fix a missed unguarded action, blueprints that broke rules, settings that wiped each other (#425)
+- fix(demo): brand-neutral adaptive seed — override MC hero/feature per tenant (#386)
+- fix(demo): Stache-refresh in de Ploi Cloud-build + permalink-basis (STATAMIC_SITE_URL) (#385)
+- fix(consent): fall back to tenant default language for the cookie banner (#376)
+- fix(enrichment): invalidate session cache when mc_loc form location changes (#375)
+- fix(enrichment): resolve CBS buurt on full address (postcode + huisnummer) (#374)
+- fix(statamic): preview slug-masquerade + CP form-handle resolution (#373)
+- fix(forms): resolve snake_case CMS form handle to the kebab-case FormKey (#371)
+- fix(cms): CP form-link → form handle in form_section + statamic preview/locatie-test ops (#370)
+- fix(enrichment): coalesce PC6 energy across ranges (tightest-range wins) (#361)
+- fix(enrichment): robuuste netbeheer-parser (decimaal punt/komma, PRODUCTSOORT, aliassen) (#362)
+- fix(enrichment): pin place-forward to woonplaats + persist CBS resolution note (#347)
+- fix(admin): FailureSignalsPanel + integration copy to English, drop em-dashes (#337)
+- fix(demo): screenshot regions get their 6 scenario variants (#336)
+- fix(enrichment): survive transient PDOK failures in CBS location (#338)
+- fix(enrichment): request buurtcode from PDOK reverse + make cbs-location visible (#333)
+- fix(demo-importer): persist renderEnabled from either Save button (#331)
+- fix(demo): proxy all external image sources in the mirror (srcset/lazy/preload) (#329)
+- fix(enrichment): carry client-IP headers into synthetic decision requests (#328)
+- fix(demo): analyzer on rendered DOM + configurable, visible AI slot model (#326)
+- fix(demo): proxy CSS background url() across the mirror, not just longhand (#325)
+- fix(cms): let a tenant adaptive block win over platform content (snippet path) (#322)
+- Fix deriveIncomeBand: compare deviation from each field's baseline (#313)
+- fix(rules-editor): collision-proof rule ids so the Rule name field is editable (#300)
+- fix(leadinfo): stop double-encoding the mc_li cookie so server-side parse works (#295)
+- fix(hero): imperatively mute + play() self-hosted background video for mobile autoplay (#292)
+- Fix: pass Cookie header explicitly so mc_li reaches the decision context (#293)
+- fix(webhook): fall back to client-Leadinfo fields for company payload (#290)
+- fix(leadinfo): race-proof dataLayer company detection with a polling fallback (#289)
+- Fix: header/footer logo follows the resolved (personalized) theme (#288)
+- Fix: video asset-picker showed no videos (load all types + mode filter) (#285)
+- Fix main typecheck: add advertising to ad-id-capture test consent helper (#269)
+- Fix Replay motion in the block-drawer preview: restart the transition, not a keyframe (#265)
+- Fix Block Motion editor: robust replay, in-place swap, one effect per group (#254)
+- Fix light-on-light secondary button (luminance-aware text) (#253)
+- Fix card-on-dark masking in the block-token layer (#252)
+- Fix form-section light-on-light under dark presets (#211)
+- Fix: top utility bar + dropdown/mobile panel follow the preset (#203)
+- Fix image crop (fit + focal point) and proof spotlight body (#192)
+- fix(admin): remove dead/misleading layout options for notification + conversion (#163)
+- fix(admin): show Content alignment only for the hero slot (#160)
+- fix(blocks) defer the Customize fork write until Save (#155)
+- fix(preview) pass tenantId to draft Statamic provider (#152)
+- Fix: spotlight media missing from block preview (#149)
+- fix(blocks) selectable spotlight layouts + prune dead layout options (#148)
+- fix(cms): normalise platform CTA content ctas[] -> singular cta (#138)
+- fix(billing): log livemode-mismatch events + admin health-warning (B3)
+- fix(billing): resolve tenant voor sub-webhooks + dunning bij payment_failed (B1+B2)
+- fix(abm): target-account bewerken gebeurt inline onder de rij
+- fix(assets): media-picker toont thumbnails van elke host
+- fix(hero-preview): focuspunt-wijziging ververst de live preview
+- fix(hero-preview): device-frame preview → crop gelijk aan live
+- fix(rules-admin): toolbar items-start + export caption zonder em-dash
+- fix(slot-api): tenantId meegeven aan RulesDecisionProvider in /api/v1/slot (Statamic-addon) zodat ook die route rule-fires registreert voor de admin-statistiek
+- fix(snippet): tenantId meegeven aan RulesDecisionProvider in de decide-route zodat rule-fires van snippet-verkeer worden geregistreerd — anders bleef de rule-fire-statistiek leeg voor snippet-only tenants (nascita)
+- fix(snippet): personalisatie ook toepassen als de decide ná REVEAL_MS binnenkomt (was: droppen) + CALL_MS 1500->4000 zodat een koude serverless-start/trage eerste verbinding niet wordt afgebroken. Op laag-verkeer sites (nascita) haalde de decide de 700ms nooit → toonde altijd de default
+- fix(nascita): proof_vision toevoegen aan de platform-migratie — nascita's regels gebruiken die key, en zonder migratie viel 'ie terug op Sanity (traag → decide >700ms → snippet dropt de personalisatie via de reveal-jumpguard). Nu is nascita's volledige key-set platform-native en snel
+- fix(nascita/docs): cms_provider NIET op platform zetten bij platform-first — dat maakt de fallback ook de (deels lege) platform-store → lege slots. Sanity blijft vangnet. SQL + architectuurnotitie gecorrigeerd
+- fix(types): HERO_KEY_LABELS aanvullen met de 10 nieuwe hero-keys (Record<HeroVariantKey> moet exhaustief zijn) — pre-push typecheck-fix
+- fix(demo): rol-highlight in de bovenbalk volgt de gedeelde scenario-state (op segment, niet presetKey) — blijft kloppen na tijdschuif of operator-acties
+- fix(demo): rol-highlight in de bovenbalk volgt de gedeelde scenario-state (op segment, niet presetKey) — blijft kloppen na tijdschuif of operator-acties
+- fix(demo): rol-presets krijgen confidence/intent-signalen zodat de slot-gating de hero/cta-wissel niet naar default terugdraait
+- fix(demo): scenario demo-plan bypass now opt-in (bypass:true); default runs the real rule engine on the overridden context — same code path as a real customer
+- fix(migrations): guard 156 ADD CONSTRAINT (42P07 on replay — new constraint name wasn't dropped first)
+- fix(migrations): default behavior_scoring_rules.label too (verified on dev via connector)
+- fix(migrations): resolve 23502 on 028/038 replay — default legacy NOT-NULL cols (score, label) + skip narrow demo seed on not_null_violation
+- fix(migrations): self-heal 028 (ensure tenant/slug unique index) + 038 (ensure wide scoring/sequence columns incl. name + conflict indexes) — resolves 42P10 + 42703 on replay
+- Fix typecheck: add formVariants to challenger_plan type
+- Fix 4 dynamic imports of rules/actions after nav refactor
+- Fix 3 more broken imports after nav refactor: audience-segments -> audience/segments
+- Fix broken import after nav refactor: rules -> personalization/rules
+- Fix form submissions never being stored (schema mismatch)
+- fix(provisioning): add Form options to the Statamic page-builder context slot
+- fix(blocks): hide consent chrome in block preview + stable design-toggle label
+- fix(email): unsubscribe footer uses stable platform base URL
+- fix(email): use typeof narrowing for block entry render (fixes TS2322)
+- fix(email): absolutize root-relative links against the tenant domain (email clients can't resolve /paths)
+- fix(email): decrypt platform SMTP/Resend secrets on read so sending uses the real credentials (fixes 535 auth)
+- fix(ads): always show publisher pagination bar (even with a single page)
+- fix(nav): Publishers as a sub-tab under Ads (advertiser workspace) instead of a button
+- fix(ai-logs): guard t.features to prevent crash on tenants without features
+- fix(ads): await GA4 fetch outside the setState updater (TS1308)
+- fix(ads): rename token-editor field component to avoid name clash
+- fix(admin): show Integrations in the advertiser nav
+- fix(ads): use valid RuleFieldKey in rule test + UI examples
+- fix(admin): hide the Ads tab for non-advertiser tenants
+- fix(ads): typecheck — fetchAdAudience must return the company field
+- fix(platform): typecheck — writeSection needs a Record<string,unknown> patch
+- fix(ads billing): re-read ledger after top-up so the new row shows immediately
+- fix(billing): credit_wallet RPC signature drift — broaden direct-write fallback
+
+### Performance
+- perf(observability): buffer rule fires in-memory, flush once/min (no per-fire hot-row write); fully fail-open synchronous recorder; batched increment fn verified on dev
+
+### Refactoring
+- refactor(admin): move Webhooks from Audience to Integrations (IA) (#321)
+- refactor(admin): give Rules its own top-level section, split from Personalization (#305)
+- refactor(observability): rule fires as per-rule/day counter (atomic upsert) instead of append log — bounds storage from tens of millions of rows to (rules x days); verified on dev
+
+### Documentation
+- Docs: the consenting visitor measured after migration 188 (#480)
+- Docs: homepage speed measured after the second round (#478)
+- docs(backlog): mark D5/D7-spoor1/D8 done + add "Stand van zaken (5 sep 2026)" (#389)
+- docs: add tenant-teardown guide + cross-link with demo-rollout (#387)
+- docs(enrichment): CBS Fase 0 widened (demographics/housing/wealth/mobility, migr. 184) (#365)
+- docs(enrichment): EP-Online Fase 3 built (lazy per-address + licence display-gate) (#367)
+- docs(enrichment): how to run netbeheer ingest with local/zipped files (#360)
+- docs(enrichment): netbeheer PC6 energy Fase 2 — mark built + backlog D5 (#358)
+- docs(abm): back-office sync API fase 1 — mark built + contract doc (#354)
+- docs: config-intelligence + back-office-coupling designs (Cowork track) + D7-D9 (#345)
+- docs: ad-click-ID resolution design (Cowork track) + D6 backlog entry (#340)
+- docs: B2B location-enrichment sources design + backlog D5 (#334)
+- docs: add cowork session handover (design/theme/effects run) (#243)
+- docs: theme-switching unification implementation plan (for review) (#226)
+- docs: :root token propagation audit (analysis-only) (#220)
+- docs: snippet block fidelity per block and variant (F) (#168)
+- docs(cluistra): guarded prod-SQL for the pro-wagenpark rule (#151)
+- docs(cluistra): projectbrief + fase-1 implementatiestatus (#136)
+- docs(CLAUDE.md): corrigeer hoe migraties op prod worden toegepast
+- docs: plan om de migratie-ledger-divergentie te verzoenen
+- docs: registratie-checklist migraties 163 + 164 (prod + dev)
+- docs: CLAUDE.md (projectcontext + conventies) + Claude Code-handoff
+- docs: spec voor regels die context schrijven (context-writes + override-laag)
+- docs: testplan rule-fire-statistiek
+- docs(backlog): september-keuze externe-CMS-koppeling uitgewerkt in drie opties (A houden+verkopen / B uitfaseren / C houden-niet-verkopen) met voor- en nadelen
+- docs(nascita-sql): slot-varianten naar het Nederlands
+- docs: architectuurnotitie 'waar komt adaptieve content vandaan' — twee rendermodellen, platform-first snippet-varianten, de drie stores, en het fallback-content-principe
+- docs: prod-SQL om nascita van Sanity naar platform-CMS te migreren (cms_provider=platform + slot-varianten in platform_cms_content) zodat de snippet-slots uit het platform komen en in de admin bewerkbaar zijn
+- docs(prod-sql): hero-herpunting per preset toevoegen zodat elke Quick Preset op prod een distincte hero krijgt
+- docs(prod-sql): volledige statamic-config (alle presets + rollen, hernummerd naar unieke prioriteiten) i.p.v. alleen de 3 rol-regels
+- docs: prod-deploy-afvinklijst voor de demo (database/CMS/app-code + controlestappen)
+- docs: prod-SQL om de demo (rol-regels + segmenten) voor tenant statamic op prod te zetten — classifier blokkeert de directe prod-write
+- docs: prod-deploy-afvinklijst voor de demo (database/CMS/app-code + controlestappen)
+- docs: prod-SQL om de demo (rol-regels + segmenten) voor tenant statamic op prod te zetten — classifier blokkeert de directe prod-write
+- docs(backlog): sitebouw-als-distributie als besluit van 1 aug (sitebouwer 'schrappen'->'houden', advies ingetrokken; derde route erkend) i.p.v. geparkeerd voor september; alleen het commerciele model (apart verkopen vs eigenschap) blijft septemberkeuze
+- docs: adviseur-feedback verwerkt — schrijver-uitleg aangescherpt (vorm reist mee, bewijs niet; multi-CMS als keuze niet als gratis voordeel; snelheid is niet het verdedigbare deel) + sitebouw-als-distributie als derde route op de septemberlijst, rijpheidstabel-rij 'schrappen'->'houden' (advies ingetrokken)
+- docs(demo-copy): aanspreekvorm je/jij + cta_guide-sectie toegevoegd
+- docs(demo-copy): status (copy staat er al in) + uitleg voor de schrijver over de blokken/varianten-bibliotheek (pagebuilder + adaptive add-on) met voordelenlijst
+- docs(demo-copy): strakkere/leesbaardere teksten, geen em-dash/;/: in de copy; plek gecorrigeerd naar platform-admin (Content, Hero/CTA per key) i.p.v. Statamic
+- docs: demo-copy naar het Nederlands (website-teksten NL; demo-UI blijft Engels)
+- docs: draaiboek — profielpaneel (What the site knows) + tijdschuif in de walkthrough, Engelse labels
+- docs: draaiboek — praktische start-walkthroughs (Demo 1 platform-site met 3 rollen + verwachte varianten; mirror-flow via /admin/demo/new)
+- docs: klantdeck privacyregel nauwkeuriger — 'geen persoonsgegevens die we bewaren, data in Europa' (het profiel is pseudoniem, niet tot een naam herleidbaar; de oude zin overclaimde)
+- docs: klantdeck aangescherpt (slide 3: 'vier soorten klanten' + één as sollicitant/klant; slide 4: 'één regel code' + privacyregel EU/geen persoonsprofielen) + draaiboek: deck is achtervang, geen opening
+- docs: split deck — korte klantdeck (6 slides, geen benchmarks/prijs/rondleiding) + intern deck (INTERN-markering, slide 12 → 'interne meetpunten geen klantbewijs', ABM-principe, statuszin per tab); prijs-en-verhaal → interne gespreksleidraad met INTERN-banner
+- docs: draaiboek codepad-waarschuwing → opgelost (bypass default uit)
+- docs: deck bijgewerkt (tweeluik-demo-slide + kameleon-metafoor op 'Ons antwoord') + verkoopvoorstel met 'Wat we doen'-sectie
+- docs: demo-draaiboek als tweeluik — Demo 1 (het idee, 10 min, eigen site) + Demo 2 (de diepte, apart) met statuszinnen en beschermende opening
+- docs: demo-draaiboek herzien (mirror + eigen site, 7 stappen, kameleon-metafoor, codepad-waarschuwing) + operating-model-en-rollen (klant/marketing/dev/creatie + verrijkings-kostenmodel)
+- docs: kwartaal-roadmap slide (Q0-Q4) + horizon-economie + 'verkoop een jaar met uitstapmoment' in deck en prijs-en-verhaal
+- docs: demo-presentatie (.pptx, 17 slides) + demo-draaiboek + operating model (maandcyclus, campagne op conditielaag, rem op campagnedrift) in prijs-en-verhaal
+- docs: bezwaren #14 — in-memory buffer + flush/min + fail-open recorder
+- docs: bezwaren #14 — regel-vuringen naar dagteller (opslag-kritiek verwerkt)
+- docs: bezwaren #14 — prod connector-schrijf vergt permission-regel; alternatief db:migrate met prod-URL
+- docs: bezwaren #14 — prod-stand (rule_fire_events bestaat, 028/038/162 niet in _migrations; connector-schrijf naar prod geblokkeerd)
+- docs: bezwaren #14 — rule_fire_events live op dev, migratie-fix geverifieerd via connector
+- docs: bezwaren #14 — migratie-fix (028/038 self-heal) genoteerd bij open punten
+- docs: bezwaren bijgewerkt (observability + regel-vuringen opgelost, #2 blijft open) + prijs-en-verhaal vastgelegd
+- docs: bezwaren-en-antwoorden — overzicht behandelde punten + status
+- docs(legal): concept DPA + subverwerkerslijst + grondslag/LIA voor verrijking (te toetsen)
+- docs: phase 2 design — form variants chosen by the decision engine
+- docs: design for forms as adaptive blocks (layout variants + unified rules)
+- docs: mark nav URL refactor phases 1-2 done, Content deferred
+- docs: plan for admin nav URL refactor (tab-matched paths + 301 redirects)
+- docs(snippet): copy-paste block for adaptive form blocks (form:<key>)
+- docs: adaptive email design — unified core, batch/ABM + event triggers
+
+### Other
+- ci(production): drop the migrations job (#573)
+- Text and media: text first on a phone for media-left blocks too (#572)
+- Tenants overview: cards on a phone, and delete for super admins only (#571)
+- Signup pages take their text colours from the theme (#570)
+- Text-and-media block: a variant with the text above the image (#569)
+- The sitemap lists what is published now, and /demo keeps its share image (#568)
+- The cookie-settings pill leaves once the visitor has chosen (#567)
+- Nothing around the signup says a payment follows by itself (#566)
+- A trial that asks for no payment details (#565)
+- Scenario Control starts off: the visitor switches it on in the menu (#564)
+- Mollie step 5: VAT and invoices (#563)
+- Mollie step 4: change the plan, and the payment method (#562)
+- Mollie step 3: the subscription, charged on the mandate (#561)
+- Mollie step 2b: the trial signup, behind its own switch (#560)
+- Mollie step 2a: a mandate, and the automatic top-up charged on it (#559)
+- Trial: capped at 150 personalised sessions as well as 14 days (#558)
+- Mollie next to Stripe, step 1: the one-time purchases (#556)
+- Engine debug page: readable on a phone (#555)
+- Session limit: the snippet and the slot API count and stop too (#554)
+- Scenario Control: a switch in the site menu turns it on and off (#553)
+- The session limit: the colours stop too, and the tenant is told (#552)
+- Session bundles: 1,000 / 5,000 / 20,000 extra sessions for €29 / €119 / €399 (#551)
+- Scenario Control: one close button, in the header (#550)
+- Plans: 1,500 / 7,500 / 40,000 personalised visits a month (#549)
+- Scenario Control: full-size tabs on a phone (#548)
+- Scenario Control: a full-size Exit on a phone (#547)
+- Scenario Control: the title stays on one line on a phone (#546)
+- Scenario Control: easier to open and close, on a phone above all (#544)
+- Keep-warm: a ping costs nothing and needs no key (#543)
+- Scenario Control: a Night button under "Simulate time" (#542)
+- Scenario Control: the moment buttons on one line, or spread evenly (#541)
+- Booking page: no English version named where its address redirects (#539)
+- Scenario Control: simulate the morning, and a moment such as Christmas (#538)
+- Articles: a row of other articles to read, before the closing call (#537)
+- Articles: a header with picture, theme and date, and a reading column (#536)
+- Scenario Control: a link to the page with every context variable (#535)
+- Scenario Control: a preset is no longer stored as a visitor (#533)
+- Leadinfo cookie match fills the empty generic company fields (#525)
+- Share card: the smaller lines in a light shade of the title's colour (#532)
+- SEO: a share card, og:type and structured data for every site (#531)
+- Context: recognise a visitor who comes from an AI assistant (#530)
+- Page banner: a picture in it is no longer zero pixels high (#529)
+- Proof block: a point can carry a picture of its own (#528)
+- Sign-in pages: speak the language of the site (#527)
+- Demo booking: never show the visitor a server error (#526)
+- Seed texts: the control group is something you switch on (#524)
+- Process steps: every stacked arrow has the same size (#523)
+- Notification: show the line under the message, and keep the toast together (#522)
+- Process steps: the arrows stack on a phone and point down (#521)
+- Pricing: what a lookup costs, and a calculator for credits per month (#520)
+- Pricing and cart: no credit bundles on the public site, and a plain account of credits (#519)
+- Rules: a banner key for the demo preset "company recognised" (#518)
+- Pricing, articles and cases: a block for the audience the rules picked (#517)
+- Process steps, flow: an arm ties every node to its own card (#516)
+- CMS pages: a Scenario Control preset is decided by the tenant's rules (#515)
+- Process steps: an arrows layout, a row of arrow blocks that slides (#514)
+- Process steps: a flow layout, a line with cards left and right (#513)
+- Cases: text sections sit closer together, as in an article (#512)
+- Articles: text sections sit closer together in the house style (#511)
+- Pages: a section per audience, and a proof and a closing block per demo role (#510)
+- Page banner: an intro per audience, under the page's own heading (#509)
+- Demo roles: a banner of their own, and a panel that says "unknown" in words (#507)
+- Marketing site: /toepassingen leads to the use case page (#506)
+- Database breaker: a timeout noticed after a pause is not held against the database (#504)
+- Canonical on the pages that were missed, and a sitemap that never goes out short (#503)
+- Every page names its own address as canonical and carries Open Graph tags (#502)
+- A second image for a phone in the text-and-image block, and a photo for the search icon (#501)
+- Phone: no rectangle behind the icons in Safari, and a menu with the search, the top band and the call to action (#500)
+- Team listing follows the editor's order, whoever was saved last (#499)
+- Rate-limit the WordPress update proxy per siteKey, not per IP (#498)
+- Let the circles play around the icon photos (#497)
+- Brand layer: a hero headline in capitals stays on one line (#496)
+- Two gallery presets in ink only: Zwart-wit and Wit-zwart (#495)
+- Forms: a tenant can add a postcode and a house number to a built-in form (#494)
+- Cookie banner (Dutch): say what the cookies are for in plain words (#493)
+- Forms: postcode and house number fill in the street and the town (#492)
+- A rule on where the visitor came from changes the page on a first visit (#491)
+- Brand layer: a newspaper photo for the mail icon (#490)
+- Tell Google the consent state before GA4's config (#489)
+- Site settings come from the tenant's own CMS everywhere (#488)
+- Tag Manager waits for the visitor's consent (#487)
+- Listing: a filter on theme above the cards (#486)
+- Leadinfo waits for consent, and the HubSpot note says how a visitor was recognised (#485)
+- Old case addresses go to the use cases of today (#484)
+- Article listing: articles of one day in the order of their time (#482)
+- Token stand-ins in the je-form, experiment results in the admin, holdout text (#481)
+- A returning visitor's stored data comes in one read (#479)
+- Public pages read the tenant from memory, and the refresh takes turns (#477)
+- Homepage: configuration comes from memory, not from a cold database (#476)
+- Phone: hero buttons in one row, closing block stays off the footer, readable tag (#475)
+- Article listing: newest first, and an article dated today is shown (#474)
+- Hero headlines on one line in the Mister Chameleon brand layer (#473)
+- Text beside an image: more than one paragraph (#472)
+- Decision path: two more reads out of the row (#471)
+- CMS cache: a remembered miss is an answer (#469)
+- House style: less room between sections (#470)
+- Homepage pipeline: three reads fewer in a row, and debug work waits for the debug screen (#468)
+- Run the functions in Dublin, next to the database (#466)
+- Brand layer: see-through house images on a dark page (#465)
+- Brand layer: no pale box behind a round photo (#464)
+- Footer: take the bubbles out (#462)
+- Footer bubbles from the business card, and paper under transparent images on a dark page (#461)
+- Contact page: render the CMS page through the provider, not from disk (#459)
+- Tenant resolution: remember a confirmed unknown hostname for a minute (#454)
+- Brand layer: bubbles in the corner at the footer, and bolder feature icons (#460)
+- Cookie page and settings window: colours from the tenant theme (#453)
+- SQL: images for six heroes without one, three adaptive texts shorter (#458)
+- Demo page and contact fallback: colours from the tenant theme (#452)
+- Pricing page: colours from the tenant theme instead of fixed white and black (#451)
+- Brand layer: a contextual colour preset no longer takes the circles away (#457)
+- Floating elements: a corner toast sits above the launchers, not on them (#450)
+- House style as a gallery preset; the circles come with the preset, not the tenant (#456)
+- Daily cron: run the jobs in-process, record every run, show it in the admin (#455)
+- Brand layer: follow the house style of the logo manual and the leaflets (#449)
+- Brand layer: no line of dots above the footer (#448)
+- Brand layer: feature cards get their hook, so the icons run the spectrum (#447)
+- Brand layer: the logo's dots on Mister Chameleon's own site (#446)
+- Scenario console: start collapsed on a first visit (#445)
+- Database client: limit reads without a signal, so Next keeps sharing them (#444)
+- Database client: time limit per call and a breaker when it stops answering (#443)
+- Enricher chain: read the ten platform settings sections in one query (#442)
+- Site-settings cache: write the row only when its content changed (#441)
+- Scenario console: poll only when someone is looking (#440)
+- Rate limiter: count the first calls in memory, time out, clean up (#439)
+- Trial welcome mail in the site language, without the credit card promise (#438)
+- SQL and overview: the eight headers the rules pick but that had no text (#437)
+- SQL and overview: the site's variants in je-form (#436)
+- Redirects for the old addresses of misterchameleon.nl (#435)
+- Footer, layout and theme read the site settings in the site's own language (#434)
+- No em dashes in the default block texts (#433)
+- No more promise of a trial without a credit card, no platform claims in a hero (#432)
+- Website: the platform's own texts follow the site language (#431)
+- Website: Dutch pages, /demo and /prijzen, a page keeps its own heading (#430)
+- SEO: a CMS page's own title, noindex and social card reach the page (#429)
+- Only point at the domain we own: misterchameleon.nl (#428)
+- Plans give what the price list promises (#427)
+- Renewals charge for the period they grant; rule statistics survive serverless (#426)
+- Next.js 16.4.6: security release (#424)
+- Billing: one credit per session, one credit per payment, invoice events that work (#423)
+- Admin UI: connect form labels to their fields, name the switches (#422)
+- Speed: fewer round trips on the visitor path (#421)
+- Security: filter injection, login attempt limits, session revocation and smaller holes (#420)
+- Security: every server action checks the session itself (#419)
+- Fonts: stop preloading the whole tenant font palette on every page (#418)
+- Security: close the routes and dashboard that worked without a login (#417)
+- Admin UI: one page title style, one button radius, title first on Rules (#416)
+- Admin UI: one focus style, real icons, no "NaNK" (#415)
+- Admin UI: own confirm dialogs instead of window.confirm and alert (#414)
+- Admin UI: usable on a phone (#413)
+- Admin UI: logo, one content width, working status colours, fewer rough edges (#412)
+- Favicon: /favicon.svg plus 96 and 192 px PNGs (#411)
+- Sitemap: only the primary Statamic site's entries (#410)
+- Add /sitemap.xml and /robots.txt, per tenant host (#409)
+- Homepage: site name for search results instead of "Home" (#408)
+- Favicon: the Mister Chameleon dot mark instead of the Vercel triangle (#407)
+- Experiments: independent buckets per experiment (#406)
+- Tag-only rules and a consent wait that beats the reveal (keuze 5) (#405)
+- Context builder sets isBotUserAgent for the isBot rule field (#404)
+- Rate limit decide/slot per siteKey, align v1/slot gates with decide (#403)
+- Decision engine correctness: tenant rules never swapped for platform rules, operator fixes (#402)
+- Context builder: cache hits keep every signal, correct cache entries, parallel reads (#401)
+- Decide route hardening: consent-safe persistence, input validation, fewer queries (#400)
+- Snippet runtime hardening: DOM-ready gate, single run, forms, consent (#399)
+- polish(admin): move selected states + switches onto the indigo accent (#398)
+- polish(admin): unify primary action buttons on the indigo accent (#397)
+- polish(admin): align the Billing tab bar with the admin accent (#396)
+- Admin UI polish: strakker + duidelijker (generate-flow, rules-filter, em-dash placeholders) (#395)
+- Platform WP-plugin update proxy (siteKey-auth, private GitHub releases) (#394)
+- AI variant generator: BLOCK-mode output (D1/D3 restje) (#393)
+- AI rule suggestion (D1 fase 2): advises, credit-metered, editable draft (#392)
+- AI variant generator: via AiProvider + credit-metered (#391)
+- chore: remove temporary [temp] diagnostic logging from #373/#374/#375 (#377)
+- chore(abm): remove temporary BAG probe (#356)
+- chore(abm): temporary admin-gated BAG probe endpoint (#355)
+- style(admin): replace em/en-dashes in admin/demo UI copy with natural punctuation (#343)
+- Scenario console: simulate the CBS location fields (#317)
+- Form-provided location as a CBS-enricher input (postcode / place) (#316)
+- Refresh /admin/platform/system + /admin/platform/deployment to reality (#315)
+- Demo cleanup: safe gap fixes after the Mirror switch (#314)
+- Mirror render: self-hosted headless Chrome (drop ScrapingBee SaaS) (#312)
+- CBS location: lazy per-buurt lookup + resumable backfill (drop broken bulk cron) (#311)
+- CBS ingestion: explicit $top/$skip paging, $select, official urbanity class (#310)
+- CBS location enricher (buurt-keyed) + gate the ads path on the first-party flags (#309)
+- Mirror demo: optional JavaScript rendering via ScrapingBee (#308)
+- First-party company DB: durable pool, first-party enricher stage, billing (#307)
+- Remove Synthetic (Legacy) demo mode; Mirror is the only mode (#306)
+- Webhook: optional 'fire once per session' mode (#291)
+- Hero video: focal-point (object-position) control, like images (#287)
+- Branding: tenant-owned light/dark logo variants for the chrome (#286)
+- Hero: defer + poster-first self-hosted background video (+ editor poster hint) (#284)
+- Rules editor: add a webhook-only toggle (#280)
+- Snippet/Statamic: run firmographic enrichment so rule webhooks deliver company data (#282)
+- Admin: expose the server-side Leadinfo (useLeadinfo) toggle (#281)
+- Rule-webhook: always send source/UTM/referrer/visitType in the base context (#279)
+- Warn (non-blocking) when a used copy variable has no fallback (#278)
+- Conditional token segments + whitespace cleanup in substituteContextTokens (#277)
+- Cache compiled rules per config version (drop per-request compilation) (#276)
+- Configurable, consent-aware rule-webhook payload (#275)
+- Add "Bed Head Bold" gallery preset (Statement · Bold & Vivid) (#274)
+- Decouple webhook rules from the variant decision + editable home (#273)
+- Virtual folders for the tenant asset library (#272)
+- Unified outbound-webhooks overview under Audience (#271)
+- Move Personalization performance report into the Personalization sub-nav (#270)
+- CAPI forwarding gated on a new advertising/marketing consent category (#268)
+- Ad-ID capture + storage: gclid/fbclid/msclkid/ttclid, consent-gated (#267)
+- Conditional outbound webhooks: fire a webhook when a rule matches (#266)
+- Show the platform-content editor for external-CMS tenants with platform rows (#264)
+- Warn in the block editor when a platform Content entry overrides a variant (#263)
+- Configurable avatars: image upload in the picker (#262)
+- Gallery presets in the ad-account theme (#261)
+- Gallery presets in the onboarding theme choice (#260)
+- Configurable avatars for segments + interest profiles (emoji/colour) (#258)
+- Add per-block motion field to the CMS blueprint (Statamic -> effectRef) (#257)
+- Per-content-type default motion effects (#256)
+- Hide Storybook deep-link in production (env-aware) (#255)
+- Effect previews Part 2: looping demo swatch per effect in the pickers (#251)
+- Effect previews Part 1: play + replay the block's Motion on the live preview (#250)
+- Scenario Control: highlight the active Simulate-time button (#249)
+- Effects: re-play entrance on soft re-render (never blank on scenario switch) (#248)
+- Effects: add scroll-linked effects (scroll-fade, scroll-scale) (#247)
+- Effects: add stagger entrance-modifier (per-child reveal) (#246)
+- EffectsEditor: warn before silently saving an empty effect list (#245)
+- Effects: add emphasis loops (pulse, glow-pulse) (#244)
+- Effects: add five new entrance effects (slide-in-down, blur-in, pop, flip-in, wipe-reveal) (#242)
+- URGENT: never-blank failsafe + root-cause fix for entrance-effect homepage (#241)
+- Theme: curated themeKey -> gallery bridge (item 6 subsume step) (#240)
+- resolve-theme: fold the four remaining parity tokens into the group fan-out (#239)
+- Snippet: wire declarative effects into the emitBlockInto whole-block path (#238)
+- Effects: per-block-type default tier via Allowed Blocks (#237)
+- Effects: per-adaptive-block effect picker (instance ref) + renderer wiring (#236)
+- Platform: read-only IP company cache admin screen (#235)
+- Explorer: live WCAG contrast warnings (non-blocking) (#234)
+- Ads: thread inherit-host style through serveAds (alongside advertiser brand) (#233)
+- Consolidate design tabs to Theme / Customize / Layout / Typography / Block styles (#232)
+- Theme unify (item 6, final): add-time gallery-preset selection (#231)
+- Theme unify (item 6): categorized gallery-preset picker in the theme-rule editor (#230)
+- Theme unify (item 6): inject block defaultTokens for a contextual gallery preset (#229)
+- Theme unify (item 6, PR 1): contextual gallery-preset injection + mc_theme lock (#228)
+- resolve-theme: parity fan-out so admin color/radius overrides re-derive components (#227)
+- Effects layer (3/4): snippet path (data-mc-fx-* in the snippet runtime) (#224)
+- Effects layer (4/4): managed library + admin editor + render wiring (#225)
+- Effects layer (2/4): advanced effects (parallax, sticky, Ken Burns) (#223)
+- Effects layer (1/4): declarative core + platform runtime for entrance/emphasis (#222)
+- Card-on-dark: lift and outline cards that blend into dark sections (#221)
+- Explorer: derive chrome colours from the palette + optional pickers (#219)
+- Header top band: follow the custom header colour, keep tabs readable (#218)
+- Theme contrast: re-pin at-risk :root tokens + adaptive outline/ghost buttons (#217)
+- IP-cache: key ip_company_cache by HMAC(IP), never store the raw IP (#216)
+- Variables editor: Source first, auto-fill token + label, validate the alias (#215)
+- Carry notification media through the live snippet/addon paths (#214)
+- Recalibrate consent around the anonymity boundary (#213)
+- Let inherit-host-style also inherit host typography sizing (#212)
+- Host CMP consent: read host consent in the snippet, gate the decide route per category (#210)
+- Guard adaptive-block deletion against orphaned rules; show "Used in N rules" (#209)
+- Add "Inherit host style" preset + snippet inherit-render mode (#208)
+- Add deterministic avatars to interest profiles and audience segments (#207)
+- Add TeamNL Oranje preset; remove approximate Dutch Orange card (#206)
+- Make all button labels follow the preset UI font (#205)
+- Make hero/CTA gradient text luminance-aware (#204)
+- Make dropdown + mobile nav text follow a preset header foreground (#202)
+- LAB-style palette cards + collapsible Find by colour filter (#201)
+- Integrate statement, collection, and pride/midnight presets (#200)
+- Broaden copy-variable sources to all scalar FIELD_REGISTRY fields (#199)
+- Admin forgot-password flow (reset link + session revocation) (#198)
+- Find by colour: preset explorer with colour matching + custom presets (#197)
+- Add a Token sets tab and regroup the token-upload surfaces (#196)
+- Preset typography now reaches the whole UI (fontSans + fontUI) (#195)
+- Manageable copy-variables registry with value mapping (#194)
+- Integrate the 24 heritage colour presets (#193)
+- Replace stray NUL byte with a space in RichCopyEditor sentinel (#191)
+- Integrate all 50 LAB colour presets (#190)
+- Unify the design preset chooser (retire the style-family step) (#189)
+- Context variables in body copy (#188)
+- Add a per-tenant Show scenario control toggle on the debug page (#187)
+- Add the 30 LAB colour presets to the gallery, grouped by category (#186)
+- Apply a token set as a complete look, like a preset (#185)
+- Form contact-panel: shared media stack instead of Photo URL (#184)
+- Suppress a dismissed always-notification for the rest of the session (#183)
+- Clarify the two design token formats on the design page (#182)
+- Rule editor: unify Then show grid + replace em-dashes with middots (#181)
+- Design token set library (CRUD) + remove hardcoded Aurora button (#180)
+- Add notification slot to the rule editor Then show (#179)
+- Coalesce in-flight enrichment provider lookups (#65) (#178)
+- Gate content-status to platform-CMS tenants (#172 parity) (#177)
+- Live preview for conversion + notification blocks (#176)
+- Make R2 the deterministic default + non-destructive asset migration (#175)
+- Submissions per form type (not a sibling tab) (#174)
+- Rules editor UI/UX revamp (authoring layer only) (#173)
+- Conversion book-demo: localized booking fallback on the snippet path (#165)
+- Encrypt form submission payloads at rest (AES-256-GCM + email-hash lookup) (#161)
+- Notification block: media (image/video) beside the text, all positions (#159)
+- Wire the cta_newsletter CTA to the tenant forms pipeline (#158)
+- Snippet HTML support for the CTA media variants (media split + media background) (#157)
+- CTA media variants (media split + media background) with per-button style (#156)
+- Remove the kind eyebrow from proof_spotlight (#154)
+- Bring the rich CtaSectionBlock variants to the adaptive CTA slot (reuse via delegation) (#153)
+- Inline rich text for block copy fields (#150)
+- Per-block media side for spotlight variants (#147)
+- Read-only block preview on the tenant blocks page (#146)
+- Notifications (PR-B): positions + frequency capping + admin (#145)
+- Media spotlight admin (re-land PR-A2 onto main) (#144)
+- Media spotlight (PR-A): shared media core + proof_spotlight + feature_spotlight (#142)
+- Custom attributes: generic domain attributes in rule conditions (#141)
+- Cluistra demo-set: tenant-aware context switcher + time-driven notification (dev) (#137)
+- Merge pull request #134 from jmulders/fix/design-manage-overview
+- Merge pull request #133 from jmulders/fix/billing-webhook-hardening
+- Merge pull request #132 from jmulders/fix/design-token-imports
+- Merge pull request #131 from jmulders/fix/rules-remove-emdash
+- Merge pull request #130 from jmulders/fix/abm-inline-edit
+- Merge pull request #129 from jmulders/fix/asset-picker-thumbnails
+- style(rules): em-dashes uit alle rule-copy (labels/reasons)
+- Merge pull request #128 from jmulders/feat/rules-recipe-catalogue
+- a11y(rules): focus-trap op de recept-galerij-modal
+- Merge pull request #127 from jmulders/fix/hero-preview-crop
+- style(rules): geen em-dashes in recept-copy
+- Merge pull request #126 from jmulders/chore/rules-editor-ux
+- i18n(rules-editor): "Set context" + laatste Nederlandse strings weg
+- Merge pull request #125 from jmulders/docs/claude-md-migratie-correctie
+- Merge pull request #124 from jmulders/docs/migratie-ledger-reconcile
+- Merge pull request #123 from jmulders/docs/migratie-registratie-163-164
+- Merge pull request #122 from jmulders/chore/dashboard-ux-and-stats-tab
+- Merge pull request #121 from jmulders/feat/rule-context-writes
+- test(rule-context): increment 8 — gerichte tests voor de nieuwe primitieven
+- i18n(rules-admin): diagnostics-panelen naar het Engels
+- Merge pull request #120 from jmulders/feat/rule-context-writes
+- Merge pull request #119 from jmulders/demo-into-scenario-control
+- Demo: fold role switcher + profile readout into Scenario Control as a Demo tab
+- Merge pull request #118 from jmulders/demo-handle-topleft
+- Demo chrome: move collapsed handle to top-left, clear of the Scenario Control panel
+- Merge pull request #117 from jmulders/demo-notification-inset
+- Demo chrome: drop role bar + collapsed handle below the top notification banner
+- Merge pull request #115 from jmulders/fix/snippet-timing-and-rulefire
+- Demo chrome: responsive role bar + profile panel on mobile
+- Merge pull request #114 from jmulders/fix/snippet-timing-and-rulefire
+- Merge pull request #113 from jmulders/fix/careers-filter-september-note
+- Merge pull request #112 from jmulders/fix/careers-filter-september-note
+- chore(demo+docs): careers-presets uit de statamic product-demo (config-build filtert preset.careers*) + september-besluit 'snippet-varianten platform-native' in de backlog
+- Merge pull request #111 from jmulders/feat/platform-first-adaptive-content
+- Merge pull request #110 from jmulders/demo-inklap-highlight
+- Merge pull request #109 from jmulders/fix/statamic-form-slot-fieldset
+- Merge pull request #108 from jmulders/fix/statamic-form-slot-fieldset
+- Merge pull request #107 from jmulders/fix/statamic-form-slot-fieldset
+- Merge pull request #106 from jmulders/fix/statamic-form-slot-fieldset
+- migration 163: rule_fire_daily ensure — level dev/prod to the daily-counter end state + drop legacy append table and 2-arg overload (idempotent)
+- Merge pull request #105 from jmulders/fix/statamic-form-slot-fieldset
+- Merge pull request #104 from jmulders/fix/statamic-form-slot-fieldset
+- bench: two-tenant decide p95 + cross-tenant isolation check (npm run bench:decide)
+- harden: per-tenant cache ownership guard + reframe rules toggle as instant revert-to-default kill-switch
+- Merge pull request #103 from jmulders/fix/statamic-form-slot-fieldset
+- Decision: cache the tenant rules config off the decide hot path
+- Snippet: reveal at 700ms, jump-free, with CLS reservation
+- Homepage pipeline: hard time budget on the server-side decision
+- Merge pull request #102 from jmulders/fix/statamic-form-slot-fieldset
+- Revert "AI: draft form and email variant copy from a brief"
+- AI: draft form and email variant copy from a brief
+- Merge pull request #101 from jmulders/fix/statamic-form-slot-fieldset
+- Forms: route the submitter confirmation through the adaptive email pipeline
+- Merge pull request #100 from jmulders/fix/statamic-form-slot-fieldset
+- Email variants: full block editor (adaptive keys + text + HTML, ordered)
+- Copy: strip AI-tell punctuation from admin UI strings
+- Email page: author email variants per template
+- Rules editor: target email variants (and unify the targeting control)
+- Adaptive email: rule-selected email variants (engine + runtime)
+- Merge pull request #99 from jmulders/fix/statamic-form-slot-fieldset
+- Nav phase 3: consolidate Content pages under /content/*
+- Merge pull request #98 from jmulders/fix/statamic-form-slot-fieldset
+- Cleanup: remove dead contextual segment/rule matching
+- Retire the contextual CTA overlay subsystem
+- Merge pull request #97 from jmulders/fix/statamic-form-slot-fieldset
+- Adaptive Blocks: surface Forms as a slot category
+- Merge pull request #96 from jmulders/fix/statamic-form-slot-fieldset
+- Rules: group form-variant selects under one collapsible 'Form variants' block
+- Merge pull request #95 from jmulders/fix/statamic-form-slot-fieldset
+- Rules: always show the form-variant select, even with no variants yet
+- Merge pull request #94 from jmulders/fix/statamic-form-slot-fieldset
+- Merge slot selection mode into the Adaptive Blocks page
+- Merge pull request #93 from jmulders/fix/statamic-form-slot-fieldset
+- Forms: field-set editor in the variant editor
+- Retire the contextual-forms page; unify on variants + rules
+- Forms phase 2.2c: target form variants from the rules builder
+- Forms phase 2.2b: variant editor UI on the per-form page
+- Merge pull request #92 from jmulders/fix/statamic-form-slot-fieldset
+- Forms phase 2.2a: form-variant authoring server actions
+- Forms phase 2.1: decide route resolves form variants via the rule engine
+- Forms phase 2.1: FormVariantContent + assembleResolvedForm (pure)
+- Forms phase 1: render the form layout in the platform FormSectionBlock too
+- Forms phase 1: admin UI to pick a form layout + contact panel
+- Forms phase 1: presentation layouts in the snippet renderer
+- Merge pull request #91 from jmulders/fix/statamic-form-slot-fieldset
+- Admin nav URL refactor — phase 2: Audience under /audience/*
+- Admin nav URL refactor — phase 1: Personalization under /personalization/*
+- Admin nav: fix stale doc comment + link orphan pages
+- Admin UI copy cleanup: English, no em dashes, fewer colons
+- Move Contextual forms into the Personalization tab
+- Merge pull request #90 from jmulders/fix/statamic-form-slot-fieldset
+- Add Cloudflare Turnstile (CAPTCHA) with a per-form on/off toggle
+- Merge pull request #89 from jmulders/fix/statamic-form-slot-fieldset
+- reencrypt script: decode service_role JWT ref, catch key/URL project mismatch
+- reencrypt script: inline env wins over dotenvx + target-db diagnostic
+- reencrypt script: inline crypto so it runs standalone (no server-only)
+- Add email-secret re-encryption migration script
+- Merge pull request #88 from jmulders/fix/statamic-form-slot-fieldset
+- Merge pull request #87 from jmulders/fix/statamic-form-slot-fieldset
+- Merge pull request #86 from jmulders/fix/statamic-form-slot-fieldset
+- WP plugin 0.5.9: single Form slot + conditional Form type; tested up to 7.0
+- Hide Default Variant field for Form context slots
+- Render Form context slots on the live site (server-side form section)
+- Merge pull request #85 from jmulders/fix/statamic-form-slot-fieldset
+- Rework Statamic form slot: single 'form' type + conditional form_type
+- Merge pull request #84 from jmulders/fix/statamic-form-slot-fieldset
+- Merge pull request #83 from jmulders/fix/preview-consent-and-toggle-label
+- Merge pull request #82 from jmulders/feat/form-cms-context-slot
+- Merge pull request #81 from jmulders/feat/adaptive-form-block
+- Merge pull request #80 from jmulders/feat/block-token-groups-per-slot
+- Merge pull request #79 from jmulders/feat/block-token-groups-per-slot
+- Merge pull request #78 from jmulders/feat/block-live-preview
+- Merge pull request #77 from jmulders/fix/email-footer-absolute-url
+- Merge pull request #76 from jmulders/feat/email-native-blocks
+- Merge pull request #75 from jmulders/chore/email-nav-label
+- style(email): tidy form-submit trigger layout (Enabled on its own row; template+save aligned)
+- chore(nav): rename tenant email tab 'Adaptive email' to 'Email'
+- Merge pull request #74 from jmulders/feat/email-native-blocks
+- Merge pull request #73 from jmulders/fix/platform-email-decrypt
+- Merge pull request #72 from jmulders/feat/email-native-blocks
+- Merge pull request #71 from jmulders/feat/platform-email-test
+- Merge pull request #70 from jmulders/fix/advertiser-publishers-tab
+- Merge pull request #69 from jmulders/feat/email-template-editor
+- merge main into feat/email-template-editor (keep emailTemplates + blockContext)
+- Merge pull request #68 from jmulders/chore/tenant-nav-reorg
+- Merge pull request #67 from jmulders/feat/contextual-forms
+- Merge pull request #66 from jmulders/fix/advertiser-publishers-tab
+- chore(nav): add Adaptive email nav item (Content group) so the email pages are reachable
+- Merge pull request #65 from jmulders/feat/advertiser-publishers
+- chore(nav): group Theme switching under Design; consolidate Adaptive blocks to its own page (remove duplicate panel from Content)
+- Merge pull request #64 from jmulders/feat/contextual-forms
+- Merge pull request #63 from jmulders/feat/ads-publisher-breakdown
+- Merge pull request #62 from jmulders/feat/adaptive-email-batch
+- Merge pull request #61 from jmulders/fix/ai-logs-features-guard
+- Merge pull request #60 from jmulders/feat/adaptive-email-design
+- merge main into feat/adaptive-email-design (keep adaptiveEmail + adRateCard)
+- merge main into fix/ai-logs-features-guard (keep adaptiveEmail + adRateCard)
+- Merge pull request #59 from jmulders/feat/adaptive-email-design
+- Merge pull request #58 from jmulders/feat/snippet-consent
+- Merge pull request #57 from jmulders/feat/ads-publisher-revshare
+- Merge pull request #56 from jmulders/feat/ads-account-theme
+- Merge pull request #55 from jmulders/feat/ads-sessions-enrich
+- Merge pull request #54 from jmulders/feat/ads-rate-lock
+- Merge pull request #53 from jmulders/feat/ads-creative-tokens
+- Merge pull request #52 from jmulders/chore/wp-plugin-0.5.8
+- Merge pull request #51 from jmulders/feat/ads-leadinfo-rewire
+- chore(wp-plugin): 0.5.8 — icon-verification release (no functional change)
+- Merge pull request #50 from jmulders/feat/ads-ga4-leadinfo
+- Merge pull request #49 from jmulders/fix/advertiser-integrations-nav
+- Merge pull request #48 from jmulders/feat/ads-rule-targeting
+- Merge pull request #47 from jmulders/fix/hide-ads-tab-cms
+- Merge pull request #46 from jmulders/feat/ads-firmographic-live
+- Merge branch 'feat/ads-targeting' into feat/ads-firmographic-live
+- Merge pull request #45 from jmulders/feat/ads-targeting
+- Merge pull request #44 from jmulders/feat/ads-live-billing
+- Merge pull request #43 from jmulders/fix/credit-wallet-rpc-fallback
+- Merge pull request #42 from jmulders/fix/credit-wallet-rpc-fallback
+- migration: realign credit_wallet RPC signature with code + ledger table
+
