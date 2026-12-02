@@ -3,7 +3,8 @@
 /**
  * Read-only table of the platform first-party company DB, with a name/domain
  * search, a matched filter, a pool stats panel, per-row provenance/freshness, an
- * expandable raw provider payload, and a single global Clear action (confirmed).
+ * expandable raw provider payload, a single global Clear action (confirmed), and
+ * a lookup by IP address (hashed on the server, never stored or shown).
  *
  * The server sends firmographic + provenance fields and the raw provider payload
  * (company-level, not personal); no IP or hash ever reaches this component.
@@ -13,6 +14,7 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { IpCacheEntry, IpCacheOverview } from "../actions";
 import { clearIpCacheAction } from "../actions";
+import { IpLookup } from "./IpLookup";
 
 type MatchedFilter = "all" | "matched" | "unmatched";
 
@@ -100,6 +102,8 @@ export function IpCacheClient({ initial }: { initial: IpCacheOverview }) {
         <StatTile label="Leadinfo calls saved" value={stats.savedLeadinfoCalls} sub="first-party hits billed" />
         <StatTile label="Freshness (shown)" value={`${stats.fresh}/${stats.stale}/${stats.expired}`} sub="fresh / stale / expired" />
       </div>
+
+      <IpLookup />
 
       {/* Controls */}
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center", marginBottom: 12 }}>

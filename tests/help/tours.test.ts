@@ -16,7 +16,7 @@ import { allHelpSectionIds, HELP_START, SNIPPET_TAB_SECTIONS, BILLING_TAB_SECTIO
 import {
   TOURS, tourForSection, tourById, parseSeen, isTourSeen, markTourSeen,
 } from "../../lib/help/tours.ts";
-import { placePopover } from "../../lib/help/tour-position.ts";
+import { placePopover, shouldAlignTop, TOP_SAFE } from "../../lib/help/tour-position.ts";
 
 const manual = parseManual(readFileSync("docs/handleiding.md", "utf8"));
 
@@ -129,6 +129,24 @@ describe("popover placement", () => {
     assert.equal(p.side, "inside");
     assert.ok(p.left + pop.width <= vp.width - 12);
     assert.ok(p.top >= 12 && p.top + pop.height <= vp.height - 12);
+  });
+});
+
+describe("tall blocks", () => {
+  const pop = { width: 352, height: 213 };
+  const vp = { width: 800, height: 758 };
+
+  it("a centred checklist is moved to the top so the card fits below it", () => {
+    const centred = { top: 183.5, left: 20, width: 760, height: 391 };
+    assert.equal(placePopover(centred, pop, vp).side, "inside");
+    assert.equal(shouldAlignTop(centred, pop, vp), true);
+    const atTop = { ...centred, top: TOP_SAFE };
+    assert.equal(placePopover(atTop, pop, vp).side, "below");
+  });
+
+  it("small elements and blocks taller than the screen are left alone", () => {
+    assert.equal(shouldAlignTop({ top: 300, left: 20, width: 200, height: 40 }, pop, vp), false);
+    assert.equal(shouldAlignTop({ top: 0, left: 20, width: 760, height: 1400 }, pop, vp), false);
   });
 });
 

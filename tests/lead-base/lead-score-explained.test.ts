@@ -111,6 +111,11 @@ describe("leads page wiring", () => {
     assert.match(src, />Next step</);
   });
 
+  it("the explanation stays in view when the table scrolls sideways", () => {
+    const details = readFileSync("app/admin/tenants/[tenantId]/audience/leads/_components/LeadScoreDetails.tsx", "utf8");
+    assert.match(details, /className="sticky left-6 grid w-\[min\(52rem,calc\(100vw-5rem\)\)\]/);
+  });
+
   it("expanded rows span every column", () => {
     const thead = src.slice(src.indexOf("<thead"), src.indexOf("</thead>"));
     const columns = (thead.match(/<th\b/g) ?? []).length;

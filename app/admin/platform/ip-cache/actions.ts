@@ -22,6 +22,8 @@ import { getRequiredAdminSession, isSuperAdmin, requireSuperAdmin } from "@/lib/
 import { getDb } from "@/data/db";
 import { freshness, type Freshness } from "@/enrichment/ip-company-cache-ttl";
 import { requireSuperAdminAction } from "@/lib/admin-auth/action-guard";
+import { ipHash } from "@/lib/ip-hash";
+import { ipLookupCandidates } from "./ip-lookup";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function db(): any { return getDb() as any; }
@@ -88,6 +90,26 @@ interface CacheDbRow {
   raw:              unknown;
 }
 
+function toEntry(r: CacheDbRow, now: number): IpCacheEntry {
+  return {
+    matched:         r.matched === true,
+    companyName:     r.company_name,
+    companyDomain:   r.company_domain,
+    companyIndustry: r.company_industry,
+    companySize:     r.company_size,
+    countryCode:     r.country_code,
+    region:          r.region,
+    city:            r.city,
+    refreshedAt:     r.refreshed_at,
+    confidence:      r.confidence,
+    lastVerifiedAt:  r.last_verified_at,
+    verifyCount:     Number(r.verify_count ?? 0) || 0,
+    source:          r.source,
+    freshness:       freshness({ matched: r.matched === true, refreshed_at: r.refreshed_at, last_verified_at: r.last_verified_at }, now),
+    raw:             r.raw ?? null,
+  };
+}
+
 export async function fetchIpCacheAction(): Promise<IpCacheOverview> {
   await requireSuperAdmin();
 
@@ -102,23 +124,7 @@ export async function fetchIpCacheAction(): Promise<IpCacheOverview> {
       .order("refreshed_at", { ascending: false })
       .limit(ROW_LIMIT);
     total = typeof count === "number" ? count : (data?.length ?? 0);
-    rows = ((data ?? []) as CacheDbRow[]).map((r) => ({
-      matched:         r.matched === true,
-      companyName:     r.company_name,
-      companyDomain:   r.company_domain,
-      companyIndustry: r.company_industry,
-      companySize:     r.company_size,
-      countryCode:     r.country_code,
-      region:          r.region,
-      city:            r.city,
-      refreshedAt:     r.refreshed_at,
-      confidence:      r.confidence,
-      lastVerifiedAt:  r.last_verified_at,
-      verifyCount:     Number(r.verify_count ?? 0) || 0,
-      source:          r.source,
-      freshness:       freshness({ matched: r.matched === true, refreshed_at: r.refreshed_at, last_verified_at: r.last_verified_at }, now),
-      raw:             r.raw ?? null,
-    }));
+    rows = ((data ?? []) as CacheDbRow[]).map((r) => toEntry(r, now));
   } catch {
     // Best-effort: an empty table (or a missing store) renders the empty state.
     rows = [];
@@ -179,5 +185,39 @@ export async function clearIpCacheAction(): Promise<{ ok: true; cleared: number 
     return { ok: true, cleared: typeof count === "number" ? count : 0 };
   } catch {
     return { ok: false, error: "Could not clear the cache. Please try again." };
+  }
+}
+
+export type IpLookupResult =
+  | { ok: true; found: true; entry: IpCacheEntry }
+  | { ok: true; found: false }
+  | { ok: false; error: string };
+
+/**
+ * Look one IP address up in the store. The address is hashed here the same way
+ * a visitor's is and only the hash is queried. The address is not stored,
+ * logged or returned, and neither is its hash.
+ */
+export async function lookupIpCacheAction(ip: string): Promise<IpLookupResult> {
+  await requireSuperAdminAction();
+
+  const session = await getRequiredAdminSession();
+  if (!isSuperAdmin(session)) return { ok: false, error: "Only platform admins can look up an address." };
+
+  const candidates = ipLookupCandidates(ip);
+  if (!candidates) return { ok: false, error: "Enter a valid IPv4 or IPv6 address." };
+
+  try {
+    const { data, error } = await db()
+      .from("ip_company_cache")
+      .select(SAFE_COLS)
+      .in("ip_hash", candidates.map(ipHash))
+      .order("refreshed_at", { ascending: false })
+      .limit(1);
+    if (error) return { ok: false, error: "The lookup failed. Please try again." };
+    const row = (data as CacheDbRow[] | null)?.[0];
+    return row ? { ok: true, found: true, entry: toEntry(row, Date.now()) } : { ok: true, found: false };
+  } catch {
+    return { ok: false, error: "The lookup failed. Please try again." };
   }
 }
