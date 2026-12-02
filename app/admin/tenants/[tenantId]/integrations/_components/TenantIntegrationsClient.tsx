@@ -999,7 +999,7 @@ export function TenantIntegrationsClient({
                   onChange={(e) => setStoryblokRegion(e.target.value)}
                   className="w-full rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
                 >
-                  <option value="">: Platform default: </option>
+                  <option value="">Platform default</option>
                   <option value="eu">EU</option>
                   <option value="us">US</option>
                   <option value="ap">AP</option>
@@ -1014,7 +1014,7 @@ export function TenantIntegrationsClient({
                   onChange={(e) => setStoryblokVersion(e.target.value)}
                   className="w-full rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs text-neutral-700 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
                 >
-                  <option value="">: Platform default: </option>
+                  <option value="">Platform default</option>
                   <option value="published">Published</option>
                   <option value="draft">Draft</option>
                 </select>

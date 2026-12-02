@@ -1021,6 +1021,12 @@ export function TenantSettingsForm({
       ? "Platform CMS stores variant content directly in your Mister Chameleon database. No external CMS needed. Edit variants on the Content tab."
       : form.cms.provider === "mock"
         ? "Mock provider is for local development only. Switch to a real CMS provider before going live."
+        : form.cms.provider === "statamic"
+          // Statamic needs only the address of the tenant's own CMS; the
+          // project/dataset pair is Sanity's and is not used here.
+          ? (form.cms.statamicBaseUrl.trim()
+              ? undefined
+              : "Fill in the Base URL of this tenant's CMS below, or run Finalize on the Setup page, which sets it.")
         : !form.cms.projectId.trim()
           ? "Enter the project ID and dataset below to fully configure this CMS integration."
           : undefined;
@@ -1424,6 +1430,9 @@ export function TenantSettingsForm({
           {/* Credential fields — hidden for platform and mock providers */}
           {form.cms.provider !== "platform" && (
             <>
+              {/* Project/dataset pair: Sanity's (and Storyblok's space/environment).
+                  Statamic does not use it, so it is not shown there. */}
+              {form.cms.provider !== "statamic" && (
               <div className="grid gap-4 sm:grid-cols-2">
                 <Field
                   label={CMS_FIELD_LABELS[form.cms.provider].projectId}
@@ -1457,6 +1466,7 @@ export function TenantSettingsForm({
                   />
                 </Field>
               </div>
+              )}
 
               {/* Sanity-specific optional fields */}
               {form.cms.provider === "sanity" && (
@@ -1497,7 +1507,7 @@ export function TenantSettingsForm({
               {form.cms.provider === "statamic" && (
                 <Field
                   label="Base URL"
-                  hint="Optional, overrides the platform-level Statamic base URL for this tenant"
+                  hint="The address of this tenant's own CMS, set by Finalize on the Setup page. Leave empty only to use the shared platform CMS."
                 >
                   <input
                     type="url"
@@ -1697,7 +1707,7 @@ export function TenantSettingsForm({
               }}
               className={cn(selectCls, "w-auto")}
             >
-              <option value="">: Select language preset, </option>
+              <option value="">Select a language preset…</option>
               {LANGUAGE_PRESETS.filter(
                 (p) => !form.languages.some((l) => l.code === p.code),
               ).map((p) => (
