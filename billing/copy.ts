@@ -331,6 +331,10 @@ export const EMPTY_STATES: Record<string, EmptyStateCopy> = {
     title: "No usage this month",
     body:  "No enrichments have run yet this period. Usage will appear here as visitors are processed.",
   },
+  no_credits_used: {
+    title: "No credits used this month",
+    body:  "Enrichments did run, but none cost credits this period: they were cached, blocked, or this tenant is exempt from billing. The feature breakdown below shows the calls.",
+  },
   no_transactions: {
     title: "No transactions yet",
     body:  "The transaction ledger will fill up as credits are added and enrichments run.",

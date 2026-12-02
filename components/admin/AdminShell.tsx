@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { crumbHref } from "@/lib/admin/breadcrumbs";
+import { crumbHref, crumbHasNoPage } from "@/lib/admin/breadcrumbs";
 import Link            from "next/link";
 import { Fragment }    from "react";
 import { ResponsiveSidebar, SidebarMenuButton } from "@/components/admin/ResponsiveSidebar";
@@ -31,9 +31,10 @@ function AdminTopBar() {
 
   // Derive breadcrumb segments: ["admin", "platform", "demo-importer"] → crumbs
   const parts   = pathname.split("/").filter(Boolean);
-  const crumbs: { label: string; href: string }[] = parts.map((seg, i) => ({
-    label: humanize(seg),
-    href:  crumbHref(parts, i),
+  const crumbs: { label: string; href: string; noPage: boolean }[] = parts.map((seg, i) => ({
+    label:  humanize(seg),
+    href:   crumbHref(parts, i),
+    noPage: crumbHasNoPage(parts, i),
   }));
 
   return (
@@ -51,6 +52,8 @@ function AdminTopBar() {
                 <li>
                   {isLast ? (
                     <span className="font-medium text-neutral-700">{crumb.label}</span>
+                  ) : crumb.noPage ? (
+                    <span className="text-neutral-400">{crumb.label}</span>
                   ) : (
                     <Link
                       href={crumb.href}

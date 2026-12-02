@@ -11,7 +11,7 @@ import assert from "node:assert/strict";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 
-import { crumbHref } from "../../lib/admin/breadcrumbs.ts";
+import { crumbHref, crumbHasNoPage } from "../../lib/admin/breadcrumbs.ts";
 
 function* pages(dir: string): Generator<string> {
   for (const e of readdirSync(dir)) {
@@ -39,6 +39,11 @@ describe("breadcrumbs", () => {
   it("other crumbs are the plain path", () => {
     assert.equal(crumbHref(parts("/admin/tenants/statamic/rules/attributes"), 3), "/admin/tenants/statamic/rules");
     assert.equal(crumbHref(parts("/admin/platform/integrations"), 1), "/admin/platform");
+  });
+  it("/admin/platform has no page, so its crumb is plain text (owner, 2 Dec 2026: it linked to a 404)", () => {
+    assert.equal(crumbHasNoPage(parts("/admin/platform/integrations"), 1), true);
+    assert.equal(crumbHasNoPage(parts("/admin/platform/integrations"), 2), false);
+    assert.equal(crumbHasNoPage(parts("/admin/tenants/statamic/rules"), 1), false);
   });
 });
 
