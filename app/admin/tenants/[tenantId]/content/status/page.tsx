@@ -164,6 +164,7 @@ export default async function TenantContentStatusPage({
         </div>
         <Link
           href={`/admin/tenants/${tenantId}/content/pages`}
+          data-tour="content-status-manage"
           className="inline-flex h-8 items-center rounded-md bg-brand-500 px-3 text-xs font-medium text-white hover:bg-brand-600 transition-colors"
         >
           Manage pages →
@@ -171,7 +172,7 @@ export default async function TenantContentStatusPage({
       </div>
 
       {/* Summary stats */}
-      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div data-tour="content-status-stats" className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard label="Total pages" value={totalPages} />
         <StatCard label="Total blocks" value={totalBlocks} sub={totalPages ? `avg ${(totalBlocks / totalPages).toFixed(1)} per page` : "no pages yet"} />
         <StatCard label="Templates" value={Object.keys(byTemplate).length} sub="distinct templates used" />
@@ -187,6 +188,7 @@ export default async function TenantContentStatusPage({
         {/* Template breakdown */}
         <Card>
           <CardContent>
+            <div data-tour="content-status-templates">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
               Template breakdown
             </p>
@@ -211,12 +213,14 @@ export default async function TenantContentStatusPage({
                   ))}
               </div>
             )}
+            </div>
           </CardContent>
         </Card>
 
         {/* Top block types */}
         <Card>
           <CardContent>
+            <div data-tour="content-status-blocks">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
               Block types used
             </p>
@@ -245,12 +249,14 @@ export default async function TenantContentStatusPage({
                 ))}
               </div>
             )}
+            </div>
           </CardContent>
         </Card>
 
         {/* Recently updated pages */}
         <Card className="lg:col-span-2">
           <CardContent>
+            <div data-tour="content-status-recent">
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
               Recently updated pages
             </p>
@@ -327,6 +333,7 @@ export default async function TenantContentStatusPage({
                 </Link>
               </div>
             )}
+            </div>
           </CardContent>
         </Card>
 

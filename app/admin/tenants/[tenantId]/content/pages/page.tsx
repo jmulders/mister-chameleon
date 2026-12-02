@@ -108,6 +108,7 @@ function PageRow({
           href={`/admin/tenants/${tenantId}/content/pages/${page.id}`}
           className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
           aria-label={`Edit ${page.title}`}
+          data-tour="content-pages-edit"
         >
           Edit →
         </Link>
@@ -149,7 +150,7 @@ export default async function TenantPagesPage({
         </Link>
       </div>
 
-      <div className="mb-6 flex items-center justify-between">
+      <div data-tour="content-pages-header" className="mb-6 flex items-center justify-between">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Pages</h1>
           <Text variant="body-sm" color="muted" className="mt-1">
@@ -170,7 +171,7 @@ export default async function TenantPagesPage({
         </Card>
       ) : (
         <Card padding="none">
-          <div className="overflow-x-auto">
+          <div data-tour="content-pages-table" className="overflow-x-auto">
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50">

@@ -192,7 +192,7 @@ export function PipelineStageEditor({
       {waveGroups.map((group) => (
         <div key={String(group.wave)}>
           {/* Wave header */}
-          <div className="mb-3">
+          <div data-tour="pipeline-wave" className="mb-3">
             <h2 className="flex items-center gap-2 text-sm font-semibold text-neutral-800">
               <span
                 className={cn(
@@ -268,7 +268,7 @@ export function PipelineStageEditor({
                   </div>
 
                   {/* Controls */}
-                  <div className="flex items-center gap-2 flex-shrink-0 pt-0.5">
+                  <div data-tour="pipeline-controls" className="flex items-center gap-2 flex-shrink-0 pt-0.5">
                     {/* Reorder arrows */}
                     <div className="flex flex-col gap-0.5">
                       <button
@@ -343,7 +343,7 @@ export function PipelineStageEditor({
       </div>
 
       {/* Save / Reset bar */}
-      <div className="sticky bottom-0 flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white px-5 py-3.5 shadow-sm">
+      <div data-tour="pipeline-save" className="sticky bottom-0 flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white px-5 py-3.5 shadow-sm">
         <div className="text-sm">
           {isPending && (
             <span className="text-neutral-500">Saving…</span>

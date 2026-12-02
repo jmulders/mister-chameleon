@@ -79,7 +79,7 @@ export function AttributesClient({
         </p>
       )}
 
-      <div className="flex flex-col gap-3">
+      <div data-tour="rules-attributes-list" className="flex flex-col gap-3">
         {rows.map((row, i) => (
           <div key={i} className="rounded-lg border border-neutral-200 bg-white p-3">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_130px]">
@@ -155,6 +155,7 @@ export function AttributesClient({
       <div className="mt-4 flex items-center gap-3">
         <button
           type="button"
+          data-tour="rules-attributes-add"
           onClick={addRow}
           className="rounded border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50"
         >
@@ -162,6 +163,7 @@ export function AttributesClient({
         </button>
         <button
           type="button"
+          data-tour="rules-attributes-save"
           onClick={save}
           disabled={pending}
           className="rounded-lg bg-indigo-600 px-4 py-1.5 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-60"

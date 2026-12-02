@@ -255,6 +255,7 @@ export function AssetLibraryClient({
         {/* Upload button */}
         <button
           type="button"
+          data-tour="content-assets-upload"
           onClick={() => fileInputRef.current?.click()}
           disabled={uploading}
           className={cn(
@@ -287,7 +288,7 @@ export function AssetLibraryClient({
         />
 
         {/* Search */}
-        <div className="relative flex-1 min-w-48">
+        <div data-tour="content-assets-search" className="relative flex-1 min-w-48">
           <SearchIcon className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
           <input
             type="text"
@@ -337,7 +338,7 @@ export function AssetLibraryClient({
         </select>
 
         {/* New folder */}
-        <div className="flex items-center gap-1">
+        <div data-tour="content-assets-folder" className="flex items-center gap-1">
           <input
             type="text"
             value={newFolder}
@@ -361,7 +362,7 @@ export function AssetLibraryClient({
         </div>
 
         {/* View mode toggle */}
-        <div className="flex rounded-lg border border-neutral-200 overflow-hidden">
+        <div data-tour="content-assets-view" className="flex rounded-lg border border-neutral-200 overflow-hidden">
           <button
             type="button"
             onClick={() => setViewMode("grid")}
@@ -432,7 +433,7 @@ export function AssetLibraryClient({
 
       {/* Grid view */}
       {viewMode === "grid" && filtered.length > 0 && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
+        <div data-tour="content-assets-library" className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6">
           {filtered.map((asset) =>
             editingId === asset.id ? (
               <EditCard
@@ -464,7 +465,7 @@ export function AssetLibraryClient({
 
       {/* List view */}
       {viewMode === "list" && filtered.length > 0 && (
-        <div className="overflow-hidden rounded-xl border border-neutral-200">
+        <div data-tour="content-assets-library" className="overflow-hidden rounded-xl border border-neutral-200">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50 text-left">

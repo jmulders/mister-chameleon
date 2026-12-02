@@ -34,7 +34,7 @@ export function PersonalizationReport({
 
   return (
     <div className="space-y-5">
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+      <div data-tour="performance-totals" className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat label="Profiles" value={String(perf.total)} sub={perf.sampleCapped ? "sample capped" : undefined} />
         <Stat label="Conversions" value={String(perf.converted)} sub="form submissions" />
         <Stat label="Conversion rate" value={fmtPct(overallRate)} />
@@ -46,7 +46,7 @@ export function PersonalizationReport({
       </div>
 
       {hasHoldout && (
-        <section className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-5">
+        <section data-tour="performance-holdout" className="rounded-lg border border-indigo-200 bg-indigo-50/40 p-5">
           <h2 className="mb-1 text-sm font-semibold text-neutral-900">
             Randomized holdout (true lift)
             {trueLift !== null && (
@@ -89,7 +89,7 @@ export function PersonalizationReport({
         </section>
       )}
 
-      <section className="rounded-lg border border-neutral-200 p-5">
+      <section data-tour="performance-baseline" className="rounded-lg border border-neutral-200 p-5">
         <h2 className="mb-1 text-sm font-semibold text-neutral-900">Personalized vs baseline</h2>
         <p className="mb-3 text-xs text-neutral-500">
           &quot;Personalized&quot; = visitors who matched at least one audience segment (and thus
@@ -124,7 +124,7 @@ export function PersonalizationReport({
         </div>
       </section>
 
-      <section className="rounded-lg border border-neutral-200 p-5">
+      <section data-tour="performance-segments" className="rounded-lg border border-neutral-200 p-5">
         <h2 className="mb-3 text-sm font-semibold text-neutral-900">Conversion by segment</h2>
         {perf.bySegment.length === 0 ? (
           <p className="text-xs text-neutral-400">No segment data yet.</p>

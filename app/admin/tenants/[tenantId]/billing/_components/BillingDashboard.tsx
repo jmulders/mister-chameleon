@@ -445,7 +445,7 @@ function BalanceHero({
   const cap = (wallet as Record<string, unknown> | null)?.["monthly_credit_cap_cents"] as number | undefined ?? 0;
 
   return (
-    <div className={`mb-6 rounded-xl border-2 ${status.heroBorder} bg-white p-6`}>
+    <div data-tour="billing-balance" className={`mb-6 rounded-xl border-2 ${status.heroBorder} bg-white p-6`}>
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <p className="text-xs font-medium uppercase tracking-wide text-neutral-400">
@@ -687,7 +687,7 @@ function TabNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   ];
 
   return (
-    <div className="mb-6 flex items-center border-b border-neutral-200">
+    <div data-tour="billing-tabs" className="mb-6 flex items-center border-b border-neutral-200">
     <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
       {tabs.map((t) => (
         <button
@@ -3618,7 +3618,7 @@ export function BillingDashboard({
       {tab === "credits" && (
         <div className="space-y-6">
           {/* PART 2: Category overview */}
-          <section>
+          <section data-tour="billing-categories">
             <SectionTitle sub="Enrichment credits consumed by category this month. These are separate from session credits. See the Sessions tab for personalised visit usage.">
               {LABELS.SECTION_CATEGORIES}
             </SectionTitle>
@@ -3653,19 +3653,23 @@ export function BillingDashboard({
           </section>
 
           {/* PART 5: Budget cap */}
-          <BudgetCapCard
-            tenantId={tenantId}
-            wallet={wallet}
-            creditSettings={creditSettings}
-            spendThisMonth={spendThisMonth}
-          />
+          <div data-tour="billing-budget">
+            <BudgetCapCard
+              tenantId={tenantId}
+              wallet={wallet}
+              creditSettings={creditSettings}
+              spendThisMonth={spendThisMonth}
+            />
+          </div>
 
           {/* PART 7: Cost controls */}
-          <CostControlCard
-            tenantId={tenantId}
-            creditSettings={creditSettings}
-            enrichmentUsageSummary={enrichmentUsageSummary}
-          />
+          <div data-tour="billing-cost-controls">
+            <CostControlCard
+              tenantId={tenantId}
+              creditSettings={creditSettings}
+              enrichmentUsageSummary={enrichmentUsageSummary}
+            />
+          </div>
         </div>
       )}
 

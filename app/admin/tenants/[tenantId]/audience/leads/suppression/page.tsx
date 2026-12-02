@@ -34,7 +34,7 @@ export default async function SuppressionPage({
         description="Email addresses that must no longer be contacted (unsubscribes, opt-outs, withdrawn consent). They are excluded from retargeting audiences and removed from the ad platforms immediately. Fed by the suppression webhook or added manually below."
       />
 
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section data-tour="suppression-add" className="rounded-lg border border-neutral-200 bg-white p-4">
         <form action={add} className="flex items-end gap-2">
           <label className="flex-1">
             <span className="text-xs font-medium text-neutral-700">Suppress email address</span>
@@ -52,7 +52,7 @@ export default async function SuppressionPage({
         </form>
       </section>
 
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section data-tour="suppression-list" className="rounded-lg border border-neutral-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-neutral-900">Suppressed addresses ({rows.length})</h2>
         {rows.length === 0 ? (
           <p className="mt-2 text-xs text-neutral-400">No suppressed addresses yet.</p>
@@ -77,7 +77,7 @@ export default async function SuppressionPage({
                   <td className="text-right">
                     <form action={remove}>
                       <input type="hidden" name="email" value={r.email} />
-                      <button type="submit" className="text-xs text-red-700 hover:underline">Remove</button>
+                      <button type="submit" data-tour="suppression-remove" className="text-xs text-red-700 hover:underline">Remove</button>
                     </form>
                   </td>
                 </tr>

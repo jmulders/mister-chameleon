@@ -69,22 +69,22 @@ export default async function TenantPersonalizationStatsPage({
       <PageHeader tenant={tenant} />
 
       {/* ── Variant usage vs content budget ───────────────────────────────── */}
-      <div className="mt-6">
+      <div data-tour="rules-firings-usage" className="mt-6">
         <VariantUsagePanel usage={usage} budget={budget} />
       </div>
 
       {/* ── Slot assignment matrix ────────────────────────────────────────── */}
-      <div className="mt-8">
+      <div data-tour="rules-firings-matrix" className="mt-8">
         <RulesMatrix config={result.config} />
       </div>
 
       {/* ── Score distribution over real sessions ─────────────────────────── */}
-      <div className="mt-8">
+      <div data-tour="rules-firings-scores" className="mt-8">
         <ScoreDistributionPanel distribution={scoreDistribution} />
       </div>
 
       {/* ── Rule-fire counts — do the rules actually fire? ────────────────── */}
-      <div className="mt-8">
+      <div data-tour="rules-firings-fires" className="mt-8">
         <RuleFireStatsPanel
           rules={result.config.rules.map((r) => ({ id: r.id, label: r.label }))}
           stats={ruleFireStats}

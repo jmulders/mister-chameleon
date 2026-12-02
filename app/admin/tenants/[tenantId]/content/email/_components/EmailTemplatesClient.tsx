@@ -66,7 +66,7 @@ export function EmailTemplatesClient({ tenantId, overview }:
   };
 
   return (
-    <div className={card}>
+    <div data-tour="content-email-templates" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Templates</h3>
       <p className="mt-1 max-w-2xl text-sm text-neutral-600">
         Set the subject, preheader, and which blocks each email uses (and in what order).

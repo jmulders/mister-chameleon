@@ -626,7 +626,7 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
     <div style={{ display: "flex", flexDirection: "column", gap: "2rem", maxWidth: "800px" }}>
 
       {/* ── Header variants ──────────────────────────────────────────────── */}
-      <div>
+      <div data-tour="design-layout-header">
         <SectionLabel>Header variant</SectionLabel>
         <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0 0 0.75rem" }}>
           Controls the navigation style and header background. "Auto" uses the default for the applied preset.
@@ -712,7 +712,7 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
       </div>
 
       {/* ── Footer variants ──────────────────────────────────────────────── */}
-      <div>
+      <div data-tour="design-layout-footer">
         <SectionLabel>Footer variant</SectionLabel>
         <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0 0 0.75rem" }}>
           Controls the footer layout structure. Color tokens remain configurable separately on the Customize tab.
@@ -848,7 +848,7 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
       </div>
 
       {/* ── Navigation typography ───────────────────────────────────────── */}
-      <div>
+      <div data-tour="design-layout-nav">
         <SectionLabel>Navigation typography</SectionLabel>
         <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0 0 0.75rem" }}>
           Override font size, weight, and letter-spacing for header nav links and footer nav links.
@@ -932,7 +932,7 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
       </div>
 
       {/* ── Save bar ─────────────────────────────────────────────────────── */}
-      <div style={{
+      <div data-tour="design-layout-save" style={{
         display:     "flex",
         alignItems:  "center",
         gap:         "0.75rem",

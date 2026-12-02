@@ -290,7 +290,7 @@ function FamilyTypographyPanel({
 
   // ── Render ─────────────────────────────────────────────────────────────────
   return (
-    <div style={{
+    <div data-tour="design-typography-override" style={{
       marginBottom: "1.5rem",
       padding:      "0.875rem 1rem",
       borderRadius: "0.5rem",
@@ -457,7 +457,7 @@ function FamilyTypographyPanel({
 
       {/* ── Reset button (shown when flag is ON or stored values exist) ───── */}
       {(overrideEnabled || hasStoredOverrides) && (
-        <div style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.75rem" }}>
+        <div data-tour="design-typography-reset" style={{ display: "flex", alignItems: "center", gap: "0.5rem", marginTop: "0.75rem" }}>
           <button
             type="button"
             onClick={handleReset}
@@ -591,7 +591,7 @@ export function DesignPageClient({
           title="Preset builder"
           description="Compose a custom look with colour pickers and selectors. The preview updates live; Save writes the tokens to this tenant (theme = custom)."
         />
-        <PresetBuilder tenantId={tenantId} design={design} />
+        <div data-tour="design-customize-builder"><PresetBuilder tenantId={tenantId} design={design} /></div>
 
         {/* Token sets — grouped complete-look JSON: import + saved library */}
         <div style={{ marginTop: "2.5rem" }}>
@@ -599,8 +599,8 @@ export function DesignPageClient({
             title="Token sets"
             description="One place for grouped complete-look token JSON. Import a theme preset (our JSON or a Figma / Tokens Studio export), or save the current look as a reusable set and apply, rename, or delete saved sets. Applying writes the complete look to this tenant's token overrides. For flat, per-block tokens use Site design tokens on the Block styles tab."
           />
-          <ImportThemePreset tenantId={tenantId} />
-          <div style={{ marginTop: "2rem" }}>
+          <div data-tour="design-customize-import"><ImportThemePreset tenantId={tenantId} /></div>
+          <div data-tour="design-customize-sets" style={{ marginTop: "2rem" }}>
             <DesignTokenSetsLibrary
               tenantId={tenantId}
               currentTokens={(design.tokenOverrides ?? {}) as Record<string, unknown>}
@@ -610,7 +610,7 @@ export function DesignPageClient({
         </div>
 
         {/* Advanced token editor — fine-tune every token */}
-        <div style={{ marginTop: "2.5rem" }}>
+        <div data-tour="design-customize-advanced" style={{ marginTop: "2.5rem" }}>
           <TabSectionHeader
             title="Advanced token editor"
             description="Fine-tune every design token (colors, border radius, spacing, shadows, motion, and components). Power-user territory. Changes override the active preset."
@@ -632,7 +632,7 @@ export function DesignPageClient({
         />
         <LayoutVariantEditor tenantId={tenantId} design={design} />
 
-        <div className="mt-8 border-t border-neutral-200 pt-8">
+        <div data-tour="design-layout-logos" className="mt-8 border-t border-neutral-200 pt-8">
           <TabSectionHeader
             title="Branding logos"
             description="Tenant-owned logos used by the header and footer. The dark variant shows on dark surfaces; without it, a dark header/footer keeps the light logo."
@@ -664,6 +664,7 @@ export function DesignPageClient({
           Gate uses local `overrideEnabled` state, NOT `design.typographyOverrideEnabled`.
           This means toggling ON shows the editor immediately (optimistic update).
         */}
+        <div data-tour="design-typography-editor">
         {overrideEnabled ? (
           <DesignTokenEditor
             tenantId={tenantId}
@@ -689,6 +690,7 @@ export function DesignPageClient({
             </p>
           </div>
         )}
+        </div>
       </TabPanel>
 
       {/* ── Block styles (site default + per-block token sets + effects) ─────── */}
@@ -697,13 +699,15 @@ export function DesignPageClient({
           title="Site design tokens (flat per-block layer)"
           description="The flat, per-block token layer (design.defaultTokens). Set colors, typography, cards, buttons and more once here, and they apply to every content block and adaptive slot. This is a flat key-value layer, distinct from the grouped complete-look token sets on the Customize tab."
         />
-        <SiteDesignTokensEditor
-          tenantId={tenantId}
-          initialTokens={design.defaultTokens}
-          tokenSets={design.blockTokenSets}
-        />
+        <div data-tour="design-block-styles-site">
+          <SiteDesignTokensEditor
+            tenantId={tenantId}
+            initialTokens={design.defaultTokens}
+            tokenSets={design.blockTokenSets}
+          />
+        </div>
 
-        <div style={{ marginTop: "2rem" }}>
+        <div data-tour="design-block-styles-sets" style={{ marginTop: "2rem" }}>
           <TabSectionHeader
             title="Block token sets (overrides)"
             description="Optional. Define reusable, named token sets (dark section, highlight, soft cards…) and assign them to a specific content block or adaptive slot by key when you want it to differ from the site defaults above. Scoped to that block only."
@@ -711,7 +715,7 @@ export function DesignPageClient({
           <BlockTokenSetsEditor tenantId={tenantId} initialSets={design.blockTokenSets} />
         </div>
 
-        <div style={{ marginTop: "2rem" }}>
+        <div data-tour="design-block-styles-effects" style={{ marginTop: "2rem" }}>
           <TabSectionHeader
             title="Block effects (motion)"
             description="Declarative entrance and emphasis effects. Set default effects for every block, or build reusable named effect sets to assign per block. Advanced effects (parallax, sticky, Ken Burns) are default-off and never play under reduced-motion."

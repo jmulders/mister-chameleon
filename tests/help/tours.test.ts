@@ -12,7 +12,7 @@ import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
 import { parseManual } from "../../lib/help/manual.ts";
-import { allHelpSectionIds } from "../../lib/help/help-sections.ts";
+import { allHelpSectionIds, HELP_START, SNIPPET_TAB_SECTIONS, BILLING_TAB_SECTIONS } from "../../lib/help/help-sections.ts";
 import {
   TOURS, tourForSection, tourById, parseSeen, isTourSeen, markTourSeen,
 } from "../../lib/help/tours.ts";
@@ -40,6 +40,13 @@ describe("tour definitions", () => {
   it("every tour belongs to a page section the '?' can open", () => {
     const pageSections = new Set(allHelpSectionIds());
     for (const t of TOURS) assert.ok(pageSections.has(t.section), `${t.id}: ${t.section}`);
+  });
+
+  it("every page the '?' can open has a tour", () => {
+    // In-page tab sections (Snippet, Billing) share their page's tour; "begin" is not a page.
+    const notPages = new Set([HELP_START, ...Object.values(SNIPPET_TAB_SECTIONS), ...Object.values(BILLING_TAB_SECTIONS)]);
+    const missing = allHelpSectionIds().filter((id) => !notPages.has(id) && !tourForSection(id));
+    assert.deepEqual(missing, []);
   });
 
   it("every 'Meer uitleg' section exists in the manual", () => {
@@ -78,7 +85,8 @@ describe("tour definitions", () => {
 
   it("lookups", () => {
     assert.equal(tourForSection("rules")?.id, "rules");
-    assert.equal(tourForSection("billing"), null);
+    assert.equal(tourForSection("billing")?.id, "billing");
+    assert.equal(tourForSection("begin"), null);
     assert.equal(tourById("leads")?.section, "leads");
     assert.equal(tourById("nope"), null);
   });

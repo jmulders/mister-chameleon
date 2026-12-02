@@ -102,7 +102,7 @@ export function StorageTenantClient({ tenantId, initialState }: Props) {
     <div className="space-y-6">
 
       {/* Provider cards */}
-      <div className="space-y-3">
+      <div data-tour="storage-providers" className="space-y-3">
         {PROVIDERS.map((provider) => {
           const active    = selected === provider.key;
           const available = isAvailable(provider);
@@ -174,7 +174,7 @@ export function StorageTenantClient({ tenantId, initialState }: Props) {
       </div>
 
       {/* Effective provider callout */}
-      <div className="rounded-lg border border-neutral-100 bg-neutral-50 px-4 py-3 text-xs text-neutral-600">
+      <div data-tour="storage-effective" className="rounded-lg border border-neutral-100 bg-neutral-50 px-4 py-3 text-xs text-neutral-600">
         <span className="font-semibold text-neutral-700">Effective provider for uploads:</span>{" "}
         {selected !== null
           ? PROVIDERS.find((p) => p.key === selected)?.label ?? selected
@@ -182,7 +182,7 @@ export function StorageTenantClient({ tenantId, initialState }: Props) {
       </div>
 
       {/* Save / feedback */}
-      <div className="flex items-center gap-3">
+      <div data-tour="storage-save" className="flex items-center gap-3">
         <button
           type="button"
           onClick={handleSave}

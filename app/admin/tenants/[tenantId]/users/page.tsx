@@ -71,6 +71,7 @@ export default async function TenantUsersPage({
         </div>
         <Link
           href={`/admin/users/new`}
+          data-tour="users-new"
           className="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-700 transition-colors"
         >
           + New user
@@ -86,6 +87,7 @@ export default async function TenantUsersPage({
 
       {/* Assign existing user */}
       {unassignedTenantAdmins.length > 0 && (
+        <div data-tour="users-assign">
         <Card className="mb-6">
           <CardContent>
             <p className="mb-3 text-sm font-medium text-neutral-700">Assign an existing user to this tenant</p>
@@ -112,6 +114,7 @@ export default async function TenantUsersPage({
             </form>
           </CardContent>
         </Card>
+        </div>
       )}
 
       <TenantUsersTables

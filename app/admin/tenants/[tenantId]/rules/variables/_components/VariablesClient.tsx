@@ -159,7 +159,7 @@ export function VariablesClient({
   return (
     <div>
       {rows.length === 0 && (
-        <div className="mb-4 rounded border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500">
+        <div data-tour="rules-variables-empty" className="mb-4 rounded border border-dashed border-neutral-300 px-4 py-6 text-center text-sm text-neutral-500">
           <p>No managed variables yet. The insert dropdown currently shows the default built-ins and string custom attributes.</p>
           <button
             type="button"
@@ -171,7 +171,7 @@ export function VariablesClient({
         </div>
       )}
 
-      <div className="flex flex-col gap-4">
+      <div data-tour="rules-variables-list" className="flex flex-col gap-4">
         {rows.map((row, i) => {
           const tokErr = tokenError(row);
           return (
@@ -300,6 +300,7 @@ export function VariablesClient({
       <div className="mt-4 flex items-center gap-3">
         <button
           type="button"
+          data-tour="rules-variables-add"
           onClick={addRow}
           disabled={sourceOptions.length === 0}
           className="rounded border border-neutral-300 px-3 py-1.5 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-60"
@@ -317,6 +318,7 @@ export function VariablesClient({
         )}
         <button
           type="button"
+          data-tour="rules-variables-save"
           onClick={save}
           disabled={pending || hasTokenErrors}
           title={hasTokenErrors ? "Fix the token errors before saving" : undefined}

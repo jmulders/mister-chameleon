@@ -17,7 +17,7 @@ describe("content tab: pages only for platform-managed content", () => {
   });
 
   it("shows the page inventory only for the platform CMS, else says where pages live", () => {
-    assert.match(page, /\{isPlatformCms \? \(\s*<div>\s*<div className="mb-3 flex items-center justify-between">/);
+    assert.match(page, /\{isPlatformCms \? \(\s*<div(?: data-tour="[^"]*")?>\s*<div className="mb-3 flex items-center justify-between">/);
     assert.match(page, /data-testid="pages-external-cms"/);
     assert.match(page, /The pages of this site are managed in \{PROVIDER_PAGE_LABEL\[cmsProvider\]/);
   });

@@ -71,7 +71,7 @@ export function AdsClient({ tenantId, initial }: { tenantId: string; initial: Ad
   // ── Not an advertiser yet ────────────────────────────────────────────────
   if (!initial.isAdvertiser) {
     return (
-      <div className={card}>
+      <div data-tour="ads-enable" className={card}>
         <h3 className="text-base font-semibold text-neutral-900">Advertiser mode is off</h3>
         <p className="mt-1 text-sm text-neutral-600 max-w-xl">
           Enable it to run this tenant as an ad account. Its siteKey becomes the key
@@ -92,7 +92,7 @@ export function AdsClient({ tenantId, initial }: { tenantId: string; initial: Ad
       {err && <div className="rounded-md bg-red-50 border border-red-200 px-4 py-2 text-sm text-red-700">{err}</div>}
 
       {/* Account summary */}
-      <div className={card}>
+      <div data-tour="ads-account" className={card}>
         <div className="flex flex-wrap items-center gap-6">
           <div>
             <div className={label}>SiteKey (publishers embed this)</div>
@@ -133,7 +133,9 @@ export function AdsClient({ tenantId, initial }: { tenantId: string; initial: Ad
       <PublisherBreakdownCard tenantId={tenantId} />
       <Ga4StatusCard tenantId={tenantId} status={initial.ga4} />
       <PublishersCard tenantId={tenantId} initial={initial} pending={pending} run={run} />
-      <AdForm tenantId={tenantId} pending={pending} run={run} mode="create" slots={initial.activeSlots} rateCard={initial.effectiveRateCard} suggestions={initial.companySuggestions} />
+      <div data-tour="ads-new">
+        <AdForm tenantId={tenantId} pending={pending} run={run} mode="create" slots={initial.activeSlots} rateCard={initial.effectiveRateCard} suggestions={initial.companySuggestions} />
+      </div>
       <AdsListCard tenantId={tenantId} initial={initial} pending={pending} run={run} />
     </div>
   );
@@ -592,7 +594,7 @@ function EmbedCard({ siteKey, slots }: { siteKey: string | null; slots: string[]
   };
 
   return (
-    <div className={card}>
+    <div data-tour="ads-embed" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Embed code for publishers</h3>
       <p className="mt-1 text-sm text-neutral-600 max-w-2xl">
         Give this to a publisher / affiliate. They paste it where the ad should appear,
@@ -1248,7 +1250,7 @@ function SlotsCard({ tenantId, initial, pending, run }:
     run(() => setAdSlotsAction(tenantId, SLOTS.filter((x) => next.has(x))));
   };
   return (
-    <div className={card}>
+    <div data-tour="ads-slots" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Slots</h3>
       <p className="mt-1 text-sm text-neutral-600 max-w-2xl">
         Which adaptive slot types your account offers to publishers. Only enabled slots appear in the
@@ -1280,7 +1282,7 @@ function AdsListCard({ tenantId, initial, pending, run }:
   const statFor = (id: string) => initial.stats.find((s) => s.ad_id === id);
   const [editId, setEditId] = useState<string | null>(null);
   return (
-    <div className={card}>
+    <div data-tour="ads-list" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Ads</h3>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full text-sm">

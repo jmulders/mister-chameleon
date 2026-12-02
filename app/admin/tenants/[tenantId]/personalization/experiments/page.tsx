@@ -121,7 +121,7 @@ export default async function TenantExperimentsPage({
       </div>
 
       {/* ── Global toggle ─────────────────────────────────────────────────── */}
-      <div className="mb-6">
+      <div data-tour="experiments-engine" className="mb-6">
         <GlobalExperimentsToggle
           initialEnabled={experimentsEnabled}
           setEnabledAction={boundSetEnabled}
@@ -129,7 +129,7 @@ export default async function TenantExperimentsPage({
       </div>
 
       {/* ── Create plan experiment form ───────────────────────────────────── */}
-      <div className="mb-6">
+      <div data-tour="experiments-create" className="mb-6">
         <CreatePlanExperimentForm
           tenantId={tenantId}
           rules={rules}
@@ -139,7 +139,7 @@ export default async function TenantExperimentsPage({
 
       {/* ── Results ───────────────────────────────────────────────────────── */}
       {planExperimentsResult.ok && resultsResult && (
-        <div className="mb-6">
+        <div data-tour="experiments-results" className="mb-6">
           {resultsResult.ok ? (
             <PlanExperimentResults
               experiments={planExperimentsResult.data}
@@ -155,23 +155,25 @@ export default async function TenantExperimentsPage({
       )}
 
       {/* ── Plan experiments table ────────────────────────────────────────── */}
-      <div className="mb-2">
-        <h2 className="text-base font-semibold text-neutral-800">All plan experiments</h2>
-      </div>
-
-      {planExperimentsResult.ok ? (
-        <PlanExperimentsTable
-          experiments={planExperimentsResult.data}
-          experimentsEnabled={experimentsEnabled}
-          tenantId={tenantId}
-          variantCatalogue={variantCatalogue}
-          rules={rules}
-        />
-      ) : (
-        <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
-          <strong>Error loading plan experiments:</strong> {planExperimentsResult.error}
+      <div data-tour="experiments-list">
+        <div className="mb-2">
+          <h2 className="text-base font-semibold text-neutral-800">All plan experiments</h2>
         </div>
-      )}
+
+        {planExperimentsResult.ok ? (
+          <PlanExperimentsTable
+            experiments={planExperimentsResult.data}
+            experimentsEnabled={experimentsEnabled}
+            tenantId={tenantId}
+            variantCatalogue={variantCatalogue}
+            rules={rules}
+          />
+        ) : (
+          <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            <strong>Error loading plan experiments:</strong> {planExperimentsResult.error}
+          </div>
+        )}
+      </div>
 
       {/* ── How it works ──────────────────────────────────────────────────── */}
       <div className="mt-8 rounded-lg border border-neutral-100 bg-neutral-50 px-4 py-4">

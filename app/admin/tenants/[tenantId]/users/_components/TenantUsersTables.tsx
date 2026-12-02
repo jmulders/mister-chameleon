@@ -144,6 +144,7 @@ export function TenantUsersTables({
   return (
     <>
       {/* Assigned users table */}
+      <div data-tour="users-assigned">
       <div className="mb-2 flex items-center justify-between">
         <h3 className="text-sm font-semibold text-neutral-700">
           Assigned users
@@ -184,8 +185,10 @@ export function TenantUsersTables({
           </div>
         </Card>
       )}
+      </div>
 
       {/* Superadmins — implicit access */}
+      <div data-tour="users-platform-admins">
       <div className="mb-2">
         <h3 className="text-sm font-semibold text-neutral-700">
           Platform admins
@@ -219,6 +222,7 @@ export function TenantUsersTables({
           <PaginationControls {...superPager} label="superadmins" />
         </div>
       </Card>
+      </div>
     </>
   );
 }

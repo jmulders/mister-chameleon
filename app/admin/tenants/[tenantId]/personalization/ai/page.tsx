@@ -296,7 +296,7 @@ export default async function TenantDecisionsPage({
           </Text>
         </div>
 
-        <div className="flex gap-3">
+        <div data-tour="ai-links" className="flex gap-3">
           <Link
             href="/admin/platform/variants"
             className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
@@ -319,6 +319,7 @@ export default async function TenantDecisionsPage({
       </div>
 
       {/* AI configuration summary */}
+      <div data-tour="ai-config">
       <Card className="mb-6">
         <CardContent>
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
@@ -368,9 +369,10 @@ export default async function TenantDecisionsPage({
           </div>
         </CardContent>
       </Card>
+      </div>
 
       {/* Summary stats */}
-      <div className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
+      <div data-tour="ai-stats" className="mb-6 grid grid-cols-2 gap-4 sm:grid-cols-4">
         <StatCard label="Total decisions" value={total} sub="last 50 rows" />
         <StatCard label="AI-driven" value={aiUsed} sub={total > 0 ? `${Math.round((aiUsed / total) * 100)}% of decisions` : "—"} />
         <StatCard label="Rule-driven" value={ruleUsed} sub={total > 0 ? `${Math.round((ruleUsed / total) * 100)}% of decisions` : "—"} />
@@ -392,6 +394,7 @@ export default async function TenantDecisionsPage({
       )}
 
       {/* Decision log */}
+      <div data-tour="ai-log">
       {logs.length === 0 && !error ? (
         <Card className="mb-6">
           <CardContent>
@@ -443,9 +446,12 @@ export default async function TenantDecisionsPage({
           </div>
         </Card>
       ) : null}
+      </div>
 
       {/* Decision path guide */}
-      <DecisionPathGuide />
+      <div data-tour="ai-guide">
+        <DecisionPathGuide />
+      </div>
     </div>
   );
 }

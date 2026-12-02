@@ -90,7 +90,9 @@ export default async function TenantSetupPage({
       </div>
 
       {/* 1 — Readiness checklist */}
-      <TenantReadinessChecklist tenant={tenant} className="mb-8" />
+      <div data-tour="setup-readiness">
+        <TenantReadinessChecklist tenant={tenant} className="mb-8" />
+      </div>
 
       {/* 1b — Workspace avatar (self-service) */}
       <div className="mb-8">
@@ -105,6 +107,7 @@ export default async function TenantSetupPage({
       {/* 2 — Theme & design (lives in the Design section) */}
       <Link
         href={`/admin/tenants/${tenantId}/design`}
+        data-tour="setup-design"
         className="mb-8 flex items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-white px-5 py-4 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
       >
         <div>
@@ -117,7 +120,9 @@ export default async function TenantSetupPage({
       </Link>
 
       {/* 3 — Site-builder infrastructure gates */}
-      <SiteBuilderReadiness tenant={tenant} className="mb-8 mt-8" />
+      <div data-tour="setup-site-builder">
+        <SiteBuilderReadiness tenant={tenant} className="mb-8 mt-8" />
+      </div>
 
       {/* 4 — CMS credentials */}
       <CmsCredentialsPanel
@@ -166,17 +171,21 @@ export default async function TenantSetupPage({
       )}
 
       {/* 5b — Provisioning / site initialisation */}
-      <CreateSitePanel
-        tenantId={tenantId}
-        siteInitializedAt={tenant.siteInitializedAt}
-      />
+      <div data-tour="setup-create-site">
+        <CreateSitePanel
+          tenantId={tenantId}
+          siteInitializedAt={tenant.siteInitializedAt}
+        />
+      </div>
 
       {/* 6 — Custom domains */}
-      <TenantDomainsPanel
-        tenantId={tenantId}
-        initialDomains={initialDomains}
-        vercelEnabled={isVercelConfigured()}
-      />
+      <div data-tour="setup-domains">
+        <TenantDomainsPanel
+          tenantId={tenantId}
+          initialDomains={initialDomains}
+          vercelEnabled={isVercelConfigured()}
+        />
+      </div>
 
     </div>
   );

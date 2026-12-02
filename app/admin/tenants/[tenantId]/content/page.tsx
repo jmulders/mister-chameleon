@@ -296,7 +296,7 @@ export default async function TenantContentPage({
       )}
 
       {/* CMS connection card */}
-      <div className="rounded-lg border border-neutral-200 bg-white p-5">
+      <div data-tour="content-cms-provider" className="rounded-lg border border-neutral-200 bg-white p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -379,7 +379,7 @@ export default async function TenantContentPage({
 
       {/* Page inventory — platform-managed pages only (see above). */}
       {isPlatformCms ? (
-        <div>
+        <div data-tour="content-cms-pages">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
               Page Inventory
@@ -474,7 +474,7 @@ export default async function TenantContentPage({
           content rows exist: that content wins platform-first, so it is edited
           and removed here. */}
       {showPlatformVariants && (
-        <div className="rounded-lg border border-neutral-200 bg-white p-5">
+        <div data-tour="content-cms-variants" className="rounded-lg border border-neutral-200 bg-white p-5">
           {!isPlatformCms && (
             <p className="mb-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs leading-relaxed text-amber-800">
               This tenant uses {PROVIDER_LABEL[cmsProvider]}, but these platform Content entries
@@ -498,7 +498,7 @@ export default async function TenantContentPage({
       {/* ── Adaptive Blocks (moved) ──────────────────────────────────────── */}
       {/* The adaptive-blocks editor now lives on its own page under
           Personalization → Adaptive blocks, so it isn't duplicated here. */}
-      <div className="rounded-lg border border-neutral-200 bg-white p-5">
+      <div data-tour="content-cms-blocks" className="rounded-lg border border-neutral-200 bg-white p-5">
         <h3 className="text-sm font-semibold text-neutral-900">Adaptive blocks</h3>
         <p className="mt-1 text-sm text-neutral-500 max-w-2xl">
           The personalised content for each adaptive slot is now managed on its own page.
@@ -515,7 +515,7 @@ export default async function TenantContentPage({
       {/* Credentials panel (write token) + sync panel live here so operators
           can manage and repair CMS content in one place.
           For first-time tenant bootstrap use "Initialize site" on the Setup tab. */}
-      <div id="cms-sync" className="space-y-4 pt-4 border-t border-neutral-100">
+      <div id="cms-sync" data-tour="content-cms-sync" className="space-y-4 pt-4 border-t border-neutral-100">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
             CMS Sync

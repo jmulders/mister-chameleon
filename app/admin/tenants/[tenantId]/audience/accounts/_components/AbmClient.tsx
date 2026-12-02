@@ -252,7 +252,7 @@ export function AbmClient({
   return (
     <div className="space-y-8">
       {/* ── Add ────────────────────────────────────────────────────── */}
-      <section className="rounded-lg border border-neutral-200 p-5 space-y-4">
+      <section data-tour="accounts-add" className="rounded-lg border border-neutral-200 p-5 space-y-4">
         <h2 className="text-sm font-semibold text-neutral-900">Add a lead</h2>
         <LeadFields form={addForm} set={addSet} segments={segments} />
         <div className="flex items-center gap-3">
@@ -264,7 +264,7 @@ export function AbmClient({
       </section>
 
       {/* ── Import ─────────────────────────────────────────────────── */}
-      <section className="rounded-lg border border-neutral-200 p-5 space-y-3">
+      <section data-tour="accounts-import" className="rounded-lg border border-neutral-200 p-5 space-y-3">
         <h2 className="text-sm font-semibold text-neutral-900">Import leads (CSV)</h2>
         <p className="text-xs text-neutral-500">
           Paste any CSV with these columns: First name, Last name, Email, Company, Title,
@@ -282,7 +282,7 @@ export function AbmClient({
       </section>
 
       {/* ── Leads ──────────────────────────────────────────────────── */}
-      <section className="space-y-2">
+      <section data-tour="accounts-list" className="space-y-2">
         <h2 className="text-sm font-semibold text-neutral-900">Leads ({leads.length})</h2>
         {leads.length === 0 ? (
           <p className="text-sm text-neutral-500">No leads yet. Add one above or import a CSV.</p>

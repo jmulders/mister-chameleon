@@ -31,7 +31,7 @@ export default async function AttributesPage({
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="mb-6">
+      <div data-tour="rules-attributes-intro" className="mb-6">
         <h1 className="text-xl font-semibold text-neutral-900">Custom attributes</h1>
         <p className="mt-1 text-sm text-neutral-500 max-w-2xl">
           Declare domain attributes the page supplies (for example a trailer
