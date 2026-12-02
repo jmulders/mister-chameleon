@@ -1,7 +1,7 @@
 # Ontwerp — De AI-assistent in het beheer
 
-Status: **ontwerp**, om woensdag 2 december 2026 te bouwen. Opgesteld 29 november 2026
-op verzoek van de eigenaar.
+Status: **goedgekeurd** op 2 december 2026, in aanbouw. Opgesteld 29 november 2026
+op verzoek van de eigenaar. De besluiten van 2 december staan onder "Besluiten".
 
 ## Wat het is
 
@@ -125,8 +125,9 @@ Beheer (paneel rechts)  ──►  POST /api/admin/assistant  (streaming)
 
 ### Veiligheid
 
-- **Rechten.** Een tenantbeheerder ziet en wijzigt alleen zijn eigen tenant. De
-  rechtencheck zit in de route en nog eens in de serveractie.
+- **Rechten.** Superbeheerders en tenantbeheerders van klanten mogen hem gebruiken. Een
+  tenantbeheerder ziet en wijzigt alleen zijn eigen tenant. De rechtencheck zit in de
+  route en nog eens in de serveractie.
 - **Bevestiging.** Geen enkele schrijfactie zonder klik. Hoogstens vijf voorstellen per
   beurt.
 - **Data, geen opdracht.** Teksten uit het CMS, namen van regels en wat een bezoeker
@@ -139,22 +140,35 @@ Beheer (paneel rechts)  ──►  POST /api/admin/assistant  (streaming)
 
 ## Kosten en credits
 
-- Elk antwoord kost credits. Na een geslaagd antwoord schrijft
-  `billing/ai-usage-charge.ts` het af van de portemonnee, net als bij de tekstgenerator.
-- Vooraf kijkt hij of er saldo is. Is het op, dan zegt het paneel dat en stopt het.
+- **Wat het kost.** Schatting met `claude-sonnet-5-5` ($2 per miljoen tokens invoer,
+  $10 uitvoer, $0,10 voor invoer uit de cache), bij ongeveer vier aanroepen per vraag:
+  $0,05 tot $0,15 per vraag, meestal rond $0,10. Een gesprek van acht vragen ongeveer
+  $0,80. Met `claude-opus-5-5` ongeveer het dubbele. Na de bouw meten we het echte
+  verbruik uit de tokens per bericht en stellen we de bedragen bij.
+- **Inbegrepen.** In Growth en Pro zitten 50 antwoorden per maand per tenant. Starter
+  betaalt vanaf het eerste antwoord.
+- **Daarboven** kost een antwoord 15 credits (€ 0,15), afgeschreven met
+  `billing/ai-usage-charge.ts` na een geslaagd antwoord, net als bij de tekstgenerator.
+  Ter vergelijking: een regelvoorstel kost nu 6 credits.
+- Vooraf kijkt hij of er een inbegrepen antwoord of saldo is. Is het op, dan zegt het
+  paneel dat en stopt het.
 - **Prompt caching** op de systeemprompt, de lijst met gereedschap en de
   `FIELD_REGISTRY`. Die zijn groot en veranderen weinig, dus een tweede vraag in een
   gesprek kost veel minder.
-- Een maximum per maand per tenant, in te stellen in het beheer.
+- **Een maximum per maand per tenant,** standaard € 10 aan credits, in te stellen in het
+  beheer. Een superbeheerder valt er niet onder.
 
 ## Data
 
 Een migratie met drie tabellen:
 
 - `assistant_conversations`: id, tenant_id, user_id, gestart, laatst gebruikt.
-- `assistant_messages`: gesprek, rol, inhoud, tokens. Blijft 30 dagen staan.
+- `assistant_messages`: gesprek, rol, inhoud, tokens. Blijft **30 dagen** staan: voor de
+  beheerder, om te zien waar klanten op vastlopen en om fouten na te zoeken. Er kunnen
+  namen van medewerkers in staan, daarom niet langer.
 - `assistant_actions`: gesprek, soort, status (`proposed`, `executed`, `cancelled`,
-  `undone`, `rejected`), voor (jsonb), na (jsonb), wie, wanneer.
+  `undone`, `rejected`), voor (jsonb), na (jsonb), wie, wanneer. Blijft **12 maanden**
+  staan, als spoor van wie wat wijzigde.
 
 In productie draait de eigenaar de migratie zelf als SQL, vóór de uitrol.
 
@@ -177,14 +191,14 @@ In productie draait de eigenaar de migratie zelf als SQL, vóór de uitrol.
 7. Eerst alleen aan voor de tenant `statamic`, achter een schakelaar
    (`ASSISTANT_ENABLED`). Daarna proberen we het met een echte inrichting.
 
-## Open vragen voor de eigenaar
+## Besluiten (2 december 2026)
 
-- **Wie mag hem gebruiken?** Alleen superbeheerders, of ook tenantbeheerders van klanten?
-- **Hoe reken je af?** Kost de assistent de klant credits, of zit hij in Growth en Pro als
-  "AI die meedenkt"?
-- **Hoe groot is het budget?** Wat is een redelijk maximum per maand per tenant?
-- **Hoe lang bewaar je gesprekken?** Is 30 dagen goed?
-- **In welke taal?** Altijd Nederlands, of de taal van de gebruiker?
+- **Wie:** superbeheerders en tenantbeheerders van klanten.
+- **Afrekenen:** 50 antwoorden per maand inbegrepen in Growth en Pro, daarboven 15
+  credits per antwoord. Starter betaalt per antwoord.
+- **Budget:** standaard maximaal € 10 per tenant per maand, in te stellen in het beheer.
+- **Bewaren:** gesprekken 30 dagen, voorstellen en uitvoeringen 12 maanden.
+- **Taal:** Nederlands. Engels komt later, als één instelling.
 
 ## Voorbeelden
 
