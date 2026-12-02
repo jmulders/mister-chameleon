@@ -111,7 +111,10 @@ export async function fetchRecentJourneySessionsAction(
         "matched_sequences",
       ].join(", "))
       .eq("tenant_id", tenantId)
-      .order("last_seen_at", { ascending: false })
+      // NULLS LAST: Postgres puts NULL first in a descending order, and a
+      // tenant can hold many stub rows without last_seen_at (no page views).
+      // They filled the whole list and hid the recent visitors.
+      .order("last_seen_at", { ascending: false, nullsFirst: false })
       .limit(limit)) as { data: Row[] | null; error: { message: string } | null };
 
     if (res.error || !res.data) {
