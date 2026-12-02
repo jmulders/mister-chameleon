@@ -36,7 +36,9 @@ export function LeadScoreDetails({ breakdown, advice }: { breakdown: LeadScoreBr
   const cooled = breakdown.decayFactor < 1 ? Math.round((1 - breakdown.decayFactor) * 100) : 0;
 
   return (
-    <div className="grid gap-5 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
+    // The row spans the whole table, which scrolls sideways on a narrow screen.
+    // Cap the width and stick to the left so points and bars stay in view.
+    <div className="sticky left-6 grid w-[min(52rem,calc(100vw-5rem))] gap-5 md:grid-cols-[minmax(0,18rem)_minmax(0,1fr)]">
       <div>
         <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Why {breakdown.total}?</p>
         <p className="mt-1 flex items-baseline gap-2">
