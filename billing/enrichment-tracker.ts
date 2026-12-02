@@ -49,6 +49,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isBillingExempt, BILLING_EXEMPT_CODE } from "./billing-exempt";
 import type { StageTrace }     from "@/enrichment/types";
 import type { UsageEventType } from "./types";
 import { trackUsageEvent }     from "./usage-events";
@@ -112,6 +113,8 @@ export async function trackEnrichmentUsage(
   options: TrackEnrichmentUsageOptions,
 ): Promise<BillingRequestDebug> {
   const { tenantId, sessionId, route, throwOnError = false, simulated = false } = options;
+  // The platform's own tenant: recorded, never debited (billing/billing-exempt.ts).
+  const exempt = isBillingExempt(tenantId);
 
   // ── Per-pipeline-run ID ───────────────────────────────────────────────────────
   //
@@ -411,7 +414,7 @@ export async function trackEnrichmentUsage(
       creditCost:     creditCostToDeduct,
       simulated,
       pipelineRunId,
-      willDebit:      creditCostToDeduct > 0 && !simulated,
+      willDebit:      creditCostToDeduct > 0 && !simulated && !exempt,
     });
 
     // ── Wallet debit via debit_wallet RPC (SINGLE debit path) ─────────────────
@@ -429,7 +432,7 @@ export async function trackEnrichmentUsage(
     let walletDebitErrorCode: string | undefined;
     let balanceAfter:         number | undefined;
 
-    if (creditCostToDeduct > 0 && !simulated) {
+    if (creditCostToDeduct > 0 && !simulated && !exempt) {
       console.log("BILLING STEP", {
         stage:  "debitWallet:attempt",
         tenantId,
@@ -526,6 +529,15 @@ export async function trackEnrichmentUsage(
         reason:         cacheHit ? "cache_hit" : (!success ? "no_output" : "cost_zero"),
         tenantId,
         enrichmentType: eventType,
+        pipelineRunId,
+      });
+    } else if (exempt && creditCostToDeduct > 0) {
+      console.log("BILLING STEP", {
+        stage:          "debitWallet:skipped",
+        reason:         BILLING_EXEMPT_CODE,
+        tenantId,
+        enrichmentType: eventType,
+        credits:        creditCostToDeduct,
         pipelineRunId,
       });
     } else if (simulated) {
@@ -664,7 +676,7 @@ export async function trackEnrichmentUsage(
       // wallet_ledger.amount).  For ip_enrich with credit_cost=0.01 this is 0.01.
       // NOT cents — the variable was renamed from chargedCents to avoid confusion
       // with the legacy _cents integer columns.
-      const chargedCredits = walletDebitSucceeded ? creditCostToDeduct : 0;
+      const chargedCredits = walletDebitSucceeded && !exempt ? creditCostToDeduct : 0;
       const unitCreditCost = creditCostFor(eventType);
 
       // EUR price: chargedCredits × (€0.01 per credit).
@@ -699,7 +711,7 @@ export async function trackEnrichmentUsage(
           featureKey:         eventType,              // matches enrichment_pricing.enrichment_type
           success,
           cacheHit,
-          errorCode:          walletDebitSucceeded ? errorCode : (walletDebitErrorCode ?? "debit_failed"),
+          errorCode:          exempt && creditCostToDeduct > 0 ? BILLING_EXEMPT_CODE : walletDebitSucceeded ? errorCode : (walletDebitErrorCode ?? "debit_failed"),
           sessionId:          sessionId ?? undefined,
           idempotencyKey,
           simulated,
