@@ -72,6 +72,13 @@ interface CmsLink {
   href:  string;
 }
 
+/** Display name of an external CMS, for "the pages are managed in …". */
+const PROVIDER_PAGE_LABEL: Record<string, string> = {
+  statamic:  "Statamic",
+  sanity:    "Sanity",
+  storyblok: "Storyblok",
+};
+
 function getCmsAdminLink(
   provider: CMSProviderName,
   projectId?: string,
@@ -340,8 +347,11 @@ export default async function TenantContentPage({
         </div>
       </div>
 
-      {/* Missing required pages */}
-      {missingRequired.length > 0 && (
+      {/* Missing required pages — only for content kept on the platform. A
+          tenant on an external CMS (Statamic, Sanity, …) keeps its pages there;
+          the internal page list is always empty for it, so this warning was
+          always shown and pointed at Sync CMS on a live site. */}
+      {isPlatformCms && missingRequired.length > 0 && (
         <div className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3">
           <p className="text-xs font-semibold text-amber-800">
             Missing required pages ({missingRequired.length})
@@ -366,85 +376,97 @@ export default async function TenantContentPage({
         </div>
       )}
 
-      {/* Page inventory */}
-      <div>
-        <div className="mb-3 flex items-center justify-between">
-          <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            Page Inventory
-            <span className="ml-2 font-normal normal-case text-neutral-400">
-              {pages.length} page{pages.length !== 1 ? "s" : ""} in internal DB
-            </span>
-          </p>
-          <Link
-            href={`${base}/content/status`}
-            className="text-[11px] text-brand-600 hover:underline"
-          >
-            Full content stats →
-          </Link>
-        </div>
-
-        {pages.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center">
-            <p className="text-sm font-medium text-neutral-500">No pages provisioned yet</p>
-            <p className="mt-1 text-xs text-neutral-400">
-              Use{" "}
-              <a href="#cms-sync" className="text-brand-600 hover:underline">
-                Sync CMS
-              </a>{" "}
-              below to provision starter pages, or{" "}
-              <a href="../" className="text-brand-600 hover:underline">
-                Initialize site
-              </a>{" "}
-              on the Overview tab for first-time setup.
+      {/* Page inventory — platform-managed pages only (see above). */}
+      {isPlatformCms ? (
+        <div>
+          <div className="mb-3 flex items-center justify-between">
+            <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
+              Page Inventory
+              <span className="ml-2 font-normal normal-case text-neutral-400">
+                {pages.length} page{pages.length !== 1 ? "s" : ""} in internal DB
+              </span>
             </p>
+            <Link
+              href={`${base}/content/status`}
+              className="text-[11px] text-brand-600 hover:underline"
+            >
+              Full content stats →
+            </Link>
           </div>
-        ) : (
-          <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-neutral-200 bg-neutral-50">
-                <tr>
-                  <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Title</th>
-                  <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Slug</th>
-                  <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Template</th>
-                  <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Blocks</th>
-                  <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pages.map((page) => (
-                  <tr
-                    key={page.id}
-                    className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50 transition-colors"
-                  >
-                    <td className="px-4 py-2.5 font-medium text-neutral-900">
-                      {page.title}
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-mono text-neutral-600">
-                        /{page.slug ?? ""}
-                      </code>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span className="text-xs text-neutral-500">
-                        {TEMPLATE_LABEL[page.templateKey] ?? page.templateKey}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-xs text-neutral-500 tabular-nums">
-                      {page.contentBlocks.length}
-                    </td>
-                    <td
-                      className="px-4 py-2.5 text-xs text-neutral-400"
-                      title={formatDate(page.updatedAt)}
-                    >
-                      {relativeAge(page.updatedAt)}
-                    </td>
+
+          {pages.length === 0 ? (
+            <div className="rounded-lg border border-dashed border-neutral-200 bg-neutral-50 py-10 text-center">
+              <p className="text-sm font-medium text-neutral-500">No pages provisioned yet</p>
+              <p className="mt-1 text-xs text-neutral-400">
+                Use{" "}
+                <a href="#cms-sync" className="text-brand-600 hover:underline">
+                  Sync CMS
+                </a>{" "}
+                below to provision starter pages, or{" "}
+                <a href="../" className="text-brand-600 hover:underline">
+                  Initialize site
+                </a>{" "}
+                on the Overview tab for first-time setup.
+              </p>
+            </div>
+          ) : (
+            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+              <table className="w-full text-left text-sm">
+                <thead className="border-b border-neutral-200 bg-neutral-50">
+                  <tr>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Title</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Slug</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Template</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Blocks</th>
+                    <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Updated</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
-      </div>
+                </thead>
+                <tbody>
+                  {pages.map((page) => (
+                    <tr
+                      key={page.id}
+                      className="border-b border-neutral-100 last:border-0 hover:bg-neutral-50 transition-colors"
+                    >
+                      <td className="px-4 py-2.5 font-medium text-neutral-900">
+                        {page.title}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <code className="rounded bg-neutral-100 px-1.5 py-0.5 text-xs font-mono text-neutral-600">
+                          /{page.slug ?? ""}
+                        </code>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span className="text-xs text-neutral-500">
+                          {TEMPLATE_LABEL[page.templateKey] ?? page.templateKey}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-xs text-neutral-500 tabular-nums">
+                        {page.contentBlocks.length}
+                      </td>
+                      <td
+                        className="px-4 py-2.5 text-xs text-neutral-400"
+                        title={formatDate(page.updatedAt)}
+                      >
+                        {relativeAge(page.updatedAt)}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-600" data-testid="pages-external-cms">
+          The pages of this site are managed in {PROVIDER_PAGE_LABEL[cmsProvider] ?? "its CMS"}
+          {cmsLink ? (
+            <>
+              {" "}(<a href={cmsLink.href} target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">open</a>)
+            </>
+          ) : null}
+          . The page list and the starter pages below are for content kept on the platform itself.
+        </div>
+      )}
 
       {/* ── Platform CMS variant editor ─────────────────────────────────── */}
       {/* Shown for the Platform CMS, and for external-CMS tenants once platform

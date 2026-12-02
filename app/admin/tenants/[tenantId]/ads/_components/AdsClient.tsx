@@ -878,7 +878,7 @@ function DesignTokenField({ field, value, onChange }:
       <div>
         <label className="mb-0.5 block text-[11px] text-neutral-500">{field.label}</label>
         <select className={input} value={value} onChange={(e) => onChange(e.target.value)}>
-          <option value="">: default: </option>
+          <option value="">Default</option>
           {VALID_SURFACE_ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
         </select>
       </div>

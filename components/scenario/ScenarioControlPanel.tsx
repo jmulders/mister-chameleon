@@ -217,7 +217,7 @@ function DropdownRow({
           borderColor: active ? "#6366f1" : "#e5e7eb",
           background: active ? "#eef2ff" : "#fff",
           fontSize: 11, color: active ? "#4f46e5" : "#374151" }}>
-        <option value="">: real value: </option>
+        <option value="">Real value</option>
         {options.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
       </select>
     </div>
