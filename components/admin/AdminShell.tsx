@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { crumbHref, crumbHasNoPage } from "@/lib/admin/breadcrumbs";
+import { crumbHref, crumbHasNoPage, crumbLabel } from "@/lib/admin/breadcrumbs";
 import Link            from "next/link";
 import { Fragment }    from "react";
 import { ResponsiveSidebar, SidebarMenuButton } from "@/components/admin/ResponsiveSidebar";
@@ -20,11 +20,6 @@ import { ResponsiveSidebar, SidebarMenuButton } from "@/components/admin/Respons
 
 const AUTH_PREFIXES = ["/admin/login", "/admin/account/security", "/admin/forgot-password", "/admin/reset-password"];
 
-/** Convert a URL segment to a human-readable label. */
-function humanize(s: string) {
-  return s.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
-}
-
 /** Sticky breadcrumb bar rendered at the top of every admin page. */
 function AdminTopBar() {
   const pathname = usePathname();
@@ -32,7 +27,7 @@ function AdminTopBar() {
   // Derive breadcrumb segments: ["admin", "platform", "demo-importer"] → crumbs
   const parts   = pathname.split("/").filter(Boolean);
   const crumbs: { label: string; href: string; noPage: boolean }[] = parts.map((seg, i) => ({
-    label:  humanize(seg),
+    label:  crumbLabel(parts, i),
     href:   crumbHref(parts, i),
     noPage: crumbHasNoPage(parts, i),
   }));

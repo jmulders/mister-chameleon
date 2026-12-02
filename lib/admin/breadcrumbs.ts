@@ -28,3 +28,22 @@ export function crumbHref(parts: string[], i: number): string {
   const isTenantSection = i === 3 && parts[0] === "admin" && parts[1] === "tenants";
   return landing && isTenantSection ? `${href}/${landing}` : href;
 }
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** What an id segment is called, by the list it sits under. */
+const ID_LABEL: Record<string, string> = {
+  partners: "Partner",
+  users:    "User",
+};
+
+/**
+ * The label of the crumb for parts[i]. A record id (a UUID such as
+ * /admin/platform/partners/555afff6-…) reads as "Partner" instead of the id;
+ * any other segment is humanized ("ip-cache" → "Ip Cache").
+ */
+export function crumbLabel(parts: string[], i: number): string {
+  const seg = parts[i] ?? "";
+  if (UUID.test(seg)) return ID_LABEL[parts[i - 1] ?? ""] ?? "Details";
+  return seg.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase());
+}
