@@ -242,6 +242,11 @@ const HERO_KEY_LABELS: Record<HeroVariantKey, string> = {
   hero_churn_risk:           "Churn Risk · we zien je graag blijven",
   hero_careers_job_interest: "Careers Job Interest · deze rol past",
   hero_careers_submitted:    "Careers Submitted · sollicitatie ontvangen",
+  // One banner per demo role
+  hero_role_marketeer:       "Demo role · marketer",
+  hero_role_bureau:          "Demo role · agency owner",
+  hero_role_technisch:       "Demo role · technical lead",
+  hero_company_known:        "Demo · company recognised",
 };
 
 const PROOF_KEY_LABELS: Record<ProofVariantKey, string> = {
@@ -263,6 +268,9 @@ const PROOF_KEY_LABELS: Record<ProofVariantKey, string> = {
   proof_careers_default:     "Careers Default · culture & employer credibility",
   proof_careers_team:        "Careers Team · team spotlights & department proof",
   proof_careers_reassurance: "Careers Reassurance · process transparency",
+  proof_role_marketeer:      "Demo role · marketer",
+  proof_role_bureau:         "Demo role · agency owner",
+  proof_role_technisch:      "Demo role · technical lead",
 };
 
 const CTA_KEY_LABELS: Record<CTAVariantKey, string> = {
@@ -287,6 +295,9 @@ const CTA_KEY_LABELS: Record<CTAVariantKey, string> = {
   cta_careers_apply:   "Careers Apply · Solliciteer nu",
   cta_careers_open:    "Careers Open · Stuur open sollicitatie",
   cta_careers_contact: "Careers Contact · Stel een vraag",
+  cta_role_marketeer:  "Demo role · marketer",
+  cta_role_bureau:     "Demo role · agency owner",
+  cta_role_technisch:  "Demo role · technical lead",
 };
 
 const FEATURE_KEY_LABELS: Record<FeatureVariantKey, string> = {
@@ -476,6 +487,12 @@ interface RulesEditorProps {
   /** Page-level controls shown directly under the title, e.g. the master switch. */
   toolbar?: React.ReactNode;
   initialConfig:     StoredRulesConfig;
+  /**
+   * `initialConfig` is the seed rather than what is in effect: "none" = no
+   * rules saved yet, "invalid" = the saved rules could not be loaded. The
+   * editor then says so and allows saving without first making an edit.
+   */
+  unsavedSeed?:      "none" | "invalid";
   variantCatalogue?: VariantCatalogue;
   /**
    * Override the default saveRulesAction with a tenant-scoped action.
@@ -519,7 +536,7 @@ interface RulesEditorProps {
  */
 const AttributeCatalogueContext = createContext<readonly CustomAttributeDeclaration[]>([]);
 
-export function RulesEditor({ toolbar, initialConfig, variantCatalogue, saveAction, resetAction, planLimits, attributeCatalogue, fireStats, suggestAction }: RulesEditorProps) {
+export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalogue, saveAction, resetAction, planLimits, attributeCatalogue, fireStats, suggestAction }: RulesEditorProps) {
   const attributeDecls = attributeCatalogue ?? [];
   const catalogue     = variantCatalogue ?? buildPlatformCatalogue();
   const doSaveAction  = saveAction  ?? saveRulesAction;
@@ -555,6 +572,10 @@ export function RulesEditor({ toolbar, initialConfig, variantCatalogue, saveActi
     [rules, defaultPlan, catalogue, fireStats],
   );
   const [isDirty, setIsDirty] = useState(false);
+  // Seed shown instead of saved rules: Save is allowed straight away, but the
+  // leave-page guard stays tied to real edits (isDirty).
+  const [seedPending, setSeedPending] = useState<"none" | "invalid" | undefined>(unsavedSeed);
+  const canSave = isDirty || seedPending !== undefined;
   const [saveStatus, setSaveStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<string[]>([]);
@@ -836,6 +857,7 @@ export function RulesEditor({ toolbar, initialConfig, variantCatalogue, saveActi
     if (result.ok) {
       setSaveStatus("saved");
       setIsDirty(false);
+      setSeedPending(undefined);
     } else {
       setSaveStatus("error");
       setSaveError(result.error);
@@ -907,7 +929,7 @@ export function RulesEditor({ toolbar, initialConfig, variantCatalogue, saveActi
           </p>
         </div>
         <SaveBar
-          isDirty={isDirty}
+          isDirty={canSave}
           saveStatus={saveStatus}
           onSave={handleSave}
           onReset={() => setConfirmReset(true)}
@@ -915,6 +937,34 @@ export function RulesEditor({ toolbar, initialConfig, variantCatalogue, saveActi
       </div>
 
       {toolbar}
+
+      {/* ── Seed shown instead of saved rules ───────────────────────────── */}
+      {seedPending && (
+        <div
+          role="status"
+          data-testid="rules-unsaved-seed"
+          className="rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          {seedPending === "none" ? (
+            <>
+              <p className="font-medium">These rules are not active yet.</p>
+              <p className="mt-1">
+                Nothing has been saved for this tenant, so visitors get the platform&apos;s built-in
+                rule set. The rules below are a starting point: adjust them and press Save changes to
+                put them in effect.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="font-medium">The saved rules could not be loaded.</p>
+              <p className="mt-1">
+                The editor shows the default rules instead. Saving replaces the saved rules with what
+                you see here.
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       {/* ── Status messages ─────────────────────────────────────────────── */}
       {saveStatus === "error" && saveError && (
@@ -1310,14 +1360,14 @@ export function RulesEditor({ toolbar, initialConfig, variantCatalogue, saveActi
       {/* Fixed, so the save bar is always in view while editing a long rule list. */}
       {/* Anchored bottom-right to stay clear of the left nav in every mount of this */}
       {/* shared editor. Reuses the same SaveBar handlers as the header. */}
-      {isDirty && (
+      {canSave && (
         <div
           role="region"
           aria-label="Unsaved changes"
           className="fixed bottom-6 right-6 z-50 flex items-center gap-3 rounded-xl border border-neutral-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur supports-[backdrop-filter]:bg-white/85"
         >
           <SaveBar
-            isDirty={isDirty}
+            isDirty={canSave}
             saveStatus={saveStatus}
             onSave={handleSave}
             onReset={() => setConfirmReset(true)}
@@ -1412,6 +1462,7 @@ function ruleUsesAdvanced(rule: StoredRule): boolean {
   if (p.setContext    && p.setContext.length > 0)                 return true;
   if (p.webhook?.url)                                             return true;
   if (rule.tagOnly)                                               return true;
+  if (rule.highlightOnly || p.highlightKey)                       return true;
   if (rule.packId || rule.precedenceLevel)                       return true;
   return conditionHasNonFieldLeaf(rule.condition);
 }
@@ -1486,6 +1537,14 @@ function RuleCard({
                 title={rule.webhookOnly ? "Webhook-only rule (does not set a variant)" : "Fires an outbound webhook when it wins"}
               >
                 {rule.webhookOnly ? "Webhook-only" : "Webhook"}
+              </span>
+            )}
+            {rule.highlightOnly === true && (
+              <span
+                className="inline-flex items-center rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-medium text-amber-700"
+                title={`Highlight-only rule: shows ${rule.plan.highlightKey ?? "a highlight"} in the highlight slot, whatever rule sets the hero, proof and cta`}
+              >
+                Highlight
               </span>
             )}
             {rule.tagOnly === true && (

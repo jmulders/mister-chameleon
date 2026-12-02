@@ -343,8 +343,8 @@
  *   mc-open-*  The photo has no ground of its own: black ink with see-through
  *              whites, so the page and the flat circle behind it show through
  *              the screen. The owner chose this on 16 Nov 2026.
- *   mc-rond-*  The photo lies on its own circle of paper. For a hero and for
- *              the notification, whose ground is dark or blue in every preset.
+ *   mc-rond-*  The photo lies on its own circle of paper. For a hero, whose
+ *              ground can be dark, and for the notification (section 7).
  *
  * On a dark page black ink vanishes. There an mc-open image gets a sheet in
  * the preset's own light colour (<html data-scheme="dark">, lib/theme/
@@ -385,6 +385,90 @@
  */
 [data-brand="mister-chameleon"] [data-site] {
   --section-py: clamp(36px, 4.5vw, 64px);
+}
+
+/* An article is one piece of text, cut into sections with a title each. With
+ * the room above, two sections sat 128 px apart on a wide screen, and the
+ * owner found an article full of white (25 Nov 2026).
+ *
+ * Inside an article a text section gets half the room: 64 px between two
+ * sections on a wide screen and 40 px on a phone. That is still clearly more
+ * than the 24 px between a title and its text, so a new title reads as a new
+ * part. Other blocks in an article, such as the closing call to action, keep
+ * the room of the rule above.
+ *
+ * A case under /cases is built the same way, three text sections and a call
+ * to action, so it gets the same rhythm (asked for on the same day).
+ *
+ * The token sits on the section itself, so it wins from a value an editor set
+ * on that one block. No article or case does that today.
+ */
+[data-brand="mister-chameleon"] main:is([data-page-kind="article"], [data-page-kind="case"]) [data-part="text-section"] {
+  --section-py: clamp(20px, 2.25vw, 32px);
+}
+
+/* An article reads as a column (26 Nov 2026).
+ *
+ * A text section took the width of any page: 832 px of 16 px type, about 125
+ * characters to a line. That is twice what reads comfortably, and with no
+ * image on the page an article was a wall of text. The owner asked to make
+ * the articles more attractive to look at.
+ *
+ * The column is 46 rem with the padding, so a line is about 75 characters of
+ * 18 px type. The title of a section is smaller than on a landing page: there
+ * it opens a block, here it is a heading inside one text.
+ */
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] > div {
+  max-width: 46rem;
+}
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] h2 {
+  font-size: clamp(1.5rem, 2.4vw, 1.875rem);
+  line-height: 1.25;
+}
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] :is(p, li) {
+  font-size: 1.125rem;
+  line-height: 1.7;
+}
+
+/* A list in an article. Each point gets a flat circle in a logo colour for a
+ * bullet, the shape of the house style. The colours go round, so a list of
+ * three or four points carries three or four of them. It is the only colour
+ * in a page that is otherwise text.
+ */
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] ul {
+  list-style: none;
+  padding-left: 0;
+}
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] ul > li {
+  position: relative;
+  padding-left: 1.75rem;
+}
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] ul > li::before {
+  content: "";
+  position: absolute;
+  left: 0.2rem;
+  top: 0.62em;
+  width: 0.6rem;
+  height: 0.6rem;
+  border-radius: 50%;
+  background: var(--mc-magenta);
+}
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] ul > li:nth-child(5n + 2)::before { background: var(--mc-sky); }
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] ul > li:nth-child(5n + 3)::before { background: var(--mc-lime); }
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] ul > li:nth-child(5n + 4)::before { background: var(--mc-orange); }
+[data-brand="mister-chameleon"] main[data-page-kind="article"] [data-part="text-section"] ul > li:nth-child(5n + 5)::before { background: var(--mc-teal); }
+
+/* The header of an article. Its picture is a house image on a see-through
+ * sheet, so the box has no ground of its own and no rounded corners to cut the
+ * circles. The rule below the header closes it off from the text.
+ */
+[data-brand="mister-chameleon"] [data-part="article-header"] {
+  --article-cover-bg: transparent;
+  border-bottom: 1px solid var(--card-border, var(--border, var(--bg-subtle)));
+  margin-bottom: clamp(12px, 2vw, 28px);
+}
+[data-brand="mister-chameleon"] [data-part="article-cover"] {
+  border-radius: 0;
 }
 
 /* ── 6. A hero headline on one line ─────────────────────────────────────────
@@ -434,6 +518,43 @@
 }
 @media (min-width: 1280px) {
   [data-brand="mister-chameleon"][data-headings="caps"] [data-part="display-title"]:not([data-align="center"]) { font-size: 1.8125rem !important; }
+}
+
+/* ── 7. A notification in the colours of the theme ──────────────────────────
+ *
+ * The platform gives an info notification a fixed blue ground. On this site
+ * the theme changes with the preset, and that blue belongs to none of them.
+ * The owner found the toast out of place on 25 Nov 2026.
+ *
+ * So a toast and a pop-up take the card of the active theme: its ground, its
+ * text colour and its border. The button is the theme's own button. A light
+ * preset gives a light card, a dark preset a dark one.
+ *
+ * A banner over the full width keeps the platform's colours: a strip in the
+ * colour of the page would not stand out. Success, warning and promo keep
+ * theirs too, because there the colour is the message.
+ */
+[data-brand="mister-chameleon"] [data-part="notification"][data-severity="info"]:is([data-position="left"], [data-position="right"], [data-position="center"]) {
+  background: var(--card-bg, #fff) !important;
+  color: var(--text, #1c1917) !important;
+  border: 1px solid var(--card-border, rgb(0 0 0 / 0.1));
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.18) !important;
+}
+[data-brand="mister-chameleon"] [data-part="notification"][data-severity="info"]:is([data-position="left"], [data-position="right"], [data-position="center"]) [data-part="notification-cta"] {
+  background: var(--btn-bg, var(--primary)) !important;
+  color: var(--btn-text, var(--primary-text, #fff)) !important;
+  border-color: transparent !important;
+  border-radius: var(--btn-radius, 0.5rem);
+  padding: 0.4rem 0.85rem;
+}
+[data-brand="mister-chameleon"] [data-part="notification"][data-severity="info"]:is([data-position="left"], [data-position="right"], [data-position="center"]) [data-part="notification-cta"]:hover {
+  background: var(--btn-hover-bg, var(--primary-hover, var(--primary))) !important;
+}
+[data-brand="mister-chameleon"] [data-part="notification"][data-severity="info"]:is([data-position="left"], [data-position="right"], [data-position="center"]) [data-part="notification-dismiss"] {
+  color: var(--text-muted, currentColor) !important;
+}
+[data-brand="mister-chameleon"] [data-part="notification"][data-severity="info"]:is([data-position="left"], [data-position="right"], [data-position="center"]) [data-part="notification-dismiss"]:hover {
+  color: var(--text, currentColor) !important;
 }
 
 @media (prefers-reduced-motion: reduce) {

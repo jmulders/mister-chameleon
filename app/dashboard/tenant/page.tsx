@@ -103,6 +103,7 @@ const CONTEXT_BLOCK_DISPLAY: Record<ContextBlockKey, string> = {
   feature:      "Feature",
   conversion:   "Conversion",
   notification: "Notification",
+  highlight:    "Highlight",
 };
 
 const CONTENT_BLOCK_DISPLAY: Partial<Record<ContentBlockKey, string>> = {

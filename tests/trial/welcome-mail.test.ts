@@ -8,6 +8,7 @@
 
 import { describe, it } from "node:test";
 import assert           from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { buildTrialWelcomeMail } from "../../lib/trial/welcome-mail";
 
 const INPUT = {
@@ -49,4 +50,22 @@ describe("buildTrialWelcomeMail", () => {
       assert.ok(mail.text.includes("Sanne <b>de Vries</b>"));
     });
   }
+});
+
+describe("the welcome mail of a trial without payment details", () => {
+  it("says nothing is charged instead of 'you pay after 14 days'", () => {
+    const nl = buildTrialWelcomeMail("nl", { ...INPUT, withoutPayment: true });
+    assert.match(nl.text, /geen betaalgegevens ingevuld en er wordt niets afgeschreven/);
+    assert.doesNotMatch(nl.text, /Je betaalt pas na 14 dagen/);
+    assert.match(buildTrialWelcomeMail("en", { ...INPUT, withoutPayment: true }).text, /nothing is charged/);
+    assert.match(buildTrialWelcomeMail("nl", INPUT).text, /Je betaalt pas na 14 dagen/);
+  });
+
+  it("is the Dutch mail wherever a trial account is made or the welcome is resent", () => {
+    const provisioning = readFileSync("billing/trial-provisioning.ts", "utf8");
+    assert.match(provisioning, /buildTrialWelcomeMail\("nl", \{[\s\S]*?withoutPayment: source === "E-mail"/);
+    const actions = readFileSync("app/admin/platform/signups/actions.ts", "utf8");
+    assert.equal((actions.match(/buildTrialWelcomeMail\("nl"/g) ?? []).length, 2, "process and resend");
+    for (const src of [provisioning, actions]) assert.doesNotMatch(src, /Welcome to Mister Chameleon/);
+  });
 });

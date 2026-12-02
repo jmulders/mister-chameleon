@@ -25,6 +25,8 @@ import { Suspense }           from "react";
 import { getTenantById }      from "@/tenant/server";
 import { isPlatformCmsProvider } from "@/tenant/cms-model";
 import { TenantSubNav }       from "@/components/admin/TenantSubNav";
+import { AssistantPanel }     from "@/components/admin/AssistantPanel";
+import { assistantEnabledFor, getAssistantRuntimeConfig } from "@/ai/config";
 import {
   getRequiredAdminSession,
   assertTenantAccess,
@@ -75,6 +77,9 @@ export default async function TenantWorkspaceLayout({
       <div className="flex-1">
         {children}
       </div>
+
+      {/* AI assistant (docs/design/ai-assistent.md), only where it is switched on. */}
+      {assistantEnabledFor(getAssistantRuntimeConfig(), tenantId) && <AssistantPanel tenantId={tenantId} />}
     </div>
   );
 }

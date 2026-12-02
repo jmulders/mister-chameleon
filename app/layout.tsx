@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { tenantIcons } from "@/lib/seo/icons";
 import { requestOrigin } from "@/lib/seo/site-identity";
+import { shareImageEntry } from "@/lib/seo/share-image";
 import "./globals.css";
 // Brand layer for Mister Chameleon's own site; every rule is scoped to html[data-brand].
 import "./brand/mister-chameleon.css";
@@ -15,7 +16,8 @@ import { GtmLoader }             from "@/components/tracking/GtmLoader";
 import { ConsentBanner }         from "@/components/tracking/ConsentBanner";
 import { SiteLocaleProvider }    from "@/components/site/SiteLocale";
 import { toSiteLocale }          from "@/lib/site-texts/locale";
-import { getSiteLanguage }       from "@/lib/site-texts/server";
+import { getSiteLanguage, getSiteLocale } from "@/lib/site-texts/server";
+import { isSignInPath }          from "@/lib/admin-auth/sign-in-texts";
 import { CookiePreferences }     from "@/components/tracking/CookiePreferences";
 import { toConsentLocale }       from "@/tracking/consent-i18n";
 import { getDesignPreset } from "@/tenant/design-presets-gallery";
@@ -142,7 +144,18 @@ export async function generateMetadata(): Promise<Metadata> {
     // og:site_name, one of the signals Google uses for the site name in results.
     // With this object in place Next fills og:title and og:description from
     // each page's own title and description.
-    openGraph:   { siteName: tenant.name || tenant.theme.meta.name },
+    // og:type "website" is what a page is unless it says otherwise (an article
+    // does). og:image is the site's own card, drawn per tenant at /share-image:
+    // without an image a shared link shows as bare text. The card needs the
+    // host to be absolute, so it is only named when the host is known.
+    openGraph:   {
+      siteName: tenant.name || tenant.theme.meta.name,
+      type:     "website",
+      ...(origin ? { images: [shareImageEntry()] } : {}),
+    },
+    // The large card on X and in apps that read Twitter tags. Title,
+    // description and image follow the Open Graph ones.
+    twitter:     { card: "summary_large_image" },
     icons: tenantIcons(tenant.theme.meta.faviconPath),
   };
 }
@@ -445,9 +458,13 @@ export default async function RootLayout({
   // the tenant's site is written in. It goes on <html lang> (it said "en" on
   // every site, also the Dutch ones, which is what a screen reader and a search
   // engine go by) and down to client components for the platform's own texts.
-  // The admin and the dashboard are English, whatever the site speaks.
+  // The admin and the dashboard are English, whatever the site speaks. The
+  // sign-in pages are the exception: they are in Dutch or English, after the
+  // site (lib/admin-auth/sign-in-texts.ts).
   const isAppShell = _consentPathname.startsWith("/admin") || _consentPathname.startsWith("/dashboard");
-  const htmlLang   = isAppShell ? "en" : await getSiteLanguage();
+  const htmlLang   = isSignInPath(_consentPathname) ? await getSiteLocale()
+                   : isAppShell                     ? "en"
+                   : await getSiteLanguage();
 
   const consentLocale = toConsentLocale(
     (await cookies()).get("mc_locale")?.value ?? tenantConfig.defaultLocale,

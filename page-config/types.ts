@@ -1061,6 +1061,8 @@ export interface RelatedItem {
  */
 export interface RelatedContentBlockData {
   readonly heading?:       string;
+  /** What the items are: a row of articles has fixed words of its own. */
+  readonly itemKind?:      "articles";
   readonly items:          readonly RelatedItem[];
   readonly maxItems?:      number;
   /**
@@ -1568,6 +1570,7 @@ export interface QuickLinksBlockData {
  *   text_media_right  — text left, media right (default)
  *   text_media_left   — media left, text right
  *   text_media_stacked — media above, text below (full-width)
+ *   text_media_below   — text above, media below (full-width)
  */
 export interface TextMediaBlockData {
   readonly eyebrow?:     string;
@@ -2059,6 +2062,14 @@ export interface ResolvedContextSlot {
    */
   readonly fallbackVariantKey?: string;
   /**
+   * The variant of this slot's OWN block that the rule engine prefers. Set on
+   * the hero slot of a CMS page that names its own hero: the page keeps its
+   * heading, and when its block has a variant under this key (for example the
+   * banner key of a demo role), that variant is shown instead of the default.
+   * No such variant: the default, as before.
+   */
+  readonly preferredVariantKey?: string;
+  /**
    * Structural position relative to content blocks.
    *
    * Used by the template-based rendering path (Sanity, Storyblok) where slots
@@ -2433,6 +2444,11 @@ export interface ContextSlotData {
   readonly cta?:          CTABlockData   & { readonly ctaKey?: string; readonly tokenRef?: BlockTokenRef; readonly effectRef?: BlockEffectRef };
   /** Feature grid slot content */
   readonly feature?:      FeatureBlockData & { readonly tokenRef?: BlockTokenRef; readonly effectRef?: BlockEffectRef };
+  /**
+   * Highlighted article or use case (the `highlight` slot), chosen by the
+   * highlight-only rules. Rendered like a feature block. Absent = no section.
+   */
+  readonly highlight?:    FeatureBlockData & { readonly tokenRef?: BlockTokenRef; readonly effectRef?: BlockEffectRef };
   /**
    * Conversion section content (headline + CTAs, optional booking embed).
    * When present, a ConversionBlock is rendered at the after-content position.

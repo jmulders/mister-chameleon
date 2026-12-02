@@ -25,6 +25,7 @@ const HANDLERS: Record<DailyJobPath, () => Promise<Handler>> = {
   "/api/cron/form-submission-purge":  () => import("@/app/api/cron/form-submission-purge/route"),
   "/api/cron/visitor-profile-purge":  () => import("@/app/api/cron/visitor-profile-purge/route"),
   "/api/cron/ip-company-cache-purge": () => import("@/app/api/cron/ip-company-cache-purge/route"),
+  "/api/cron/assistant-purge":        () => import("@/app/api/cron/assistant-purge/route"),
   "/api/cron/rate-limit-cleanup":     () => import("@/app/api/cron/rate-limit-cleanup/route"),
   "/api/cron/ad-sync":                () => import("@/app/api/cron/ad-sync/route"),
   "/api/cron/ad-billing":             () => import("@/app/api/cron/ad-billing/route"),

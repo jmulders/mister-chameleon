@@ -184,7 +184,7 @@ export function getTenantReadiness(
   // ── 3. CMS provider: not mock ───────────────────────────────────────────────
   //
   // "mock" is the dev/staging placeholder.  A production tenant should use a
-  // real CMS backend (sanity, storyblok, or statamic) before going live.
+  // real CMS backend (platform, sanity, storyblok, or statamic) before going live.
   //
   const notMock = (tenant.cms?.provider ?? "mock") !== "mock";
   checks.push({
@@ -193,7 +193,7 @@ export function getTenantReadiness(
     passed: notMock,
     hint:   notMock
       ? undefined
-      : "Update the CMS provider from 'mock' to a production backend (Sanity, Storyblok, or Statamic), then add the project credentials in tenant settings.",
+      : "Update the CMS provider from 'mock' to a production backend (Platform, Sanity, Storyblok, or Statamic). The external ones also need project credentials in tenant settings.",
   });
 
   // ── 4. Theme preset selected ────────────────────────────────────────────────

@@ -402,7 +402,7 @@ export type ArticleBodyVariant = "default" | "wide";
  *   compact — inline pill-row of metadata
  *   hero    — full-bleed cover image with overlaid metadata
  */
-export type ArticleMetaVariant = "default" | "compact" | "hero";
+export type ArticleMetaVariant = "default" | "compact" | "hero" | "split";
 
 /**
  * Variant for relatedContent blocks.
@@ -502,8 +502,9 @@ export type QuickLinksVariant = "quicklinks_grid" | "quicklinks_list" | "quickli
  *   text_media_right   — text left, media right (default)
  *   text_media_left    — media left, text right
  *   text_media_stacked — media above, text below (full-width column)
+ *   text_media_below   — text above, media below (full-width column)
  */
-export type TextMediaVariant = "text_media_right" | "text_media_left" | "text_media_stacked";
+export type TextMediaVariant = "text_media_right" | "text_media_left" | "text_media_stacked" | "text_media_below";
 
 /**
  * Variant for contactSection blocks.
@@ -525,7 +526,7 @@ export type ContactSectionVariant = "contact_default" | "contact_split" | "conta
  *   horizontal — horizontal step track with connecting line and numbered nodes;
  *                ideal for short 3–5 step flows on landing pages.
  */
-export type ProcessStepsVariant = "default" | "accordion" | "compact" | "horizontal";
+export type ProcessStepsVariant = "default" | "accordion" | "compact" | "horizontal" | "flow" | "arrows";
 
 /**
  * Variant for recruiterPanel blocks.
@@ -603,7 +604,7 @@ const BLOCK_VARIANT_SETS: Partial<Record<ContentBlockType, readonly string[]>> =
   ] satisfies readonly ListingVariant[],
 
   articleBody:    ["default", "wide"]                         satisfies readonly ArticleBodyVariant[],
-  articleMeta:    ["default", "compact", "hero"]              satisfies readonly ArticleMetaVariant[],
+  articleMeta:    ["default", "compact", "hero", "split"]     satisfies readonly ArticleMetaVariant[],
   relatedContent: ["default", "grid", "list", "carousel", "related_slider"] satisfies readonly RelatedContentVariant[],
   vacancyMeta:    ["default", "compact", "sidebar"]           satisfies readonly VacancyMetaVariant[],
   applyPanel:     ["default", "inline", "sticky"]             satisfies readonly ApplyPanelVariant[],
@@ -611,7 +612,7 @@ const BLOCK_VARIANT_SETS: Partial<Record<ContentBlockType, readonly string[]>> =
   searchResults:  ["grid", "list"]                            satisfies readonly SearchResultsVariant[],
 
   // ── Careers / W6 ─────────────────────────────────────────────────────────────
-  processSteps:  ["default", "accordion", "compact", "horizontal"] satisfies readonly ProcessStepsVariant[],
+  processSteps:  ["default", "accordion", "compact", "horizontal", "flow", "arrows"] satisfies readonly ProcessStepsVariant[],
   recruiterPanel:["default", "compact", "card"]      satisfies readonly RecruiterPanelVariant[],
 
   // ── Conversion / pricing ──────────────────────────────────────────────────────
@@ -624,7 +625,7 @@ const BLOCK_VARIANT_SETS: Partial<Record<ContentBlockType, readonly string[]>> =
   // ── New core blocks ───────────────────────────────────────────────────────────
   timeline:       ["timeline_vertical", "timeline_compact", "timeline_milestones", "timeline_slider"] satisfies readonly TimelineVariant[],
   quickLinks:     ["quicklinks_grid", "quicklinks_list", "quicklinks_compact"]     satisfies readonly QuickLinksVariant[],
-  textMedia:      ["text_media_right", "text_media_left", "text_media_stacked"]    satisfies readonly TextMediaVariant[],
+  textMedia:      ["text_media_right", "text_media_left", "text_media_stacked", "text_media_below"] satisfies readonly TextMediaVariant[],
   contactSection: ["contact_default", "contact_split", "contact_minimal"]          satisfies readonly ContactSectionVariant[],
 } as const;
 

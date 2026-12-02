@@ -54,6 +54,22 @@
  *   • Both apply functions return new objects — never mutate the original.
  *   • No network calls, no DB writes — pure transformations only.
  *   • This module has no "use client" — safe to import from Server Components.
+ *
+ * ─── What a request with a scenario may store ────────────────────────────────
+ *
+ *   The panel tells the operator "No real user data modified". The functions
+ *   here keep that for themselves, but their OUTPUT is the context the page
+ *   goes on to store. So the rule for every writer downstream is:
+ *
+ *     A store may be written during a scenario only if what it stores would
+ *     have been the same without the scenario.
+ *
+ *   The stored visitor profile fails that rule (company, region, segments,
+ *   funnel stage and intent all come from the context), and so do the session
+ *   row and the served-variant log. Those writers ask isScenarioRequest() and
+ *   write nothing. A context free of the scenario does not exist at that point:
+ *   pass 1 patches the history before the context is built.
+ *   See tests/scenario/scenario-stores-nothing-made-up.test.ts.
  */
 
 import type { VisitorHistory } from "@/context/visitor-history";
@@ -62,6 +78,7 @@ import type { ScenarioOverrides } from "@/components/scenario/scenario-store";
 import type { RuleEvaluationContext } from "@/decision/rules/field-registry";
 import { applyScenarioOverride } from "@/components/scenario/apply-scenario-override";
 import { computeDerivedContext } from "@/context/derived-context";
+import { fillCompanyFromLeadinfo } from "@/context/leadinfo-company-fill";
 import { emptyJourneyState } from "@/lib/journey/types";
 
 // ── Cookie name (must match SCENARIO_COOKIE in scenario-store.ts) ─────────────
@@ -106,6 +123,18 @@ export function parseScenarioCookie(cookieHeader: string | null | undefined): Sc
   } catch {
     return null;
   }
+}
+
+/**
+ * Whether this request carries scenario overrides, read from its Cookie header.
+ *
+ * For writers that store something derived from the decision context: under a
+ * scenario that context is partly made up, so they must not store it. Uses the
+ * same parser as the pipeline, so "the override was applied" and "the write was
+ * skipped" cannot disagree about a cookie.
+ */
+export function isScenarioRequest(cookieHeader: string | null | undefined): boolean {
+  return parseScenarioCookie(cookieHeader) !== null;
 }
 
 // ── Pass 1: History applier ───────────────────────────────────────────────────
@@ -269,9 +298,15 @@ export function applyScenarioToDecisionContext(
     const baseEnrichment = ctx.enrichment ?? {};
 
     // Step 1: merge enrichmentPatch (lower priority than individual fields)
-    const afterBatch = hasEnrichmentBatch
+    const patched = hasEnrichmentBatch
       ? { ...baseEnrichment, ...(overrides.enrichmentPatch as Record<string, unknown>) }
       : { ...baseEnrichment };
+
+    // A patch that simulates a Leadinfo match (the "Leadinfo (dataLayer)"
+    // enricher re-run) fills the empty generic company fields exactly as the
+    // real mc_li cookie does in buildDecisionContext, so the demo and a real
+    // visit evaluate the same rules. Individual overrides below still win.
+    const afterBatch = fillCompanyFromLeadinfo(patched).enrichment;
 
     // Step 2: merge individual field overrides (highest priority)
     const merged = {
@@ -435,9 +470,19 @@ export function applyScenarioToDecisionContext(
     }
 
     effective = ctxAny as unknown as RuleEvaluationContext;
+  }
 
-    // Recompute derived context so downstream consumers (rules, AI, debug panel)
-    // see consistent daySegment / isWorkHours / season / isHoliday values.
+  // Recompute derived context so downstream consumers (rules, AI, debug panel)
+  // see consistent daySegment / isWorkHours / season / isHoliday values after a
+  // time override, and companyType / industryGroup / isBadWeather /
+  // temperatureBucket after an enrichment override. Without the second half an
+  // override of companyIndustry or companySize left industryGroup and
+  // companyType at the real visitor's values, so a rule on them could not be
+  // shown here. An enrichment override recomputes only a context that already
+  // carries derived signals: the theme pass hands in a minimal context without
+  // them and must keep evaluating without them.
+  const enrichmentChanged = hasEnrichmentBatch || hasEnrichmentOverrides;
+  if (hasTimeOverrides || (enrichmentChanged && effective.derived != null)) {
     const updatedDerived = computeDerivedContext(effective);
     effective = {
       ...effective,

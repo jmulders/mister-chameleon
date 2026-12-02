@@ -196,6 +196,12 @@ export function blockTokensFromOverrides(
     const solid = solidGradientColour(c.gradientHero);
     if (solid) put("heroGlowColor", solid);
   }
+  // A hero close to the primary colour asks for its own first button, or the
+  // primary button vanishes into the ground.
+  put("heroCtaBg",      c.heroCtaBg);
+  put("heroCtaText",    c.heroCtaText);
+  put("heroCtaHoverBg", c.heroCtaHoverBg);
+  put("heroCtaSecondaryText", c.heroCtaSecondaryText);
 
   // CTA — same luminance-aware treatment for the gradient banner / split section.
   // On a light gradient the heading (Text color="inverse" -> --text-inverse) and

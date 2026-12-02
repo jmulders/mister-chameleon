@@ -588,6 +588,8 @@ export interface NotificationBlockData {
   blockHtml?: string;
   /** Main notification message text */
   message: string;
+  /** A line of explanation under the message. Absent = the message stands alone. */
+  text?: string;
   /** Visual severity / colour scheme */
   severity: "info" | "success" | "warning" | "promo";
   /** Optional CTA button label (e.g. "Bekijk aanbieding") */
@@ -690,6 +692,11 @@ export interface AdaptiveVariantItem {
   cta?:      string;
   /** CTA-link voor de kaart */
   ctaHref?:  string;
+  /**
+   * Icon of a feature card, by name (the same names a feature grid in the CMS
+   * uses). Optional: a card without one shows none.
+   */
+  icon?:     string;
 
   // ── Spotlight fields (proof_spotlight / feature_spotlight) ──
   // Optioneel + backward-compatible. Media wordt in de editor via SlideMediaEditor
@@ -1743,6 +1750,11 @@ export interface CmsRelatedItem {
 export interface RelatedContentData extends PageSectionBase {
   _type:          "relatedContent";
   heading?:       string;
+  /**
+   * What the items are. A row of articles gets the fixed words for reading on
+   * ("Lees ook") when it has no heading, in place of the general ones.
+   */
+  itemKind?:      "articles";
   items:          CmsRelatedItem[];
   maxItems?:      number;
   /**
@@ -2710,6 +2722,15 @@ export interface PageData {
   ogDescription?: string;
   /** Open Graph / social image absolute URL */
   ogImage?: string;
+  /** The day a dated entry (an article) appeared, as "YYYY-MM-DD". */
+  publishedAt?: string;
+  /** The day the entry last changed, as "YYYY-MM-DD". */
+  modifiedAt?: string;
+  /**
+   * The person a team-member page is about: what the page itself shows. Read
+   * by the page for its structured data (lib/seo/structured-data.ts).
+   */
+  person?: { name: string; role?: string; profileUrl?: string };
   /**
    * Interest-profile keywords for this page.
    *
