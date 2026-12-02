@@ -500,7 +500,7 @@ export default async function TenantContentPage({
           Personalization → Adaptive blocks, so it isn't duplicated here. */}
       <div data-tour="content-cms-blocks" className="rounded-lg border border-neutral-200 bg-white p-5">
         <h3 className="text-sm font-semibold text-neutral-900">Adaptive blocks</h3>
-        <p className="mt-1 text-sm text-neutral-500 max-w-2xl">
+        <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
           The personalised content for each adaptive slot is now managed on its own page.
         </p>
         <a

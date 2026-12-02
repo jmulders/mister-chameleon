@@ -24,7 +24,7 @@ interface AdminPageHeaderProps {
 export function AdminPageHeader({ eyebrow, title, description, actions }: AdminPageHeaderProps) {
   return (
     <header className="flex flex-col gap-4 border-b border-neutral-200 pb-6 sm:flex-row sm:items-start sm:justify-between">
-      <div className="max-w-2xl">
+      <div className="min-w-0 max-w-5xl flex-1">
         {eyebrow ? (
           <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-neutral-400">
             {eyebrow}

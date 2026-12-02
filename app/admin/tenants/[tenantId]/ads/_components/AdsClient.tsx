@@ -73,7 +73,7 @@ export function AdsClient({ tenantId, initial }: { tenantId: string; initial: Ad
     return (
       <div data-tour="ads-enable" className={card}>
         <h3 className="text-base font-semibold text-neutral-900">Advertiser mode is off</h3>
-        <p className="mt-1 text-sm text-neutral-600 max-w-xl">
+        <p className="mt-1 text-sm text-neutral-600 max-w-5xl">
           Enable it to run this tenant as an ad account. Its siteKey becomes the key
           publishers embed, its adaptive slots serve ads, and billing switches to
           metered impressions/clicks against the wallet.
@@ -461,7 +461,7 @@ function Ga4StatusCard({ tenantId, status }: { tenantId: string; status: Ga4AdSt
       <div className="flex items-center justify-between gap-3">
         <div>
           <h3 className="text-base font-semibold text-neutral-900">GA4 for ads</h3>
-          <p className="mt-0.5 text-sm text-neutral-500 max-w-2xl">
+          <p className="mt-0.5 text-sm text-neutral-500 max-w-5xl">
             When configured, each ad-audience session is written to your own GA4 (keyed by our first-party
             visitor id) and the visitor's GA4 history is read back, so you can target on <code>ga4.*</code> fields
             in an advanced rule. GA4 is free; it adds no wallet fee.
@@ -596,7 +596,7 @@ function EmbedCard({ siteKey, slots }: { siteKey: string | null; slots: string[]
   return (
     <div data-tour="ads-embed" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Embed code for publishers</h3>
-      <p className="mt-1 text-sm text-neutral-600 max-w-2xl">
+      <p className="mt-1 text-sm text-neutral-600 max-w-5xl">
         Give this to a publisher / affiliate. They paste it where the ad should appear,
         on any site, no plugin needed. WordPress and Statamic publishers can use the
         plugin / add-on instead, but this snippet works everywhere.
@@ -1174,7 +1174,7 @@ function AdThemeCard({ tenantId, initial, pending, run }:
   return (
     <div className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Account theme</h3>
-      <p className="mt-1 max-w-2xl text-sm text-neutral-600">
+      <p className="mt-1 max-w-5xl text-sm text-neutral-600">
         The base look for all your ads (colours, fonts, radius), currently <span className="font-medium">{current}</span>.
         Each ad&apos;s &quot;Styling (design tokens)&quot; section overrides this per creative.
       </p>
@@ -1216,7 +1216,7 @@ function AdRateCardCard({ tenantId, initial, pending, run }:
         <h3 className="text-base font-semibold text-neutral-900">Rate card</h3>
         <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] font-medium text-neutral-500">platform-only</span>
       </div>
-      <p className="mt-1 max-w-2xl text-sm text-neutral-600">
+      <p className="mt-1 max-w-5xl text-sm text-neutral-600">
         The CPM/CPC this advertiser pays. Advertisers can't change it. Leave a field blank to inherit the
         global rate-card ({euros(initial.rateCard.cpmCents)}/1000, {euros(initial.rateCard.cpcCents)}/click).
       </p>
@@ -1252,7 +1252,7 @@ function SlotsCard({ tenantId, initial, pending, run }:
   return (
     <div data-tour="ads-slots" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Slots</h3>
-      <p className="mt-1 text-sm text-neutral-600 max-w-2xl">
+      <p className="mt-1 text-sm text-neutral-600 max-w-5xl">
         Which adaptive slot types your account offers to publishers. Only enabled slots appear in the
         embed code and can hold ads. These are the same six adaptive slots the platform personalises.
         Here they are filled with your ads instead.

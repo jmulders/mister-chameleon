@@ -812,7 +812,7 @@ export function AdaptiveBlocksPanel({ tenantId, initialBlocks }: AdaptiveBlocksP
       {/* Panel header */}
       <div>
         <h2 className="text-sm font-semibold text-neutral-900">Adaptive blocks</h2>
-        <p className="mt-0.5 text-xs text-neutral-500 max-w-2xl">
+        <p className="mt-0.5 text-xs text-neutral-500 max-w-5xl">
           Platform blocks personalise content for different visitor segments using tokens like{" "}
           <code className="font-mono text-[11px]">{"{{company_name}}"}</code> and{" "}
           <code className="font-mono text-[11px]">{"{{industry}}"}</code>.

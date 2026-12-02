@@ -33,7 +33,7 @@ export default async function AttributesPage({
     <div className="p-4 sm:p-8">
       <div data-tour="rules-attributes-intro" className="mb-6">
         <h1 className="text-xl font-semibold text-neutral-900">Custom attributes</h1>
-        <p className="mt-1 text-sm text-neutral-500 max-w-2xl">
+        <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
           Declare domain attributes the page supplies (for example a trailer
           model&apos;s mass, category, or occasion status). A declared attribute
           becomes selectable in an Attribute condition in the rule editor. Supply

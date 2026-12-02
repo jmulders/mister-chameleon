@@ -1843,7 +1843,7 @@ export function TenantSettingsForm({
             form (its own focused action), like the Design effects editor. */}
         <div className="mt-6 border-t border-neutral-200 pt-5">
           <p className="text-sm font-medium text-neutral-800">Default motion per block type</p>
-          <p className="mt-0.5 mb-3 text-xs text-neutral-500 max-w-2xl">
+          <p className="mt-0.5 mb-3 text-xs text-neutral-500 max-w-5xl">
             Give every block of a type the same entrance or emphasis effect by default. A block with
             its own effect overrides this; empty falls back to the tenant-wide default.
           </p>

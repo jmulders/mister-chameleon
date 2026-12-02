@@ -53,7 +53,7 @@ export default async function FieldFillPage({
     <div className="p-4 sm:p-8">
       <div className="mb-8">
         <h1 className="text-xl font-semibold text-neutral-900">AI Field Fill</h1>
-        <p className="mt-1 text-sm text-neutral-500 max-w-2xl">
+        <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
           Allow AI to rewrite individual text fields within a selected variant to better
           resonate with the current visitor. The variant layout and key are never changed,
           only the copy within it.
