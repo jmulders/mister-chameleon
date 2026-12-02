@@ -81,7 +81,7 @@ export default async function VariantsPage({
       <div className="mb-6 flex flex-col gap-1">
         <div className="flex items-center justify-between gap-4">
           <h1 className="text-xl font-semibold text-neutral-900">Variant Assignments</h1>
-          <RefreshButton label="Refresh" />
+          <span data-tour="variants-refresh"><RefreshButton label="Refresh" /></span>
         </div>
         <p className="text-sm text-neutral-500">
           Which CMS fallback variant key is assigned to each context slot for
@@ -121,7 +121,7 @@ export default async function VariantsPage({
 
 function PageVariantTable({ pages }: { pages: PageVariantInfo[] }) {
   return (
-    <section>
+    <section data-tour="variants-slots">
       <div className="mb-3">
         <h2 className="text-sm font-semibold text-neutral-900">Page → Slot assignments</h2>
         <p className="mt-0.5 text-xs text-neutral-400">
@@ -275,7 +275,7 @@ function VariantToPageMap({
   const active = usages.filter((u) => u.pages.length > 0);
 
   return (
-    <section>
+    <section data-tour="variants-pages">
       <div className="mb-3">
         <h2 className="text-sm font-semibold text-neutral-900">Variant → Pages</h2>
         <p className="mt-0.5 text-xs text-neutral-400">
@@ -359,7 +359,7 @@ function VariantToPageMap({
  */
 function DeadVariantsSection({ dead }: { dead: VariantPageUsage[] }) {
   return (
-    <details className="group rounded-lg border border-neutral-200 bg-neutral-50 overflow-hidden">
+    <details data-tour="variants-dead" className="group rounded-lg border border-neutral-200 bg-neutral-50 overflow-hidden">
       <summary className="flex cursor-pointer items-center justify-between px-4 py-3 text-xs font-medium text-neutral-500 select-none hover:bg-neutral-100 transition-colors list-none">
         <div className="flex items-center gap-2">
           <span className="inline-flex h-5 w-5 items-center justify-center rounded-full border border-neutral-200 bg-white text-[10px] font-semibold text-neutral-500">

@@ -339,7 +339,7 @@ export function WebhookRulesManager({
           onCancel={() => setEditing(null)} onSave={save} />
       ) : (
         <div className="flex items-center gap-3">
-          <button type="button" onClick={startNew}
+          <button type="button" onClick={startNew} data-tour="webhooks-add"
             className="rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700">
             + New webhook rule
           </button>

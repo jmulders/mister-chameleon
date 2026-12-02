@@ -60,7 +60,7 @@ export function TenantCalendarClient({
       )}
 
       {/* Enable toggle */}
-      <label className="flex items-center gap-3">
+      <label data-tour="calendar-enable" className="flex items-center gap-3">
         <input
           type="checkbox"
           checked={config.enabled}
@@ -73,7 +73,7 @@ export function TenantCalendarClient({
       </label>
 
       {/* How-to */}
-      <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800 space-y-1">
+      <div data-tour="calendar-share" className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800 space-y-1">
         <p>
           Share this tenant&apos;s Google Calendar (with <strong>&quot;Make changes to events&quot;</strong>{" "}
           permission) with the shared service-account address:
@@ -85,7 +85,7 @@ export function TenantCalendarClient({
       </div>
 
       {/* Calendar ID */}
-      <div>
+      <div data-tour="calendar-id">
         <label className={labelCls} htmlFor="calendarId">Calendar ID</label>
         <input
           id="calendarId"
@@ -118,7 +118,7 @@ export function TenantCalendarClient({
       </div>
 
       {/* Working hours */}
-      <div className="grid grid-cols-2 gap-3">
+      <div data-tour="calendar-hours" className="grid grid-cols-2 gap-3">
         <div>
           <label className={labelCls} htmlFor="hoursStart">First slot hour (incl.)</label>
           <input
@@ -148,7 +148,7 @@ export function TenantCalendarClient({
       </div>
 
       {/* Save */}
-      <div className="flex items-center gap-3">
+      <div data-tour="calendar-save" className="flex items-center gap-3">
         <button
           onClick={save}
           disabled={pending}

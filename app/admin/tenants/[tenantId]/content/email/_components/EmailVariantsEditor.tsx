@@ -52,7 +52,7 @@ const input =
 
 export function EmailVariantsEditor({ tenantId, blockKeys, templates, initialVariants }: Props) {
   return (
-    <div className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
+    <div data-tour="content-email-variants" className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
       <div className="px-5 py-4 border-b border-neutral-100">
         <h2 className="text-sm font-semibold text-neutral-900">Email variants</h2>
         <p className="text-xs text-neutral-500 mt-0.5">

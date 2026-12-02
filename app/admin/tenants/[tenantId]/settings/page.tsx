@@ -160,7 +160,7 @@ export default async function TenantSettingsPage({
         description="Let the tenant manage their own workspace."
         divider
       />
-      <div className="mt-4">
+      <div data-tour="settings-self-service" className="mt-4">
         <SelfServiceToggle
           initialEnabled={selfServiceEnabled}
           setEnabledAction={boundSetSelfService}
@@ -173,7 +173,7 @@ export default async function TenantSettingsPage({
         description="Retention after termination, and destructive actions."
         divider
       />
-      <div className="mt-4">
+      <div data-tour="settings-retention" className="mt-4">
         <RetentionPolicyPanel
           initialPolicy={retentionPolicy}
           setAction={boundSetRetention}

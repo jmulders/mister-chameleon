@@ -92,10 +92,11 @@ export function BlueprintsClient({ tenantId, blueprints }: Props) {
   return (
     <>
       {/* ── Blueprint card grid ──────────────────────────────────────── */}
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1rem" }}>
+      <div data-tour="content-blueprints-grid" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))", gap: "1rem" }}>
         {blueprints.map((bp) => (
           <div
             key={bp.key}
+            data-tour="content-blueprints-card"
             style={{
               border:       "1px solid #e5e7eb",
               borderRadius: "8px",

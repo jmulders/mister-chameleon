@@ -181,6 +181,7 @@ export default async function TenantFormsPage({
         {/* All-submissions entry point (per-form links live in the forms table). */}
         <Link
           href={`/admin/tenants/${tenant.tenantId}/content/forms/submissions`}
+          data-tour="content-forms-submissions"
           className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
         >
           All submissions
@@ -189,6 +190,7 @@ export default async function TenantFormsPage({
       </div>
 
       {/* ── 1. Effective Status Summary ──────────────────────────────────── */}
+      <div data-tour="content-forms-status">
       <EffectiveStatusSummary
         transportType={effectiveTransportType as "resend" | "smtp" | "none"}
         transportSource={effectiveTransportSource}
@@ -202,9 +204,11 @@ export default async function TenantFormsPage({
         sendConfirmationEmails={formSettings.sendConfirmationEmails}
         webhookConfigured={Boolean(formSettings.webhookUrl)}
       />
+      </div>
 
       {/* ── 2. Email Transport ────────────────────────────────────────────── */}
       {transportResult.ok ? (
+        <div data-tour="content-forms-transport">
         <TenantEmailTransportClient
           initialConfig={transportResult.config}
           saveAction={boundSaveTransport}
@@ -213,6 +217,7 @@ export default async function TenantFormsPage({
           platformTransportType={platformTransportType}
           platformTransportLabel={platformTransportLabel}
         />
+        </div>
       ) : (
         <DbErrorBanner
           sectionTitle="Email Transport"
@@ -229,6 +234,7 @@ export default async function TenantFormsPage({
 
       {/* ── 3. Notification Recipients ───────────────────────────────────── */}
       {formSettingsResult.ok ? (
+        <div data-tour="content-forms-recipients">
         <NotificationRecipientsClient
           initialRecipients={tenantRecipients}
           initialReplyTo={formSettings.replyTo ?? ""}
@@ -237,6 +243,7 @@ export default async function TenantFormsPage({
           envBackofficeEmail={envBackofficeEmail}
           saveAction={boundSaveNotifications}
         />
+        </div>
       ) : (
         <DbErrorBanner
           sectionTitle="Notification Recipients / Form Settings"
@@ -253,6 +260,7 @@ export default async function TenantFormsPage({
 
       {/* ── 4. Default Form Behavior ─────────────────────────────────────── */}
       {formSettingsResult.ok ? (
+        <div data-tour="content-forms-behavior">
         <DefaultFormBehaviorClient
           initial={{
             storeSubmissions:       formSettings.storeSubmissions,
@@ -264,6 +272,7 @@ export default async function TenantFormsPage({
           }}
           saveAction={boundSaveFormBehavior}
         />
+        </div>
       ) : null /* error already shown in section 3 above */}
 
       {/* ── 4b. Spam protection — Cloudflare Turnstile keys ──────────────── */}
@@ -274,7 +283,7 @@ export default async function TenantFormsPage({
       />
 
       {/* ── 5. Registered Forms ──────────────────────────────────────────── */}
-      <div className="space-y-3">
+      <div data-tour="content-forms-registered" className="space-y-3">
         <RegisteredFormsTable
           forms={formDefs.map((def) => ({
             key:       def.key,

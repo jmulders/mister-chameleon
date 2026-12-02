@@ -26,7 +26,7 @@ export default async function BlueprintsPage({ params }: Props) {
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="mb-6">
+      <div data-tour="content-blueprints-intro" className="mb-6">
         <h1 className="text-xl font-semibold text-neutral-900">Blueprint Marketplace</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Activate a pre-built industry setup to instantly scaffold pages, rules,

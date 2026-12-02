@@ -81,7 +81,7 @@ function TabBar({ active, onChange }: { active: AdminTab; onChange: (t: AdminTab
     { id: "decay",     label: "Decay Profiles" },
   ];
   return (
-    <div className="flex gap-1 overflow-x-auto border-b border-neutral-200 mb-6 [scrollbar-width:none]">
+    <div data-tour="scoring-tabs" className="flex gap-1 overflow-x-auto border-b border-neutral-200 mb-6 [scrollbar-width:none]">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -100,11 +100,13 @@ function TabBar({ active, onChange }: { active: AdminTab; onChange: (t: AdminTab
   );
 }
 
-function SectionCard({ title, description, children }: {
+function SectionCard({ title, description, children, tourTarget }: {
   title: string; description?: string; children: React.ReactNode;
+  /** data-tour marker for the guided tour. */
+  tourTarget?: string;
 }) {
   return (
-    <div className="border border-neutral-200 rounded-lg overflow-hidden mb-6">
+    <div data-tour={tourTarget} className="border border-neutral-200 rounded-lg overflow-hidden mb-6">
       <div className="px-5 py-4 bg-neutral-50 border-b border-neutral-200">
         <h2 className="text-sm font-semibold text-neutral-900">{title}</h2>
         {description && <p className="mt-0.5 text-xs text-neutral-500">{description}</p>}
@@ -211,7 +213,7 @@ function OverviewTab({
   return (
     <div className="space-y-6">
       {/* Summary stats */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+      <div data-tour="scoring-stats" className="grid grid-cols-1 sm:grid-cols-3 gap-4">
         {[
           { label: "Scoring Rules",     value: scoringRulesCount,    colour: "bg-amber-50 border-amber-200 text-amber-700" },
           { label: "Sequence Patterns", value: sequencePatternsCount, colour: "bg-blue-50 border-blue-200 text-blue-700" },
@@ -228,6 +230,7 @@ function OverviewTab({
       {journeyHref && (
         <a
           href={journeyHref}
+          data-tour="scoring-journey"
           className="flex items-center justify-between border border-indigo-200 bg-indigo-50 rounded-lg px-5 py-4 hover:bg-indigo-100 transition-colors group"
         >
           <div>
@@ -241,7 +244,7 @@ function OverviewTab({
       )}
 
       {/* How it works */}
-      <SectionCard title="How Behavioral Scoring Works">
+      <SectionCard title="How Behavioral Scoring Works" tourTarget="scoring-how">
         <div className="space-y-4 text-sm text-neutral-600 leading-relaxed">
           <div>
             <span className="font-semibold text-neutral-800">1. Event Recording</span>

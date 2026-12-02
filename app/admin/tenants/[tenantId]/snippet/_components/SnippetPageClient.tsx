@@ -133,7 +133,7 @@ export function SnippetPageClient({
     <div className="space-y-8">
 
       {/* ── Status bar ──────────────────────────────────────────────────────── */}
-      <div className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
+      <div data-tour="snippet-status" className="flex items-center justify-between rounded-xl border border-neutral-200 bg-white p-4 shadow-sm">
         <div className="flex items-center gap-3">
           <div className={`size-2.5 rounded-full ${enabled && siteKey ? "bg-green-400" : "bg-neutral-300"}`} />
           <div>
@@ -169,7 +169,7 @@ export function SnippetPageClient({
       </div>
 
       {/* ── Site key section ─────────────────────────────────────────────────── */}
-      <section className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+      <section data-tour="snippet-site-key" className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-neutral-100 px-6 py-4">
           <h2 className="text-sm font-semibold text-neutral-900">Site Key</h2>
           <p className="mt-0.5 text-xs text-neutral-500">
@@ -236,7 +236,7 @@ export function SnippetPageClient({
 
       {/* ── Script tag ───────────────────────────────────────────────────────── */}
       {scriptTag && (
-        <section className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+        <section data-tour="snippet-script" className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
           <div className="border-b border-neutral-100 px-6 py-4 flex items-center justify-between">
             <div>
               <h2 className="text-sm font-semibold text-neutral-900">Script Tag</h2>
@@ -263,7 +263,7 @@ export function SnippetPageClient({
       )}
 
       {/* ── Markup guide ─────────────────────────────────────────────────────── */}
-      <section className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+      <section data-tour="snippet-markup" className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
         <div className="border-b border-neutral-100 px-6 py-4">
           <h2 className="text-sm font-semibold text-neutral-900">Markup Convention</h2>
           <p className="mt-0.5 text-xs text-neutral-500">

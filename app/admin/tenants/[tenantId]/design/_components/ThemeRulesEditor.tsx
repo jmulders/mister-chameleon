@@ -396,7 +396,7 @@ export function ThemeRulesEditor({
       </div>
 
       {/* Default theme pill */}
-      <div className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
+      <div data-tour="theme-switching-default" className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
         <span
           className="h-4 w-4 flex-shrink-0 rounded-full border border-neutral-300"
           style={{ background: themeSwatch(defaultTheme) ?? "#6366f1" }}
@@ -409,13 +409,13 @@ export function ThemeRulesEditor({
       </div>
 
       {/* ── Add mapping form ─────────────────────────────────────────────────── */}
-      <div className="rounded-lg border border-neutral-200 bg-white p-4 space-y-4">
+      <div data-tour="theme-switching-add" className="rounded-lg border border-neutral-200 bg-white p-4 space-y-4">
         <p className="text-xs font-semibold uppercase tracking-wide text-neutral-400">
           Add mapping
         </p>
 
         {/* Mode tabs */}
-        <div className="flex gap-1 rounded-lg bg-neutral-100 p-1 w-fit">
+        <div data-tour="theme-switching-modes" className="flex gap-1 rounded-lg bg-neutral-100 p-1 w-fit">
           {(["raw", "context", "context_plus"] as AddMode[]).map((m) => (
             <button
               key={m}
@@ -665,14 +665,14 @@ export function ThemeRulesEditor({
 
       {/* ── Mapping list ────────────────────────────────────────────────────── */}
       {mappings.length === 0 ? (
-        <div className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center">
+        <div data-tour="theme-switching-list" className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-4 py-8 text-center">
           <p className="text-sm text-neutral-500">No theme mappings yet.</p>
           <p className="mt-1 text-xs text-neutral-400">
             Use the form above to pair a condition or audience profile with a theme.
           </p>
         </div>
       ) : (
-        <div className="overflow-hidden rounded-lg border border-neutral-200">
+        <div data-tour="theme-switching-list" className="overflow-hidden rounded-lg border border-neutral-200">
 
           {/* Table header */}
           <div className="grid grid-cols-[2.5rem_4rem_1fr_11rem_5rem_2.5rem] items-center gap-x-3 border-b border-neutral-100 bg-neutral-50 px-4 py-2">

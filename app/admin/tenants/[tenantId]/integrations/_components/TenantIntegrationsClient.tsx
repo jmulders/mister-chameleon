@@ -158,14 +158,17 @@ type SaveState =
 function SectionCard({
   title,
   description,
+  tourTarget,
   children,
 }: {
   title:       string;
   description: string;
+  /** data-tour target for the guided tour (lib/help/tours.ts). */
+  tourTarget?: string;
   children:    React.ReactNode;
 }) {
   return (
-    <div className="rounded-lg border border-neutral-200 bg-white p-5">
+    <div data-tour={tourTarget} className="rounded-lg border border-neutral-200 bg-white p-5">
       <div className="mb-4">
         <h2 className="text-sm font-semibold text-neutral-900">{title}</h2>
         <p className="mt-0.5 text-xs text-neutral-500 leading-relaxed">{description}</p>
@@ -918,6 +921,7 @@ export function TenantIntegrationsClient({
       {/* ─────────────────────────── CMS ────────────────────────────────── */}
       <SectionCard
         title="CMS"
+        tourTarget="integrations-cms"
         description="Which content management system this tenant uses. Provider-specific non-secret config (project ID, dataset, region) can be overridden here from the platform defaults. Write tokens and access tokens are managed in Platform → Integrations → CMS."
       >
         {/* Provider selection */}
@@ -1073,6 +1077,7 @@ export function TenantIntegrationsClient({
       {/* ─────────────────────────── AI ─────────────────────────────────── */}
       <SectionCard
         title="AI"
+        tourTarget="integrations-ai"
         description="AI decision layer configuration for this tenant. Controls the mode (disabled / shadow / live), which provider and model to use, and the confidence threshold. Platform-level API keys are in Platform → Integrations → AI."
       >
         {!platformAiAvailable && aiMode !== "disabled" && (
@@ -1205,6 +1210,7 @@ export function TenantIntegrationsClient({
       {/* ─────────────────────────── Enrichment ─────────────────────────── */}
       <SectionCard
         title="Enrichment"
+        tourTarget="integrations-enrichment"
         description="Controls which IP enrichment providers run for this tenant's visitors. Credentials are configured in Platform → Integrations → Enrichment."
       >
         {!platformEnrichmentAvailable && (
@@ -1882,7 +1888,7 @@ export function TenantIntegrationsClient({
       </SectionCard>
 
       {/* ─────────────────────────── Save ───────────────────────────────── */}
-      <div className="flex items-center gap-3 pt-1">
+      <div data-tour="integrations-save" className="flex items-center gap-3 pt-1">
         <button
           onClick={handleSave}
           disabled={isPending}

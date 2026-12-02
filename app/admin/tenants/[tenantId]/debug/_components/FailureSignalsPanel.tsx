@@ -35,7 +35,7 @@ export function FailureSignalsPanel({ summary, recent }: FailureSignalsPanelProp
   const anyFailures = summary.some((s) => s.count > 0);
 
   return (
-    <section>
+    <section data-tour="debug-failures">
       <div className="mb-4">
         <h2 className="text-xl font-semibold text-neutral-900">Failure signals</h2>
         <p className="mt-1 text-xs leading-relaxed text-neutral-500">

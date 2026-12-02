@@ -157,7 +157,7 @@ export function AdSyncClient({
       ) : null}
 
       {/* Master toggle + run now */}
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section data-tour="retargeting-sync" className="rounded-lg border border-neutral-200 bg-white p-4">
         <div className="flex items-center justify-between">
           <div>
             <label className="flex items-center gap-2 text-sm font-medium text-neutral-900">
@@ -189,7 +189,7 @@ export function AdSyncClient({
       </section>
 
       {/* Segment definition */}
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section data-tour="retargeting-segment" className="rounded-lg border border-neutral-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-neutral-900">Segment: which leads</h2>
         <p className="mt-1 text-xs text-neutral-500">Only leads with an email address (from your lead base) are included.</p>
         <div className="mt-3 grid grid-cols-2 gap-3">
@@ -225,7 +225,7 @@ export function AdSyncClient({
       </section>
 
       {/* Google Ads */}
-      <PlatformCard title="Google: Customer Match (Data Manager API)"
+      <PlatformCard title="Google: Customer Match (Data Manager API)" tourTarget="retargeting-platforms"
         onSave={() => savePlatform("google", google)} onTest={() => testConn("google")} onClear={() => clearPlatform("google")} pending={pending}>
         <Field label="Customer id (target account)" value={google.customerId ?? ""} onChange={(v) => setGoogle({ ...google, customerId: v })} hint="Digits, no dashes" />
         <Field label="Login customer id (MCC)" value={google.loginCustomerId ?? ""} onChange={(v) => setGoogle({ ...google, loginCustomerId: v })} hint="Optional, only for a manager account" />
@@ -252,7 +252,7 @@ export function AdSyncClient({
       </PlatformCard>
 
       {/* Conversion feedback */}
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section data-tour="retargeting-conversions" className="rounded-lg border border-neutral-200 bg-white p-4">
         <label className="flex items-center gap-2 text-sm font-semibold text-neutral-900">
           <input type="checkbox" checked={conv.enabled} onChange={(e) => setConv({ ...conv, enabled: e.target.checked })} />
           Conversion feedback to ad platforms
@@ -275,7 +275,7 @@ export function AdSyncClient({
       </section>
 
       {/* Run history */}
-      <section className="rounded-lg border border-neutral-200 bg-white p-4">
+      <section data-tour="retargeting-runs" className="rounded-lg border border-neutral-200 bg-white p-4">
         <h2 className="text-sm font-semibold text-neutral-900">Recent syncs</h2>
         {runs.length === 0 ? (
           <p className="mt-2 text-xs text-neutral-400">No syncs run yet.</p>
@@ -310,7 +310,7 @@ export function AdSyncClient({
 }
 
 function PlatformCard({
-  title, onSave, onTest, onClear, pending, children,
+  title, onSave, onTest, onClear, pending, children, tourTarget,
 }: {
   title: string;
   onSave: () => void;
@@ -318,9 +318,11 @@ function PlatformCard({
   onClear: () => void;
   pending: boolean;
   children: ReactNode;
+  /** data-tour marker for the guided tour (only set on the first card). */
+  tourTarget?: string;
 }) {
   return (
-    <section className="rounded-lg border border-neutral-200 bg-white p-4">
+    <section data-tour={tourTarget} className="rounded-lg border border-neutral-200 bg-white p-4">
       <h2 className="text-sm font-semibold text-neutral-900">{title}</h2>
       <div className="mt-3 grid grid-cols-2 gap-3">{children}</div>
       <div className="mt-3 flex gap-2">

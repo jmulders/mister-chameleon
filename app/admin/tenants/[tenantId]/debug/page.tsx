@@ -90,7 +90,7 @@ export default async function TenantDebugPage({
     <div className="p-4 sm:p-8 space-y-10">
 
       {/* ── 1. Debug overlay ──────────────────────────────────────────────── */}
-      <section>
+      <section data-tour="debug-overlay">
         <div className="mb-6">
           <h1 className="text-xl font-semibold text-neutral-900">Debug Settings</h1>
           <p className="mt-1 text-xs text-neutral-500 leading-relaxed">
@@ -109,7 +109,7 @@ export default async function TenantDebugPage({
       </section>
 
       {/* ── 1b. Scenario panel curation ───────────────────────────────────── */}
-      <section>
+      <section data-tour="debug-scenario-panel">
         <div className="mb-6">
           <h2 className="text-lg font-semibold text-neutral-900">Scenario Panel</h2>
           <p className="mt-1 text-xs text-neutral-500 leading-relaxed">
@@ -130,7 +130,7 @@ export default async function TenantDebugPage({
       </section>
 
       {/* ── 1b². Custom personas (settings.scenarioPresets — no migration) ──── */}
-      <section>
+      <section data-tour="debug-personas">
         <div className="mb-6">
           <h2 className="text-lg font-semibold text-neutral-900">Scenario Personas</h2>
           <p className="mt-1 text-xs text-neutral-500 leading-relaxed">
@@ -144,7 +144,7 @@ export default async function TenantDebugPage({
       </section>
 
       {/* ── 1b³. Built-in overrides (settings.scenarioOverrides — no migration) ── */}
-      <section>
+      <section data-tour="debug-builtin">
         <div className="mb-6">
           <h2 className="text-lg font-semibold text-neutral-900">Built-in presets &amp; personas</h2>
           <p className="mt-1 text-xs text-neutral-500 leading-relaxed">

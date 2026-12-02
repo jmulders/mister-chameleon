@@ -429,7 +429,7 @@ function SessionSelector({
         )}
 
         {/* ── Direct ID input ─────────────────────────────────────────────── */}
-        <form onSubmit={handleSearch} className="flex gap-2">
+        <form onSubmit={handleSearch} data-tour="journey-lookup" className="flex gap-2">
           <input
             type="text"
             value={search}
@@ -497,7 +497,7 @@ function SessionSelector({
             )}
           </div>
         ) : (
-          <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+          <div data-tour="journey-sessions" className="space-y-2 max-h-80 overflow-y-auto pr-1">
             <p className="text-xs text-neutral-400 font-medium uppercase tracking-wide">
               {filtered.length} session{filtered.length !== 1 ? "s" : ""}
               {stageFilter !== "all" ? ` · ${STAGE_LABELS[stageFilter as JourneyFunnelStage]}` : ""}
@@ -1972,7 +1972,7 @@ function LiveStatusBar({
   }, [lastUpdated]);
 
   return (
-    <div className="flex items-center justify-between gap-4 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5">
+    <div data-tour="journey-live" className="flex items-center justify-between gap-4 rounded-xl border border-indigo-200 bg-indigo-50 px-4 py-2.5">
       <div className="flex items-center gap-3 min-w-0">
         {/* Pulsing live dot */}
         <span className={`relative flex h-2.5 w-2.5 shrink-0 ${isPolling ? "" : "opacity-40"}`}>
@@ -2187,7 +2187,7 @@ export function JourneyInsightClient({ tenantId, initialSessions }: Props) {
       {!isPending && payload && (
         <div className="space-y-6">
           {/* Row 1: Overview + Timeline */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div data-tour="journey-overview" className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <div className={deltaRing("intentScore", "engagementScore", "funnelStage")}>
               <JourneyOverviewPanel journey={payload.journey} />
             </div>
@@ -2207,7 +2207,7 @@ export function JourneyInsightClient({ tenantId, initialSessions }: Props) {
           </div>
 
           {/* Row 3: Why This Experience */}
-          <div className={deltaRing("intentScore", "confidence", "frictionScore")}>
+          <div data-tour="journey-why" className={deltaRing("intentScore", "confidence", "frictionScore")}>
             <WhyThisExperiencePanel journey={payload.journey} />
           </div>
 
@@ -2215,7 +2215,7 @@ export function JourneyInsightClient({ tenantId, initialSessions }: Props) {
           <CrmStatusPanel journey={payload.journey} crmIdentity={payload.crmIdentity} />
 
           {/* Row 5: Events + Sequences */}
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div data-tour="journey-events" className="grid grid-cols-1 xl:grid-cols-2 gap-6">
             <EventTimelinePanel events={payload.events} />
             <SequencesPanel
               journey={payload.journey}

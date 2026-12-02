@@ -654,14 +654,17 @@ function SectionCard({
   title,
   badge,
   hint,
+  tourTarget,
   children,
 }: {
   title:    string;
   badge?:   string;
   hint?:    string;
+  /** data-tour target for the guided tour (lib/help/tours.ts). */
+  tourTarget?: string;
   children: React.ReactNode;
 }) {
-  return (
+  const card = (
     <Card>
       <CardHeader>
         <div className="flex flex-wrap items-center gap-2">
@@ -679,6 +682,7 @@ function SectionCard({
       <CardContent>{children}</CardContent>
     </Card>
   );
+  return tourTarget ? <div data-tour={tourTarget}>{card}</div> : card;
 }
 
 function Field({
@@ -1114,6 +1118,7 @@ export function TenantSettingsForm({
       {/* ── Identity ──────────────────────────────────────────────────────── */}
       <SectionCard
         title="Identity"
+        tourTarget="settings-identity"
         hint="Public-facing name, URL slug, and domain configuration. The tenant ID (below) stays fixed. These fields can all be changed after creation."
       >
         <div className="space-y-4">
@@ -1198,6 +1203,7 @@ export function TenantSettingsForm({
       {/* ── Package ───────────────────────────────────────────────────────── */}
       <SectionCard
         title="Package"
+        tourTarget="settings-package"
         badge={isSuperAdmin ? "Super-admin" : undefined}
         hint={
           isSuperAdmin
@@ -1899,7 +1905,7 @@ export function TenantSettingsForm({
       </SectionCard>
 
       {/* ── Features ──────────────────────────────────────────────────────── */}
-      <SectionCard title="Features" hint={featuresSectionHint}>
+      <SectionCard title="Features" hint={featuresSectionHint} tourTarget="settings-features">
         <div>
           <ToggleRow
             label="Experiments"
@@ -1933,7 +1939,7 @@ export function TenantSettingsForm({
       </SectionCard>
 
       {/* ── Save ──────────────────────────────────────────────────────────── */}
-      <div className="flex flex-wrap items-start gap-4 pb-8 pt-2">
+      <div data-tour="settings-save" className="flex flex-wrap items-start gap-4 pb-8 pt-2">
         <button
           type="button"
           onClick={handleSave}

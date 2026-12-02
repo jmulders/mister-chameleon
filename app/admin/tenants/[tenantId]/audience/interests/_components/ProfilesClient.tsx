@@ -516,7 +516,7 @@ export function ProfilesClient({ initialProfiles, tenantId }: ProfilesClientProp
       )}
 
       {/* Stats strip */}
-      <div className="rounded-xl border border-neutral-200 bg-white px-6 py-4 shadow-sm">
+      <div data-tour="interests-stats" className="rounded-xl border border-neutral-200 bg-white px-6 py-4 shadow-sm">
         <div className="flex flex-wrap gap-8">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Tenant profiles</p>
@@ -602,7 +602,7 @@ export function ProfilesClient({ initialProfiles, tenantId }: ProfilesClientProp
       )}
 
       {/* Profile table */}
-      <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
+      <div data-tour="interests-table" className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm">
         <table className="w-full text-left">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50">
@@ -617,7 +617,7 @@ export function ProfilesClient({ initialProfiles, tenantId }: ProfilesClientProp
               </th>
               <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Profile</th>
               <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Status</th>
-              <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Tenant</th>
+              <th data-tour="interests-tenant" className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Tenant</th>
               <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Keywords</th>
               <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">Context var</th>
               <th className="px-4 py-3" />

@@ -59,7 +59,7 @@ export default async function PerformancePage({
 
       <PersonalizationReport perf={perf} segmentLabels={segmentLabels} />
 
-      <section className="rounded-lg border border-neutral-200 bg-white p-5">
+      <section data-tour="performance-channels" className="rounded-lg border border-neutral-200 bg-white p-5">
         <h2 className="text-sm font-semibold text-neutral-900">Channel attribution</h2>
         <p className="mt-1 text-sm text-neutral-500">
           Where do your leads come from? First-touch channel per visitor. It covers visitors, leads

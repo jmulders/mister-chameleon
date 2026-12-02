@@ -51,7 +51,7 @@ export default async function VariablesPage({
 
   return (
     <div className="p-4 sm:p-8">
-      <div className="mb-6">
+      <div data-tour="rules-variables-intro" className="mb-6">
         <h1 className="text-xl font-semibold text-neutral-900">Copy variables</h1>
         <p className="mt-1 text-sm text-neutral-500 max-w-2xl">
           Manage the insertable{" "}

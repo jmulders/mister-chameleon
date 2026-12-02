@@ -183,7 +183,7 @@ export function TenantSearchSettingsClient({
     <div style={{ display: "flex", flexDirection: "column", gap: "1.5rem" }}>
 
       {/* ── Provider selector ── */}
-      <section style={sectionStyle}>
+      <section data-tour="search-provider" style={sectionStyle}>
         <h3 style={sectionHeadingStyle}>Search provider</h3>
         <p style={descStyle}>
           Select the search engine for this tenant. Choose <strong>Auto-detect</strong> to let
@@ -227,7 +227,7 @@ export function TenantSearchSettingsClient({
 
       {/* ── Meilisearch credentials (only shown when provider === "meilisearch") ── */}
       {isMeilisearch && (
-        <section style={sectionStyle}>
+        <section data-tour="search-credentials" style={sectionStyle}>
           <h3 style={sectionHeadingStyle}>Meilisearch credentials</h3>
           <p style={descStyle}>
             Enter your Meilisearch instance URL and a search/admin API key.
@@ -310,7 +310,7 @@ export function TenantSearchSettingsClient({
 
       {/* ── Save bar ── */}
       {isDirty && (
-        <div style={saveBarStyle}>
+        <div data-tour="search-save" style={saveBarStyle}>
           <button
             type="button"
             onClick={handleSave}
@@ -326,7 +326,7 @@ export function TenantSearchSettingsClient({
 
       {/* ── Reindex section ── */}
       {isMeilisearch && (
-        <section style={sectionStyle}>
+        <section data-tour="search-reindex" style={sectionStyle}>
           <h3 style={sectionHeadingStyle}>Index content</h3>
           <p style={descStyle}>
             Push all published CMS content (pages, news, vacancies, events) to

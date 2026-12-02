@@ -63,7 +63,7 @@ function BatchCampaignCard({ tenantId, templates }:
   };
 
   return (
-    <div className={card}>
+    <div data-tour="content-email-campaign" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Batch campaign (ABM)</h3>
       <p className="mt-1 max-w-2xl text-sm text-neutral-600">
         Send a template to your known leads at once. Each email is personalised per recipient;
@@ -223,7 +223,7 @@ export function EmailPreviewClient({ tenantId, templates, formSubmit }:
 
   return (
     <div className="space-y-4">
-      <div className={card}>
+      <div data-tour="content-email-preview" className={card}>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <div className="sm:col-span-1">
             <label className={label}>Template</label>
@@ -281,7 +281,7 @@ export function EmailPreviewClient({ tenantId, templates, formSubmit }:
         </div>
       )}
 
-      <div className={card}>
+      <div data-tour="content-email-auto" className={card}>
         <h3 className="text-base font-semibold text-neutral-900">Send automatically on form submit</h3>
         <p className="mt-1 max-w-2xl text-sm text-neutral-600">
           When on, a form submitter is emailed the chosen template after their submission is captured

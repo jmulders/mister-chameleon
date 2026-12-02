@@ -44,6 +44,7 @@ export default async function AbmPage({
         actions={
           <Link
             href={`/admin/tenants/${tenantId}/audience/accounts/dashboard`}
+            data-tour="accounts-dashboard"
             className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
           >
             Account dashboard

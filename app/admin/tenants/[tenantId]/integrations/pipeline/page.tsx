@@ -79,7 +79,7 @@ export default async function TenantPipelinePage({
       />
 
       {/* First-party company-DB ToS toggles */}
-      <div className="mt-8">
+      <div data-tour="pipeline-first-party" className="mt-8">
         <FirstPartyToggles initial={firstPartyToggles} />
       </div>
 

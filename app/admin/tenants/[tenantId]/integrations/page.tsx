@@ -229,6 +229,7 @@ export default async function TenantIntegrationsPage({
         {/* Calendar booking — dedicated sub-page */}
         <Link
           href={`/admin/tenants/${tenantId}/integrations/calendar`}
+          data-tour="integrations-calendar"
           className="block rounded-lg border border-neutral-200 bg-white px-4 py-3 hover:border-neutral-400"
         >
           <span className="text-sm font-medium text-neutral-900">Calendar booking →</span>

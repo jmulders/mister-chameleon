@@ -34,15 +34,15 @@ export function TenantPublishersClient({ tenantId, initial }: { tenantId: string
 
   return (
     <div className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-      <div className="mb-3 text-sm text-neutral-500">
+      <div data-tour="publishers-totals" className="mb-3 text-sm text-neutral-500">
         Default revshare <span className="font-semibold text-neutral-700">{initial.defaultRevsharePct}%</span>
         {" · "}Lifetime earned {euro(totalEarned)} · Outstanding <span className="font-semibold text-neutral-700">{euro(totalOutstanding)}</span>
       </div>
       {err && <p className="mb-2 text-sm text-red-600">{err}</p>}
       {initial.publishers.length === 0 ? (
-        <p className="text-sm text-neutral-400">No publisher activity yet. Rows appear once this advertiser&apos;s ads are served on a publisher site.</p>
+        <p data-tour="publishers-table" className="text-sm text-neutral-400">No publisher activity yet. Rows appear once this advertiser&apos;s ads are served on a publisher site.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div data-tour="publishers-table" className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-left text-xs text-neutral-500">
@@ -92,7 +92,7 @@ function PublisherRowView({ tenantId, row, defaultPct, pending, run, open, onTog
         <td className="pr-3">{euro(row.paidCents)}</td>
         <td className="pr-3 font-semibold">{euro(row.outstandingCents)}</td>
         <td className="text-right">
-          <button className={btnGhost} onClick={onToggle}>{open ? "Close" : "Manage"}</button>
+          <button data-tour="publishers-manage" className={btnGhost} onClick={onToggle}>{open ? "Close" : "Manage"}</button>
         </td>
       </tr>
       {open && (
