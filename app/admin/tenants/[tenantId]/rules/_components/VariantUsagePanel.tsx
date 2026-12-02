@@ -153,7 +153,8 @@ function SlotSection({
 
 function VariantRow({ variant }: { variant: VariantUsageStat }) {
   const usageStatus =
-    variant.ruleCount === 0 ? "dead"
+    variant.ruleCount === 0 && variant.pageOwned ? "page"
+    : variant.ruleCount === 0 ? "dead"
     : variant.ruleCount === 1 ? "single"
     : "reused";
 
@@ -261,8 +262,18 @@ function SummaryBadge({
 function UsageStatusBadge({
   status,
 }: {
-  status: "dead" | "single" | "reused";
+  status: "page" | "dead" | "single" | "reused";
 }) {
+  if (status === "page") {
+    return (
+      <span
+        title="This block belongs to one page, which picks it itself. It needs no rule."
+        className="inline-flex items-center rounded-full border border-sky-200 bg-sky-50 px-1.5 py-0 text-[10px] font-medium text-sky-700"
+      >
+        page
+      </span>
+    );
+  }
   if (status === "dead") {
     return (
       <span className="inline-flex items-center rounded-full border border-neutral-200 bg-neutral-100 px-1.5 py-0 text-[10px] font-medium text-neutral-500">
@@ -317,6 +328,9 @@ function Legend() {
       </span>
       <span className="flex items-center gap-1">
         <span className="w-2 h-2 rounded-full bg-neutral-300 inline-block" /> dead (0)
+      </span>
+      <span className="flex items-center gap-1">
+        <span className="w-2 h-2 rounded-full bg-sky-300 inline-block" /> page (picked by its page)
       </span>
     </div>
   );
