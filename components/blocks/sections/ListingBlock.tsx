@@ -165,7 +165,7 @@ export function ListingBlock({ data, variant: rawVariant, locale = "en" }: Listi
 
             <div>
               {items.map((item, i) => (
-                <ResultCard key={item.id ?? i} item={item} layout="compact" headingLevel={3} />
+                <ResultCard key={item.id ?? i} item={item} layout="compact" headingLevel={3} locale={locale} />
               ))}
             </div>
 
@@ -210,7 +210,7 @@ export function ListingBlock({ data, variant: rawVariant, locale = "en" }: Listi
 
             <Stack gap={4}>
               {items.map((item, i) => (
-                <ResultCard key={item.id ?? i} item={item} layout="row" headingLevel={3} />
+                <ResultCard key={item.id ?? i} item={item} layout="row" headingLevel={3} locale={locale} />
               ))}
             </Stack>
 
@@ -277,13 +277,13 @@ export function ListingBlock({ data, variant: rawVariant, locale = "en" }: Listi
               cards={items.map((item, i) => ({
                 key:  item.id ?? String(i),
                 tags: item.tags ?? [],
-                node: <ResultCard item={item} layout="card" headingLevel={3} />,
+                node: <ResultCard item={item} layout="card" headingLevel={3} locale={locale} />,
               }))}
             />
           ) : (
             <Grid cols={3} gap="lg">
               {items.map((item, i) => (
-                <ResultCard key={item.id ?? i} item={item} layout="card" headingLevel={3} />
+                <ResultCard key={item.id ?? i} item={item} layout="card" headingLevel={3} locale={locale} />
               ))}
             </Grid>
           )}
