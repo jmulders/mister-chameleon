@@ -39,13 +39,14 @@ import Link                               from "next/link";
 import { getStripePlatformSettingsAction } from "./actions";
 import { StripePlatformClient }           from "./_components/StripePlatformClient";
 import { getStripeWebhookHealth }         from "@/billing/stripe";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 export default async function IntegrationsStripePage() {
   const result = await getStripePlatformSettingsAction();
   const health = await getStripeWebhookHealth();
 
   const mismatchDate = health.lastMismatchAt
-    ? new Date(health.lastMismatchAt).toLocaleString("en-GB", { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
+    ? new Date(health.lastMismatchAt).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" })
     : null;
 
   return (

@@ -18,12 +18,13 @@ import { Badge }                     from "@/components/ui/Badge";
 import { UserForm }                  from "../UserForm";
 import { updateUserAction, resetPasswordAction } from "../actions";
 import type { SafeAdminUserWithTenants } from "@/data/admin-auth";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatDate(ts: string | null): string {
   if (!ts) return "—";
-  return new Date(ts).toLocaleDateString("en-GB", {
+  return new Date(ts).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });

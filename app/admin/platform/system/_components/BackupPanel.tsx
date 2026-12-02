@@ -21,7 +21,7 @@
  *   and you can always roll forward again by restoring a later version.
  */
 
-import { ADMIN_LOCALE } from "@/lib/admin-date";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import { useState, useTransition } from "react";
 import type { BackupMeta }         from "@/app/api/admin/backup/route";
 
@@ -197,7 +197,7 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
 
                     {/* Created */}
                     <td className="px-4 py-3 text-neutral-600 whitespace-nowrap">
-                      {new Date(b.created_at).toLocaleString("en-GB", {
+                      {new Date(b.created_at).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
                         day:    "numeric",
                         month:  "short",
                         year:   "numeric",

@@ -14,6 +14,7 @@ import { Badge }                   from "@/components/ui/Badge";
 import { Card, CardContent }       from "@/components/ui/Card";
 import { Text }                    from "@/components/primitives/Text";
 import type { SafeAdminUserWithTenants } from "@/data/admin-auth";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -24,7 +25,7 @@ function roleBadgeVariant(role: string): "default" | "primary" | "success" | "wa
 function formatLastLogin(ts: string | null): string {
   if (!ts) return "Never";
   const date = new Date(ts);
-  return date.toLocaleDateString("en-GB", {
+  return date.toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day:   "2-digit",
     month: "short",
     year:  "numeric",

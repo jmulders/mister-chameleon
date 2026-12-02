@@ -77,6 +77,7 @@ import type {
 } from "@/page-config";
 import type { TemplateCatalogKey }  from "@/tenant";
 import type { ThemePresetKey }      from "@/design-system/theme/presets";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Props ─────────────────────────────────────────────────────────────────────
 
@@ -169,7 +170,7 @@ function slugDisplay(slug: string): string {
 
 function formatDate(iso: string): string {
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
       year: "numeric", month: "short", day: "numeric",
       hour: "2-digit", minute: "2-digit",
     }).format(new Date(iso));

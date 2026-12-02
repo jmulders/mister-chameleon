@@ -7,6 +7,7 @@ import type {
   GoogleCalendarFormInput,
 }                                           from "../actions";
 import { useFieldLabel } from "@/components/admin/use-field-label";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 interface Props {
   initialConfig: SafeGoogleCalendarConfig;
@@ -170,7 +171,7 @@ export function GoogleCalendarClient({ initialConfig, onSave, onClear }: Props) 
       {/* Last updated */}
       {initialConfig.updatedAt && (
         <p className="text-xs text-neutral-400">
-          Last updated: {new Date(initialConfig.updatedAt).toLocaleString("en-GB")}
+          Last updated: {new Date(initialConfig.updatedAt).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE })}
         </p>
       )}
 
