@@ -5,6 +5,7 @@ import { AdminShell }  from "@/components/admin/AdminShell";
 import { BrandLogo }   from "@/components/admin/BrandLogo";
 import { DialogHost }  from "@/components/admin/DialogHost";
 import { DEV_TENANT_COOKIE } from "@/tenant/dev-tenant-cookie";
+import { getPartnerIdsForUser } from "@/lib/partners/partner-membership";
 import {
   getRequiredAdminSession,
 } from "@/lib/admin-auth/authorization";
@@ -33,10 +34,15 @@ export default async function AdminLayout({
   // Best-effort session read — layout never throws, pages handle auth
   let userRole: string | null = null;
   let userEmail: string | null = null;
+  let partnerPortal = false;
   try {
     const session = await getRequiredAdminSession();
     userRole  = session.role  ?? null;
     userEmail = session.email ?? null;
+    // Agency logins (migration 201) get an "Agency" link to their earnings.
+    if (session.role !== "superadmin" && session.role !== "admin") {
+      partnerPortal = (await getPartnerIdsForUser(session.sub)).length > 0;
+    }
   } catch {
     // Not yet authenticated — pages will redirect
   }
@@ -56,7 +62,7 @@ export default async function AdminLayout({
 
         {/* Nav */}
         <div className="flex-1 overflow-y-auto px-3 py-4 scrollbar-thin scrollbar-track-transparent scrollbar-thumb-slate-700">
-          <AdminNav activeTenantId={activeTenantId} role={userRole} />
+          <AdminNav activeTenantId={activeTenantId} role={userRole} partnerPortal={partnerPortal} />
         </div>
 
         {/* Footer */}

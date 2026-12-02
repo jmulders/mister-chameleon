@@ -17,6 +17,8 @@ import { cn } from "@/lib/utils";
 interface AdminNavProps {
   activeTenantId?: string | null;
   role?: string | null;
+  /** True when the user has an agency login (partner_users), for the Agency link. */
+  partnerPortal?: boolean;
 }
 
 // ── Inline icon primitives ────────────────────────────────────────────────────
@@ -132,7 +134,7 @@ const icons = {
   ),
 };
 
-export function AdminNav({ activeTenantId, role }: AdminNavProps) {
+export function AdminNav({ activeTenantId, role, partnerPortal = false }: AdminNavProps) {
   const isSuperAdmin = role === "superadmin" || role === "admin";
   const pathname = usePathname();
 
@@ -259,6 +261,17 @@ export function AdminNav({ activeTenantId, role }: AdminNavProps) {
 
   return (
     <nav aria-label="Admin navigation" className="relative space-y-0.5">
+
+      {/* Agency: people with an agency login see their own earnings first */}
+      {partnerPortal && !isSuperAdmin && (
+        <>
+          <SectionLabel>Agency</SectionLabel>
+          <div className="relative">
+            <NavLink href="/admin/partner" activePrefix="/admin/partner" label="Your earnings" icon={icons.billing} note="Commission" />
+          </div>
+          <Divider />
+        </>
+      )}
 
       {/* Platform */}
       <SectionLabel>Platform</SectionLabel>

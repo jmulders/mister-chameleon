@@ -7,8 +7,9 @@
 
 import { useId, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import {
-  linkTenantAction, recordPartnerPayoutAction, unlinkTenantAction, updatePartnerAction,
+  linkPartnerUserAction, linkTenantAction, recordPartnerPayoutAction, unlinkPartnerUserAction, unlinkTenantAction, updatePartnerAction,
   type PartnerDetail,
 } from "../actions";
 import { formatBp, parsePercentToBp } from "@/lib/partners/commission";
@@ -16,7 +17,12 @@ import { eurCents, fmtDay, inputCls, parseEuroCents, primaryBtn, quietBtn } from
 
 type Msg = { ok: boolean; text: string } | null;
 
-export function PartnerDetailClient({ detail }: { detail: PartnerDetail }) {
+/**
+ * mode "admin": the platform admin's page (link tenants, payouts, logins, details).
+ * mode "agency": the agency's own read-only view at /admin/partner.
+ */
+export function PartnerDetailClient({ detail, mode = "admin" }: { detail: PartnerDetail; mode?: "admin" | "agency" }) {
+  const admin = mode === "admin";
   if (detail.setupMissing || !detail.partner) {
     return (
       <div className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
@@ -30,7 +36,7 @@ export function PartnerDetailClient({ detail }: { detail: PartnerDetail }) {
     <div className="space-y-8">
       {/* ── What the agency earns ── */}
       <section aria-labelledby="earn-h" className="space-y-3">
-        <h2 id="earn-h" className="text-sm font-semibold text-neutral-900">What this agency earns</h2>
+        <h2 id="earn-h" className="text-sm font-semibold text-neutral-900">{admin ? "What this agency earns" : "What you earn"}</h2>
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Kpi label="Last 30 days" value={eurCents(c.earnedLast30Cents)} sub="paid invoices" />
           <Kpi label="This year" value={eurCents(c.earnedThisYearCents)} sub={`since 1 January ${new Date().getFullYear()}`} />
@@ -51,10 +57,10 @@ export function PartnerDetailClient({ detail }: { detail: PartnerDetail }) {
 
       {/* ── Tenants ── */}
       <section aria-labelledby="clients-h" className="space-y-3">
-        <h2 id="clients-h" className="text-sm font-semibold text-neutral-900">Tenants of this agency ({clients.length})</h2>
+        <h2 id="clients-h" className="text-sm font-semibold text-neutral-900">{admin ? "Tenants of this agency" : "Your clients"} ({clients.length})</h2>
         {clients.length === 0 ? (
           <p className="rounded-xl border border-dashed border-neutral-300 bg-white p-5 text-center text-sm text-neutral-500">
-            No tenants linked yet. Link the first one below.
+            {admin ? "No tenants linked yet. Link the first one below." : "No clients linked to your agency yet. Ask the platform team to link them."}
           </p>
         ) : (
           <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
@@ -69,7 +75,7 @@ export function PartnerDetailClient({ detail }: { detail: PartnerDetail }) {
                   <th className="px-4 py-2.5 text-right">Earned</th>
                   <th className="px-4 py-2.5 text-right">This year</th>
                   <th className="px-4 py-2.5 text-right">Per year now</th>
-                  <th className="px-4 py-2.5" />
+                  {admin && <th className="px-4 py-2.5" />}
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 tabular-nums">
@@ -89,18 +95,18 @@ export function PartnerDetailClient({ detail }: { detail: PartnerDetail }) {
                     <td className="px-4 py-2.5 text-right font-medium text-neutral-900">{eurCents(cl.earnedCents)}</td>
                     <td className="px-4 py-2.5 text-right">{eurCents(cl.earnedThisYearCents)}</td>
                     <td className="px-4 py-2.5 text-right">{eurCents(cl.runRateYearCents)}</td>
-                    <td className="px-4 py-2.5 text-right"><UnlinkButton partnerId={partner.id} tenantId={cl.tenantId} name={cl.tenantName} /></td>
+                    {admin && <td className="px-4 py-2.5 text-right"><UnlinkButton partnerId={partner.id} tenantId={cl.tenantId} name={cl.tenantName} /></td>}
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
         )}
-        <LinkTenantForm partnerId={partner.id} defaultBp={partner.commissionBp} tenants={detail.availableTenants} />
+        {admin && <LinkTenantForm partnerId={partner.id} defaultBp={partner.commissionBp} tenants={detail.availableTenants} />}
       </section>
 
       {/* ── Payouts ── */}
-      <section aria-labelledby="pay-h" className="grid gap-4 lg:grid-cols-2">
+      <section aria-labelledby="pay-h" className={admin ? "grid gap-4 lg:grid-cols-2" : "grid gap-4"}>
         <div className="space-y-3">
           <h2 id="pay-h" className="text-sm font-semibold text-neutral-900">Payouts</h2>
           {payouts.length === 0 ? (
@@ -119,11 +125,13 @@ export function PartnerDetailClient({ detail }: { detail: PartnerDetail }) {
             </ul>
           )}
         </div>
-        <PayoutForm partnerId={partner.id} outstandingCents={c.outstandingCents} />
+        {admin && <PayoutForm partnerId={partner.id} outstandingCents={c.outstandingCents} />}
       </section>
 
+      {admin && <PartnerLogins detail={detail} />}
+
       {/* ── Details ── */}
-      <PartnerForm detail={detail} />
+      {admin && <PartnerForm detail={detail} />}
     </div>
   );
 }
@@ -311,5 +319,78 @@ function TextField({ id, label, value, onChange, type = "text", inputMode }: {
       <label htmlFor={id} className="mb-1 block text-xs font-semibold text-neutral-700">{label}</label>
       <input id={id} type={type} inputMode={inputMode} value={value} onChange={(e) => onChange(e.target.value)} className={inputCls} />
     </div>
+  );
+}
+
+function PartnerLogins({ detail }: { detail: PartnerDetail }) {
+  const router = useRouter();
+  const id = useId();
+  const p = detail.partner!;
+  const [userId, setUserId] = useState("");
+  const [msg, setMsg] = useState<Msg>(null);
+  const [pending, start] = useTransition();
+
+  if (!detail.loginsAvailable) {
+    return (
+      <section className="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+        Agency logins need migration 201 (partner users). Run it on this database to give the agency its own view.
+      </section>
+    );
+  }
+
+  const add = () => {
+    if (!userId) { setMsg({ ok: false, text: "Pick a user." }); return; }
+    setMsg(null);
+    start(async () => {
+      const res = await linkPartnerUserAction(p.id, userId);
+      if (res.ok) { setUserId(""); setMsg({ ok: true, text: "Access given. They see their earnings under Agency in the menu." }); router.refresh(); }
+      else setMsg({ ok: false, text: res.error });
+    });
+  };
+  const remove = (uid: string) => start(async () => {
+    const res = await unlinkPartnerUserAction(p.id, uid);
+    setMsg(res.ok ? { ok: true, text: "Access removed." } : { ok: false, text: res.error });
+    if (res.ok) router.refresh();
+  });
+
+  return (
+    <section aria-labelledby="logins-h" className="space-y-3 rounded-xl border border-neutral-200 bg-white p-5">
+      <div>
+        <h2 id="logins-h" className="text-sm font-semibold text-neutral-900">Agency logins</h2>
+        <p className="mt-0.5 text-xs text-neutral-500">
+          People at this agency who can sign in and see their earnings, clients and payouts read-only. They only see
+          their own agency. Create the account on the <Link href="/admin/users/new" className="text-indigo-600 hover:underline">Users page</Link> first,
+          then give it access here.
+        </p>
+      </div>
+      {detail.users.length === 0 ? (
+        <p className="text-sm text-neutral-500">No logins yet.</p>
+      ) : (
+        <ul className="divide-y divide-neutral-100 rounded-lg border border-neutral-200 text-sm">
+          {detail.users.map((u) => (
+            <li key={u.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-2.5">
+              <span className="min-w-0">
+                <span className="font-medium text-neutral-900">{u.name || u.email}</span>
+                <span className="ml-2 text-neutral-500">{u.email}</span>
+                {!u.active && <span className="ml-2 rounded bg-neutral-100 px-1.5 py-0.5 text-[11px] text-neutral-500">deactivated</span>}
+                <span className="ml-2 text-xs text-neutral-400">last sign-in {fmtDay(u.lastLoginAt)}</span>
+              </span>
+              <button type="button" disabled={pending} onClick={() => remove(u.id)} className="text-xs text-red-600 hover:text-red-800 disabled:opacity-50">Remove access</button>
+            </li>
+          ))}
+        </ul>
+      )}
+      <form onSubmit={(e) => { e.preventDefault(); add(); }} className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-end">
+        <div>
+          <label htmlFor={`${id}-u`} className="mb-1 block text-xs font-semibold text-neutral-700">Give a user access</label>
+          <select id={`${id}-u`} value={userId} onChange={(e) => setUserId(e.target.value)} className={inputCls}>
+            <option value="">{detail.availableUsers.length ? "Choose a user…" : "No other users. Create one on the Users page."}</option>
+            {detail.availableUsers.map((u) => <option key={u.id} value={u.id}>{u.name ? `${u.name} (${u.email})` : u.email}</option>)}
+          </select>
+        </div>
+        <button type="submit" disabled={pending || detail.availableUsers.length === 0} className={primaryBtn}>{pending ? "Saving…" : "Give access"}</button>
+      </form>
+      <Status msg={msg} />
+    </section>
   );
 }
