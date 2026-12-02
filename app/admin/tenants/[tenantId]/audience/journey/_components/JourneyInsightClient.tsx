@@ -33,6 +33,7 @@ import {
 import type { JourneyState, JourneyEventRow, JourneyFunnelStage, ConfidenceBand } from "@/lib/journey/types";
 import type { SequenceDetectionResult, SequenceMatchDetail, SequenceNearMiss } from "@/lib/journey/detect-sequences";
 import type { VisitorCrmIdentity, CrmLifecycleStage } from "@/lib/crm/types";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -46,7 +47,7 @@ interface Props {
 function fmtTime(iso: string | null): string {
   if (!iso) return "·";
   try {
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));

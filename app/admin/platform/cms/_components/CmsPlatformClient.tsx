@@ -39,13 +39,14 @@ import {
   testCmsStatamicConnectionAction,
 } from "@/app/admin/platform/cms/actions";
 import type { TestConnectionResult, StoryblokTestConnectionResult, StoryblokManagementTestResult, StatamicTestConnectionResult } from "@/app/admin/platform/cms/actions";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Shared field primitives ────────────────────────────────────────────────────
 
 function formatDate(iso: string | null | undefined): string | null {
   if (!iso) return null;
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));

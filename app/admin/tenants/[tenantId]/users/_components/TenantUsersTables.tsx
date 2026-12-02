@@ -14,12 +14,13 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { usePagination, PaginationControls } from "@/components/admin/Pagination";
 import { RemoveUserButton } from "./RemoveUserButton";
 import type { SafeAdminUser } from "@/data/admin-auth";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatLastLogin(ts: string | null): string {
   if (!ts) return "Never";
-  return new Date(ts).toLocaleDateString("en-GB", {
+  return new Date(ts).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day: "2-digit", month: "short", year: "numeric",
   });
 }

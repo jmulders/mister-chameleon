@@ -14,6 +14,7 @@
 import { useEffect, useState, useTransition } from "react";
 import { confirmDialog } from "@/components/admin/DialogHost";
 import { processSignupAction, retryEmailAction, dismissSignupAction, approveSignupAction, rejectSignupAction } from "../actions";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 export interface SignupRow {
   id:               string;
@@ -59,7 +60,7 @@ function planBadge(planId: string) {
 }
 
 function fmtDate(iso: string) {
-  return new Date(iso).toLocaleString("en-GB", {
+  return new Date(iso).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day:    "numeric",
     month:  "short",
     year:   "numeric",

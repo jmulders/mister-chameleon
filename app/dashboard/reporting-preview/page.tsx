@@ -20,7 +20,7 @@
  *   The layout prioritises information density and scannability.
  */
 
-import { ADMIN_LOCALE } from "@/lib/admin-date";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import { fetchDashboardMetrics, fetchVariantPerformance } from "@/data/repositories/analytics-repository";
 import { assembleReport }                    from "@/reports/templates/default-report";
 import { getActiveTenantWithDevOverride }    from "@/tenant/server";
@@ -214,7 +214,7 @@ function ReportHeader({ report }: { report: Report }) {
           <p className="mt-0.5 text-xs font-mono text-neutral-600">{report.id}</p>
           <p className="mt-2 text-xs text-neutral-400">Generated</p>
           <p className="mt-0.5 text-xs text-neutral-600">
-            {new Date(report.generatedAt).toLocaleDateString("en-GB", {
+            {new Date(report.generatedAt).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
               day: "numeric", month: "short", year: "numeric",
             })}
           </p>
@@ -806,7 +806,7 @@ function RecommendationsSection({
           <span>
             Next review:{" "}
             <span className="font-medium text-neutral-600">
-              {new Date(data.nextReviewDate).toLocaleDateString("en-GB", {
+              {new Date(data.nextReviewDate).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
                 day: "numeric", month: "long", year: "numeric",
               })}
             </span>

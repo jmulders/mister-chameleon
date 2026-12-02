@@ -19,6 +19,7 @@ import {
   type DailyDataPoint,
   type VariantRow,
 } from "./actions";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 export const metadata = { title: "Analytics · Dashboard" };
 
@@ -186,7 +187,7 @@ export default async function AnalyticsPage({ searchParams }: PageProps) {
           <div className="flex items-end gap-0.5 h-32">
             {daily.map((d) => {
               const heightPct = maxDailyCount > 0 ? (d.sessions / maxDailyCount) * 100 : 0;
-              const dateLabel = new Date(d.day).toLocaleDateString("en-GB", {
+              const dateLabel = new Date(d.day).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
                 day: "numeric", month: "short",
               });
               return (

@@ -21,7 +21,7 @@
  *   useTransition + server actions.
  */
 
-import { ADMIN_LOCALE } from "@/lib/admin-date";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import { useState, useTransition } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -272,13 +272,13 @@ function fmtEuro(cents: number): string {
 }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("nl-NL", {
+  return new Date(iso).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day: "2-digit", month: "short", year: "numeric",
   });
 }
 
 function fmtDateTime(iso: string): string {
-  return new Date(iso).toLocaleString("nl-NL", {
+  return new Date(iso).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day: "2-digit", month: "short", year: "numeric",
     hour: "2-digit", minute: "2-digit",
   });
@@ -2020,7 +2020,7 @@ function SuperAdminSubscriptionPanel({
           {trialExpired
             ? "⚠ Trial has expired. The cron job will mark this subscription as canceled on its next run."
             : `Trial active. ${trialDaysLeft} day${trialDaysLeft === 1 ? "" : "s"} remaining ` +
-              (trialEndDate ? `(ends ${trialEndDate.toLocaleDateString("en-GB")})` : "")}
+              (trialEndDate ? `(ends ${trialEndDate.toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE })})` : "")}
         </div>
       )}
 
@@ -3336,7 +3336,7 @@ function StripePaymentsTab({
           <p className="text-xs text-neutral-500">Last payment</p>
           <p className="mt-0.5 text-lg font-semibold text-neutral-900">
             {invoices[0]
-              ? new Date(invoices[0].createdAt).toLocaleDateString("en-GB", {
+              ? new Date(invoices[0].createdAt).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
                   day: "numeric", month: "short", year: "numeric",
                 })
               : "none"}
@@ -3384,7 +3384,7 @@ function StripePaymentsTab({
                     )}
                   </td>
                   <td className="py-2.5 pr-4 text-xs text-neutral-600">
-                    {new Date(inv.createdAt).toLocaleDateString("en-GB", {
+                    {new Date(inv.createdAt).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
                       day: "numeric", month: "short", year: "numeric",
                     })}
                   </td>
@@ -3401,9 +3401,9 @@ function StripePaymentsTab({
                   <td className="py-2.5 pr-4 text-xs text-neutral-500">
                     {inv.periodStart && inv.periodEnd ? (
                       <>
-                        {new Date(inv.periodStart).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
+                        {new Date(inv.periodStart).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, day: "numeric", month: "short" })}
                         {" to "}
-                        {new Date(inv.periodEnd).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
+                        {new Date(inv.periodEnd).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, day: "numeric", month: "short", year: "numeric" })}
                       </>
                     ) : "none"}
                   </td>
@@ -3831,7 +3831,7 @@ function SessionsTab({
 
   function fmtN(n: number) { return n.toLocaleString("nl-NL"); }
   function fmtDate(iso: string) {
-    return new Date(iso).toLocaleDateString("en-GB", {
+    return new Date(iso).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
       day: "numeric", month: "short", year: "numeric",
     });
   }

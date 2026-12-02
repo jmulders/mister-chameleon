@@ -37,6 +37,7 @@ import type {
   RecentRunSummary,
 } from "../actions";
 import { toDemoImporterSavePayload } from "../settings-payload";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Props ──────────────────────────────────────────────────────────────────────
 
@@ -173,7 +174,7 @@ function StatusOverview({ status }: { status: DemoImporterStatus }) {
     : "text-red-700 bg-red-50 border-red-200";
 
   const lastRun = status.lastRunAt
-    ? new Date(status.lastRunAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })
+    ? new Date(status.lastRunAt).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, dateStyle: "medium", timeStyle: "short" })
     : "never";
 
   return (
@@ -425,7 +426,7 @@ function BehaviorSettings({ settings, patch, updatedAt, saveAll }: SectionProps)
           {updatedAt && (
             <p className="text-xs text-neutral-400 mt-0.5">
               Last saved{" "}
-              {new Date(updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+              {new Date(updatedAt).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, dateStyle: "medium", timeStyle: "short" })}
             </p>
           )}
         </div>
@@ -519,7 +520,7 @@ function OutputDefaults({ settings, patch, updatedAt, saveAll }: SectionProps) {
           {updatedAt && (
             <p className="text-xs text-neutral-400 mt-0.5">
               Last saved{" "}
-              {new Date(updatedAt).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short" })}
+              {new Date(updatedAt).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, dateStyle: "medium", timeStyle: "short" })}
             </p>
           )}
         </div>
@@ -671,7 +672,7 @@ function RecentRunsTable({ runs: initialRuns }: { runs: RecentRunSummary[] }) {
                     {CATEGORY_LABELS[run.siteCategory] ?? run.siteCategory}
                   </td>
                   <td className="px-4 py-3 text-neutral-600 whitespace-nowrap">
-                    {new Date(run.generatedAt).toLocaleDateString("en-GB", {
+                    {new Date(run.generatedAt).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
                       day:   "numeric",
                       month: "short",
                       year:  "numeric",

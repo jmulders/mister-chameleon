@@ -12,6 +12,7 @@ import {
   addSuppressionAction,
   removeSuppressionAction,
 } from "../actions";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 export const dynamic = "force-dynamic";
 
@@ -72,7 +73,7 @@ export default async function SuppressionPage({
                   <td className="py-1.5 font-medium text-neutral-800">{r.email}</td>
                   <td className="text-neutral-500">{r.reason ?? "·"}</td>
                   <td className="text-neutral-500">{r.source ?? "·"}</td>
-                  <td className="text-neutral-500">{new Date(r.createdAt).toLocaleDateString("en-GB")}</td>
+                  <td className="text-neutral-500">{new Date(r.createdAt).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE })}</td>
                   <td className="text-right">
                     <form action={remove}>
                       <input type="hidden" name="email" value={r.email} />

@@ -14,6 +14,7 @@ import type { EditablePage } from "@/page-store";
 import { Badge }      from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Text }       from "@/components/primitives/Text";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Template badge ──────────────────────────────────────────────────────────────
 
@@ -47,7 +48,7 @@ function templateLabel(key: string): string {
 
 function formatDate(iso: string): string {
   try {
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
       day:   "2-digit",
       month: "short",
       year:  "numeric",
