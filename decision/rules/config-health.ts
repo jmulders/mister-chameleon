@@ -62,6 +62,13 @@ export interface ConfigHealthInput {
   operatorsFor?:   (field: string) => readonly string[] | undefined;
   /** Catalogue variant keys per slot. Default: the platform ALLOWED_*_KEYS. */
   variantKeys?:    { hero: readonly string[]; proof: readonly string[]; cta: readonly string[] };
+  /**
+   * The keys checked for dead-variant: the tenant's OWN variants. The full
+   * catalogue holds every platform blueprint (SaaS, careers, demo roles…), so
+   * checking all of it flagged dozens a tenant never meant to use (57 on
+   * statamic). Default: variantKeys, as before.
+   */
+  deadVariantKeys?: { hero: readonly string[]; proof: readonly string[]; cta: readonly string[] };
   /** Per-rule fire stats (from rule_fire_daily). Omit to skip the never-fired check. */
   fireStats?:      Record<string, RuleFireStat>;
   /** A rule idle for this many days is flagged never-fired (info). Default 30. */
@@ -95,11 +102,18 @@ function isAlwaysTrue(cond: RuleCondition): boolean {
 }
 
 /** Referenced variant keys across all rule plans + the default plan. */
+/** A page's own banner block (hero_page_<slug>), chosen per page rather than by a rule. */
+export function isPageBannerKey(key: string): boolean {
+  return key.startsWith("hero_page_");
+}
+
 function referencedVariantKeys(config: StoredRulesConfig): { hero: Set<string>; proof: Set<string>; cta: Set<string> } {
   const hero = new Set<string>(), proof = new Set<string>(), cta = new Set<string>();
   const add = (p: StoredPlan | undefined) => {
     if (!p) return;
     if (p.heroKey)  hero.add(p.heroKey);
+    // A page banner is a hero adaptive block chosen through pageBannerKey.
+    if (p.pageBannerKey) hero.add(p.pageBannerKey);
     if (p.proofKey) proof.add(p.proofKey);
     if (p.ctaKey)   cta.add(p.ctaKey);
   };
@@ -185,19 +199,22 @@ export function analyzeRulesConfig(config: StoredRulesConfig, input: ConfigHealt
 
   // ── dead-variant ────────────────────────────────────────────────────────────
   const referenced = referencedVariantKeys(config);
+  const deadKeys = input.deadVariantKeys ?? variantKeys;
   const deadIn = (slot: "hero" | "proof" | "cta", allowed: readonly string[], ref: Set<string>) => {
     for (const key of allowed) {
+      // Page banners (hero_page_*) belong to a page, not to a rule.
+      if (slot === "hero" && isPageBannerKey(key)) continue;
       if (!ref.has(key)) {
         findings.push({
           severity: "warning", code: "dead-variant", subject: key,
-          message: `Dead ${slot} variant "${key}": defined in the catalogue but no rule or the default plan selects it.`,
+          message: `Unused ${slot} variant "${key}": no rule and not the default plan selects it.`,
         });
       }
     }
   };
-  deadIn("hero",  variantKeys.hero,  referenced.hero);
-  deadIn("proof", variantKeys.proof, referenced.proof);
-  deadIn("cta",   variantKeys.cta,   referenced.cta);
+  deadIn("hero",  deadKeys.hero,  referenced.hero);
+  deadIn("proof", deadKeys.proof, referenced.proof);
+  deadIn("cta",   deadKeys.cta,   referenced.cta);
 
   // ── shadowing / unreachability (identical condition + always-true) ───────────
   // Evaluate in priority order (lower number first) among enabled variant rules.
