@@ -13,7 +13,9 @@
 
 import { revalidatePath } from "next/cache";
 import { getRequiredAdminSession, isSuperAdmin } from "@/lib/admin-auth/authorization";
-import { requireSuperAdminAction } from "@/lib/admin-auth/action-guard";
+import { requireAdminAction, requireSuperAdminAction } from "@/lib/admin-auth/action-guard";
+import { listAdminUsers } from "@/data/admin-auth";
+import { getPartnerIdsForUser } from "@/lib/partners/partner-membership";
 import { getDb } from "@/data/db";
 import { getAllTenants } from "@/tenant/tenant-store";
 import {
@@ -58,6 +60,9 @@ export interface PartnerSummary extends Partner {
 
 export interface PartnersOverview { setupMissing: boolean; partners: PartnerSummary[] }
 
+/** An admin user who can open the agency's own earnings page. */
+export interface PartnerUser { id: string; email: string; name: string; role: string; lastLoginAt: string | null; active: boolean }
+
 export interface PartnerDetail {
   setupMissing:     boolean;
   partner:          Partner | null;
@@ -66,8 +71,14 @@ export interface PartnerDetail {
   commission:       Omit<PartnerCommission, "clients">;
   /** Sum of the clients' runRateYearCents. */
   runRateYearCents: number;
-  /** Tenants that are not linked to any partner yet. */
+  /** Tenants that are not linked to any partner yet (platform admins only). */
   availableTenants: { tenantId: string; name: string }[];
+  /** Agency logins (platform admins only). */
+  users:            PartnerUser[];
+  /** Admin users that can still be given an agency login (platform admins only). */
+  availableUsers:   { id: string; email: string; name: string }[];
+  /** False when migration 201 (agency logins) has not run yet. */
+  loginsAvailable:  boolean;
 }
 
 interface PartnerDbRow {
@@ -152,8 +163,25 @@ export async function fetchPartnersOverviewAction(): Promise<PartnersOverview> {
 
 export async function fetchPartnerDetailAction(partnerId: string): Promise<PartnerDetail> {
   await requireSuperAdminAction();
+  return loadPartnerDetail(partnerId, true);
+}
 
-  const empty: PartnerDetail = { setupMissing: false, partner: null, clients: [], payouts: [], commission: EMPTY_COMMISSION, runRateYearCents: 0, availableTenants: [] };
+/**
+ * The agency's own view: every partner the signed-in user is linked to, with
+ * earnings, tenants and payouts. Nothing about other tenants or other users.
+ */
+export async function fetchMyPartnerEarningsAction(): Promise<PartnerDetail[]> {
+  const session = await requireAdminAction();
+  const ids = await getPartnerIdsForUser(session.sub);
+  const details = await Promise.all(ids.map((id) => loadPartnerDetail(id, false)));
+  return details.filter((d) => d.partner && d.partner.active);
+}
+
+async function loadPartnerDetail(partnerId: string, forAdmin: boolean): Promise<PartnerDetail> {
+  const empty: PartnerDetail = {
+    setupMissing: false, partner: null, clients: [], payouts: [], commission: EMPTY_COMMISSION, runRateYearCents: 0,
+    availableTenants: [], users: [], availableUsers: [], loginsAvailable: false,
+  };
   const { data: row, error } = await db().from("partners").select("*").eq("id", partnerId).maybeSingle();
   if (error) return { ...empty, setupMissing: isMissingTable(error) };
   if (!row) return empty;
@@ -161,7 +189,7 @@ export async function fetchPartnerDetailAction(partnerId: string): Promise<Partn
 
   const [{ data: links }, { data: allLinks }, { data: payouts }, tenants] = await Promise.all([
     db().from("partner_tenants").select("tenant_id, partner_id, commission_bp, since").eq("partner_id", partnerId).order("since"),
-    db().from("partner_tenants").select("tenant_id"),
+    forAdmin ? db().from("partner_tenants").select("tenant_id") : Promise.resolve({ data: [] }),
     db().from("partner_payouts").select("id, partner_id, amount_cents, note, paid_at").eq("partner_id", partnerId).order("paid_at", { ascending: false }),
     getAllTenants(),
   ]);
@@ -204,10 +232,31 @@ export async function fetchPartnerDetailAction(partnerId: string): Promise<Partn
     runRateYearCents: clients.reduce((s, c) => s + c.runRateYearCents, 0),
     payouts: payoutRows.map((p) => ({ id: p.id, amountCents: Number(p.amount_cents) || 0, note: p.note, paidAt: p.paid_at })),
     commission: stripClients(commission),
-    availableTenants: tenants
-      .filter((t) => !linked.has(t.tenantId))
-      .map((t) => ({ tenantId: t.tenantId, name: t.name ?? t.tenantId }))
-      .sort((a, b) => a.name.localeCompare(b.name)),
+    availableTenants: forAdmin
+      ? tenants
+          .filter((t) => !linked.has(t.tenantId))
+          .map((t) => ({ tenantId: t.tenantId, name: t.name ?? t.tenantId }))
+          .sort((a, b) => a.name.localeCompare(b.name))
+      : [],
+    ...(forAdmin ? await loadPartnerUsers(partnerId) : { users: [], availableUsers: [], loginsAvailable: true }),
+  };
+}
+
+async function loadPartnerUsers(partnerId: string): Promise<Pick<PartnerDetail, "users" | "availableUsers" | "loginsAvailable">> {
+  const { data, error } = await db().from("partner_users").select("admin_user_id").eq("partner_id", partnerId);
+  if (error) return { users: [], availableUsers: [], loginsAvailable: !isMissingTable(error) };
+  const ids = new Set(((data ?? []) as { admin_user_id: string }[]).map((r) => r.admin_user_id));
+  const all = await listAdminUsers();
+  const isPlatformAdmin = (role: string) => role === "superadmin" || role === "admin";
+  return {
+    loginsAvailable: true,
+    users: all.filter((u) => ids.has(u.id)).map((u) => ({
+      id: u.id, email: u.email, name: u.name, role: u.role, lastLoginAt: u.last_login_at, active: u.is_active,
+    })),
+    availableUsers: all
+      .filter((u) => !ids.has(u.id) && !isPlatformAdmin(u.role) && u.is_active)
+      .map((u) => ({ id: u.id, email: u.email, name: u.name }))
+      .sort((a, b) => a.email.localeCompare(b.email)),
   };
 }
 
@@ -291,5 +340,25 @@ export async function recordPartnerPayoutAction(partnerId: string, amountCents: 
   if (error) return { ok: false, error: "Could not record the payout." };
   revalidatePath(`/admin/platform/partners/${partnerId}`);
   revalidatePath("/admin/platform/partners");
+  return { ok: true };
+}
+
+export async function linkPartnerUserAction(partnerId: string, userId: string): Promise<Result> {
+  const g = await guardWrite(); if (!g.ok) return g;
+  if (!clean(userId, 64)) return { ok: false, error: "Pick a user." };
+  const { error } = await db().from("partner_users").upsert(
+    { partner_id: partnerId, admin_user_id: userId },
+    { onConflict: "partner_id,admin_user_id", ignoreDuplicates: true },
+  );
+  if (error) return { ok: false, error: isMissingTable(error) ? "Run migration 201 first." : "Could not give this user access." };
+  revalidatePath(`/admin/platform/partners/${partnerId}`);
+  return { ok: true };
+}
+
+export async function unlinkPartnerUserAction(partnerId: string, userId: string): Promise<Result> {
+  const g = await guardWrite(); if (!g.ok) return g;
+  const { error } = await db().from("partner_users").delete().eq("partner_id", partnerId).eq("admin_user_id", userId);
+  if (error) return { ok: false, error: "Could not remove this user's access." };
+  revalidatePath(`/admin/platform/partners/${partnerId}`);
   return { ok: true };
 }
