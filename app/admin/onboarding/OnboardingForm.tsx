@@ -1585,7 +1585,7 @@ export function OnboardingForm() {
       .map((c) => ({ category: c, entries: catalogByCategory.get(c)! }));
 
     return (
-      <div className="max-w-4xl space-y-8">
+      <div className="space-y-8">
 
         {/* Header */}
         <div className="flex items-start justify-between gap-4">
@@ -1612,7 +1612,7 @@ export function OnboardingForm() {
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
               {ONBOARDING_CATEGORY_LABEL[category] ?? category}
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {entries.map((entry) => (
                 <ThemePreviewCard
                   key={entry.presetKey}
@@ -1634,7 +1634,7 @@ export function OnboardingForm() {
           <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
             Platform defaults
           </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-6">
             {(
               [
                 { key: "default", label: "Default",  description: "Standard Mister Chameleon, indigo primary, slate neutrals"         },
@@ -1663,7 +1663,7 @@ export function OnboardingForm() {
             <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
               {category}
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
               {presets.map((p) => (
                 <button
                   key={p.id}
