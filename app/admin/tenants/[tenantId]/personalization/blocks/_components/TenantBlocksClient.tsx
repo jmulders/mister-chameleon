@@ -9,6 +9,8 @@
  *   - "Customized"         — tenant has its own row (edit button)
  *   - "Platform default"   — using platform block (customize button)
  *   - "Not configured"     — no block exists at all (create button)
+ *   - "Own"                — a tenant block the platform has no key for, such
+ *                            as a page's own hero_page_contact (edit button)
  *
  * Customize / Create open the edit drawer seeded with the platform-default
  * variant as an unsaved draft. NO tenant row is written on open: the drawer's
@@ -28,6 +30,7 @@ import type { RuleUsageRef } from "@/lib/adaptive-blocks/rules-usage";
 import Link from "next/link";
 import { saveSlotModesAction, type SaveSlotModesInput, type SlotModeFormValue } from "../slot-modes-actions";
 import type { AdaptiveBlockData }                from "@/cms/types";
+import { resolveSlotBlocks, type BlockStatus, type ResolvedSlotBlock } from "@/lib/adaptive-blocks/resolve-slot-blocks";
 import type { TenantAdaptiveSlotSettings, TenantSlotMode, CustomAttributeDeclaration, CopyVariable } from "@/tenant/types";
 
 // ── Slot selection mode ─────────────────────────────────────────────────────────
@@ -96,14 +99,7 @@ function SlotModeControl({
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
-type BlockStatus = "customized" | "platform" | "missing";
-
-interface ResolvedBlock {
-  blockKey:       string;
-  status:         BlockStatus;
-  tenantBlock?:   AdaptiveBlockData;
-  platformBlock?: AdaptiveBlockData;
-}
+type ResolvedBlock = ResolvedSlotBlock<AdaptiveBlockData>;
 
 // The block a read-only preview should render.
 interface PreviewTarget {
@@ -142,6 +138,7 @@ function BlockRow({
   const block       = resolved.tenantBlock ?? resolved.platformBlock;
   const canPreview   = !!block;
   const statusLabel  = resolved.status === "customized" ? "tenant variant"
+    : resolved.status === "own" ? "own block"
     : resolved.status === "platform" ? "platform default" : "not configured";
 
   function openPreview() {
@@ -204,6 +201,14 @@ function BlockRow({
         Platform default
       </span>
     ),
+    own: (
+      <span
+        title="This tenant's own block: there is no platform default for this key"
+        className="inline-flex items-center rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700 ring-1 ring-brand-200"
+      >
+        Own
+      </span>
+    ),
     missing: (
       <span className="inline-flex items-center rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 ring-1 ring-amber-200">
         Not configured
@@ -217,7 +222,7 @@ function BlockRow({
       className={[
         "group flex items-center gap-3 rounded-lg border px-4 py-2.5 transition-colors",
         canPreview ? "cursor-pointer" : "",
-        resolved.status === "customized"
+        resolved.status === "customized" || resolved.status === "own"
           ? "border-brand-200 bg-brand-50/30 hover:border-brand-300"
           : resolved.status === "platform"
             ? "border-neutral-200 bg-white hover:border-neutral-300"
@@ -280,7 +285,7 @@ function BlockRow({
       </button>
 
       {/* Actions */}
-      {resolved.status === "customized" && resolved.tenantBlock && (
+      {(resolved.status === "customized" || resolved.status === "own") && resolved.tenantBlock && (
         <>
           <button
             type="button"
@@ -391,21 +396,9 @@ function SlotSection({
   onPreview:      (payload: PreviewTarget) => void;
 }) {
   const rulesHref = `/admin/tenants/${tenantId}/rules`;
-  const tenantMap   = new Map(
-    allBlocks.filter((b) => b.tenantId === tenantId && b.key.startsWith(keyPrefix)).map((b) => [b.key, b]),
-  );
-  const platformMap = new Map(
-    allBlocks.filter((b) => !b.tenantId && b.key.startsWith(keyPrefix)).map((b) => [b.key, b]),
-  );
+  const resolved: ResolvedBlock[] = resolveSlotBlocks(knownKeys, keyPrefix, tenantId, allBlocks);
 
-  const resolved: ResolvedBlock[] = knownKeys.map((key) => {
-    const tenantBlock   = tenantMap.get(key);
-    const platformBlock = platformMap.get(key);
-    const status: BlockStatus = tenantBlock ? "customized" : platformBlock ? "platform" : "missing";
-    return { blockKey: key, status, tenantBlock, platformBlock };
-  });
-
-  const customizedCount = resolved.filter((r) => r.status === "customized").length;
+  const customizedCount = resolved.filter((r) => r.status === "customized" || r.status === "own").length;
 
   // Rules referencing each block: match the block key AND any adaptive sub-variant
   // keys, deduped by rule.
@@ -483,6 +476,7 @@ function SlotSection({
         >
           <option value="all">All</option>
           <option value="customized">Customized</option>
+          {resolved.some((r) => r.status === "own") && <option value="own">Own</option>}
           <option value="platform">Platform default</option>
           <option value="missing">Not configured</option>
         </select>
@@ -620,12 +614,10 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, init
   const slotCounts = useMemo(() => {
     const map: Record<string, { total: number; customized: number }> = {};
     for (const slot of slots) {
-      const tenantKeys = new Set(
-        allBlocks.filter((b) => b.tenantId === tenantId && b.key.startsWith(slot.keyPrefix)).map((b) => b.key),
-      );
+      const rows = resolveSlotBlocks(slot.knownKeys, slot.keyPrefix, tenantId, allBlocks);
       map[slot.id] = {
-        total:      slot.knownKeys.length,
-        customized: slot.knownKeys.filter((k) => tenantKeys.has(k)).length,
+        total:      rows.length,
+        customized: rows.filter((r) => r.status === "customized" || r.status === "own").length,
       };
     }
     return map;
