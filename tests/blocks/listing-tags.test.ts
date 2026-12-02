@@ -53,7 +53,7 @@ describe("the listing shows the filter", () => {
   });
 
   it("renders every card on the server and hands it to the filter", () => {
-    assert.match(block, /node: <ResultCard item=\{item\} layout="card" headingLevel=\{3\} \/>/);
+    assert.match(block, /node: <ResultCard item=\{item\} layout="card" headingLevel=\{3\} locale=\{locale\} \/>/);
   });
 
   it("keeps the choice in the address, so it can be shared and the server renders every card", () => {
