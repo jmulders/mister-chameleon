@@ -24,6 +24,33 @@ type Item =
   | { type: "bubble"; bubble: ChatBubble }
   | { type: "proposal"; id: string };
 
+/** Three sparkles: the common mark for an AI helper. Inline, so no icon library. */
+function SparklesIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className}>
+      <path d="M10 3.5c.4 0 .7.3.8.7l.6 2.6a5 5 0 0 0 3.8 3.8l2.6.6a.8.8 0 0 1 0 1.6l-2.6.6a5 5 0 0 0-3.8 3.8l-.6 2.6a.8.8 0 0 1-1.6 0l-.6-2.6a5 5 0 0 0-3.8-3.8l-2.6-.6a.8.8 0 0 1 0-1.6l2.6-.6a5 5 0 0 0 3.8-3.8l.6-2.6c.1-.4.4-.7.8-.7Z" />
+      <path d="M18.5 2c.2 0 .4.1.4.3l.3 1.2a2 2 0 0 0 1.4 1.4l1.2.3a.4.4 0 0 1 0 .8l-1.2.3a2 2 0 0 0-1.4 1.4l-.3 1.2a.4.4 0 0 1-.8 0l-.3-1.2a2 2 0 0 0-1.4-1.4l-1.2-.3a.4.4 0 0 1 0-.8l1.2-.3a2 2 0 0 0 1.4-1.4l.3-1.2c0-.2.2-.3.4-.3Z" />
+      <path d="M18 15.5c.2 0 .3.1.4.3l.2.9a1.6 1.6 0 0 0 1.2 1.2l.9.2a.4.4 0 0 1 0 .8l-.9.2a1.6 1.6 0 0 0-1.2 1.2l-.2.9a.4.4 0 0 1-.8 0l-.2-.9a1.6 1.6 0 0 0-1.2-1.2l-.9-.2a.4.4 0 0 1 0-.8l.9-.2a1.6 1.6 0 0 0 1.2-1.2l.2-.9c.1-.2.2-.3.4-.3Z" />
+    </svg>
+  );
+}
+
+/** Remembered per browser: once opened, the launcher stops drawing attention. */
+const SEEN_KEY = "mc-assistant-seen";
+function readSeen(): boolean {
+  try { return window.localStorage.getItem(SEEN_KEY) === "1"; } catch { return true; }
+}
+function writeSeen(): void {
+  try { window.localStorage.setItem(SEEN_KEY, "1"); } catch { /* storage unavailable: fine */ }
+}
+
+const SUGGESTIONS = [
+  "Leg mijn regels uit",
+  "Wat ziet iemand die via LinkedIn komt?",
+  "Klopt mijn inrichting?",
+  "Welke regels gingen de afgelopen maand nooit af?",
+];
+
 const STATUS_LABEL: Record<ProposalView["status"], string> = {
   proposed:  "Voorstel",
   executed:  "Uitgevoerd",
@@ -43,6 +70,7 @@ export function AssistantPanel({ tenantId }: { tenantId: string }) {
   const [busy, setBusy]               = useState(false);
   const [error, setError]             = useState<string | null>(null);
   const [pending, startTransition]    = useTransition();
+  const [seen, setSeen]               = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
 
   // Load the latest conversation the first time the panel opens.
@@ -63,8 +91,16 @@ export function AssistantPanel({ tenantId }: { tenantId: string }) {
 
   useEffect(() => { endRef.current?.scrollIntoView({ block: "end" }); }, [items, busy]);
 
-  const send = useCallback(async () => {
-    const message = input.trim();
+  // Read after mount: localStorage does not exist during the server render.
+  useEffect(() => { setSeen(readSeen()); }, []);
+
+  const openPanel = () => {
+    setOpen(true);
+    if (!seen) { writeSeen(); setSeen(true); }
+  };
+
+  const send = useCallback(async (preset?: string) => {
+    const message = (preset ?? input).trim();
     if (!message || busy) return;
     setInput("");
     setError(null);
@@ -113,13 +149,24 @@ export function AssistantPanel({ tenantId }: { tenantId: string }) {
   return (
     <>
       {!open && (
+        // Above the rules editor's floating save bar (bottom-6 right-6).
         <button
           type="button"
-          onClick={() => setOpen(true)}
-          className="fixed right-0 top-1/2 z-40 -translate-y-1/2 rounded-l-lg bg-brand-600 px-2 py-3 text-xs font-semibold text-white shadow-lg [writing-mode:vertical-rl] hover:bg-brand-700"
+          onClick={openPanel}
+          className="group fixed bottom-24 right-6 z-40 flex h-14 items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 pl-4 pr-4 text-white shadow-lg shadow-brand-600/30 ring-1 ring-white/20 transition-all duration-200 hover:pr-5 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
           aria-label="Open de AI-assistent"
+          data-testid="assistant-launcher"
         >
-          Assistent
+          {!seen && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-3.5 w-3.5" aria-hidden="true">
+              <span className="absolute inline-flex h-full w-full rounded-full bg-amber-300 opacity-75 motion-safe:animate-ping" />
+              <span className="relative inline-flex h-3.5 w-3.5 rounded-full bg-amber-400 ring-2 ring-white" />
+            </span>
+          )}
+          <SparklesIcon className="h-6 w-6 shrink-0" />
+          <span className="ml-0 max-w-0 overflow-hidden whitespace-nowrap text-sm font-semibold opacity-0 transition-all duration-200 group-hover:ml-2 group-hover:max-w-[12rem] group-hover:opacity-100 group-focus-visible:ml-2 group-focus-visible:max-w-[12rem] group-focus-visible:opacity-100">
+            Vraag de assistent
+          </span>
         </button>
       )}
 
@@ -129,12 +176,17 @@ export function AssistantPanel({ tenantId }: { tenantId: string }) {
           aria-label="AI-assistent"
         >
           <header className="flex items-center justify-between border-b border-neutral-200 px-4 py-3">
-            <div>
-              <h2 className="text-sm font-semibold text-neutral-900">Assistent</h2>
-              <p className="text-xs text-neutral-500">Leest mee en zet voorstellen klaar. Jij beslist.</p>
+            <div className="flex items-center gap-3">
+              <span className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-white" aria-hidden="true">
+                <SparklesIcon className="h-5 w-5" />
+              </span>
+              <div>
+                <h2 className="text-sm font-semibold text-neutral-900">Assistent</h2>
+                <p className="text-xs text-neutral-500">Leest mee en zet voorstellen klaar. Jij beslist.</p>
+              </div>
             </div>
             <div className="flex items-center gap-2">
-              <button type="button" onClick={newConversation} className="rounded-md px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-100">
+              <button type="button" onClick={newConversation} className="whitespace-nowrap rounded-md px-2 py-1 text-xs text-neutral-600 hover:bg-neutral-100">
                 Nieuw gesprek
               </button>
               <button type="button" onClick={() => setOpen(false)} className="rounded-md px-2 py-1 text-sm text-neutral-600 hover:bg-neutral-100" aria-label="Sluiten">
@@ -145,14 +197,24 @@ export function AssistantPanel({ tenantId }: { tenantId: string }) {
 
           <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4">
             {items.length === 0 && !busy && (
-              <div className="rounded-lg bg-neutral-50 p-3 text-sm text-neutral-600">
-                <p className="font-medium text-neutral-800">Waar kan ik mee helpen?</p>
-                <ul className="mt-2 list-inside list-disc space-y-1 text-xs">
-                  <li>Leg mijn regels uit</li>
-                  <li>Wat ziet iemand die via LinkedIn komt?</li>
-                  <li>Klopt mijn inrichting?</li>
-                  <li>Maak een regel voor bezoekers uit Google Ads</li>
-                </ul>
+              <div className="flex flex-col items-center px-2 pt-6 text-center">
+                <span className="flex h-12 w-12 items-center justify-center rounded-full bg-brand-50 text-brand-600" aria-hidden="true">
+                  <SparklesIcon className="h-6 w-6" />
+                </span>
+                <p className="mt-3 text-sm font-semibold text-neutral-900">Waar kan ik mee helpen?</p>
+                <p className="mt-1 text-xs text-neutral-500">Ik lees je regels en zet wijzigingen klaar. Jij klikt op Uitvoeren.</p>
+                <div className="mt-4 flex w-full flex-col gap-2">
+                  {SUGGESTIONS.map((q) => (
+                    <button
+                      key={q}
+                      type="button"
+                      onClick={() => void send(q)}
+                      className="rounded-lg border border-neutral-200 bg-white px-3 py-2 text-left text-sm text-neutral-700 transition-colors hover:border-brand-300 hover:bg-brand-50"
+                    >
+                      {q}
+                    </button>
+                  ))}
+                </div>
               </div>
             )}
 
