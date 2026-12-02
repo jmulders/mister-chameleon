@@ -8,7 +8,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { analyzeRulesConfig, isPageBannerKey } from "../../decision/rules/config-health.ts";
+import { analyzeRulesConfig, isPageBannerKey, isPageOwnedKey } from "../../decision/rules/config-health.ts";
 import { SEED_RULES_CONFIG } from "../../decision/rules/stored-rule.ts";
 
 const dead = (f: ReturnType<typeof analyzeRulesConfig>) => f.filter((x) => x.code === "dead-variant").map((x) => x.subject);
@@ -30,6 +30,18 @@ describe("dead-variant checks the tenant's own variants", () => {
     const config = { ...SEED_RULES_CONFIG, rules: [{ ...SEED_RULES_CONFIG.rules[0]!, plan: { ...SEED_RULES_CONFIG.rules[0]!.plan, pageBannerKey: "hero_banner_x" } }] };
     const f = analyzeRulesConfig(config as never, { variantKeys, deadVariantKeys: { hero: ["hero_banner_x"], proof: [], cta: [] } });
     assert.deepEqual(dead(f), []);
+  });
+
+  it("never flags a page's own proof or cta block (owner, 2 Dec 2026: 7 warnings for cta_page_*)", () => {
+    assert.equal(isPageOwnedKey("cta", "cta_page_blog"), true);
+    assert.equal(isPageOwnedKey("proof", "proof_page_integraties"), true);
+    assert.equal(isPageOwnedKey("cta", "cta_demo"), false);
+    assert.equal(isPageOwnedKey("cta", "proof_page_x"), false);
+    const f = analyzeRulesConfig(SEED_RULES_CONFIG, {
+      variantKeys: { hero: [], proof: ["proof_page_integraties", "proof_own"], cta: ["cta_page_blog", "cta_page_case", "cta_own"] },
+      deadVariantKeys: { hero: [], proof: ["proof_page_integraties", "proof_own"], cta: ["cta_page_blog", "cta_page_case", "cta_own"] },
+    });
+    assert.deepEqual(dead(f), ["proof_own", "cta_own"]);
   });
 
   it("the editor and the assistant pass only non-platform keys", () => {
