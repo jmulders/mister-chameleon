@@ -374,4 +374,12 @@ describe("prompt and display", () => {
     assert.match(read("lib/cron/daily-run.ts"), /"\/api\/cron\/assistant-purge"/);
     assert.match(read("lib/cron/daily-jobs.ts"), /"\/api\/cron\/assistant-purge"/);
   });
+
+  it("a failed turn keeps the conversation and tells only a super admin the cause", () => {
+    const src = read("app/api/admin/assistant/route.ts");
+    const c = src.slice(src.indexOf("} catch (err) {"), src.indexOf("await touchConversation(cid)"));
+    assert.match(c, /conversationId: cid/);
+    assert.match(c, /superAdmin \? \{ detail:/);
+    assert.match(read("components/admin/AssistantPanel.tsx"), /data\.detail/);
+  });
 });

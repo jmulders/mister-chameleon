@@ -85,7 +85,7 @@ export function AssistantPanel({ tenantId }: { tenantId: string }) {
         ...(data.ok && data.reply ? [{ type: "bubble", bubble: { role: "assistant", text: data.reply } } as Item] : []),
         ...newProposals.map((p) => ({ type: "proposal", id: p.id }) as Item),
       ]);
-      if (!data.ok) setError(data.error ?? "Er ging iets mis.");
+      if (!data.ok) setError([data.error ?? "Er ging iets mis.", data.detail].filter(Boolean).join(" · "));
     } catch {
       setError("De assistent is even niet bereikbaar.");
     } finally {

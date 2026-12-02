@@ -13,6 +13,7 @@
  */
 
 import { NextRequest, NextResponse } from "next/server";
+import Anthropic from "@anthropic-ai/sdk";
 import { isSuperAdmin } from "@/lib/admin-auth/authorization";
 import { guardTenantRoute } from "@/lib/admin-auth/route-guard";
 import { assistantEnabledFor, getAssistantRuntimeConfig } from "@/ai/config";
@@ -62,6 +63,15 @@ function sameOrigin(req: NextRequest): boolean {
   } catch {
     return false;
   }
+}
+
+/** What failed, without secrets: the API's status and message, or the error's own message. */
+function describeError(err: unknown): { kind: string; status?: number; message: string } {
+  if (err instanceof Anthropic.APIError) {
+    return { kind: err.constructor.name, ...(typeof err.status === "number" ? { status: err.status } : {}), message: String(err.message).slice(0, 500) };
+  }
+  if (err instanceof Error) return { kind: err.name || "Error", message: err.message.slice(0, 500) };
+  return { kind: "Error", message: String(err).slice(0, 500) };
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
@@ -126,8 +136,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       persist: (m) => insertMessage({ conversationId: cid, tenantId, role: m.role, content: m.content, usage: m.usage, isAnswer: m.isAnswer }),
     });
   } catch (err) {
-    logger.error("[assistant] turn failed", { tenantId, error: err instanceof Error ? err.message : String(err) });
-    return fail(502, "De assistent is even niet bereikbaar. Probeer het zo nog eens.");
+    const detail = describeError(err);
+    logger.error("[assistant] turn failed", { tenantId, conversationId: cid, ...detail });
+    // A super admin sees what went wrong; a customer gets the plain message.
+    return NextResponse.json({
+      ok:             false,
+      error:          "De assistent is even niet bereikbaar. Probeer het zo nog eens.",
+      conversationId: cid,
+      ...(superAdmin ? { detail: `${detail.kind}${detail.status ? ` ${detail.status}` : ""}: ${detail.message}` } : {}),
+    }, { status: 502 });
   }
   await touchConversation(cid);
 
