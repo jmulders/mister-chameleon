@@ -125,6 +125,7 @@ export default async function TenantSetupPage({
         hasCmsWriteToken={hasCmsWriteTokenSet(tenant)}
         cmsProvider={tenant.cms?.provider ?? "mock"}
         platformWriteTokenConfigured={platformWriteTokenConfigured}
+        statamicBaseUrl={tenant.cms?.statamicBaseUrl ?? null}
       />
 
       {/* 5 — One-click automated provisioning (repo + Ploi app) */}

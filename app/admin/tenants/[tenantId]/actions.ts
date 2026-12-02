@@ -3029,7 +3029,7 @@ export async function finalizeTenantProvisioningAction(
     const host = bareHost(input.ploiHost);
     const apex = bareHost(input.domain).replace(/^www\./i, "");
     if (!host) return { ok: false, error: "Ploi host is required." };
-    if (!apex || !apex.includes(".")) return { ok: false, error: "Enter a valid domain, e.g. steunles.nl." };
+    if (!apex || !apex.includes(".")) return { ok: false, error: "Enter a valid domain, e.g. example.com." };
 
     const baseUrl     = `https://${host}`;
     const www         = `www.${apex}`;
