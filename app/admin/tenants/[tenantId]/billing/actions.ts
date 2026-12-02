@@ -1663,7 +1663,12 @@ export async function saveDunningSettingsAction(
   await requireTenantAction(tenantId);
 
   try {
-    await requireAdminSession();
+    // The quarantine window decides how long a tenant that does not pay keeps
+    // its service; a tenant admin must not be able to stretch its own.
+    const session = await requireAdminSession();
+    if (!isSuperAdmin(session)) {
+      return { ok: false, error: "Super-admin role required." };
+    }
     const client = getServiceClient();
     const data   = await _saveTenantDunningSettings(client, tenantId, input);
     console.info(`[billing/actions] saveDunningSettingsAction: tenantId=${tenantId}`);

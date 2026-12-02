@@ -145,8 +145,12 @@ export function DunningSettingsPanel({
         </div>
       )}
 
-      {/* Form */}
-      <div className="space-y-4">
+      {/* Form: the quarantine window decides how long a non-paying tenant keeps
+          service, so only a platform admin edits it (the action checks too). */}
+      <fieldset disabled={!isSuperAdmin} className="space-y-4 disabled:opacity-80">
+      {!isSuperAdmin && (
+        <p className="text-xs text-neutral-500">Only a platform admin can change these settings.</p>
+      )}
 
         {/* Billing email */}
         <div>
@@ -257,6 +261,7 @@ export function DunningSettingsPanel({
         </div>
 
         {/* Save button */}
+        {isSuperAdmin && (
         <div className="flex items-center gap-3 pt-1">
           <button
             onClick={handleSave}
@@ -272,7 +277,8 @@ export function DunningSettingsPanel({
             <span className="text-xs text-red-700">{saveError}</span>
           )}
         </div>
-      </div>
+        )}
+      </fieldset>
     </div>
   );
 }
