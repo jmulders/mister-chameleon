@@ -7,7 +7,8 @@ import { listLeadProfilesAction, deleteLeadProfilesAction, listVisitorEventsActi
 import type { VisitorEvent } from "@/lib/lead-base/visitor-events-store";
 import type { VisitorProfile, VisitorProfileFilter } from "@/lib/lead-base/visitor-profiles-store";
 import type { IdentityLevel, ProfileStatus } from "@/lib/lead-base/profile-gate";
-import { leadScore, scoreClass, type LeadScoreConfig } from "@/lib/lead-base/lead-scoring";
+import { leadAdvice, leadScoreBreakdown, scoreClass, type LeadScoreConfig } from "@/lib/lead-base/lead-scoring";
+import { AdviceChip, LeadScoreDetails } from "./LeadScoreDetails";
 import { usePagination, PaginationControls } from "@/components/admin/Pagination";
 
 const INPUT = "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
@@ -124,7 +125,11 @@ export function LeadBaseClient({
   segments:        SegmentOption[];
   scoreConfig?:    LeadScoreConfig;
 }) {
-  const score = (p: VisitorProfile) => leadScore(p, Date.now(), scoreConfig);
+  const breakdown = (p: VisitorProfile) => leadScoreBreakdown(p, Date.now(), scoreConfig);
+  const score = (p: VisitorProfile) => breakdown(p).total;
+  const adviceFor = (p: VisitorProfile) => leadAdvice(p, breakdown(p));
+  /** The member with the highest score speaks for an account group. */
+  const topMember = (members: VisitorProfile[]) => members.reduce((best, m) => (score(m) > score(best) ? m : best));
   const [profiles, setProfiles] = useState<VisitorProfile[]>(initialProfiles);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [msg, setMsg]           = useState<string | null>(null);
@@ -133,6 +138,7 @@ export function LeadBaseClient({
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [sortBy, setSortBy]     = useState<"score" | "recent">("score");
   const [eventsOpen, setEventsOpen]       = useState<string | null>(null);
+  const [scoreOpen, setScoreOpen]         = useState<string | null>(null);
   const [events, setEvents]               = useState<VisitorEvent[]>([]);
   const [eventsLoading, setEventsLoading] = useState(false);
   const [copiedKey, setCopiedKey]         = useState<string | null>(null);
@@ -243,8 +249,17 @@ export function LeadBaseClient({
             : (<>{p.companyName || <span className="text-neutral-400">·</span>}{p.companyDomain && <span className="text-neutral-400"> · {p.companyDomain}</span>}</>)}
         </td>
         <td className="px-3 py-2 text-right">
-          <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${scoreClass(score(p))}`}>{score(p)}</span>
+          <button
+            type="button"
+            onClick={() => setScoreOpen(scoreOpen === p.id ? null : p.id)}
+            aria-expanded={scoreOpen === p.id}
+            title="Why this score?"
+            className={`rounded px-1.5 py-0.5 text-[11px] font-semibold underline decoration-dotted underline-offset-2 hover:decoration-solid ${scoreClass(score(p))}`}
+          >
+            {score(p)}
+          </button>
         </td>
+        <td className="px-3 py-2"><AdviceChip advice={adviceFor(p)} /></td>
         <td className="px-3 py-2 text-neutral-600">{p.status}</td>
         <td className="px-3 py-2 text-right text-neutral-700">{p.intentScore ?? "·"}</td>
         <td className="px-3 py-2 text-xs text-neutral-500 max-w-[14rem] truncate">{p.segmentIds.join(", ") || "·"}</td>
@@ -276,9 +291,16 @@ export function LeadBaseClient({
           </div>
         </td>
       </tr>
+      {scoreOpen === p.id && (
+        <tr className="bg-neutral-50/40">
+          <td colSpan={11} className="px-6 py-4">
+            <LeadScoreDetails breakdown={breakdown(p)} advice={adviceFor(p)} />
+          </td>
+        </tr>
+      )}
       {eventsOpen === p.id && (
         <tr className="bg-neutral-50/40">
-          <td colSpan={10} className="px-6 py-3">
+          <td colSpan={11} className="px-6 py-3">
             {eventsLoading ? (
               <span className="text-xs text-neutral-400">Loading timeline…</span>
             ) : events.length === 0 ? (
@@ -326,6 +348,7 @@ export function LeadBaseClient({
           <td className="px-3 py-2 text-right">
             <span className={`rounded px-1.5 py-0.5 text-[11px] font-semibold ${scoreClass(Math.max(...g.members.map(score)))}`}>{Math.max(...g.members.map(score))}</span>
           </td>
+          <td className="px-3 py-2"><AdviceChip advice={adviceFor(topMember(g.members))} /></td>
           <td className="px-3 py-2 text-neutral-600">{a.status}</td>
           <td className="px-3 py-2 text-right text-neutral-700">{a.intent ?? "·"}</td>
           <td className="px-3 py-2 text-xs text-neutral-500 max-w-[14rem] truncate">{a.segments.join(", ") || "·"}</td>
@@ -431,6 +454,7 @@ export function LeadBaseClient({
                 <th className="px-3 py-2 text-left">Identity</th>
                 <th className="px-3 py-2 text-left">Company</th>
                 <th className="px-3 py-2 text-right">Score</th>
+                <th className="px-3 py-2 text-left">Next step</th>
                 <th className="px-3 py-2 text-left">Status</th>
                 <th className="px-3 py-2 text-right">Intent</th>
                 <th className="px-3 py-2 text-left">Segments</th>

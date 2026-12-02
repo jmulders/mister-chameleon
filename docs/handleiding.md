@@ -501,6 +501,8 @@ Hier zie je iedere bezoeker van je website en hoe goed het platform hem kent: an
 
 - Filteren op "Identity level", "Status", "Segment", "Company" en "Min intent" met "Apply filters". "Reset" wist de filters.
 - Sorteren op "Hottest" of "Most recent". "Group by account" zet sessies van hetzelfde bedrijf bij elkaar.
+- In de kolom "Next step" zien wat je met een lead kunt doen: "Act this week", "Follow up", "Keep warm" of "Not yet". Bij een groep geldt het advies van de sessie met de hoogste score.
+- Op de score klikken voor de uitleg "Why 65?". Je ziet dan het advies in een zin en hoe de score is opgebouwd uit vier delen: "Who" (hoe goed je de bezoeker kent), "Interest" (koopintentie), "Recency" (hoe kort geleden) en "Visits" (hoe vaak). Is de score lager omdat het laatste bezoek lang geleden is, dan staat dat eronder.
 - Op het aantal bezoeken klikken voor de tijdlijn met bezochte pagina's. "Journey" opent de sessie in [Journey](#journey).
 - Profielen verwijderen met "Delete", "Delete all" of "Delete selected".
 - De getoonde lijst downloaden met "Export CSV" of "Export JSON".
@@ -512,6 +514,7 @@ Hier zie je iedere bezoeker van je website en hoe goed het platform hem kent: an
 
 **Let op**
 
+- Het advies volgt vaste regels op basis van de score en het niveau. Het is een hulpmiddel om te kiezen wie je eerst benadert, geen garantie.
 - Verwijderen is definitief. Een gekoppeld HubSpot contact gaat naar de prullenbak van HubSpot en de persoon verdwijnt uit je advertentiedoelgroepen.
 - De sleutel van de sync API zie je maar één keer.
 - "Replay" stuurt naar de URL die nu is ingesteld.
