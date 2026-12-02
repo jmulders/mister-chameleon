@@ -15,6 +15,12 @@ describe("admin text fixes", () => {
     assert.match(dash, /enrichmentUsageSummary\.some\(\(r\) => r\.call_count > 0\) \? EMPTY_STATES\.no_credits_used : EMPTY_STATES\.no_usage/);
   });
 
+  it("the HubSpot test button and its message are in English, like the rest of the admin", () => {
+    const src = readFileSync("app/admin/tenants/[tenantId]/audience/leads/_components/LeadCrmSettings.tsx", "utf8");
+    assert.doesNotMatch(src, /Test verbinding|Verbonden|aangemaakt/);
+    assert.match(src, /Test connection/);
+  });
+
   it("the allowed-origins example is a neutral domain, not a customer's", () => {
     const src = readFileSync("app/admin/tenants/[tenantId]/snippet/_components/SnippetOriginsEditor.tsx", "utf8");
     assert.doesNotMatch(src, /nascita/i);
