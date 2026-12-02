@@ -8,6 +8,7 @@
  */
 
 import { useState, useTransition } from "react";
+import { ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import {
   generateSnippetSiteKeyAction,
   setSnippetEnabledAction,
@@ -189,6 +190,7 @@ export function SnippetPageClient({
               {generatedAt && (
                 <p className="text-xs text-neutral-400">
                   Generated {new Date(generatedAt).toLocaleDateString("en-GB", {
+                    timeZone: ADMIN_TIME_ZONE,
                     day:   "numeric",
                     month: "long",
                     year:  "numeric",

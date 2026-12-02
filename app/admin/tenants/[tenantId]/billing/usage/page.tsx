@@ -299,7 +299,7 @@ export default async function TenantBillingUsagePage({
   }
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl">
+    <div className="p-4 sm:p-8">
       <div className="mb-4 flex items-center justify-between">
         <a
           href={`/admin/tenants/${tenantId}/billing`}

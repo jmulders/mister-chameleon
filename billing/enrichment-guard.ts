@@ -67,6 +67,7 @@
  */
 
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { isBillingExempt } from "./billing-exempt";
 import type { WalletGuardResult, UsageEventType } from "./types";
 import {
   STAGE_LABEL_TO_EVENT_TYPE,
@@ -133,6 +134,9 @@ export async function checkWalletForEnrichment(
   client:   SupabaseClient,
   tenantId: string,
 ): Promise<WalletGuardResult> {
+  // An exempt tenant (the platform's own site) is never blocked: its
+  // enrichments run and are recorded without a debit (billing/billing-exempt.ts).
+  if (isBillingExempt(tenantId)) return { blocked: false, balanceCents: Infinity };
   try {
     const { data, error } = await client
       .from("tenant_wallets")

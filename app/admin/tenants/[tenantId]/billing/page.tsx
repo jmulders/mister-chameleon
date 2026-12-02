@@ -780,7 +780,7 @@ export default async function TenantBillingPage({
   }
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl">
+    <div className="p-4 sm:p-8">
       <div className="mb-6">
         <h1 className="text-xl font-semibold text-neutral-900">Billing & Wallet</h1>
         <p className="mt-1 text-sm text-neutral-500">

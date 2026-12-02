@@ -826,8 +826,13 @@ export async function buildDecisionContext(
         const _sessionIdForRefresh     = sessionId;
         runInBackground(async () => {
           try {
+            // The same wallet guard as a blocking run: a refresh must not
+            // reach a paid source past an empty or suspended wallet.
+            const { enrichers: refreshEnrichers } = await applyWalletGuard(
+              _billingClientForRefresh, _tenantIdForRefresh, _sessionIdForRefresh, stagedEnrichers,
+            );
             const freshResult = await runStagedPipeline(
-              stagedEnrichers,
+              refreshEnrichers,
               enricherInput,
               {
                 timeoutMs:          4_000,
@@ -959,79 +964,9 @@ export async function buildDecisionContext(
     // for any reason, all enrichers run as normal — billing errors must never
     // degrade the visitor experience.
 
-    let walletGuard: import("@/billing/enrichment-guard").WalletGuardResult = {
-      blocked:      false,
-      balanceCents: Infinity,
-    };
-    let enrichersForPipeline = stagedEnrichers;
-
-    if (billingClient && tenantId) {
-      try {
-        const { checkWalletForEnrichment, BILLABLE_STAGE_LABELS, recordWalletBlock } =
-          await import("@/billing/enrichment-guard");
-
-        walletGuard = await checkWalletForEnrichment(billingClient, tenantId);
-
-        if (walletGuard.blocked) {
-          // Remove billable stages — non-billable stages (header geo, MaxMind
-          // local DB, cloud detection…) still run and enrich the context.
-          //
-          // Fallback mode controls WHICH billable stages are removed:
-          //
-          //   smart_lite — recognition-category stages are KEPT (geo, company).
-          //                Only adaptation + brainpower stages are blocked.
-          //                Visitors still get geo-personalisation but no intent/CRM.
-          //
-          //   default    — ALL billable stages are removed (static content only).
-          //
-          //   full_adaptive — guard never returns blocked=true in this mode
-          //                   (monthly cap check skips it), so this branch is
-          //                   unreachable for full_adaptive tenants.
-          const { SMART_LITE_BLOCKED_STAGE_LABELS } =
-            await import("@/billing/enrichment-guard");
-
-          const fallback     = walletGuard.fallbackMode ?? "default";
-          const blockedLabels: string[] = [];
-
-          enrichersForPipeline = stagedEnrichers.filter((e) => {
-            // Non-billable stages always run.
-            if (!BILLABLE_STAGE_LABELS.has(e.label)) return true;
-
-            // smart_lite: recognition stays; adaptation + brainpower are blocked.
-            if (fallback === "smart_lite" && !SMART_LITE_BLOCKED_STAGE_LABELS.has(e.label)) {
-              return true;
-            }
-
-            // default (or any other mode): block all billable stages.
-            blockedLabels.push(e.label);
-            return false;
-          });
-
-          logger.warn("[decision-context] wallet guard blocked billable enrichers", {
-            tenantId,
-            blockReason:  walletGuard.blockReason,
-            balanceCents: walletGuard.balanceCents,
-            fallbackMode: fallback,
-            blockedStages: blockedLabels,
-          });
-
-          // Record the block in enrichment_usage so admins can see it.
-          void recordWalletBlock(
-            billingClient,
-            tenantId,
-            walletGuard.blockReason ?? "insufficient_balance",
-            blockedLabels,
-            sessionId ?? undefined,
-          );
-        }
-      } catch (err) {
-        // Guard failure → fail open.
-        logger.error("[decision-context] wallet guard error — failing open", {
-          tenantId,
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-    }
+    const guarded = await applyWalletGuard(billingClient, tenantId, sessionId, stagedEnrichers);
+    const walletGuard = guarded.walletGuard;
+    const enrichersForPipeline = guarded.enrichers;
 
     // ── Deferred slow-enrichment (opt-in: homepage critical-path LCP) ─────
     //
@@ -1948,3 +1883,93 @@ function parseCookieField(cookieHeader: string, name: string): string | null {
 // extractIpFromRequest moved to @/lib/request-ip so the ip_company_cache write
 // side (the client-Leadinfo cache warm) resolves the exact same raw IP as this
 // read side — otherwise the ip_hash key would not match. See the import at top.
+
+/**
+ * The wallet guard for one pipeline run: drops the billable stages a blocked
+ * wallet may not pay for (per fallback mode) and records the block. Shared by
+ * the blocking path, the deferred run and the stale-refresh run, so no run
+ * reaches a paid source past an empty or suspended wallet. Until 2 Dec 2026
+ * the stale refresh ran the unfiltered chain: statamic's suspended wallet
+ * still made 163 paid lookups a month, each logged with 0 credits.
+ *
+ * Fails open: a guard error runs every stage, billing errors must never
+ * degrade the visitor experience. An exempt tenant is never blocked
+ * (billing/billing-exempt.ts, inside checkWalletForEnrichment).
+ */
+async function applyWalletGuard(
+  billingClient: import("@supabase/supabase-js").SupabaseClient | null,
+  tenantId:      string | null | undefined,
+  sessionId:     string | null | undefined,
+  enrichers:     StagedEnricher[],
+): Promise<{ walletGuard: import("@/billing/enrichment-guard").WalletGuardResult; enrichers: StagedEnricher[] }> {
+  let walletGuard: import("@/billing/enrichment-guard").WalletGuardResult = { blocked: false, balanceCents: Infinity };
+  let filtered = enrichers;
+  if (billingClient && tenantId) {
+    try {
+      const { checkWalletForEnrichment, BILLABLE_STAGE_LABELS, recordWalletBlock } =
+        await import("@/billing/enrichment-guard");
+
+      walletGuard = await checkWalletForEnrichment(billingClient, tenantId);
+
+      if (walletGuard.blocked) {
+        // Remove billable stages — non-billable stages (header geo, MaxMind
+        // local DB, cloud detection…) still run and enrich the context.
+        //
+        // Fallback mode controls WHICH billable stages are removed:
+        //
+        //   smart_lite — recognition-category stages are KEPT (geo, company).
+        //                Only adaptation + brainpower stages are blocked.
+        //                Visitors still get geo-personalisation but no intent/CRM.
+        //
+        //   default    — ALL billable stages are removed (static content only).
+        //
+        //   full_adaptive — guard never returns blocked=true in this mode
+        //                   (monthly cap check skips it), so this branch is
+        //                   unreachable for full_adaptive tenants.
+        const { SMART_LITE_BLOCKED_STAGE_LABELS } =
+          await import("@/billing/enrichment-guard");
+
+        const fallback     = walletGuard.fallbackMode ?? "default";
+        const blockedLabels: string[] = [];
+
+        filtered = enrichers.filter((e) => {
+          // Non-billable stages always run.
+          if (!BILLABLE_STAGE_LABELS.has(e.label)) return true;
+
+          // smart_lite: recognition stays; adaptation + brainpower are blocked.
+          if (fallback === "smart_lite" && !SMART_LITE_BLOCKED_STAGE_LABELS.has(e.label)) {
+            return true;
+          }
+
+          // default (or any other mode): block all billable stages.
+          blockedLabels.push(e.label);
+          return false;
+        });
+
+        logger.warn("[decision-context] wallet guard blocked billable enrichers", {
+          tenantId,
+          blockReason:  walletGuard.blockReason,
+          balanceCents: walletGuard.balanceCents,
+          fallbackMode: fallback,
+          blockedStages: blockedLabels,
+        });
+
+        // Record the block in enrichment_usage so admins can see it.
+        void recordWalletBlock(
+          billingClient,
+          tenantId,
+          walletGuard.blockReason ?? "insufficient_balance",
+          blockedLabels,
+          sessionId ?? undefined,
+        );
+      }
+    } catch (err) {
+      // Guard failure → fail open.
+      logger.error("[decision-context] wallet guard error — failing open", {
+        tenantId,
+        error: err instanceof Error ? err.message : String(err),
+      });
+    }
+  }
+  return { walletGuard, enrichers: filtered };
+}

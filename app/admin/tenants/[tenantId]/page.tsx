@@ -228,7 +228,7 @@ export default async function AdminTenantOverviewPage({
       </div>
 
       {/* ── Content ─────────────────────────────────────────────────────── */}
-      <div className="p-4 sm:p-8 max-w-6xl flex-1 space-y-8">
+      <div className="p-4 sm:p-8 flex-1 space-y-8">
 
         {/* Quick action cards */}
         <section>
