@@ -97,7 +97,7 @@ export function AdvertiserOverview({
       </div>
 
       {/* ── Content ─────────────────────────────────────────────────────── */}
-      <div className="flex-1 p-8 space-y-8 max-w-6xl">
+      <div className="flex-1 p-8 space-y-8">
 
         {/* Account status */}
         <section>

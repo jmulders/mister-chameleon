@@ -267,7 +267,7 @@ export default async function PlatformBillingUsagePage() {
     .sort((a, b) => b.total_credits - a.total_credits);
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl">
+    <div className="p-4 sm:p-8">
 
       {/* ── Page header ──────────────────────────────────────────────────────── */}
       <div className="mb-2">
