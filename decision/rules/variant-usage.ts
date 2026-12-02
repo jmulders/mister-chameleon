@@ -27,6 +27,7 @@
 
 import type { StoredRulesConfig } from "./stored-rule";
 import type { VariantCatalogue, VariantEntry, VariantSource } from "./variant-catalogue";
+import { isPageOwnedSlotKey } from "../../lib/page-hero-key";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -49,6 +50,11 @@ export interface VariantUsageStat {
    * it is never truly dead even if ruleCount = 1.
    */
   isDefault:  boolean;
+  /**
+   * A block that belongs to one page (`hero_page_<slug>`, `cta_page_<slug>`):
+   * the page picks it, not a rule, so 0 rules does not make it dead.
+   */
+  pageOwned:  boolean;
 }
 
 /** Usage summary for one adaptive slot. */
@@ -57,13 +63,13 @@ export interface SlotUsageSummary {
   slot:    "hero" | "proof" | "cta" | "feature" | "conversion";
   /** Human-readable slot label. */
   label:   string;
-  /** Total number of variants in the catalogue for this slot. */
+  /** Variants listed for this slot: the tenant's own, plus platform ones a rule uses. */
   total:   number;
   /** Number of variants referenced by ≥ 1 rule. */
   active:  number;
   /** Number of variants referenced by ≥ 2 rules (shared / reused). */
   reused:  number;
-  /** Number of variants referenced by 0 rules (dead content). */
+  /** Number of variants referenced by 0 rules (dead content), page-owned blocks excluded. */
   unused:  number;
   /** Per-variant stats, sorted by ruleCount descending then key ascending. */
   variants: VariantUsageStat[];
@@ -141,13 +147,18 @@ export function computeVariantUsage(
   ): SlotUsageSummary {
     const defaultKey = getDefaultKey(config, slot);
 
-    const variants: VariantUsageStat[] = entries.map((entry) => ({
-      key:       entry.key,
-      label:     entry.label,
-      source:    entry.source,
-      ruleCount: freq[slot].get(entry.key) ?? 0,
-      isDefault: entry.key === defaultKey,
-    }));
+    const variants: VariantUsageStat[] = entries
+      .map((entry) => ({
+        key:       entry.key,
+        label:     entry.label,
+        source:    entry.source,
+        ruleCount: freq[slot].get(entry.key) ?? 0,
+        isDefault: entry.key === defaultKey,
+        pageOwned: isPageOwnedSlotKey(slot, entry.key),
+      }))
+      // A platform variant no rule uses is only on offer, not the tenant's
+      // content: it is neither dead nor part of the content budget.
+      .filter((v) => v.source !== "platform" || v.ruleCount > 0);
 
     // Also include keys referenced by rules but absent from the catalogue
     // (e.g. a CMS variant that was deleted after the rule was saved).
@@ -160,6 +171,7 @@ export function computeVariantUsage(
           source:    "cms-tenant",
           ruleCount: count,
           isDefault: key === defaultKey,
+          pageOwned: isPageOwnedSlotKey(slot, key),
         });
       }
     }
@@ -173,7 +185,7 @@ export function computeVariantUsage(
 
     const active = variants.filter((v) => v.ruleCount > 0).length;
     const reused = variants.filter((v) => v.ruleCount >= 2).length;
-    const unused = variants.filter((v) => v.ruleCount === 0).length;
+    const unused = variants.filter((v) => v.ruleCount === 0 && !v.pageOwned).length;
 
     return {
       slot,
