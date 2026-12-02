@@ -1827,6 +1827,10 @@ function LedgerTable({ entries }: { entries: WalletLedgerEntry[] }) {
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium ${catBadge[entry.category] ?? "bg-neutral-100 text-neutral-500"}`}>
                       {entry.category.charAt(0).toUpperCase() + entry.category.slice(1)}
                     </span>
+                  ) : entry.amount_cents > 0 || Number(entry.amount ?? 0) > 0 ? (
+                    // Credit added (top-up, auto-reload, grant): one pot for
+                    // every category; only usage is booked per category.
+                    <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-xs font-medium text-neutral-600">All categories</span>
                   ) : <span className="text-neutral-300">—</span>}
                 </td>
                 <td className={`py-2.5 pr-4 text-right font-medium tabular-nums ${isCredit ? "text-emerald-600" : "text-red-500"}`}>
