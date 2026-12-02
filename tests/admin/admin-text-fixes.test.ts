@@ -21,6 +21,13 @@ describe("admin text fixes", () => {
     assert.match(src, /Test connection/);
   });
 
+  it("rule firings shows the last day in the admin locale and zone, without the stray comma", () => {
+    const src = readFileSync("app/admin/tenants/[tenantId]/rules/_components/RuleFireStatsPanel.tsx", "utf8");
+    assert.doesNotMatch(src, /"en-US"/);
+    assert.doesNotMatch(src, /\.split\(" "\)\[0\]/);
+    assert.match(src, /timeZone: ADMIN_TIME_ZONE/);
+  });
+
   it("the allowed-origins example is a neutral domain, not a customer's", () => {
     const src = readFileSync("app/admin/tenants/[tenantId]/snippet/_components/SnippetOriginsEditor.tsx", "utf8");
     assert.doesNotMatch(src, /nascita/i);
