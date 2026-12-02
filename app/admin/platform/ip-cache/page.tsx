@@ -71,8 +71,8 @@ export default async function IpCachePage() {
           <span className="mt-1 block">After the fresh period an entry is still served while it is re-verified.</span>
         </Fact>
         <Fact title="Privacy">
-          Keyed by a one-way IP hash. No IP address or hash is shown. The raw payload is company-level data, not
-          personal data.
+          Keyed by a one-way IP hash. No IP address or hash is stored or shown. To check one address, look it up
+          below: it is hashed on the server and not kept. The raw payload is company-level data, not personal data.
         </Fact>
         <Fact title="Read-only, safe to clear" tone="warn">
           Entries refresh on the next lookup after they expire. Clearing the store only discards data we would
