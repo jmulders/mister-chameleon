@@ -21,6 +21,7 @@ import Link                          from "next/link";
 import { useCart }                   from "@/lib/cart/cart-context";
 import { useSiteLocale }             from "@/components/site/SiteLocale";
 import { SHOP_TEXTS }                from "@/lib/site-texts/shop";
+import { EU_COUNTRIES }              from "@/billing/vat";
 
 // ── Field component ───────────────────────────────────────────────────────────
 
@@ -105,20 +106,72 @@ function PasswordStrength({ password }: { password: string }) {
 
 // ── Main component ────────────────────────────────────────────────────────────
 
-export function CheckoutPageClient() {
-  const t       = SHOP_TEXTS[useSiteLocale()];
+/**
+ * The countries the form offers: the EU, and the neighbours a Dutch company
+ * most often sells to. The Netherlands first, the rest by name in the
+ * visitor's language.
+ */
+const COUNTRY_CODES = [...EU_COUNTRIES, "GB", "CH", "NO", "US", "CA", "AU"];
+
+function countryOptions(locale: string): { code: string; name: string }[] {
+  let names: Intl.DisplayNames | null = null;
+  try { names = new Intl.DisplayNames([locale], { type: "region" }); } catch { /* codes will do */ }
+  const all = COUNTRY_CODES.map((code) => ({ code, name: names?.of(code) ?? code }));
+  const rest = all.filter((c) => c.code !== "NL").sort((a, b) => a.name.localeCompare(b.name, locale));
+  return [...all.filter((c) => c.code === "NL"), ...rest];
+}
+
+export function CheckoutPageClient({ verificationCents = null, needsPayment = true }: {
+  /**
+   * Set when the trial signup goes through Mollie: the amount of the payment
+   * that verifies the payment method. Null means Stripe, card on file.
+   */
+  verificationCents?: number | null;
+  /** False when a trial asks for no payment details: the form then ends in "check your mail". */
+  needsPayment?: boolean;
+} = {}) {
+  const locale  = useSiteLocale();
+  const t       = SHOP_TEXTS[locale];
   const fmtEuro = t.money;
 
-  const { cart, clearCart: _clearCart, totalCents: _totalCents } = useCart();
+  const { cart, clearCart, totalCents: _totalCents } = useCart();
 
   const [name,     setName]     = useState("");
   const [email,    setEmail]    = useState("");
   const [company,  setCompany]  = useState("");
+  const [country,  setCountry]  = useState("NL");
+  const [vatNumber, setVatNumber] = useState("");
   const [password, setPassword] = useState("");
 
   const [loading,  setLoading]  = useState(false);
   const [errors,   setErrors]   = useState<Record<string, string>>({});
+  const [confirmSent, setConfirmSent] = useState<{ email: string; devUrl: string | null; approval: boolean } | null>(null);
   const [apiError, setApiError] = useState<string | null>(null);
+
+  // A signup without payment ends here: the account is made from the link in
+  // the mail, not on this page.
+  // Checked before the empty cart below: the signup itself empties the cart.
+  if (confirmSent) {
+    return (
+      <div data-part="checkout-confirm-sent" style={{ maxWidth: "560px", margin: "0 auto", padding: "4rem 1.5rem 5rem" }}>
+        <h1 style={{ fontWeight: 700, fontSize: "clamp(1.5rem, 3vw, 2rem)", color: "var(--text, #111827)", marginBottom: "1rem" }}>
+          {t.confirmTitle}
+        </h1>
+        <p style={{ fontSize: "1rem", lineHeight: 1.6, color: "var(--text, #374151)", margin: "0 0 0.75rem" }}>
+          {confirmSent.approval ? t.confirmBodyApproval(confirmSent.email) : t.confirmBody(confirmSent.email)}
+        </p>
+        <p style={{ fontSize: "0.9375rem", lineHeight: 1.6, color: "var(--text-muted, #6b7280)", margin: 0 }}>
+          {t.confirmHint}
+        </p>
+        {confirmSent.devUrl && (
+          // Only outside production, where there is often no mail transport.
+          <p style={{ marginTop: "1.5rem", fontSize: "0.8125rem", wordBreak: "break-all" }}>
+            <a href={confirmSent.devUrl} data-part="checkout-dev-confirm">{confirmSent.devUrl}</a>
+          </p>
+        )}
+      </div>
+    );
+  }
 
   // ── Redirect if cart is empty ────────────────────────────────────────────────
 
@@ -126,18 +179,18 @@ export function CheckoutPageClient() {
     return (
       <div style={{ maxWidth: "480px", margin: "6rem auto", padding: "0 1.5rem", textAlign: "center" }}>
         <div style={{ fontSize: "4rem", marginBottom: "1rem" }}>🛒</div>
-        <h1 style={{ fontWeight: 700, fontSize: "1.5rem", color: "#111827", marginBottom: "0.75rem" }}>
+        <h1 style={{ fontWeight: 700, fontSize: "1.5rem", color: "var(--text, #111827)", marginBottom: "0.75rem" }}>
           {t.checkoutEmptyTitle}
         </h1>
-        <p style={{ color: "#6b7280", marginBottom: "2rem" }}>
+        <p style={{ color: "var(--text-muted, #6b7280)", marginBottom: "2rem" }}>
           {t.checkoutEmptyBody}
         </p>
         <Link
           href="/prijzen"
           style={{
             display: "inline-block",
-            background: "#111827",
-            color: "white",
+            background: "var(--primary, #111827)",
+            color: "var(--primary-text, #ffffff)",
             borderRadius: "0.75rem",
             padding: "0.75rem 1.75rem",
             fontWeight: 600,
@@ -184,14 +237,22 @@ export function CheckoutPageClient() {
           name,
           email,
           company,
+          country,
+          vatNumber,
           password,
           planId: cart.plan?.planId ?? "starter",
         }),
       });
 
-      const data = await res.json() as { url?: string; error?: string };
+      const data = await res.json() as { url?: string; confirm?: boolean; devConfirmUrl?: string; approval?: boolean; error?: string };
 
-      if (!res.ok || !data.url) {
+      if (res.ok && data.confirm) {
+        // No payment: a mail is on its way and the account is made from its link.
+        setConfirmSent({ email, devUrl: data.devConfirmUrl ?? null, approval: data.approval === true });
+        setLoading(false);
+        // The signup is in. The plan in the cart has done its work.
+        clearCart();
+      } else if (!res.ok || !data.url) {
         setApiError(data.error ?? t.errGeneric);
         setLoading(false);
       } else {
@@ -213,7 +274,7 @@ export function CheckoutPageClient() {
   return (
     <div style={{ maxWidth: "960px", margin: "0 auto", padding: "3rem 1.5rem 5rem" }}>
 
-      <h1 style={{ fontWeight: 700, fontSize: "clamp(1.5rem, 3vw, 2rem)", color: "#111827", marginBottom: "2.5rem" }}>
+      <h1 style={{ fontWeight: 700, fontSize: "clamp(1.5rem, 3vw, 2rem)", color: "var(--text, #111827)", marginBottom: "2.5rem" }}>
         {t.createAccount}
       </h1>
 
@@ -230,7 +291,7 @@ export function CheckoutPageClient() {
               </h2>
               {cart.plan && (
                 <p style={{ fontSize: "0.875rem", color: "#6b7280", marginTop: "0.375rem", marginBottom: 0 }}>
-                  {t.trialCardNote}
+                  {!needsPayment ? t.trialNoPaymentNote : verificationCents ? t.trialVerificationNote(verificationCents) : t.trialCardNote}
                 </p>
               )}
             </div>
@@ -249,6 +310,26 @@ export function CheckoutPageClient() {
                   <Field id="co-name"    label={t.fullName}    value={name}    onChange={setName}    required placeholder={t.fullNamePlaceholder}   autoComplete="name"         error={errors.name}    />
                   <Field id="co-company" label={t.companyName} value={company} onChange={setCompany} required placeholder={t.companyPlaceholder}    autoComplete="organization" error={errors.company} />
                 </div>
+
+                {/* Country and VAT number decide the VAT on what is charged after the trial. */}
+                <div className="form-row">
+                  <div style={{ display: "flex", flexDirection: "column", gap: "0.375rem" }}>
+                    <label htmlFor="co-country" style={{ fontSize: "0.875rem", fontWeight: 500, color: "#111827" }}>
+                      {t.country}<span style={{ color: "#6366f1", marginLeft: "0.2rem" }}>*</span>
+                    </label>
+                    <select
+                      id="co-country"
+                      value={country}
+                      onChange={(e) => setCountry(e.target.value)}
+                      autoComplete="country"
+                      style={{ padding: "0.625rem 0.875rem", borderRadius: "0.625rem", border: "1px solid #d1d5db", fontSize: "0.9375rem", color: "#111827", background: "white" }}
+                    >
+                      {countryOptions(locale).map((c) => <option key={c.code} value={c.code}>{c.name}</option>)}
+                    </select>
+                  </div>
+                  <Field id="co-vat" label={t.vatNumber} value={vatNumber} onChange={setVatNumber} placeholder={t.vatNumberPlaceholder} autoComplete="off" error={errors.vatNumber} />
+                </div>
+                <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "-0.5rem 0 0" }}>{t.vatHint}</p>
 
                 <Field id="co-email"    label={t.workEmail} type="email"    value={email}    onChange={setEmail}    required placeholder={t.emailPlaceholder} autoComplete="email"        error={errors.email}    />
                 <Field id="co-password" label={t.password}   type="password" value={password} onChange={setPassword} required                               autoComplete="new-password" error={errors.password} />
@@ -288,7 +369,7 @@ export function CheckoutPageClient() {
 
             {/* Trust signals footer */}
             <div style={{ padding: "1rem 2rem", borderTop: "1px solid #f3f4f6", display: "flex", justifyContent: "center", gap: "1.5rem", flexWrap: "wrap" }}>
-              {t.checkoutTrust.map((signal) => (
+              {(needsPayment ? t.checkoutTrust : t.checkoutTrustNoPayment).map((signal) => (
                 <span key={signal} style={{ fontSize: "0.8rem", color: "#9ca3af" }}>{signal}</span>
               ))}
             </div>

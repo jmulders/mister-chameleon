@@ -79,6 +79,13 @@ export interface HomepageExperience {
   feature?: FeatureBlockData;
 
   /**
+   * The highlighted article or use case for this visitor, rendered by the
+   * `highlight` context slot. Present only when a highlight-only rule set
+   * plan.highlightKey AND the adaptive block exists. Absent otherwise.
+   */
+  highlight?: FeatureBlockData;
+
+  /**
    * The conversion-focused section content for this visitor.
    *
    * Optional — present only when the page template declares a conversionSlot
@@ -132,6 +139,8 @@ export interface ExperienceComposerMeta {
     ctaKey:           string;
     /** Present when a featureKey was resolved and a CMS document was found. */
     featureKey?:      string;
+    /** Present when a highlightKey was resolved and the adaptive block was found. */
+    highlightKey?:    string;
     /** Present when a conversionKey was resolved and a CMS document was found. */
     conversionKey?:   string;
     /** Present when a notificationKey was resolved and a CMS document was found. */

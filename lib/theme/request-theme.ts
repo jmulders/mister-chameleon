@@ -24,7 +24,8 @@ import { emptyHistory } from "@/context/visitor-history";
 import type { RuleEvaluationContext } from "@/decision/rules/field-registry";
 import { isThemePresetKey, type ThemePresetKey } from "@/design-system/theme/presets";
 import { parseScenarioCookie, applyScenarioToDecisionContext } from "@/lib/scenario/server-scenario";
-import { createCMSProvider } from "@/cms/providers/create-cms-provider";
+import { getTenantSiteSettings } from "@/cms/providers/tenant-site-settings";
+import { themeStoppedBySessionLimit } from "./theme-session-limit";
 
 export interface RequestThemeDecision {
   /** Contextual curated theme key (rule / scenario override), else null. */
@@ -42,11 +43,15 @@ export interface RequestThemeDecision {
  */
 export const getRequestThemeDecision = cache(async (): Promise<RequestThemeDecision> => {
   const tenantConfig = await getActiveTenant();
-  const [tenantSettings, cmsSettings] = await Promise.all([
+  // The tenant first: it says which CMS is the tenant's. Same read as the
+  // root layout, header and footer (cms/providers/tenant-site-settings.ts).
+  const [tenantSettings, siteLanguage] = await Promise.all([
     getTenantForRender(tenantConfig.tenantId),
-    // The site's own language, so this shares one cache entry with header and footer.
-    getSiteLanguage().then((lang) => createCMSProvider(undefined, tenantConfig.tenantId).getSiteSettings(lang)).catch(() => null),
+    getSiteLanguage().catch(() => null),
   ]);
+  const cmsSettings = siteLanguage
+    ? await getTenantSiteSettings(tenantConfig.tenantId, tenantSettings, siteLanguage).catch(() => null)
+    : null;
 
   let contextualThemeKey: ThemePresetKey | null = null;
   let contextualPresetId: string | null = null;
@@ -62,6 +67,13 @@ export const getRequestThemeDecision = cache(async (): Promise<RequestThemeDecis
       const _devPathname = headersList.get("x-pathname") ?? "(unknown)";
       console.debug("[mc:theme] edit-mode — skipping personalisation pipeline", `route=${_devPathname}`);
       // contextualThemeKey stays null → caller falls back to the DB/CMS default.
+    } else if (await themeStoppedBySessionLimit(tenantConfig.tenantId)) {
+      // Over the month's session limit the content is the default one; so are
+      // the colours. No rule is evaluated and no theme is locked for the
+      // session, so the first visit of next month decides afresh.
+      if (process.env.NODE_ENV === "development") {
+        console.debug("[mc:theme] session limit reached — default theme", `route=${headersList.get("x-pathname") ?? "(unknown)"}`);
+      }
     } else {
       const ua       = headersList.get("user-agent") ?? "";
       const timezone = tenantSettings?.timezone ?? "UTC";

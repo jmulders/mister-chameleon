@@ -381,6 +381,8 @@ function mapSectionToContentBlock(section: PageSectionData): ContentBlock | null
             title:       f.title,
             description: f.description,
             icon:        f.icon,
+            linkHref:    f.linkHref,
+            linkLabel:   f.linkLabel,
           })),
           // Pass the optional CTA button through to the component.
           cta: section.cta
@@ -506,6 +508,7 @@ function mapSectionToContentBlock(section: PageSectionData): ContentBlock | null
           body:        tmBody,
           mediaType:   section.mediaType,
           mediaUrl:    section.mediaUrl,
+          mediaUrlNarrow: section.mediaUrlNarrow,
           mediaAlt:    section.mediaAlt,
           caption:     section.caption,
           videoSource:    section.videoSource,
@@ -621,6 +624,7 @@ function mapSectionToContentBlock(section: PageSectionData): ContentBlock | null
           viewAllHref:   section.viewAllHref,
           viewAllLabel:  section.viewAllLabel,
           contentSource: mapCmsContentSource(section.contentSource),
+          filterable:    section.filterable,
           // Media slides for the listing_slider variant — forwarded verbatim.
           mediaItems: section.mediaItems?.map((slide) => ({
             key:         slide._key,
@@ -722,6 +726,7 @@ function mapSectionToContentBlock(section: PageSectionData): ContentBlock | null
         surface:   section.surface,
         data: {
           heading:       section.heading,
+          itemKind:      section.itemKind,
           // Inline items — populated for manual-source blocks; empty for collection-driven
           items:         section.items.map((item) => ({
             id:             item.id ?? item._key,

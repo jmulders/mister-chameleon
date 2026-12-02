@@ -100,7 +100,11 @@ import { heroBannerMediaToBlockMedia } from "@/lib/media/hero-banner-to-block-me
 import type { IndexablePath, ProvisionResult, TestConnectionResult } from "./cms-provider";
 import type { TenantSettings } from "@/tenant/types";
 import { mapStatamicSeoFields } from "@/cms/mappers/statamic/seo-fields";
-import { dateOnly, isPublishedBy, newestFirst } from "./listing-dates";
+import { dateOnly, isPublishedBy, newestEntriesFirst, newestFirst } from "./listing-dates";
+import { articleHeaderFor } from "./article-header";
+import { beforeClosingCall, relatedSectionFor } from "./article-related";
+import { tagsWithThemes } from "./listing-themes";
+import { inTeamOrder } from "./team-order";
 
 // ── Direct file reader (bypasses StatamicClient for local dev reliability) ────
 //
@@ -1803,6 +1807,12 @@ export class StatamicProvider implements CMSProvider {
         // content fields
         excerpt?:          string;
         page_blocks?:      unknown;
+        // dates, as Statamic gives them (see listing-dates.ts for the two shapes)
+        date?:             unknown;
+        // the themes of an article (see listing-themes.ts for the two shapes)
+        theme?:            unknown;
+        last_modified?:    unknown;
+        updated_at?:       unknown;
         // team_members fields
         full_name?:        string;
         role?:             string;
@@ -1858,7 +1868,56 @@ export class StatamicProvider implements CMSProvider {
       }
 
       const resolvedBlocks = await this.resolveFaqBlocks(rawBlocks);
-      const sections = mapStatamicPageBlocksToSections(resolvedBlocks);
+      const blockSections  = mapStatamicPageBlocksToSections(resolvedBlocks);
+
+      // An article opens with a header made from what the entry already has:
+      // its theme, title, excerpt, date, reading time and overview image. An
+      // entry whose editor put a header block of their own keeps that one.
+      const header = collectionHandle === "blog" && !blockSections.some((s) => s?._type === "articleMeta")
+        ? articleHeaderFor({
+            title:         entry.title,
+            date:          entry.date,
+            theme:         entry.theme,
+            excerpt:       entry.excerpt,
+            coverImageUrl: this.resolveAssetUrl(
+              entry.overview_image as Array<{ url?: string; permalink?: string } | string> | string | undefined,
+            ),
+          }, rawBlocks)
+        : null;
+      const opened = header ? [header, ...blockSections] : blockSections;
+
+      // An article closes with a row of other articles to read, before its
+      // call to action. An entry whose editor put a row of their own in the
+      // blocks keeps that one. The row is an extra: when the list of articles
+      // cannot be read, the article is shown without it.
+      let related: ReturnType<typeof relatedSectionFor> = null;
+      if (collectionHandle === "blog" && !blockSections.some((s) => s?._type === "relatedContent")) {
+        try {
+          type RelatedEntry = Pick<CollEntry, "title" | "date" | "theme" | "excerpt" | "overview_image"> & { overview_image_hover?: unknown };
+          type AssetField   = Array<{ url?: string; permalink?: string } | string> | string | undefined;
+          const others = await this.client.fetchAll<RelatedEntry>("blog", 100);
+          related = relatedSectionFor(
+            { slug: entrySlug, theme: entry.theme },
+            others.map((other) => ({
+              id:            other.id,
+              slug:          other.slug,
+              title:         other.title,
+              date:          other.date,
+              theme:         other.theme,
+              excerpt:       other.excerpt,
+              imageUrl:      this.resolveAssetUrl(other.overview_image as AssetField),
+              hoverImageUrl: this.resolveAssetUrl(other.overview_image_hover as AssetField),
+            })),
+            new Date(),
+          );
+        } catch (relatedErr) {
+          logger.warn("[StatamicProvider] article: failed to read the other articles for its closing row", {
+            slug:  entrySlug,
+            error: relatedErr instanceof Error ? relatedErr.message : String(relatedErr),
+          });
+        }
+      }
+      const sections = related ? beforeClosingCall(opened, related) : opened;
 
       return {
         id:             entry.id ?? entrySlug,
@@ -1866,6 +1925,21 @@ export class StatamicProvider implements CMSProvider {
         slug:           fullPath,
         metaKeywords:   normalizeMetaKeywords(entry.meta_keywords),
         ...mapStatamicSeoFields(entry as unknown as Record<string, unknown>, (v) => this.resolveAssetUrl(v) ?? undefined),
+        // For Open Graph and structured data. Only a dated collection has a
+        // publication day, and a last change before that day would be noise.
+        ...(dateOnly(entry.date) ? { publishedAt: dateOnly(entry.date) } : {}),
+        ...(dateOnly(entry.date) && (dateOnly(entry.last_modified ?? entry.updated_at) ?? "") >= dateOnly(entry.date)!
+          ? { modifiedAt: dateOnly(entry.last_modified ?? entry.updated_at) }
+          : {}),
+        ...(collectionHandle === "team_members" && (entry.full_name ?? entry.title)
+          ? {
+              person: {
+                name: (entry.full_name ?? entry.title)!,
+                ...(entry.role ? { role: entry.role } : {}),
+                ...(typeof entry.linkedin_url === "string" && entry.linkedin_url ? { profileUrl: entry.linkedin_url } : {}),
+              },
+            }
+          : {}),
         sections,
         templateKey:    "article-page",
       };
@@ -1969,6 +2043,8 @@ export class StatamicProvider implements CMSProvider {
     // for "recent" mode we pass a capped limit directly to fetchAll.
     const fetchLimit = mode === "specific" ? 500 : (limit ?? 10);
     let items: CollectionItem[] = [];
+    // True for a collection that brings its own order, which "asc" must not turn around.
+    let fixedOrder = false;
 
     if (collection === "articles" || collection === "news") {
       try {
@@ -1980,6 +2056,8 @@ export class StatamicProvider implements CMSProvider {
           overview_image?:       Array<{ url?: string; permalink?: string } | string> | string;
           overview_image_hover?: Array<{ url?: string; permalink?: string } | string> | string;
           tags?:                 unknown[];
+          /** Terms of the "theme" taxonomy: objects from the REST API, slugs from the file reader. */
+          theme?:                unknown;
         };
         // The CMS returns articles in no particular order, so the newest can
         // only be picked after all of them are in. The limit is applied below.
@@ -1987,7 +2065,10 @@ export class StatamicProvider implements CMSProvider {
         // Filter out posts whose publication date is in the future. A post
         // dated today is shown, whatever time of day its date carries.
         const now = new Date();
-        const entries = allBlogEntries.filter((entry) => isPublishedBy(entry.date, now));
+        // Ordered here, on the full date with its time of day: the items below
+        // carry the day only, and newestFirst() keeps items of one day in the
+        // order they arrive.
+        const entries = newestEntriesFirst(allBlogEntries.filter((entry) => isPublishedBy(entry.date, now)));
         items = entries.map((entry): CollectionItem => ({
           id:            entry.id,
           title:         entry.title ?? entry.slug,
@@ -1997,9 +2078,9 @@ export class StatamicProvider implements CMSProvider {
           showDate:      entry.show_date !== false,
           imageUrl:      this.resolveAssetUrl(entry.overview_image)       ?? undefined,
           hoverImageUrl: this.resolveAssetUrl(entry.overview_image_hover) ?? undefined,
-          tags:          Array.isArray(entry.tags)
-                           ? entry.tags.filter((t): t is string => typeof t === "string")
-                           : undefined,
+          // The themes of the article first, then its free tags. The card shows
+          // them, and a listing with a filter offers them as buttons.
+          tags:          tagsWithThemes(entry.tags, entry.theme),
         }));
         items = newestFirst(items);
       } catch {
@@ -2093,14 +2174,11 @@ export class StatamicProvider implements CMSProvider {
           imageUrl:      this.resolveAssetUrl(entry.overview_image)       ?? undefined,
           hoverImageUrl: this.resolveAssetUrl(entry.overview_image_hover) ?? undefined,
         }));
-        // honour sort_order ascending for team members (default for this collection)
-        if (source.sortDir !== "desc") {
-          items = [...items].sort((a, b) => {
-            const oa = (entries.find((e) => e.id === a.id) as TeamEntry)?.sort_order ?? 999;
-            const ob = (entries.find((e) => e.id === b.id) as TeamEntry)?.sort_order ?? 999;
-            return oa - ob;
-          });
-        }
+        // A team has no date: the listing follows the number the editor gave
+        // each member, whatever direction the block asks for. See team-order.ts.
+        const sortOrders = new Map(entries.map((entry) => [entry.id, entry.sort_order]));
+        items = inTeamOrder(items, (id) => sortOrders.get(id));
+        fixedOrder = true;
       } catch {
         return [];
       }
@@ -2157,7 +2235,7 @@ export class StatamicProvider implements CMSProvider {
     }
 
     // recent mode — apply sort direction and limit
-    if (sortDir === "asc") items = [...items].reverse();
+    if (sortDir === "asc" && !fixedOrder) items = [...items].reverse();
     if (limit)             items = items.slice(0, limit);
     return items;
   }
@@ -3360,7 +3438,16 @@ export class StatamicProvider implements CMSProvider {
    * Public paths for the sitemap: the pages collection ("home" is "/") plus
    * every collection with a detail route (COLLECTION_PATH_MAP). The REST API
    * returns published entries only; entries with robots_noindex are left out.
-   * A collection that fails to load is skipped, never the whole sitemap.
+   *
+   * Every collection is asked for twice before it counts as failed. Measured on
+   * 23 Nov 2026: on the first request after half a minute without traffic the
+   * live sitemap listed 4 addresses instead of 34, within a tenth of a second
+   * and with status 200. The next request was complete again. Which call
+   * failed was not established. A second try covers a call that fails once.
+   *
+   * A collection that still fails is skipped, never the whole sitemap. The
+   * pages are the exception: without them the list is not the site, so the
+   * call throws and the sitemap answers with an error instead of a short list.
    *
    * Multisite: the API returns every site's copy of an entry, but the site is
    * served under one set of unprefixed URLs. Only the primary site counts
@@ -3372,8 +3459,23 @@ export class StatamicProvider implements CMSProvider {
       { collection: PAGES_COLLECTION, prefix: "" },
       ...Object.entries(COLLECTION_PATH_MAP).map(([prefix, collection]) => ({ collection, prefix })),
     ];
+    // Read past the data cache. The cache answers with the list it has and
+    // refreshes afterwards. A sitemap is asked for rarely, so every crawler
+    // got the list as it was at the visit before: on 28 Nov 2026 the live
+    // sitemap still listed 41 addresses an hour and a half after six pages
+    // were published, and 47 on the request after that.
+    // When the fresh read fails the cached list is the fallback: a list from
+    // a minute or an hour ago is better than an error, and far better than a
+    // sitemap without that collection.
+    const twice = (collection: string) =>
+      this.client.fetchAll<SitemapEntryFields>(collection, SITEMAP_ENTRY_LIMIT, { fresh: true })
+        .catch(() => this.client.fetchAll<SitemapEntryFields>(collection, SITEMAP_ENTRY_LIMIT));
     const lists = await Promise.all(sources.map(({ collection }) =>
-      this.client.fetchAll<SitemapEntryFields>(collection, SITEMAP_ENTRY_LIMIT).catch(() => []),
+      collection === PAGES_COLLECTION
+        ? twice(collection).catch((err: unknown) => {
+            throw new Error(`[sitemap] the pages of the CMS cannot be read: ${err instanceof Error ? err.message : String(err)}`);
+          })
+        : twice(collection).catch(() => []),
     ));
     const primary = primarySiteOf(lists[0] ?? []);
 

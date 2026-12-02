@@ -116,7 +116,9 @@ export type StoreResult<T> =
 const VALID_PACKAGE_KEYS       = new Set<PackageKey>(["starter", "growth", "pro"]);
 const VALID_AI_MODES           = new Set(["disabled", "shadow", "live"]);
 const VALID_AI_PROVIDER_NAMES  = new Set(["openai", "claude", "gemini"]);
-const VALID_CMS_PROVIDERS    = new Set<CMSProviderName>(["sanity", "storyblok", "statamic", "mock"]);
+// Must cover every CMSProviderName: the onboarding and settings forms offer all
+// of them, and a missing one made "Platform (built-in)" impossible to save.
+const VALID_CMS_PROVIDERS    = new Set<CMSProviderName>(["platform", "sanity", "storyblok", "statamic", "mock"]);
 const VALID_THEME_KEYS       = new Set<ThemeKey>(
   Object.keys(DESIGN_PRESETS) as ThemeKey[],
 );
@@ -458,6 +460,16 @@ export function validateTenantSettings(raw: unknown): StoreResult<TenantSettings
         if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) {
           errors.push(`scenarioPanel.${key}: must be an array of strings when present.`);
         }
+      }
+      // moments: an array of objects with a key and a label. Which window or
+      // day each one sets is checked by the panel, which leaves out what
+      // cannot work (components/scenario/demo-moments.ts).
+      if (sp.moments !== undefined) {
+        const ok = Array.isArray(sp.moments) && sp.moments.every((m) =>
+          !!m && typeof m === "object" &&
+          typeof (m as Record<string, unknown>).key === "string" &&
+          typeof (m as Record<string, unknown>).label === "string");
+        if (!ok) errors.push("scenarioPanel.moments: must be an array of { key, label } objects when present.");
       }
     }
   }

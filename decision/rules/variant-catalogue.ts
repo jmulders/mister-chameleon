@@ -145,6 +145,11 @@ const PLATFORM_HERO_LABELS: Record<string, string> = {
   hero_churn_risk:           "Churn Risk · we zien je graag blijven",
   hero_careers_job_interest: "Careers Job Interest · deze rol past",
   hero_careers_submitted:    "Careers Submitted · sollicitatie ontvangen",
+  // One banner per demo role
+  hero_role_marketeer:       "Demo role · marketer",
+  hero_role_bureau:          "Demo role · agency owner",
+  hero_role_technisch:       "Demo role · technical lead",
+  hero_company_known:        "Demo · company recognised",
 };
 
 const PLATFORM_PROOF_LABELS: Record<string, string> = {
@@ -165,6 +170,9 @@ const PLATFORM_PROOF_LABELS: Record<string, string> = {
   proof_careers_default:     "Careers Default · culture & employer credibility",
   proof_careers_team:        "Careers Team · team spotlights & department proof",
   proof_careers_reassurance: "Careers Reassurance · process transparency",
+  proof_role_marketeer:      "Demo role · marketer",
+  proof_role_bureau:         "Demo role · agency owner",
+  proof_role_technisch:      "Demo role · technical lead",
 };
 
 const PLATFORM_CTA_LABELS: Record<string, string> = {
@@ -188,6 +196,9 @@ const PLATFORM_CTA_LABELS: Record<string, string> = {
   cta_careers_apply:   "Careers Apply · Solliciteer nu",
   cta_careers_open:    "Careers Open · Stuur open sollicitatie",
   cta_careers_contact: "Careers Contact · Stel een vraag",
+  cta_role_marketeer:  "Demo role · marketer",
+  cta_role_bureau:     "Demo role · agency owner",
+  cta_role_technisch:  "Demo role · technical lead",
 };
 
 const PLATFORM_FEATURE_LABELS: Record<string, string> = {

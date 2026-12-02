@@ -116,7 +116,30 @@ describe("the brand stylesheet", () => {
   describe("the newspaper photo icons", () => {
     const files = readdirSync("public/brand/icoon").filter((f) => f.endsWith(".png")).map((f) => f.slice(0, -4)).sort();
     const urls  = [...css.matchAll(/\[data-part="feature-icon"\]\[data-icon="([a-z0-9-]+)"\] \{ --mc-photo: url\("\/brand\/icoon\/([a-z0-9-]+)\.png"\); \}/g)];
-    const lists = [...css.matchAll(/\[data-part="feature-icon"\]:is\(([^)]*)\)(::after| svg)? \{([^}]*)\}/g)];
+    const lists = [...css.matchAll(/\[data-part="feature-icon"\]:is\(([^)]*)\)(::before|::after| svg)? \{([^}]*)\}/g)];
+    const rule  = (part: string | undefined) => lists.find((m) => m[2] === part)![3]!;
+    const px    = (text: string, name: string) => Number(new RegExp(`(?:^|[\\s;])${name}:\\s*(-?\\d+)px`).exec(text)![1]);
+
+    // The eight ways the coloured circles stand around the photo. Each is up to
+    // three circles as x, y and radius on the canvas; a radius of 0 is no circle.
+    const layouts = [...css.matchAll(/nth-child\(8n \+ (\d)\) \{([^}]*)\}/g)].map((m) => ({
+      n: Number(m[1]),
+      circles: [1, 2, 3]
+        .map((i) => ({ x: px(m[2]!, `--mc-x${i}`), y: px(m[2]!, `--mc-y${i}`), r: px(m[2]!, `--mc-r${i}`) }))
+        .filter((c) => c.r > 0),
+    }));
+    const sets = [...css.matchAll(/nth-child\(7n \+ (\d)\) \{ --mc-a: var\(--mc-([a-z]+)\); --mc-b: var\(--mc-([a-z]+)\); --mc-c: var\(--mc-([a-z]+)\); \}/g)]
+      .map((m) => ({ n: Number(m[1]), colours: [m[2]!, m[3]!, m[4]!] }));
+    // The canvas and the photo on it.
+    const canvas = () => {
+      const after = rule("::after");
+      const size  = px(rule(undefined), "width");
+      return {
+        width: px(after, "width"), height: px(after, "height"),
+        cx: -px(after, "left") + size / 2, cy: -px(after, "top") + size / 2, radius: size / 2,
+        below: px(after, "top") + px(after, "height") - size,
+      };
+    };
 
     it("have one rule per file and one file per rule", () => {
       // The owner asked on 15 Nov 2026 to carry the black-and-white newspaper
@@ -128,7 +151,7 @@ describe("the brand stylesheet", () => {
     });
 
     it("name the same icons in every rule that shapes them", () => {
-      assert.equal(lists.length, 3, "the circle, its hidden line icon and its small circle");
+      assert.equal(lists.length, 4, "the box, its hidden line icon, the photo and the canvas of circles");
       for (const m of lists) {
         const named = [...m[1]!.matchAll(/\[data-icon="([a-z0-9-]+)"\]/g)].map((x) => x[1]!).sort();
         assert.deepEqual(named, files);
@@ -136,21 +159,96 @@ describe("the brand stylesheet", () => {
     });
 
     it("are a round photo on paper of its own, without the line icon", () => {
-      const circle = lists.find((m) => m[2] === undefined)![3]!;
-      assert.match(circle, /background-image:\s*var\(--mc-photo\)/);
-      assert.match(circle, /background-size:\s*cover/);
+      const photo = rule("::before");
+      assert.match(photo, /background-image:\s*var\(--mc-photo\)/);
+      assert.match(photo, /background-size:\s*cover/);
+      assert.match(photo, /border-radius:\s*9999px/);
       // A light paper, so black ink reads on a dark card as well.
-      assert.match(circle, /background-color:\s*#f5efe2 !important/);
-      assert.match(lists.find((m) => m[2] === " svg")![3]!, /display:\s*none/);
+      assert.match(photo, /background-color:\s*#f5efe2/);
+      assert.match(rule(" svg"), /display:\s*none/);
     });
 
-    it("keep the small circle clear of the photo", () => {
-      const circle = lists.find((m) => m[2] === undefined)![3]!;
-      const after  = lists.find((m) => m[2] === "::after")![3]!;
-      const size   = Number(/width:\s*(\d+)px/.exec(circle)![1]);
-      const [left, top, small] = [/left:\s*(-?\d+)px/, /top:\s*(-?\d+)px/, /width:\s*(\d+)px/].map((re) => Number(re.exec(after)![1]));
-      const distance = Math.hypot(left! + small! / 2 - size / 2, top! + small! / 2 - size / 2);
-      assert.ok(distance >= size / 2 + small! / 2, "the circles overlap");
+    it("let the circles show through the photo and nothing else", () => {
+      // The photo is multiplied over the circles behind it, as ink on coloured
+      // paper. The box is its own group, or the photo would also be multiplied
+      // over the card and lose its paper on a dark one.
+      assert.match(rule("::before"), /mix-blend-mode:\s*multiply/);
+      assert.match(rule(undefined), /isolation:\s*isolate/);
+      assert.match(rule(undefined), /background-color:\s*transparent !important/);
+      const layer = (text: string) => Number(/z-index:\s*(\d+)/.exec(text)![1]);
+      assert.ok(layer(rule("::before")) > layer(rule("::after")), "the photo lies under its circles");
+    });
+
+    it("have two or three coloured circles, in eight different ways", () => {
+      // The owner on 22 Nov 2026: every icon had the same small circle at the
+      // same shoulder. Vary the place, the number and the colour.
+      assert.deepEqual(layouts.map((l) => l.n), [1, 2, 3, 4, 5, 6, 7, 8]);
+      for (const l of layouts) assert.ok(l.circles.length === 2 || l.circles.length === 3, `layout ${l.n} has ${l.circles.length} circles`);
+      assert.ok(layouts.some((l) => l.circles.length === 2) && layouts.some((l) => l.circles.length === 3), "the number never changes");
+      // The largest circle stands somewhere else in every layout: no two within 15 px.
+      const large = layouts.map((l) => l.circles[0]!);
+      for (const [i, a] of large.entries()) for (const b of large.slice(i + 1)) {
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= 15, "two layouts put their large circle in the same place");
+      }
+    });
+
+    it("lay a circle half behind the photo in every layout", () => {
+      const { cx, cy, radius } = canvas();
+      for (const l of layouts) {
+        const gaps = l.circles.map((c) => ({ c, d: Math.hypot(c.x - cx, c.y - cy) }));
+        // Behind the photo by at least 3 px and out from under it by at least 5.
+        assert.ok(gaps.some(({ c, d }) => d <= radius + c.r - 3 && d + c.r - radius >= 5), `layout ${l.n} has no circle behind the photo`);
+        // No circle that only just touches the photo: behind it, or 2 px clear.
+        for (const { c, d } of gaps) assert.ok(d <= radius + c.r - 3 || d >= radius + c.r + 2, `layout ${l.n} has a circle that only touches the photo`);
+      }
+    });
+
+    it("keep the circles on their canvas, off each other and off the title", () => {
+      const { width, height, below } = canvas();
+      // What is painted outside the canvas is cut off as a flat edge.
+      for (const l of layouts) for (const c of l.circles) {
+        assert.ok(c.x - c.r >= 0 && c.x + c.r <= width && c.y - c.r >= 0 && c.y + c.r <= height, `layout ${l.n} has a circle off its canvas`);
+      }
+      for (const l of layouts) for (const [i, a] of l.circles.entries()) for (const b of l.circles.slice(i + 1)) {
+        assert.ok(Math.hypot(a.x - b.x, a.y - b.y) >= a.r + b.r + 2, `layout ${l.n} has two coloured circles that touch`);
+      }
+      assert.ok(below <= 8, "the canvas reaches the title under the icon");
+    });
+
+    it("change colour on another beat than they change place", () => {
+      const defined = new Set([...css.matchAll(/--mc-([a-z]+):\s*#[0-9a-f]{6}/g)].map((m) => m[1]!));
+      assert.deepEqual(sets.map((s) => s.n), [1, 2, 3, 4, 5, 6, 7]);
+      for (const s of sets) {
+        assert.equal(new Set(s.colours).size, 3, `set ${s.n} uses a colour twice`);
+        for (const colour of s.colours) assert.ok(defined.has(colour), `--mc-${colour} is not a colour of the house`);
+      }
+      assert.equal(new Set(sets.map((s) => s.colours[0])).size, 7, "two sets start with the same colour");
+      // Seven sets against eight layouts: the same pair returns after 56 cards.
+      const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
+      assert.equal(gcd(sets.length, layouts.length), 1);
+    });
+
+    it("paint a circle that is left out as nothing, in Safari as well", () => {
+      // Found on an iPhone on 22 Nov 2026: a layout with two circles gives the
+      // third a radius of 0. Drawn as a gradient over the whole canvas with its
+      // stops at the radius, that came to stops at -0.5px and 0px, and Safari
+      // filled the canvas with the third colour. Each circle now fills a square
+      // of its own size, and a square of 0 by 0 is not painted.
+      const after = rule("::after");
+      assert.equal((after.match(/radial-gradient\(closest-side, var\(--mc-[abc]\) calc\(100% - 0\.5px\), transparent\)/g) ?? []).length, 3);
+      assert.doesNotMatch(after, /circle at|calc\(var\(--mc-r\d\) - /, "a circle is drawn over the whole canvas again");
+      for (const i of [1, 2, 3]) {
+        assert.ok(after.includes(`calc(2 * var(--mc-r${i})) calc(2 * var(--mc-r${i}))`), `circle ${i} has no size of its own`);
+        assert.ok(after.includes(`calc(var(--mc-x${i}) - var(--mc-r${i})) calc(var(--mc-y${i}) - var(--mc-r${i}))`), `circle ${i} is not placed by its centre`);
+      }
+      assert.match(after, /background-repeat:\s*no-repeat/);
+    });
+
+    it("hand the layout down from the card, not from the icon", () => {
+      // Found on 22 Nov 2026: a default set on the icon itself won from the
+      // value the card hands down, so every icon got the first layout.
+      assert.doesNotMatch(css, /\[data-part="feature-icon"\][^{]*\{[^}]*--mc-(x1|a):/);
+      assert.match(css, /\[data-brand="mister-chameleon"\] \{[^}]*--mc-x1:[^}]*--mc-a:/);
     });
 
     it("get the icon's name from the block, in small letters", () => {
@@ -190,7 +288,8 @@ describe("the brand stylesheet", () => {
   });
 
   it("keeps the circles solid", () => {
-    // The house style has no transparent or blended circles.
+    // The house style has no transparent or faded circles. A photo may let the
+    // circle behind it show through; the circle itself stays one full colour.
     assert.doesNotMatch(css, /opacity|color-mix|rgba\(/);
   });
 
@@ -263,6 +362,27 @@ describe("the brand stylesheet", () => {
     assert.equal(JSON.stringify(preset).includes(`clamp(${min}px,${vw}vw,${max}px)`), true, "the preset and the brand layer disagree");
   });
 
+  it("sets the text sections of an article or a case closer together", () => {
+    // The owner on 25 Nov 2026: an article is full of white. Two text sections
+    // sat 128 px apart on a wide screen. Inside an article they get half.
+    const site = /\[data-brand="mister-chameleon"\] \[data-site\] \{\s*--section-py:\s*clamp\((\d+)px,\s*([\d.]+)vw,\s*(\d+)px\);\s*\}/.exec(css)!;
+    const rule = /\[data-brand="mister-chameleon"\] main:is\(\[data-page-kind="article"\], \[data-page-kind="case"\]\) \[data-part="text-section"\] \{\s*--section-py:\s*clamp\((\d+)px,\s*([\d.]+)vw,\s*(\d+)px\);\s*\}/.exec(css);
+    assert.ok(rule, "no rhythm for the text sections of an article");
+    const [min, max] = [Number(rule[1]), Number(rule[3])];
+    assert.ok(max * 2 <= Number(site[3]), "an article keeps at most half the room of a landing page");
+    // Stack gap 6 puts 24 px between a title and its text. The room between two
+    // sections must stay clearly above that, or a new title no longer reads as
+    // a new part.
+    assert.ok(min * 2 >= 36, "on a phone two sections run into each other");
+    // The three hooks the rule hangs on. Without any of them it does nothing.
+    const block = readFileSync("components/blocks/sections/TextSectionBlock.tsx", "utf8");
+    assert.equal(block.match(/<Section part="text-section"/g)?.length, block.match(/<Section /g)?.length, "a text section variant lost its hook");
+    assert.match(readFileSync("app/(site)/blog/[slug]/page.tsx", "utf8"), /<main data-page-kind="article">/);
+    // A case under /cases is built like an article and shares the rule.
+    assert.match(readFileSync("app/(site)/cases/[slug]/page.tsx", "utf8"), /<main data-page-kind="case">/);
+    assert.match(readFileSync("components/primitives/Section.tsx", "utf8"), /data-part=\{part\}/);
+  });
+
   it("keeps a hero headline of twenty characters on one line", () => {
     const css = readFileSync("app/brand/mister-chameleon.css", "utf8");
     // The column the split hero gives its headline, measured on production on
@@ -279,6 +399,32 @@ describe("the brand stylesheet", () => {
     assert.ok(fits(Math.min(cap, 768 * vw / 100), 384), "at 768");
     assert.ok(fits(Number(at1024[1]) * 16, 416), "at 1024");
     assert.ok(fits(Number(at1280[1]) * 16, 480), "from 1280");
+  });
+
+  it("keeps a headline of twenty-five capitals on one line", () => {
+    const css = readFileSync("app/brand/mister-chameleon.css", "utf8");
+    // "VIER KLANTEN, ÉÉN VERHAAL" in Montserrat 800, measured on production on
+    // 22 Nov 2026 in the presets with capitals: 16.1 em.
+    const LONGEST = 16.1;
+    const caps = '\\[data-brand="mister-chameleon"\\]\\[data-headings="caps"\\] \\[data-part="display-title"\\]';
+    const base = new RegExp(caps + " \\{\\s*font-size: clamp\\(([\\d.]+)rem, calc\\(\\(100vw - (\\d+)px\\) / ([\\d.]+)\\), ([\\d.]+)rem\\) !important;").exec(css);
+    assert.ok(base, "capitals have a size of their own");
+    const at1024 = new RegExp("min-width: 1024px\\) \\{\\s*" + caps + " \\{ font-size: ([\\d.]+)rem").exec(css);
+    const at1280 = new RegExp("min-width: 1280px\\) \\{\\s*" + caps + ':not\\(\\[data-align="center"\\]\\) \\{ font-size: ([\\d.]+)rem').exec(css);
+    assert.ok(at1024 && at1280, "capitals have a size for a wide screen");
+    const [floor, gutters, divisor, cap] = [Number(base[1]) * 16, Number(base[2]), Number(base[3]), Number(base[4]) * 16];
+    const sizeAt = (viewport: number) => Math.min(cap, Math.max(floor, (viewport - gutters) / divisor));
+    // The column is the viewport less two gutters of 16 px on a phone, 384 px at 768.
+    for (const viewport of [360, 375, 390, 414]) {
+      assert.ok(LONGEST * sizeAt(viewport) <= viewport - 32, `on a phone of ${viewport} px`);
+    }
+    assert.ok(LONGEST * sizeAt(768) <= 384, "at 768");
+    assert.ok(LONGEST * Number(at1024[1]) * 16 <= 416, "at 1024");
+    assert.ok(LONGEST * Number(at1280[1]) * 16 <= 480, "from 1280");
+    // A centred hero has the full width and keeps its large size on a wide screen.
+    assert.match(css, new RegExp("min-width: 1024px\\) \\{[^}]*\\}\\s*" + caps + '\\[data-align="center"\\] \\{ font-size: 3rem'));
+    // The layout tells the stylesheet when headings are in capitals.
+    assert.match(readFileSync("app/layout.tsx", "utf8"), /data-headings=\{resolvedTheme\.vars\["--block-heading-transform"\] === "uppercase" \? "caps" : undefined\}/);
   });
 
   it("switches its movement off for visitors who ask for less motion", () => {
@@ -298,6 +444,9 @@ describe("the hooks the stylesheet relies on", () => {
     "components/blocks/sections/ProcessStepsBlock.tsx",
     "components/blocks/sections/FeatureGridBlock.tsx",
     "components/blocks/sections/CtaSectionBlock.tsx",
+    "components/blocks/sections/TextSectionBlock.tsx",
+    "components/blocks/sections/ArticleMetaBlock.tsx",
+    "components/blocks/NotificationBlock.tsx",
     "components/layout/footer/FooterCorporate.tsx",
     "components/layout/footer/FooterMinimal.tsx",
   ];

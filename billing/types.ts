@@ -136,6 +136,12 @@ export interface CreditBundle {
    * Undefined on the client (env vars are server-only).
    */
   stripePrice?: string;
+  /**
+   * Whether the buy button works. Set by the billing page: with Stripe a
+   * bundle needs a Price ID, with Mollie a configured key is enough. Left
+   * unset, the buttons fall back to "has a Stripe Price ID".
+   */
+  purchasable?: boolean;
 }
 
 /**
@@ -146,16 +152,15 @@ export interface CreditBundle {
  * One session credit = one unique personalised visitor session beyond the
  * monthly plan cap.
  *
- * Pricing rationale (per 1 K sessions):
- *   Starter plan   €5.96 / 1K  (most expensive — small plan, many features included)
- *   Growth plan    €2.33 / 1K
- *   Pro plan       €1.50 / 1K
- *   Top-up credits €2.49 / 1K  (between Growth and Starter; upgrading Pro is better value for heavy users)
+ * Pricing rationale (per 1 K sessions; the numbers are in billing/plans.ts):
+ *   every bundle costs more per session than the Pro plan, so buying extra
+ *   covers a busy month and a larger plan is better value for a tenant who
+ *   needs more every month.
  */
 export interface SessionCreditBundle {
-  /** Stable machine-readable ID, e.g. "sessions_10k". */
+  /** Stable machine-readable ID, e.g. "sessions_5k". */
   id:              string;
-  /** Display label, e.g. "10,000 Sessions". */
+  /** Display label, e.g. "5,000 Sessions". */
   label:           string;
   /** Number of additional sessions purchased. */
   sessions:        number;
@@ -168,6 +173,8 @@ export interface SessionCreditBundle {
    * Undefined on the client (env vars are server-only).
    */
   stripePrice?:    string;
+  /** See CreditBundle.purchasable. */
+  purchasable?:    boolean;
 }
 
 // ── Calculator types ───────────────────────────────────────────────────────────
@@ -637,7 +644,8 @@ export type UsageEventType =
   | "firstparty_company_lookup" // First-party company DB hit — served from the shared pool, cheaper than a paid identify
   | "location_lookup"   // First-party location enricher — CBS PC4 statistics (free open data, small credit)
   | "ai_variant_generation" // AI variant generator — one LLM generation call (Brainpower, 6 credits)
-  | "ai_rule_suggestion";   // AI rule suggester — one LLM call proposing a decision rule (Brainpower, 6 credits)
+  | "ai_rule_suggestion"    // AI rule suggester — one LLM call proposing a decision rule (Brainpower, 6 credits)
+  | "ai_assistant_answer";  // Admin AI assistant — one answer beyond the included ones (Brainpower, 15 credits)
 
 /**
  * Input for recording a single usage event.

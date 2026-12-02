@@ -24,12 +24,15 @@ import { notFound }    from "next/navigation";
 import type { Metadata } from "next";
 import { createCMSProvider }        from "@/cms";
 import { mapPageDataToPageConfig }  from "@/cms/mappers/page-config-mapper";
+import { resolveOwnBlockVariant } from "@/lib/page-owned-variant";
+import { withOwnClosingSlot }   from "@/lib/page-owned-closing-slot";
 import { TemplateRenderer }         from "@/components/platform/TemplateRenderer";
 import { pageNeedsTitleHeading }   from "@/lib/page-title";
 import { PageTitleHeader }         from "@/components/site/PageTitleHeader";
 import { getSiteLocale } from "@/lib/site-texts/server";
 import { PAGE_TEXTS } from "@/lib/site-texts/pages";
 import { getActiveTenant, getTenantForRender } from "@/tenant/server";
+import { ownCanonical, ownOpenGraph } from "@/lib/seo/page-metadata";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -63,14 +66,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     robots:      (page.robots?.noindex || page.robots?.nofollow)
                    ? { index: !page.robots.noindex, follow: !page.robots.nofollow }
                    : undefined,
-    alternates:  page.canonicalUrl ? { canonical: page.canonicalUrl } : undefined,
-    openGraph:   (page.ogTitle ?? page.ogDescription ?? page.ogImage)
-                   ? {
-                       title:       page.ogTitle       ?? page.seoTitle       ?? page.title,
-                       description: page.ogDescription ?? page.seoDescription,
-                       images:      page.ogImage ? [page.ogImage] : undefined,
-                     }
-                   : undefined,
+    // Only what the editor filled in. Without it the page keeps the layout's:
+    // its own address as canonical, and Open Graph from its title and description.
+    ...ownCanonical(page),
+    ...ownOpenGraph(page),
   };
 }
 
@@ -87,12 +86,21 @@ export default async function CaseStudyDetailPage({ params }: PageProps) {
 
   const pageConfig = mapPageDataToPageConfig(page);
 
+  // The closing block for this visitor. A case ends with a call to action of
+  // its own. When the tenant's block `cta_page_case` has a variant for the audience
+  // the rules picked (a customer, say, who needs no demo), that variant takes its
+  // place. Otherwise the page keeps the block it has.
+  const own        = await resolveOwnBlockVariant(`cases/${slug}`, "cta", "cta_page_case");
+  const shown      = own ? withOwnClosingSlot(pageConfig, own.slot) : pageConfig;
+
+  // data-page-kind names the page for a brand layer. A case reads like an
+  // article: a stack of text sections under one title (see blog/[slug]).
   return (
-    <main>
+    <main data-page-kind="case">
       {pageNeedsTitleHeading(pageConfig.contextSlots, pageConfig.contentBlocks) && page.title && (
         <PageTitleHeader title={page.title} />
       )}
-      <TemplateRenderer pageConfig={pageConfig} />
+      <TemplateRenderer pageConfig={shown} tokenContext={own?.tokenContext ?? undefined} />
     </main>
   );
 }

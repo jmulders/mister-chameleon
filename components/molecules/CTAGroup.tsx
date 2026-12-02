@@ -11,8 +11,9 @@
  *   size      "sm"|"md"|"lg"  Button size. Defaults to "md".
  *   inverted  boolean      Use inverted/contrasting colours for dark / brand
  *                          section backgrounds. Primary CTA gets card-bg
- *                          background + primary-active text; secondary gets
- *                          ghost treatment with section-cta-body colour.
+ *                          background + primary-active text; a second button
+ *                          is outlined in section-cta-body colour (bare ghost
+ *                          text only when its variant is ghost or link).
  *   align     "start"|"center"|"end"  Flex justify alignment. Defaults to "start".
  *
  * ─── Design tokens consumed ──────────────────────────────────────────────────
@@ -23,7 +24,7 @@
  *   Inverted (inverted = true):
  *     --cta-button-bg     Primary CTA background   (falls back to --card-bg)
  *     --cta-button-text   Primary CTA text colour  (falls back to --primary-active)
- *     --section-cta-body  Secondary CTA text colour
+ *     --section-cta-body  Secondary CTA text and border colour
  *     --radius-interactive Primary CTA border-radius (overrides atom default)
  */
 
@@ -66,10 +67,14 @@ export function CTAGroup({
           ? ({ solid: "primary", outline: "outline", ghost: "ghost" } as const)[cta.style]
           : undefined;
 
-        // Inverted: first button is solid inverted (white bg on brand section),
-        // subsequent buttons are ghost with muted text.
+        // Inverted: first button is solid inverted (white bg on brand section).
+        // A second button is outlined in the section's body colour, so it reads
+        // as a button on every gradient. It used to be bare ghost text, which
+        // faded into a light gradient (seen live on 29 Nov 2026, weekend
+        // preset). Only a button that asks for ghost or link stays bare text.
         if (inverted) {
-          const invVariant = styleVariant ?? (isPrimary ? "primary" : "ghost");
+          const bare       = cta.variant === "ghost" || cta.variant === "link";
+          const invVariant = styleVariant ?? (isPrimary ? "primary" : bare ? "ghost" : "outline");
           // The solid inverted treatment (white bg) only applies to a solid/primary
           // button; outline/ghost buttons keep their own variant appearance.
           const invertedStyle = invVariant === "primary"
@@ -81,9 +86,18 @@ export function CTAGroup({
                 color:           "var(--cta-button-text, var(--primary-active))",
                 borderRadius:    "var(--radius-interactive)",
               }
-            : {
-                color: "var(--section-cta-body)",
-              };
+            : invVariant === "outline"
+              ? {
+                  // Inline, so a preset's --btn-outline-* (meant for light
+                  // sections) cannot put a dark border on the gradient.
+                  color:           "var(--section-cta-body)",
+                  borderColor:     "var(--section-cta-body)",
+                  backgroundColor: "transparent",
+                  borderRadius:    "var(--radius-interactive)",
+                }
+              : {
+                  color: "var(--section-cta-body)",
+                };
           // A ctaKey opts this button into click attribution (adaptive CTA slot).
           if (cta.ctaKey) {
             return (

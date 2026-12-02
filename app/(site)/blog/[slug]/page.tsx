@@ -18,12 +18,18 @@ import { notFound }                     from "next/navigation";
 import type { Metadata }                from "next";
 import { createCMSProvider }            from "@/cms";
 import { mapPageDataToPageConfig }      from "@/cms/mappers/page-config-mapper";
+import { resolveOwnBlockVariant } from "@/lib/page-owned-variant";
+import { withOwnClosingSlot }   from "@/lib/page-owned-closing-slot";
 import { TemplateRenderer }             from "@/components/platform/TemplateRenderer";
 import { pageNeedsTitleHeading }   from "@/lib/page-title";
 import { PageTitleHeader }         from "@/components/site/PageTitleHeader";
 import { getSiteLocale } from "@/lib/site-texts/server";
 import { PAGE_TEXTS } from "@/lib/site-texts/pages";
 import { getActiveTenant, getTenantForRender } from "@/tenant/server";
+import { ownCanonical, articleOpenGraph } from "@/lib/seo/page-metadata";
+import { articleJsonLd } from "@/lib/seo/structured-data";
+import { getSiteFacts } from "@/lib/seo/site-facts";
+import { JsonLd } from "@/components/site/JsonLd";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -49,14 +55,11 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     robots:      (page.robots?.noindex || page.robots?.nofollow)
                    ? { index: !page.robots.noindex, follow: !page.robots.nofollow }
                    : undefined,
-    alternates:  page.canonicalUrl ? { canonical: page.canonicalUrl } : undefined,
-    openGraph:   (page.ogTitle ?? page.ogDescription ?? page.ogImage)
-                   ? {
-                       title:       page.ogTitle       ?? page.seoTitle       ?? page.title,
-                       description: page.ogDescription ?? page.seoDescription,
-                       images:      page.ogImage ? [page.ogImage] : undefined,
-                     }
-                   : undefined,
+    // The canonical only when the editor filled one in: without it the page
+    // keeps its own address, from the layout. Open Graph always: an article is
+    // og:type "article", with the day it appeared.
+    ...ownCanonical(page),
+    ...articleOpenGraph(page, (await getActiveTenant()).name),
   };
 }
 
@@ -69,12 +72,38 @@ export default async function BlogPostDetailPage({ params }: PageProps) {
 
   const pageConfig = mapPageDataToPageConfig(page);
 
+  // The closing block for this visitor. An article ends with a call to action of
+  // its own. When the tenant's block `cta_page_blog` has a variant for the audience
+  // the rules picked (a customer, say, who needs no demo), that variant takes its
+  // place. Otherwise the page keeps the block it has.
+  const own        = await resolveOwnBlockVariant(`blog/${slug}`, "cta", "cta_page_blog");
+  const shown      = own ? withOwnClosingSlot(pageConfig, own.slot) : pageConfig;
+
+  // data-page-kind names the page for a brand layer: an article is a stack of
+  // text sections, and a house style may want those closer together than the
+  // sections of a landing page.
+  const { origin, siteName, logoUrl } = await getSiteFacts();
+
   return (
-    <main>
+    <main data-page-kind="article">
+      {origin && (
+        <JsonLd
+          json={articleJsonLd({
+            type:        "BlogPosting",
+            headline:    page.title,
+            description: page.seoDescription,
+            path:        `/blog/${slug}`,
+            publishedAt: page.publishedAt,
+            modifiedAt:  page.modifiedAt,
+            siteName,
+            logoUrl,
+          }, origin)}
+        />
+      )}
       {pageNeedsTitleHeading(pageConfig.contextSlots, pageConfig.contentBlocks) && page.title && (
         <PageTitleHeader title={page.title} />
       )}
-      <TemplateRenderer pageConfig={pageConfig} />
+      <TemplateRenderer pageConfig={shown} tokenContext={own?.tokenContext ?? undefined} />
     </main>
   );
 }

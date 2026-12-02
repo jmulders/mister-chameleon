@@ -54,9 +54,8 @@ import { cookies, headers } from "next/headers";
 import { isSupportedLocale, DEFAULT_LOCALE } from "@/lib/locale";
 import { getSiteLocale } from "@/lib/site-texts/server";
 import { LAYOUT_TEXTS } from "@/lib/site-texts/layout";
-import { createCMSProvider }  from "@/cms/providers/create-cms-provider";
+import { getTenantSiteSettings } from "@/cms/providers/tenant-site-settings";
 import { getActiveTenant, getTenantByIdCached } from "@/tenant/server";
-import { normalizeTenant } from "@/tenant/normalize";
 import type { HeaderVariant } from "@/tenant/types";
 import { getSiteNavigation }  from "@/site/navigation-store";
 import { Container } from "@/components/primitives";
@@ -67,6 +66,8 @@ import { CartIconButton } from "./CartIconButton";
 import { SearchBar } from "./SearchBar";
 import { SectionTabs } from "./SectionTabs";
 import { TriBandNav } from "./TriBandNav";
+import { mobileMenuLinks, type MobileMenuExtras } from "./mobile-menu";
+import { ScenarioControlSwitch } from "@/components/scenario/ScenarioControlSwitch";
 import { resolveContextBlockVariant } from "@/page-config/block-variants";
 import type { HeaderLayoutVariant } from "@/page-config/block-variants";
 import {
@@ -205,8 +206,7 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
   // site identity / navigation data further below.  We fetch early so the
   // headerVariant fallback is available before Layer 2 overrides it.
   const tenantSettings = await getTenantByIdCached(activeTenant.tenantId);
-  const tenantCms = tenantSettings ? normalizeTenant(tenantSettings).cms : undefined;
-  const settings = await createCMSProvider(tenantCms, activeTenant.tenantId).getSiteSettings(locale);
+  const settings = await getTenantSiteSettings(activeTenant.tenantId, tenantSettings, locale);
 
   // Layer 1.5 — CMS-level layout override (fallback between family default and
   // tenant DB).  Applied only when the CMS entry has an explicit value and the
@@ -496,6 +496,22 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
       />
     );
 
+    // A phone shows the logo and the menu button only. Everything else the
+    // three bands hold goes into its menu: the search of band 2, the section
+    // tabs and quick links of band 1, and the call to action.
+    // On a site whose tenant has Scenario Control, the menu holds a switch
+    // that turns it on and off for this browser: at the right end of band 1 on
+    // a wide screen, in the menu on a phone.
+    const scenarioSwitch = tenantSettings?.debug?.showScenarioControl === true;
+
+    const mobileExtras: MobileMenuExtras = {
+      searchHref,
+      searchPlaceholder: t.searchPlaceholder,
+      links:             mobileMenuLinks(sectionTabs, quickLinks, mainNavigation),
+      cta:               headerCta,
+      scenarioSwitch,
+    };
+
     return (
       <HeaderShell headerStyle={headerStyle} noBandPadding={true}>
         {/* ── Band 1: section tabs + quick links ───────────────────── */}
@@ -509,7 +525,11 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
             style={{ backgroundColor: "var(--header-topband-bg, var(--header-bg, var(--bg-subtle, var(--bg))))" }}
           >
             <Container>
-              <SectionTabs tabs={sectionTabs} quickLinks={quickLinks} />
+              <SectionTabs
+                tabs={sectionTabs}
+                quickLinks={quickLinks}
+                trailing={scenarioSwitch ? <ScenarioControlSwitch variant="band" /> : null}
+              />
             </Container>
           </div>
         )}
@@ -536,7 +556,8 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
                 {tribandUtility}
               </div>
 
-              {/* Mobile: hamburger only — the desktop nav lives in band 3 */}
+              {/* Mobile: the menu button. Its menu holds the main navigation and
+                  everything else a phone has no room for in the header. */}
               <div className="flex md:hidden items-center gap-2 ml-auto">
                 <TriBandNav
                   tabs={sectionTabs ?? []}
@@ -546,6 +567,7 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
                   navDensity={navDensity}
                   navFamily={familyKey ?? null}
                   mode="mobile-only"
+                  mobileExtras={mobileExtras}
                 />
               </div>
 
@@ -632,7 +654,7 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
               {ctaItem && (
                 <a
                   href={ctaItem.href}
-                  className="inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold text-white shadow-sm transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2"
+                  className="inline-flex items-center justify-center rounded-md px-4 py-2 text-sm font-semibold text-[var(--btn-text,var(--primary-text,#fff))] shadow-sm transition-colors hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--ring)] focus-visible:ring-offset-2"
                   style={{ backgroundColor: "var(--btn-bg)" }}
                 >
                   {ctaItem.label}

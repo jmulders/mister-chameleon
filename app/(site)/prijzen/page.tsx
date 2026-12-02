@@ -7,18 +7,31 @@
  *
  *   1. Heading and one paragraph: three plans, a price per month, a free trial.
  *   2. The three plans: Starter, Growth, Pro.
- *   3. Four questions every buyer has: what counts as a visit, what happens
+ *   3. Outsourcing: rather not do it yourself? A link to /uitbesteden. No
+ *      price: it is on request.
+ *   4. Four questions every buyer has: what counts as a visit, what happens
  *      over the limit, how company lookups are paid, and the yearly discount.
- *   4. Credit bundles, for company lookups.
- *   5. Closing call to action.
+ *   5. Credits: what they are for. Nothing is sold here; credits are bought
+ *      in the account.
+ *   6. Closing call to action.
  *
  * The page starts with the plans, because that is what a visitor came for.
  * Credits come last: they only matter once you look up companies.
  *
+ * ─── Advice for this visitor ─────────────────────────────────────────────────
+ *
+ *   Above the plans the page can show one piece of advice, chosen by the
+ *   tenant's rules: for an agency it points at Pro, for a visitor who is ready
+ *   to start it says how the trial works. The texts live in the adaptive block
+ *   `feature_page_prijzen`, one variant per audience, so the owner edits them
+ *   in the admin. When the advice links to `#pakket-<plan>`, that plan is the
+ *   one the page lifts out. Without advice the page is what it always was.
+ *
  * ─── Data ─────────────────────────────────────────────────────────────────────
  *
- *   Server component, no database calls. Prices, limits and features come from
- *   billing/plans.ts, so the page cannot drift from what is charged.
+ *   Server component. Prices, limits and features come from billing/plans.ts,
+ *   so the page cannot drift from what is charged. The advice is the only part
+ *   that depends on the visitor.
  *
  * The English page used to live on /pricing. On misterchameleon.nl that address
  * redirects here (see next.config.mjs).
@@ -27,11 +40,16 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BILLING_PLANS, type BillingPlan } from "@/billing/plans";
-import { PlanCartButton, CreditCartButton } from "./_components/CartButtons";
+import { trialNeedsPayment } from "@/billing/trial-signup";
+import { PlanCartButton } from "./_components/CartButtons";
+import { resolveOwnBlockVariant } from "@/lib/page-owned-variant";
+import { adviceFrom, type PricingAdvice } from "@/lib/pricing-advice";
+import { getPublicLookupPrices, type PublicLookupPrices } from "@/lib/billing/public-lookup-prices";
+import { CreditCalculator } from "./_components/CreditCalculator";
 
 export const metadata: Metadata = {
   title:       "Prijzen website personalisatie | Mister Chameleon",
-  description: "Vanaf € 149 per maand voor 25.000 gepersonaliseerde bezoeken. Bekijk de drie pakketten en probeer 14 dagen gratis.",
+  description: "Vanaf € 149 per maand, voor tot 1.500 gepersonaliseerde bezoeken. Bekijk de drie pakketten en probeer 14 dagen gratis.",
   alternates:  { canonical: "/prijzen" },
 };
 
@@ -53,15 +71,53 @@ function planFeatures(plan: BillingPlan): string[] {
   return list;
 }
 
-// ── Credit bundles ────────────────────────────────────────────────────────────
+// ── Credits ───────────────────────────────────────────────────────────────────
 //
-// The names are what the cart shows, so they stay as the cart knows them.
+// What credits are, in four facts. Until 25 Nov 2026 this section sold three
+// bundles ("The Hatchling", "The Climber", "The Dragon") through the cart. The
+// checkout never charged or credited them: it only sends the plan to the
+// payment provider. Credits are bought in the account, so the page explains
+// them and sells nothing.
+//
+// Under the facts come the price per lookup and a calculator. Both read their
+// prices from the table the platform charges from (lib/billing/
+// public-lookup-prices.ts), so the page cannot name another price than the one
+// taken from the wallet. When that table cannot be read, neither is shown.
 
-const CREDIT_PACKAGES = [
-  { id: "hatchling", name: "The Hatchling", credits: 5_000,   priceCents: 5_000,  perCredit: "€ 0,01 per credit",   forWho: "Voor een kleine site of een eerste proef.",   highlight: false },
-  { id: "climber",   name: "The Climber",   credits: 25_000,  priceCents: 20_000, perCredit: "€ 0,008 per credit",  forWho: "Voor een site met vast zakelijk bezoek.",     highlight: true  },
-  { id: "dragon",    name: "The Dragon",    credits: 100_000, priceCents: 75_000, perCredit: "€ 0,0075 per credit", forWho: "Voor een drukke site of meerdere sites.",     highlight: false },
+const CREDIT_FACTS = [
+  {
+    title: "Eén credit is één cent",
+    text:  "Je koopt credits vooraf, in je account. Ze verlopen niet. Wat je deze maand niet gebruikt, blijft staan.",
+  },
+  {
+    title: "Alleen met toestemming",
+    text:  "Je site verrijkt alleen de context van een bezoeker die daar toestemming voor gaf. Bekijkt hij meer pagina's in hetzelfde bezoek, dan gebeurt dat één keer.",
+  },
+  {
+    title: "Je bepaalt het maximum",
+    text:  "Je stelt in je account een maximum per maand in. Daarboven verrijkt je site niets meer.",
+  },
+  {
+    title: "Is je tegoed op, dan stopt het",
+    text:  "Je site blijft werken en je regels blijven gelden. Er komt geen rekening achteraf.",
+  },
 ] as const;
+
+/** The price list under the facts: what one lookup costs, in credits. */
+function lookupRows(prices: PublicLookupPrices): readonly { what: string; credits: number }[] {
+  return [
+    { what: "Het netwerk en de plaats van een bezoek",          credits: prices.network     },
+    { what: "Het bedrijf achter een bezoek",                    credits: prices.company     },
+    { what: "Een bezoeker die je site voor het eerst herkent",  credits: prices.recognition },
+    { what: "De klant in je CRM",                               credits: prices.crm         },
+    { what: "Eerdere bezoeken uit Google Analytics",            credits: prices.analytics   },
+    { what: "Het weer op de plek van het bezoek",               credits: prices.weather     },
+  ];
+}
+
+function credit(n: number): string {
+  return `${n.toLocaleString("nl-NL", { maximumFractionDigits: 3 })} credit`;
+}
 
 // ── Questions ─────────────────────────────────────────────────────────────────
 
@@ -75,8 +131,8 @@ const QUESTIONS = [
     a: "Dan zien nieuwe bezoekers je gewone site. Er komt geen onverwachte rekening. Je kunt een bundel bijkopen of een pakket hoger gaan.",
   },
   {
-    q: "Bedrijven herkennen gaat per opzoeking",
-    a: "Voor het opzoeken van een bedrijf betaal je met credits. Eén credit is één cent. Je stelt zelf een maximum per maand in.",
+    q: "Context verrijken gaat met credits",
+    a: "Voor het verrijken van de context van een bezoek, zoals het bedrijf erachter of de klant in je CRM, betaal je met credits. Wat het kost hangt af van de bron. Eén credit is één cent. Je stelt zelf een maximum per maand in.",
   },
   {
     q: "Per jaar betalen is voordeliger",
@@ -104,15 +160,18 @@ function count(n: number): string {
 const ON_INVERSE_MUTED = "color-mix(in srgb, var(--text-inverse) 72%, transparent)";
 const ON_INVERSE_TINT  = "color-mix(in srgb, var(--text-inverse) 12%, transparent)";
 
-function PlanCard({ plan }: { plan: BillingPlan }) {
-  const popular = plan.id === "growth";
+function PlanCard({ plan, advised }: { plan: BillingPlan; advised?: BillingPlan["id"] }) {
+  // The plan the page lifts out: the one the advice names, and Growth without advice.
+  const popular = plan.id === (advised ?? "growth");
   const strong  = popular ? "var(--text-inverse)" : "var(--text)";
   const muted   = popular ? ON_INVERSE_MUTED      : "var(--text-muted)";
   const accent  = popular ? "var(--text-inverse)" : "var(--text-brand)";
 
   return (
     <div
-      className="relative flex flex-col rounded-2xl border p-6"
+      // The advice above the plans links here.
+      id={`pakket-${plan.id}`}
+      className="relative flex scroll-mt-28 flex-col rounded-2xl border p-6"
       style={popular
         ? { background: "var(--bg-inverse)", borderColor: "var(--bg-inverse)", color: "var(--text-inverse)" }
         : { background: "var(--card-bg)",    borderColor: "var(--card-border)", color: "var(--text)" }}
@@ -123,7 +182,7 @@ function PlanCard({ plan }: { plan: BillingPlan }) {
             className="rounded-full border px-3 py-0.5 text-xs font-semibold"
             style={{ background: "var(--card-bg)", borderColor: "var(--card-border)", color: "var(--text)" }}
           >
-            Meest gekozen
+            {advised ? "Ons advies voor jou" : "Meest gekozen"}
           </span>
         </div>
       )}
@@ -145,6 +204,8 @@ function PlanCard({ plan }: { plan: BillingPlan }) {
         className="mt-4 rounded-lg px-3 py-2 text-sm"
         style={{ background: popular ? ON_INVERSE_TINT : "var(--bg-subtle)" }}
       >
+        {/* "tot": the number is a ceiling, not a quota you have to use. */}
+        <span style={{ color: muted }}>tot </span>
         <span className="font-semibold" style={{ color: strong }}>
           {count(plan.limits.personalizedSessionsPerMonth)}
         </span>{" "}
@@ -169,42 +230,41 @@ function PlanCard({ plan }: { plan: BillingPlan }) {
   );
 }
 
-function CreditCard({ pkg }: { pkg: typeof CREDIT_PACKAGES[number] }) {
+// ── Page ──────────────────────────────────────────────────────────────────────
+
+function AdviceNote({ advice }: { advice: PricingAdvice }) {
+  const linkClass = "shrink-0 text-sm font-semibold underline underline-offset-4";
   return (
-    <div
-      className="flex flex-col rounded-2xl border p-6"
-      style={{
-        background:  "var(--card-bg)",
-        borderColor: pkg.highlight ? "var(--text)" : "var(--card-border)",
-        boxShadow:   pkg.highlight ? "0 0 0 1px var(--text)" : undefined,
-      }}
-    >
-      <h3 className="text-lg font-semibold" style={{ color: "var(--text)" }}>{count(pkg.credits)} credits</h3>
-      <p className="mt-1 text-sm" style={{ color: "var(--text-muted)" }}>{pkg.forWho}</p>
-
-      <div className="mt-5 flex items-end gap-2">
-        <span className="text-3xl font-bold" style={{ color: "var(--text)" }}>{euro(pkg.priceCents)}</span>
-        <span className="mb-1 text-sm" style={{ color: "var(--text-muted)" }}>eenmalig</span>
+    <section aria-label="Advies" className="mx-auto max-w-5xl px-6 pb-8">
+      <div
+        data-part="pricing-advice"
+        className="mx-auto flex max-w-3xl flex-col gap-3 rounded-2xl border p-5 text-left sm:flex-row sm:items-center sm:gap-6"
+        style={{ background: "var(--bg-subtle)", borderColor: "var(--card-border)" }}
+      >
+        <div className="flex-1">
+          <p className="text-sm font-semibold" style={{ color: "var(--text-brand)" }}>{advice.title}</p>
+          <p className="mt-1 text-base leading-relaxed" style={{ color: "var(--text)" }}>{advice.text}</p>
+        </div>
+        {advice.linkHref && advice.linkLabel && (
+          advice.linkHref.startsWith("#")
+            ? <a href={advice.linkHref} className={linkClass} style={{ color: "var(--text)" }}>{advice.linkLabel}</a>
+            : <Link href={advice.linkHref} className={linkClass} style={{ color: "var(--text)" }}>{advice.linkLabel}</Link>
+        )}
       </div>
-      <p className="mt-1 text-xs" style={{ color: "var(--text-muted)" }}>{pkg.perCredit}</p>
-
-      <div className="mt-6">
-        <CreditCartButton
-          bundleId={pkg.id}
-          label={pkg.name}
-          priceCentsEach={pkg.priceCents}
-          creditsEach={pkg.credits}
-          buttonLabel="In winkelwagen"
-        />
-      </div>
-    </div>
+    </section>
   );
 }
 
-// ── Page ──────────────────────────────────────────────────────────────────────
-
-export default function PrijzenPage() {
+export default async function PrijzenPage() {
   const plans = Object.values(BILLING_PLANS);
+
+  // One piece of advice for this visitor, when the rules picked an audience the
+  // block has a variant for. A bot and the control group get none.
+  const own    = await resolveOwnBlockVariant("prijzen", "feature", "feature_page_prijzen");
+  const advice = own ? adviceFrom(own.content, Object.keys(BILLING_PLANS)) : null;
+
+  // What a lookup costs, from the table the platform charges from.
+  const lookupPrices = await getPublicLookupPrices();
 
   return (
     <div className="min-h-screen" style={{ background: "var(--bg)", color: "var(--text)" }}>
@@ -215,14 +275,44 @@ export default function PrijzenPage() {
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg" style={{ color: "var(--text-muted)" }}>
           Drie pakketten. Je betaalt per maand voor een aantal gepersonaliseerde bezoeken.
-          Je kunt elk pakket 14 dagen gratis proberen. Je betaalt pas na 14 dagen.
+          {trialNeedsPayment()
+            ? "Je kunt elk pakket 14 dagen gratis proberen. Je betaalt pas na 14 dagen."
+            : "Je kunt elk pakket 14 dagen gratis proberen, zonder betaalgegevens. Daarna kies je zelf of je doorgaat."}
         </p>
       </section>
+
+      {advice && <AdviceNote advice={advice} />}
 
       {/* ── Plans ────────────────────────────────────────────────────────── */}
       <section id="pakketten" aria-label="Pakketten" className="mx-auto max-w-5xl px-6 pb-20">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
-          {plans.map((plan) => <PlanCard key={plan.id} plan={plan} />)}
+          {plans.map((plan) => <PlanCard key={plan.id} plan={plan} advised={advice?.planId as BillingPlan["id"] | undefined} />)}
+        </div>
+      </section>
+
+      {/* ── Outsourcing ──────────────────────────────────────────────────── */}
+      {/* The plans are the platform. Who would rather not do the work, can hand
+          it over: Mister Chameleon writes, sets up and improves. Price on
+          request, so no amount here (owner's request, 29 Nov 2026). */}
+      <section id="uitbesteden" aria-label="Uitbesteden" className="mx-auto max-w-5xl px-6 pb-20">
+        <div
+          className="flex flex-col gap-4 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
+          style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
+        >
+          <div className="max-w-2xl">
+            <h2 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--text)" }}>Liever niet zelf doen?</h2>
+            <p className="mt-2 text-base leading-relaxed" style={{ color: "var(--text-muted)" }}>
+              Dan doen wij het voor je. We schrijven de versies, richten het platform in en verbeteren het,
+              met een vast overleg over wat het opleverde. Je krijgt een voorstel op maat.
+            </p>
+          </div>
+          <Link
+            href="/uitbesteden"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold"
+            style={{ background: "var(--primary)", color: "var(--primary-text)" }}
+          >
+            Lees hoe uitbesteden werkt
+          </Link>
         </div>
       </section>
 
@@ -246,17 +336,53 @@ export default function PrijzenPage() {
       </section>
 
       {/* ── Credits ──────────────────────────────────────────────────────── */}
-      <section className="mx-auto max-w-5xl px-6 py-20">
+      <section id="credits" className="mx-auto max-w-5xl px-6 py-20">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl" style={{ color: "var(--text)" }}>Credits voor bedrijven herkennen</h2>
+          <h2 className="text-2xl font-bold sm:text-3xl" style={{ color: "var(--text)" }}>Credits, voor het verrijken van de context</h2>
           <p className="mt-3 text-base" style={{ color: "var(--text-muted)" }}>
-            Je hebt ze alleen nodig als je bedrijven opzoekt. Credits verlopen niet.
-            Wat je deze maand niet gebruikt, blijft staan.
+            Je pakket dekt je bezoeken. Credits betalen het verrijken van de context van een bezoek, zoals
+            het bedrijf erachter of de klant in je CRM. Je hebt ze alleen nodig als je zo&apos;n bron aansluit.
           </p>
         </div>
-        <div className="mt-10 grid grid-cols-1 gap-4 md:grid-cols-3">
-          {CREDIT_PACKAGES.map((pkg) => <CreditCard key={pkg.id} pkg={pkg} />)}
+        <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {CREDIT_FACTS.map((fact) => (
+            <div
+              key={fact.title}
+              className="rounded-2xl border p-6"
+              style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
+            >
+              <h3 className="font-semibold" style={{ color: "var(--text)" }}>{fact.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--text-muted)" }}>{fact.text}</p>
+            </div>
+          ))}
         </div>
+        <p className="mx-auto mt-8 max-w-2xl text-center text-sm" style={{ color: "var(--text-muted)" }}>
+          Je begint zonder credits. Je koopt ze pas als je een bron aansluit waarvoor ze nodig zijn.
+        </p>
+
+        {lookupPrices && (
+          <>
+            <div className="mx-auto mt-14 max-w-2xl">
+              <h3 className="text-center text-lg font-semibold" style={{ color: "var(--text)" }}>Wat een contextverrijking kost</h3>
+              <p className="mt-2 text-center text-sm" style={{ color: "var(--text-muted)" }}>
+                Elke bron heeft een eigen prijs per verrijking. Je betaalt alleen voor de bronnen die je aansluit.
+              </p>
+              <ul data-part="lookup-prices" className="mt-5 divide-y" style={{ borderColor: "var(--card-border)" }}>
+                {lookupRows(lookupPrices).map((row) => (
+                  <li
+                    key={row.what}
+                    className="flex items-baseline justify-between gap-4 py-3 text-sm"
+                    style={{ borderColor: "var(--card-border)" }}
+                  >
+                    <span style={{ color: "var(--text)" }}>{row.what}</span>
+                    <span className="shrink-0 font-semibold tabular-nums" style={{ color: "var(--text)" }}>{credit(row.credits)}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <CreditCalculator prices={lookupPrices} />
+          </>
+        )}
       </section>
 
       {/* ── Call to action ───────────────────────────────────────────────── */}

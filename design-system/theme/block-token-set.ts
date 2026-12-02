@@ -98,6 +98,11 @@ export interface CuratedBlockTokens {
   heroSubtitleColor?:  string;
   heroGlowColor?:      string;
   heroGlowOpacity?:    string;
+  /** First hero button. Set when the hero ground is near the primary colour. */
+  heroCtaBg?:          string;
+  heroCtaText?:        string;
+  heroCtaHoverBg?:     string;
+  heroCtaSecondaryText?: string;
 
   // Proof / testimonials
   proofBg?:            string;
@@ -116,6 +121,14 @@ export interface CuratedBlockTokens {
   ctaBodyText?:        string;
   ctaButtonBg?:        string;
   ctaButtonText?:      string;
+
+  // Forms
+  formLabelColor?:       string;
+  formHelpColor?:        string;
+  formInputBg?:          string;
+  formInputText?:        string;
+  formInputBorder?:      string;
+  formInputPlaceholder?: string;
 
   // Dividers
   dividerColor?:       string;
@@ -230,6 +243,10 @@ export const BLOCK_TOKEN_GROUPS: readonly BlockTokenGroup[] = [
       { key: "heroSubtitleColor", label: "Hero subtitle",  kind: "color", vars: ["--hero-subtitle-color"] },
       { key: "heroGlowColor",     label: "Hero glow",      kind: "color", vars: ["--hero-glow-color"] },
       { key: "heroGlowOpacity",   label: "Hero glow opacity", kind: "text", vars: ["--hero-glow-opacity"], placeholder: "0.2" },
+      { key: "heroCtaBg",         label: "Hero button bg",    kind: "color", vars: ["--hero-cta-bg"] },
+      { key: "heroCtaText",       label: "Hero button text",  kind: "color", vars: ["--hero-cta-text"] },
+      { key: "heroCtaHoverBg",    label: "Hero button hover", kind: "color", vars: ["--hero-cta-hover-bg"] },
+      { key: "heroCtaSecondaryText", label: "Hero 2nd button text", kind: "color", vars: ["--hero-cta-secondary-text"] },
     ],
   },
   {
@@ -257,6 +274,17 @@ export const BLOCK_TOKEN_GROUPS: readonly BlockTokenGroup[] = [
       { key: "ctaBodyText",   label: "CTA text",        kind: "color", vars: ["--section-cta-body"] },
       { key: "ctaButtonBg",   label: "CTA button bg",   kind: "color", vars: ["--cta-button-bg"] },
       { key: "ctaButtonText", label: "CTA button text", kind: "color", vars: ["--cta-button-text"] },
+    ],
+  },
+  {
+    title: "Forms",
+    fields: [
+      { key: "formLabelColor",       label: "Label",          kind: "color", vars: ["--form-label-color"] },
+      { key: "formHelpColor",        label: "Help text",      kind: "color", vars: ["--form-help-color"] },
+      { key: "formInputBg",          label: "Input bg",       kind: "color", vars: ["--form-input-bg"] },
+      { key: "formInputText",        label: "Input text",     kind: "color", vars: ["--form-input-text"] },
+      { key: "formInputBorder",      label: "Input border",   kind: "color", vars: ["--form-input-border"] },
+      { key: "formInputPlaceholder", label: "Placeholder",    kind: "color", vars: ["--form-input-placeholder"] },
     ],
   },
   {
