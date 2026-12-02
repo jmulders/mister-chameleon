@@ -21,6 +21,8 @@
  *   useTransition + server actions.
  */
 
+import { HelpLink } from "@/components/admin/help/HelpProvider";
+import { BILLING_TAB_SECTIONS } from "@/lib/help/help-sections";
 import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -685,7 +687,8 @@ function TabNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   ];
 
   return (
-    <div className="mb-6 flex gap-1 overflow-x-auto border-b border-neutral-200 [scrollbar-width:none]">
+    <div className="mb-6 flex items-center border-b border-neutral-200">
+    <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -703,6 +706,8 @@ function TabNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
           {t.label}
         </button>
       ))}
+    </div>
+    <HelpLink section={BILLING_TAB_SECTIONS[tab] ?? "billing"} label={`Uitleg bij ${tabs.find((t) => t.id === tab)?.label ?? "dit tabblad"}`} />
     </div>
   );
 }
@@ -2702,8 +2707,10 @@ function SubscriptionPanel({ tenantId, subscription, plan, tenantPackage, allPla
 
 // ── PART 10: Debug panel ──────────────────────────────────────────────────────
 
-function DebugPanel({ tenantId, wallet, enrichmentUsageSummary, reloadAttempts, debugData, stripeModeInfo, spendToday, spendThisMonth }: {
+function DebugPanel({ tenantId, wallet, enrichmentUsageSummary, reloadAttempts, debugData, stripeModeInfo, spendToday, spendThisMonth, isSuperAdmin }: {
   tenantId:                  string;
+  /** Reconciling writes a credit adjustment, which only a platform admin may do. */
+  isSuperAdmin:              boolean;
   wallet:                    TenantWallet | null;
   enrichmentUsageSummary:    EnrichmentUsageSummaryRow[];
   reloadAttempts:            WalletReloadAttempt[];
@@ -2859,7 +2866,10 @@ function DebugPanel({ tenantId, wallet, enrichmentUsageSummary, reloadAttempts, 
               </div>
             ))}
           </dl>
-          {debugData.discrepancy > 5 && (
+          {debugData.discrepancy > 5 && !isSuperAdmin && (
+            <p className="mt-3 text-[11px] text-neutral-500">A platform admin can reconcile this difference.</p>
+          )}
+          {debugData.discrepancy > 5 && isSuperAdmin && (
             <div className="mt-3 flex items-center gap-3 flex-wrap">
               <button
                 onClick={handleReconcileLedger}
@@ -3779,6 +3789,7 @@ export function BillingDashboard({
           webhookEvents={webhookEvents}
           spendToday={spendToday}
           spendThisMonth={spendThisMonth}
+          isSuperAdmin={isSuperAdmin}
         />
       )}
     </div>

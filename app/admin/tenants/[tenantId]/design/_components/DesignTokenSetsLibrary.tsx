@@ -3,7 +3,7 @@
 /**
  * DesignTokenSetsLibrary
  *
- * A library of saved design token sets on the Advanced tab. A set is a reusable
+ * A library of saved design token sets on the Customize tab. A set is a reusable
  * token-override payload (design.tokenOverrides format). Operators can:
  *
  *   - Save the tenant's current token overrides as a named set (or paste an
@@ -14,7 +14,7 @@
  *
  * Platform-wide sets (tenant_id NULL) are shared, so they are apply-only here.
  *
- * This is distinct from the "Start from a token set" dropdown on the Blocks tab,
+ * This is distinct from the "Start from a token set" dropdown on the Block styles tab,
  * which lists in-JSON block token sets (design.blockTokenSets), a different
  * feature.
  */
@@ -137,7 +137,7 @@ export function DesignTokenSetsLibrary({ tenantId, currentTokens, initialSets }:
         This accepts the grouped theme-preset format
         (<code className="font-mono">{'{ "theme": "...", "color": {...}, "typography": {...}, ... }'}</code>),
         the overarching design system and header/footer chrome. For flat, per-block tokens use the
-        SITE DESIGN TOKENS box on the Blocks tab.
+        SITE DESIGN TOKENS box on the Block styles tab.
       </p>
 
       {/* Save current tokens */}

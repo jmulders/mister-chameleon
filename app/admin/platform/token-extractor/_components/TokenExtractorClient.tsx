@@ -238,7 +238,7 @@ export function TokenExtractorClient() {
             <div className="flex items-center justify-between gap-3">
               <div>
                 <h2 className="text-sm font-semibold text-neutral-900">Site theme (preset)</h2>
-                <p className="text-xs text-neutral-500">&rsaquo; for <strong>Design &rsaquo; Builder / Advanced</strong> (whole site)</p>
+                <p className="text-xs text-neutral-500">&rsaquo; for <strong>Design &rsaquo; Customize</strong> (whole site)</p>
               </div>
               <div className="flex gap-2">
                 <button
@@ -261,7 +261,7 @@ export function TokenExtractorClient() {
               {json}
             </pre>
             <p className="mt-2 text-xs text-neutral-400">
-              This is a different format: it sets the <strong>site-wide theme</strong> via Design &rsaquo; Builder (&quot;Or import a preset JSON&quot;) or the Advanced tab, not for Blocks.
+              This is a different format: it sets the <strong>site-wide theme</strong> via Design &rsaquo; Customize (Import theme preset), not for Block styles.
             </p>
           </div>
         </div>

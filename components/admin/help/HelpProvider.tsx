@@ -1,0 +1,159 @@
+"use client";
+
+/**
+ * The "?" help panel of the tenant admin.
+ *
+ * HelpProvider sits in the tenant layout. A HelpButton (in the tab bar) or a
+ * HelpLink (next to a page's own tabs) calls open(sectionId); the panel slides
+ * in from the right with that section of the manual, so the page stays where
+ * it was. Links inside the section open the linked section in the same panel,
+ * "Hele handleiding" opens the full manual at that section.
+ */
+
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import Link from "next/link";
+import { HelpMarkdown } from "./HelpMarkdown";
+
+interface HelpContextValue {
+  open:  (sectionId: string) => void;
+  close: () => void;
+}
+
+const HelpContext = createContext<HelpContextValue | null>(null);
+
+/** open/close for the help panel; a no-op outside a HelpProvider. */
+export function useHelp(): HelpContextValue {
+  return useContext(HelpContext) ?? { open: () => {}, close: () => {} };
+}
+
+type Loaded =
+  | { state: "loading" }
+  | { state: "ok"; title: string; markdown: string }
+  | { state: "error" };
+
+export function HelpProvider({ tenantId, children }: { tenantId: string; children: ReactNode }) {
+  const [sectionId, setSectionId] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState<Loaded>({ state: "loading" });
+  const cache = useRef(new Map<string, { title: string; markdown: string }>());
+  const closeRef = useRef<HTMLButtonElement | null>(null);
+  const opener = useRef<HTMLElement | null>(null);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  const open = useCallback((id: string) => {
+    if (document.activeElement instanceof HTMLElement && !opener.current) opener.current = document.activeElement;
+    setSectionId(id);
+  }, []);
+  const close = useCallback(() => {
+    setSectionId(null);
+    opener.current?.focus();
+    opener.current = null;
+  }, []);
+
+  useEffect(() => {
+    if (!sectionId) return;
+    const hit = cache.current.get(sectionId);
+    if (hit) { setLoaded({ state: "ok", ...hit }); return; }
+    setLoaded({ state: "loading" });
+    let cancelled = false;
+    fetch(`/api/admin/help?id=${encodeURIComponent(sectionId)}`, { credentials: "same-origin" })
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
+      .then((data: { title: string; markdown: string }) => {
+        if (cancelled) return;
+        cache.current.set(sectionId, { title: data.title, markdown: data.markdown });
+        setLoaded({ state: "ok", title: data.title, markdown: data.markdown });
+      })
+      .catch(() => { if (!cancelled) setLoaded({ state: "error" }); });
+    return () => { cancelled = true; };
+  }, [sectionId]);
+
+  // Focus the panel when it opens or switches section; Escape closes it.
+  useEffect(() => {
+    if (!sectionId) return;
+    closeRef.current?.focus();
+    bodyRef.current?.scrollTo({ top: 0 });
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sectionId, close]);
+
+  return (
+    <HelpContext.Provider value={{ open, close }}>
+      {children}
+      {sectionId && (
+        <aside
+          role="dialog"
+          aria-modal="false"
+          aria-labelledby="help-panel-title"
+          className="fixed inset-y-0 right-0 z-[60] flex w-full max-w-md flex-col border-l border-neutral-200 bg-white shadow-2xl"
+        >
+          <div className="flex items-center justify-between gap-3 border-b border-neutral-100 px-5 py-3">
+            <div className="flex min-w-0 items-center gap-2">
+              <HelpIcon className="size-5 shrink-0 text-brand-600" />
+              <p id="help-panel-title" className="truncate text-sm font-semibold text-neutral-900">
+                {loaded.state === "ok" ? loaded.title : "Uitleg"}
+              </p>
+            </div>
+            <button
+              ref={closeRef}
+              type="button"
+              onClick={close}
+              aria-label="Uitleg sluiten"
+              className="rounded-md p-1.5 text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" className="size-4" aria-hidden="true">
+                <path d="M18 6 6 18M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <div ref={bodyRef} className="flex-1 overflow-y-auto px-5 py-4">
+            {loaded.state === "loading" && <p className="text-sm text-neutral-400">Uitleg laden…</p>}
+            {loaded.state === "error" && (
+              <p className="text-sm text-neutral-500">
+                Deze uitleg kon niet worden geladen. Probeer het zo nog eens, of open de hele handleiding hieronder.
+              </p>
+            )}
+            {loaded.state === "ok" && <HelpMarkdown content={loaded.markdown} onSection={setSectionId} />}
+          </div>
+
+          <div className="border-t border-neutral-100 px-5 py-3">
+            <Link
+              href={`/admin/tenants/${encodeURIComponent(tenantId)}/help#${sectionId}`}
+              onClick={() => setSectionId(null)}
+              className="text-sm font-medium text-brand-700 hover:text-brand-900"
+            >
+              Hele handleiding →
+            </Link>
+          </div>
+        </aside>
+      )}
+    </HelpContext.Provider>
+  );
+}
+
+export function HelpIcon({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden="true">
+      <circle cx="12" cy="12" r="10" />
+      <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+      <path d="M12 17h.01" />
+    </svg>
+  );
+}
+
+/** The round "?" that opens a section: next to a page's own tabs, or anywhere else. */
+export function HelpLink({ section, label = "Uitleg bij dit onderdeel", className = "" }: { section: string; label?: string; className?: string }) {
+  const { open } = useHelp();
+  return (
+    <button
+      type="button"
+      onClick={() => open(section)}
+      aria-label={label}
+      title={label}
+      data-help-section={section}
+      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-brand-50 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 ${className}`}
+    >
+      <HelpIcon className="size-[18px]" />
+    </button>
+  );
+}

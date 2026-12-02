@@ -20,6 +20,8 @@ import { SnippetOriginsEditor } from "./SnippetOriginsEditor";
 import { SnippetTimingEditor } from "./SnippetTimingEditor";
 import { SnippetConsentEditor } from "./SnippetConsentEditor";
 import { HowItWorksContent } from "./HowItWorksContent";
+import { HelpLink } from "@/components/admin/help/HelpProvider";
+import { SNIPPET_TAB_SECTIONS } from "@/lib/help/help-sections";
 
 type Tab = "install" | "selectors" | "security" | "timing" | "consent" | "how-it-works";
 
@@ -68,8 +70,8 @@ export function SnippetTabs({
   return (
     <div>
       {/* ── Tab bar ──────────────────────────────────────────────────────────── */}
-      <div className="mb-6 border-b border-neutral-200">
-        <nav className="-mb-px flex gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Snippet tabs">
+      <div className="mb-6 flex items-center border-b border-neutral-200">
+        <nav className="-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Snippet tabs">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (
@@ -91,6 +93,7 @@ export function SnippetTabs({
             );
           })}
         </nav>
+        <HelpLink section={SNIPPET_TAB_SECTIONS[activeTab] ?? "snippet"} label={`Uitleg bij ${TABS.find((t) => t.id === activeTab)?.label ?? "dit tabblad"}`} />
       </div>
 
       {/* ── Tab panels ───────────────────────────────────────────────────────── */}
