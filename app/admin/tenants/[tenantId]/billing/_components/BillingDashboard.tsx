@@ -21,6 +21,8 @@
  *   useTransition + server actions.
  */
 
+import { HelpLink } from "@/components/admin/help/HelpProvider";
+import { BILLING_TAB_SECTIONS } from "@/lib/help/help-sections";
 import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import { useState, useTransition } from "react";
 import Link from "next/link";
@@ -685,7 +687,8 @@ function TabNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
   ];
 
   return (
-    <div className="mb-6 flex gap-1 overflow-x-auto border-b border-neutral-200 [scrollbar-width:none]">
+    <div className="mb-6 flex items-center border-b border-neutral-200">
+    <div className="flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]">
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -703,6 +706,8 @@ function TabNav({ tab, setTab }: { tab: Tab; setTab: (t: Tab) => void }) {
           {t.label}
         </button>
       ))}
+    </div>
+    <HelpLink section={BILLING_TAB_SECTIONS[tab] ?? "billing"} label={`Uitleg bij ${tabs.find((t) => t.id === tab)?.label ?? "dit tabblad"}`} />
     </div>
   );
 }
