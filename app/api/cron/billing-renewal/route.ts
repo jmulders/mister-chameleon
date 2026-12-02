@@ -53,6 +53,11 @@ import { renewSubscriptionPeriod, syncPackageKeyFromPlan } from "@/billing/subsc
 import { BILLING_PLANS }             from "@/billing/plans";
 import { attemptSubscriptionCharge } from "@/billing/subscription-charge";
 import { renewalCharge, renewalIdempotencyKey } from "@/billing/renewal-charge";
+import { getPaymentProvider }        from "@/billing/payment-provider";
+import { chargeMollieRenewal, noteRenewalAdvanced, trialRealign } from "@/billing/mollie-renewal";
+import { renewalDescription }        from "@/billing/mollie-invoicing";
+import { mollieReloadSource }        from "@/billing/mollie-auto-reload";
+import { endTrialWithoutPayment, isTrialEndWithoutPayment } from "@/billing/trial-end";
 import {
   markTenantPastDue,
   markTenantUnpaid,
@@ -88,9 +93,17 @@ interface RenewalResult {
             | "annual_to_monthly"
             | "canceled"
             | "trial_expired"
+            | "trial_ended"
+            | "trial_realigned"
             | "past_due"
             | "unpaid_escalated";
   error?:   string;
+}
+
+/** What a failed charge left open: the provider's own total when it gave one. */
+function owedCents(result: { chargedCents?: number } | object, fallback: number): number {
+  const charged = (result as { chargedCents?: unknown }).chargedCents;
+  return typeof charged === "number" && charged > 0 ? charged : fallback;
 }
 
 // ── Auth helper ────────────────────────────────────────────────────────────────
@@ -123,6 +136,10 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
   const now     = new Date().toISOString();
   const results: RenewalResult[] = [];
+
+  // With Mollie as the provider the charge goes to the tenant's mandate
+  // (billing/mollie-renewal.ts). Everything around the charge stays this job's.
+  const viaMollie = getPaymentProvider() === "mollie";
 
   // ── Pass 1: expired active/trialing subscriptions ─────────────────────────────
 
@@ -161,6 +178,31 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
       continue;
     }
 
+    // ── a2. Mollie: an ended trial first moves to the 1st ────────────────────
+    //
+    // The Stripe path does the same when a trial converts: a few free days,
+    // then a period that runs with the calendar month, like the session limit
+    // does. Nothing is charged in this run. The trial stays a trial, so its
+    // session limit holds, and the run on or after the 1st charges it. A
+    // trial that already ends on a 1st is not moved again.
+    //
+    // Not for a trial without a mandate. That trial asked for no payment
+    // details, so there is nothing to charge on the 1st: it ends today, in
+    // the charge step below.
+    if (viaMollie && (sub.status !== "trialing" || await mollieReloadSource(client, tenant_id))) {
+      const move = trialRealign(sub);
+      if (move.realign) {
+        const { error } = await client
+          .from("subscriptions")
+          .update({ current_period_end: move.periodEnd, trial_end: move.periodEnd, updated_at: now })
+          .eq("tenant_id", tenant_id)
+          .eq("status", "trialing");
+        results.push({ tenantId: tenant_id, action: "trial_realigned", error: error?.message });
+        console.info(`[billing-renewal] trial realigned: tenant=${tenant_id} to=${move.periodEnd}`);
+        continue;
+      }
+    }
+
     // ── b. Determine plan and amount for this renewal ────────────────────────
     // One decision for both the charge and the new period (see
     // billing/renewal-charge.ts): an annual term continues per month, and is
@@ -176,15 +218,48 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // is set.  In that case we skip charging to avoid a double-charge.
     const planLabel    = BILLING_PLANS[activePlan as keyof typeof BILLING_PLANS]?.name ?? activePlan;
     const isPrepaid    = Boolean(sub.pending_plan_paid_at);
-    const chargeResult = (amountCents > 0 && !isPrepaid)
-      ? await attemptSubscriptionCharge(
-          client,
-          tenant_id,
-          amountCents,
-          `Subscription renewal — ${planLabel}`,
-          renewalIdempotencyKey(tenant_id, sub.current_period_end),
-        )
-      : { ok: true as const, paymentIntentId: isPrepaid ? "pre_paid_plan_change" : "no_charge_starter" };
+    // The period this run renews. It names the charge at Mollie, and it is
+    // read here because the renewal below overwrites it.
+    const renewedFrom  = sub.current_period_end ?? now;
+    const mustCharge   = amountCents > 0 && !isPrepaid;
+    const chargeResult = !mustCharge
+      ? { ok: true as const, paymentIntentId: isPrepaid ? "pre_paid_plan_change" : "no_charge_starter" }
+      : viaMollie
+        ? await chargeMollieRenewal(client, {
+            tenantId:       tenant_id,
+            periodEnd:      renewedFrom,
+            amountCents,
+            plan:           activePlan,
+            cycle:          charge.cycle,
+            description:    `Mister Chameleon: ${planLabel} subscription`,
+            invoiceDescription: renewalDescription(activePlan, renewedFrom, charge.cycle),
+            idempotencyKey: renewalIdempotencyKey(tenant_id, sub.current_period_end),
+          })
+        : await attemptSubscriptionCharge(
+            client,
+            tenant_id,
+            amountCents,
+            `Subscription renewal — ${planLabel}`,
+            renewalIdempotencyKey(tenant_id, sub.current_period_end),
+          );
+
+    if (!chargeResult.ok && isTrialEndWithoutPayment(sub, chargeResult)) {
+      // ── A trial with nothing to charge → pause, no reminder ──────────────
+      //
+      // A trial asks for no payment details. When it ends nothing is owed:
+      // the subscription is paused and the tenant is told how to go on
+      // (billing/trial-end.ts). With Mollie the charge attempt above left the
+      // first period open, which is what the dashboard lets the tenant pay.
+      try {
+        const ended = await endTrialWithoutPayment(client, tenant_id, { planName: planLabel, priceCents: amountCents });
+        console.info(`[billing-renewal] trial ended without payment: tenant=${tenant_id} paused=${ended.paused} mailed=${ended.mailed}`);
+        results.push({ tenantId: tenant_id, action: "trial_ended" });
+      } catch (endErr) {
+        console.error(`[billing-renewal] could not end the trial: tenant=${tenant_id}`, endErr);
+        results.push({ tenantId: tenant_id, action: "trial_ended", error: endErr instanceof Error ? endErr.message : String(endErr) });
+      }
+      continue;
+    }
 
     if (!chargeResult.ok) {
       // ── Charge failed → mark past_due + send dunning email ────────────────
@@ -205,7 +280,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
 
         await sendDunningEmail(client, tenant_id, {
           planName:      planLabel,
-          amountCents,
+          // With Mollie what is owed includes VAT: name that amount.
+          amountCents:   owedCents(chargeResult, amountCents),
           dueDate:       paymentDueSince.toISOString(),
           quarantineEnd: quarantineEnd.toISOString(),
         });
@@ -248,6 +324,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
         // must not push the period on by another month.
         .eq("billing_cycle", "annual");
 
+      if (!error && viaMollie && mustCharge) await noteRenewalAdvanced(client, tenant_id, renewedFrom);
       results.push({ tenantId: tenant_id, action: "annual_to_monthly", error: error?.message });
       console.info(`[billing-renewal] annual→monthly: tenant=${tenant_id}`);
       continue;
@@ -256,6 +333,8 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     // Standard monthly renewal (or annual with pending downgrade).
     const renewal = await renewSubscriptionPeriod(client, tenant_id, { force: true });
     const action  = sub.pending_plan ? "plan_activated" : "renewed";
+
+    if (renewal.ok && viaMollie && mustCharge) await noteRenewalAdvanced(client, tenant_id, renewedFrom);
 
     // Also clear any dunning state (in case this is a recovered past_due sub).
     if (renewal.ok) {

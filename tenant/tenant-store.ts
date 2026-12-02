@@ -116,7 +116,9 @@ export type StoreResult<T> =
 const VALID_PACKAGE_KEYS       = new Set<PackageKey>(["starter", "growth", "pro"]);
 const VALID_AI_MODES           = new Set(["disabled", "shadow", "live"]);
 const VALID_AI_PROVIDER_NAMES  = new Set(["openai", "claude", "gemini"]);
-const VALID_CMS_PROVIDERS    = new Set<CMSProviderName>(["sanity", "storyblok", "statamic", "mock"]);
+// Must cover every CMSProviderName: the onboarding and settings forms offer all
+// of them, and a missing one made "Platform (built-in)" impossible to save.
+const VALID_CMS_PROVIDERS    = new Set<CMSProviderName>(["platform", "sanity", "storyblok", "statamic", "mock"]);
 const VALID_THEME_KEYS       = new Set<ThemeKey>(
   Object.keys(DESIGN_PRESETS) as ThemeKey[],
 );

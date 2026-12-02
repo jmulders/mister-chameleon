@@ -28,12 +28,14 @@ import type { ScenarioOverrides } from "./scenario-store";
  * The ids a tenant can list in `scenarioPanel.timeOptions`. "day" is the
  * afternoon: it kept its id, because tenants have it stored.
  */
-export type DemoTimeId = "morning" | "day" | "evening" | "weekend";
+export type DemoTimeId = "morning" | "day" | "evening" | "night" | "weekend";
 
 export const TIME_OPTIONS: { id: DemoTimeId; label: string }[] = [
   { id: "morning", label: "Morning" },
   { id: "day",     label: "Afternoon" },
   { id: "evening", label: "Evening" },
+  // Added on 26 Nov 2026, when the owner gave the night colours of its own.
+  { id: "night",   label: "Night" },
   { id: "weekend", label: "Weekend" },
 ];
 
@@ -47,6 +49,7 @@ export function timeOverrides(kind: DemoTimeId): Pick<ScenarioOverrides, "timeOf
     case "morning": return { timeOfDay: "morning",   currentHour: 9,  isWeekend: false };
     case "day":     return { timeOfDay: "afternoon", currentHour: 14, isWeekend: false };
     case "evening": return { timeOfDay: "evening",   currentHour: 20, isWeekend: false };
+    case "night":   return { timeOfDay: "night",     currentHour: 23, isWeekend: false };
     case "weekend": return { timeOfDay: "afternoon", currentHour: 14, isWeekend: true  };
   }
 }
@@ -54,7 +57,8 @@ export function timeOverrides(kind: DemoTimeId): Pick<ScenarioOverrides, "timeOf
 /** Which time button is active. Null when the time is the real one. */
 export function activeTime(o: ScenarioOverrides): DemoTimeId | null {
   if (o.isWeekend) return "weekend";
-  if (o.timeOfDay === "evening" || o.timeOfDay === "night") return "evening";
+  if (o.timeOfDay === "night") return "night";
+  if (o.timeOfDay === "evening") return "evening";
   if (o.timeOfDay === "morning") return "morning";
   if (o.timeOfDay) return "day";
   return null;
@@ -153,6 +157,47 @@ export function activeMoment(o: ScenarioOverrides, moments: readonly DemoMoment[
     return moments.find((moment) => moment.seasonalEvent === o.seasonalEvent) ?? null;
   }
   return null;
+}
+
+// ── A row of buttons ─────────────────────────────────────────────────────────
+
+/** What a row of buttons in the panel has to spend, in px. The panel is 360 wide. */
+export const BUTTON_ROW_WIDTH = 330;
+/** One character of a button label: 11 px, semi-bold. Measured at 5.7, rounded up. */
+const LABEL_CHAR = 6;
+/** Around the label: 4 px padding and a 1 px border on each side. */
+const BUTTON_CHROME = 10;
+const BUTTON_GAP = 6;
+
+const buttonWidth = (label: string) => label.length * LABEL_CHAR + BUTTON_CHROME;
+
+/**
+ * How many buttons go on one line. All of them when they fit: five moments
+ * stood as four and one, the one stretched over the whole second line. When
+ * they do not fit they are spread evenly over as few lines as it takes (six as
+ * three and three, not five and one). The buttons stand in a grid, so a column
+ * is as wide as its widest label.
+ *
+ * Both rows use it, the times and the moments. Five times in columns of equal
+ * width would cut "Afternoon" short.
+ */
+export function buttonColumns(labels: readonly string[], width: number = BUTTON_ROW_WIDTH): number {
+  const n = labels.length;
+  if (n <= 1) return 1;
+  const fits = (columns: number) => {
+    let total = BUTTON_GAP * (columns - 1);
+    for (let c = 0; c < columns; c++) {
+      let widest = 0;
+      for (let i = c; i < n; i += columns) widest = Math.max(widest, buttonWidth(labels[i]!));
+      total += widest;
+    }
+    return total <= width;
+  };
+  for (let rows = 1; rows <= n; rows++) {
+    const columns = Math.ceil(n / rows);
+    if (fits(columns)) return columns;
+  }
+  return 1;
 }
 
 /**

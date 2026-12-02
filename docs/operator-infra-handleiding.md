@@ -111,7 +111,13 @@ Dev-only toggles: `NEXT_PUBLIC_DEBUG_DIAGNOSTICS`, `NEXT_PUBLIC_SHOW_SCENARIO_PA
 | Variabele | Waar | Verplicht | Waarvoor |
 |---|---|---|---|
 | `CRON_SECRET` | Vercel | ja (prod) | Gate op alle cron-endpoints. Eén cron in `vercel.json` (`/api/cron/daily`, 03:00 UTC) draait alle jobs na elkaar. Zonder deze variabele antwoordt elke cron 401 en draait er niets. **Secret** |
-| `KEEP_WARM_URLS` | Vercel | nee | URL's voor de keep-warm-cron |
+| `KEEP_WARM_URLS` | Vercel | nee | Sites die het opwarmen bezoekt, met komma's ertussen. Standaard `https://www.misterchameleon.nl` |
+
+**Opwarmen (`/api/cron/keep-warm`).** Een functie bij Vercel stopt na een tijd zonder verzoeken, en de eerstvolgende bezoeker wacht dan seconden tot er een gestart is. Dit adres vraagt de homepage op, zodat de functie wakker blijft. Het wordt van buiten aangeroepen, elke vijf minuten: de cron van Vercel mag op het Hobby-plan maar eens per dag, en de planner van GitHub draaide de "uurlijkse" afrekening in november 2026 twee tot drie keer per dag.
+
+- **Instellen bij cron-job.org:** een taak met het adres `https://www.misterchameleon.nl/api/cron/keep-warm`, methode GET, elke 5 minuten. Geen kop en geen sleutel: het adres vraagt er geen, omdat `CRON_SECRET` ook de afrekening opent en niet bij een derde hoort.
+- **Een ping kost niets.** Het adres stuurt een kop mee die van `CRON_SECRET` is afgeleid, en de homepage geeft zo'n verzoek de standaardpagina: geen AI-aanroep, geen verrijking, geen getelde sessie. Zonder `CRON_SECRET` pingt het adres niet (antwoord 500).
+- **Controleren:** het antwoord is `{"ok":true,…}` met per site een status 200. Een 502 met `"mitigated":"challenge"` betekent dat de firewall van Vercel het bezoek aan de homepage tegenhoudt. Een 429 met het controlescherm op het adres zelf betekent dat de firewall de planner tegenhoudt. In beide gevallen is een **Bypass**-regel nodig in Vercel → Firewall → Rules (zie stap 20).
 
 ### Lead-base & webhooks
 | Variabele | Waar | Verplicht | Waarvoor |
@@ -158,9 +164,76 @@ Dev-only toggles: `NEXT_PUBLIC_DEBUG_DIAGNOSTICS`, `NEXT_PUBLIC_SHOW_SCENARIO_PA
 | `STRIPE_TEST_SECRET_KEY` / `_WEBHOOK_SECRET` / `_PUBLISHABLE_KEY` | nee | Test-mode |
 | `STRIPE_PRICE_{STARTER,GROWTH,PRO}_{MONTHLY,ANNUAL}` | nee | Plan-price-ID's. Kan ook via admin-UI |
 | `STRIPE_PRICE_CREDITS_{250,1000,5000}` | nee | Credit-bundles. Kan ook via admin-UI |
-| `STRIPE_PRICE_SESSIONS_{10K,50K,200K}` | nee | Sessie-bundles |
+| `STRIPE_PRICE_SESSIONS_{1K,5K,20K}` | nee | Sessie-bundels: eenmalige prijzen in Stripe van € 29, € 119 en € 399 voor 1.000, 5.000 en 20.000 extra sessies. Het bedrag dat wordt afgeschreven is de prijs in Stripe, niet het bedrag in de code. De oude variabelen `_10K`, `_50K` en `_200K` worden niet meer gelezen en kunnen weg |
 | `ENABLE_DIRECT_CHECKOUT` / `STARTER_DIRECT_CHECKOUT` | nee | Self-service checkout |
 | `CHAMELEON_DEMO_MODE` / `ENABLE_BILLING_TEST_MODE` / `BILLING_DEBUG` | nee | Demo/test/logging |
+
+### Proefperiode zonder betaalgegevens
+
+Sinds 28-11-2026 vraagt een proefperiode niet om een kaart of een betaling. Dat geldt bij Stripe en bij Mollie.
+
+| Variabele | Verplicht | Uitleg |
+|---|---|---|
+| `TRIAL_REQUIRES_PAYMENT` | nee | `on` zet de oude manier terug: eerst een kaart (Stripe) of € 0,01 (Mollie, met `MOLLIE_TRIAL_SIGNUP=on`). Leeg of iets anders: geen betaalgegevens. |
+
+- **Aanmelden:** het formulier op `/checkout` slaat de aanmelding op en mailt een bevestigingslink. Het account wordt aangemaakt als de link wordt geopend (`/checkout/confirm`, `billing/trial-signup.ts`). Zo is het e-mailadres het bewijs dat de aanmelder bestaat.
+- **De link** werkt 48 uur en maakt één account, ook als hij twee keer wordt geopend. Hij is ondertekend met een eigen sleutel, afgeleid van `ADMIN_SESSION_SECRET`. Er komt geen kolom of tabel bij.
+- **Mail is nodig.** Zonder werkende mailinstelling (Integrations → Email) kan niemand zich aanmelden: het formulier zegt dan dat de bevestigingsmail niet verstuurd kon worden.
+- **De proef:** 14 dagen, tot 250 gepersonaliseerde bezoeken (`TRIAL_SESSION_LIMIT` in `billing/trial-session-cap.ts`).
+- **Einde van de proef zonder betaalmethode** (`billing/trial-end.ts`): de dagelijkse taak schrijft niets af en stuurt geen aanmaning. Het abonnement gaat op `paused`, de klant krijgt één mail, en de site toont weer de gewone pagina's (de betaalpoort behandelt `paused` als `unpaid`). Het account en alles erin blijven staan.
+- **Doorgaan:** in het dashboard staat "Your trial has ended". Bij Mollie betaalt de klant daar de eerste maand, en die betaling is meteen de machtiging voor de volgende maanden. Bij Stripe kiest de klant een pakket op het tabblad Plan.
+- **Wie tijdens de proef zelf een betaalmethode vastlegt** (bij Mollie een machtiging via een opwaardering) gaat na de proef vanzelf door: dan wordt het pakket afgeschreven, zoals voorheen.
+- **Het overzicht Tenants** toont een klant alleen zijn eigen tenants. Tot deze wijziging stonden daar de namen van alle klanten.
+
+### Mollie (naast Stripe)
+
+Mollie neemt stap voor stap geldstromen over van Stripe. Live zijn de **losse aankopen** (sessie-bundels, AI-credits, tegoed opwaarderen), het **automatisch opwaarderen** via een machtiging, de **proefaanmelding** en het **maandelijks afschrijven van het abonnement**. Ook **pakket wisselen** en **de betaalmethode wijzigen** werken via Mollie. Op alles wat via Mollie loopt komt **btw**, en het platform schrijft er zelf de **facturen** voor.
+
+| Variabele | Verplicht | Uitleg |
+|---|---|---|
+| `PAYMENT_PROVIDER` | nee | `mollie` stuurt de losse aankopen via Mollie. Leeg of iets anders is Stripe. |
+| `MOLLIE_API_KEY` | bij `mollie` | `test_…` of `live_…`. De sleutel bepaalt test of live. **Secret** |
+| `MOLLIE_TRIAL_SIGNUP` | nee | `on` laat ook de **proefaanmelding** via Mollie lopen. Kan aan zodra migratie 195 gedraaid is: zonder die tabel kan het abonnement na de proef niet worden afgeschreven. |
+
+- **Geen prijs-ID's.** Bij Mollie noemt het platform zelf het bedrag (`priceCents` in `billing/plans.ts`). De `STRIPE_PRICE_*`-variabelen zijn dan niet nodig voor de bundels.
+- **Webhook:** `/api/webhooks/mollie`. Het adres gaat per betaling mee, je stelt het niet in het Mollie-dashboard in. Het wordt afgeleid van `NEXT_PUBLIC_APP_URL`, anders van het adres waar de klant op zit. Op localhost gaat er geen webhook mee, daar bevestigt de terugkeerpagina de betaling.
+- **Tabel:** `mollie_payments` (migratie 191) moet bestaan voordat `PAYMENT_PROVIDER=mollie` aangaat.
+- **Migratie 192** hoort erbij en geldt ook voor Stripe: de functie `credit_wallet` weigerde elke bijschrijving van AI-credits omdat de statuskolom tekst is en de functie naar een enum castte.
+- **Btw via Mollie** (`billing/vat.ts`, tabel `billing_details`, migratie 196). De prijzen in de code zijn exclusief btw. Bij elke afschrijving via Mollie telt het platform de btw erbij op:
+  - Nederland: 21%.
+  - Ander EU-land met een btw-nummer van dat land: 0%, btw verlegd.
+  - Ander EU-land zonder btw-nummer: 21%.
+  - Buiten de EU: 0%.
+  - Het land en het btw-nummer komen uit het aanmeldformulier en zijn daarna te wijzigen op de billing-pagina ("Billing details"). Een klant zonder gegevens telt als Nederlandse klant.
+  - Het btw-nummer wordt gecontroleerd op vorm en op land, niet tegen VIES.
+  - Tegoed wordt bijgeschreven voor het bedrag zonder btw: wie € 50 opwaardeert betaalt € 60,50 en krijgt € 50 tegoed.
+  - **Bij Stripe komt er geen btw bij.** Dat is niet veranderd.
+- **Facturen via Mollie** (`billing/invoices.ts`, tabellen `invoices` en `invoice_counter`, migratie 197):
+  - Het nummer is de datum en een teller: `20261127-0001`. De teller loopt door over de dagen heen, begint nooit opnieuw en slaat geen nummer over. De databasefunctie `issue_invoice` geeft het nummer uit in dezelfde transactie die de factuur schrijft.
+  - Per betaling komt er één factuur, ook als de webhook en de terugkeerpagina de betaling allebei melden.
+  - Een losse aankoop of opwaardering krijgt de factuur zodra hij betaald is. Het abonnement krijgt de factuur zodra Mollie de afschrijving aanneemt. Die staat open tot de incasso betaald is en gaat weer open bij een weigering of terugboeking.
+  - Een afschrijving die Mollie direct weigert krijgt geen factuur. Die komt er zodra de klant het openstaande bedrag zelf betaalt.
+  - De betaling van € 0,01 (proefaanmelding, betaalmethode wijzigen) krijgt geen factuur.
+  - De factuur is een momentopname: een klant die later verhuist verandert een bestaande factuur niet.
+  - De klant krijgt de factuur als pdf per mail op het factuuradres uit "Billing details" en kan hem downloaden op de billing-pagina (`/api/billing/invoices/<nummer>/pdf`). Zonder mailadres gaat er geen mail uit, de factuur bestaat dan wel.
+  - De gegevens van de verkoper staan in `billing/seller.ts`. De factuur is in het Nederlands.
+  - **Volgorde bij uitrollen:** migratie 196 en 197 moeten gedraaid zijn vóór deze code live gaat. Het aanmeldformulier schrijft het land en het btw-nummer weg, ook bij Stripe.
+- **Proefaanmelding via Mollie** (alleen met `MOLLIE_TRIAL_SIGNUP=on`): de bezoeker betaalt € 0,01 om de betaalmethode te controleren. Die betaling legt de machtiging vast waarop het pakket na de proef wordt afgeschreven. Het account wordt aangemaakt zodra die betaling betaald is.
+- **Abonnement via Mollie** (tabel `mollie_renewals`, migratie 195): de dagelijkse taak `/api/cron/billing-renewal` schrijft het pakket af van de machtiging. Zo loopt het:
+  - Een proef die afloopt schuift eerst naar de 1e van de volgende maand (een paar gratis dagen, zoals bij Stripe). Op of na de 1e wordt het pakket afgeschreven en loopt de periode van de 1e tot de 1e.
+  - Een incasso die Mollie aanneemt telt als geïnd: de periode schuift door en de klant blijft actief, ook al is de incasso nog enkele werkdagen "pending".
+  - Weigert de bank de incasso later, of boekt de klant hem terug, dan gaat de klant op "betaling te laat" met dezelfde herinneringsmail en dezelfde quarantaine als bij Stripe.
+  - Er is geen automatische nieuwe poging. De klant betaalt het openstaande bedrag zelf in het dashboard ("Pay now"). Daarmee is het abonnement weer actief en ligt er een verse machtiging.
+  - Per periode wordt één keer afgeschreven, ook als de taak twee keer draait.
+- **Pakket wisselen via Mollie** (`billing/mollie-plan-change.ts`), alleen bij maandelijks betalen:
+  - Op proef: het pakket wisselt direct, er wordt niets afgeschreven.
+  - Hoger pakket: wisselt direct. Het verschil voor de rest van de periode wordt van de machtiging afgeschreven. Lukt dat niet, dan wisselt het pakket niet en blijft er geen schuld staan.
+  - Lager pakket: gaat in bij de volgende periode. Er wordt niets terugbetaald.
+- **Betaalmethode wijzigen via Mollie:** in het dashboard betaalt de klant € 0,01 met de nieuwe rekening of kaart. De machtiging van die betaling vervangt de oude in het platform. De oude machtiging blijft bij Mollie bestaan maar wordt niet meer gebruikt.
+- **Machtiging voor automatisch opwaarderen:** de klant betaalt in het dashboard de eerste opwaardering en geeft daarmee toestemming voor de volgende (tabel `mollie_customers`, migratie 193). Een eerste betaling met iDEAL levert een incassomachtiging op, en dat kan alleen als **SEPA-incasso** in het Mollie-profiel aanstaat.
+- **Incasso is niet direct betaald.** Een automatische opwaardering via incasso staat enkele werkdagen op "pending". Het tegoed komt erbij zodra Mollie "paid" meldt, niet eerder, en in de tussentijd start er geen tweede. Een machtiging via creditcard wordt direct afgeschreven.
+- **Migratie 194** repareert zes wallet-functies die niet konden draaien, ook voor Stripe: een geslaagde automatische opwaardering werd niet bijgeschreven en een mislukte kon niet als mislukt worden vastgelegd.
+- **Terugboekingen** worden nog niet verwerkt: een teruggeboekte betaling haalt het tegoed niet vanzelf weer weg.
 
 ### Email
 Resolutie: per-tenant → `SMTP_HOST` → `RESEND_API_KEY` → skip.
@@ -242,7 +315,7 @@ Resolutie: tenant → platform_settings → env.
 **Nog open:**
 
 - **De dagelijkse cron deed op productie niets** (vastgesteld 14-11-2026): 1.164 bezoekersprofielen stonden over hun bewaartermijn, de oudste sinds 26 september, en de ad-sync liep voor het laatst op 25 augustus. De oorzaak is nog niet vastgesteld, die staat in het Vercel-log van de cron. Admin → Platform → System toont sindsdien per nacht of de cron gelopen heeft en wat elke job deed. Staat daar "No run on record" of "too long ago": controleer in Vercel (Schedules → Cron Jobs) of de cron bestaat en aan staat, en lees View Logs. Een 401 betekent dat `CRON_SECRET` niet voor Production gezet is (Vercel maakt hem niet zelf aan, en een nieuwe waarde werkt pas na een redeploy). Geen logregel betekent dat de cron de app niet bereikt, bijvoorbeeld door een firewallregel die `/api/cron/` challenget.
-- `/api/cron/billing-renewal` en `/api/cron/keep-warm` bestaan als routes maar staan **niet in `vercel.json`** → draaien niet automatisch. Bewust niet stilzwijgend aangezet: billing-renewal activeren heeft echte gevolgen.
+- `/api/cron/billing-renewal` bestaat als route maar staat **niet in `vercel.json`** → draait niet automatisch. Bewust niet stilzwijgend aangezet: billing-renewal activeren heeft echte gevolgen. `/api/cron/keep-warm` staat er ook niet in: dat wordt van buiten aangeroepen (zie §3, Cron / jobs).
 - `NEXTAUTH_URL` wordt alleen als fallback-base-URL gelezen; er is geen NextAuth-implementatie (admin-auth is een eigen JWT).
 - `.nvmrc` zegt Node 22, CI draait Node 20.
 

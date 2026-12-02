@@ -136,6 +136,7 @@ const RULES_PATH = path.join(
 function buildFromConfig(config: StoredRulesConfig, source: "db" | "runtime" | "seed"): {
   rules:          HomepageRule[];
   webhookRules:   HomepageRule[];
+  highlightRules: HomepageRule[];
   storedRuleMap:  ReadonlyMap<string, StoredRule>;
   defaultPlan:    ExperiencePlan;
   rulesEnabled:   boolean;
@@ -147,11 +148,16 @@ function buildFromConfig(config: StoredRulesConfig, source: "db" | "runtime" | "
   // exactly what it was before this rule existed. They fire in an independent
   // pass (see getHomepagePlan). A webhook-only rule without a webhook url is a
   // no-op and is simply not compiled into either set.
-  const variant = sorted.filter((r) => r.webhookOnly !== true);
-  const webhook = sorted.filter((r) => r.webhookOnly === true && !!r.plan.webhook?.url);
+  //
+  // Highlight-only rules leave the variant pass the same way: they only choose
+  // plan.highlightKey, in their own first-match pass after the winner is known.
+  const variant   = sorted.filter((r) => r.webhookOnly !== true && r.highlightOnly !== true);
+  const webhook   = sorted.filter((r) => r.webhookOnly === true && !!r.plan.webhook?.url);
+  const highlight = sorted.filter((r) => r.highlightOnly === true && !!r.plan.highlightKey);
   return {
-    rules:         variant.map(compileStoredRule),
-    webhookRules:  webhook.map(compileStoredRule),
+    rules:          variant.map(compileStoredRule),
+    webhookRules:   webhook.map(compileStoredRule),
+    highlightRules: highlight.map(compileStoredRule),
     storedRuleMap: new Map(sorted.map((r) => [r.id, r])),
     defaultPlan:   { ...config.defaultPlan },
     rulesEnabled:  config.rulesEnabled !== false,   // default true when absent
@@ -166,6 +172,7 @@ function buildFromConfig(config: StoredRulesConfig, source: "db" | "runtime" | "
 function buildRuntimeRules(): {
   rules:          HomepageRule[];
   webhookRules:   HomepageRule[];
+  highlightRules: HomepageRule[];
   storedRuleMap:  ReadonlyMap<string, StoredRule>;
   defaultPlan:    ExperiencePlan;
   rulesEnabled:   boolean;
@@ -210,6 +217,7 @@ function buildRuntimeRules(): {
 interface CompiledRules {
   rules:         HomepageRule[];
   webhookRules:  HomepageRule[];
+  highlightRules: HomepageRule[];
   storedRuleMap: ReadonlyMap<string, StoredRule>;
   defaultPlan:   ExperiencePlan;
   rulesEnabled:  boolean;
@@ -407,6 +415,12 @@ export class RulesDecisionProvider implements DecisionProvider {
   public lastTagRuleIds: string[] = [];
 
   /**
+   * ID of the highlight-only rule that set `highlightKey` on the most recent
+   * call, or null when none matched. Exposed for debug panels and tests.
+   */
+  public lastHighlightRuleId: string | null = null;
+
+  /**
    * Fire-once-per-session webhook markers collected during this request's webhook
    * passes. Persisted TOGETHER with the phase-A sticky writes in one flush per
    * request, so the two never race on the rule_context column.
@@ -430,12 +444,13 @@ export class RulesDecisionProvider implements DecisionProvider {
     this.lastMatchedContextIds = [];
     this.lastStickyContextWrites = [];
     this.lastTagRuleIds = [];
+    this.lastHighlightRuleId = null;
     this._pendingFiredWrites = [];
 
     try {
       // Compiled once per config version and reused across requests (see the
       // compiled-rules cache above). Validation already happened at save time.
-      const { rules, webhookRules, storedRuleMap, defaultPlan, rulesEnabled, source } =
+      const { rules, webhookRules, highlightRules, storedRuleMap, defaultPlan, rulesEnabled, source } =
         getCompiledRules(this._storedConfig, this._tenantId);
 
       // ── Tenant-level master switch ──────────────────────────────────────────
@@ -527,7 +542,7 @@ export class RulesDecisionProvider implements DecisionProvider {
           reason: matched.reason,
         };
         this.flushRuleContextWrites();
-        return plan;
+        return this.withHighlight(plan, highlightRules, ctx);
       }
 
       logger.debug("[decision] No rule matched — using default plan", {
@@ -539,7 +554,7 @@ export class RulesDecisionProvider implements DecisionProvider {
 
       // Clone: never hand out the cached defaultPlan object mutable.
       this.flushRuleContextWrites();
-      return { ...defaultPlan };
+      return this.withHighlight({ ...defaultPlan }, highlightRules, ctx);
     } catch (err) {
       logger.error("[decision] Unexpected error during rule evaluation", {
         error:  err instanceof Error ? err.message : String(err),
@@ -548,6 +563,39 @@ export class RulesDecisionProvider implements DecisionProvider {
 
       return DEFAULT_HOMEPAGE_PLAN;
     }
+  }
+
+  /**
+   * The highlight pass: the first enabled highlight-only rule (by priority)
+   * whose condition matches sets `highlightKey` on the plan. It runs after the
+   * variant winner is known and never changes the hero, proof or cta. A rule
+   * that throws is skipped. Without a match the plan has no highlightKey, also
+   * when the winner carried one.
+   */
+  private withHighlight(
+    plan:           ExperiencePlan,
+    highlightRules: readonly HomepageRule[],
+    ctx:            RuleEvaluationContext,
+  ): ExperiencePlan {
+    const { highlightKey: _ignored, ...rest } = plan;
+    for (const rule of highlightRules) {
+      if (rule.enabled === false) continue;
+      let hit = false;
+      try { hit = rule.match(ctx); } catch { continue; }
+      if (!hit) continue;
+      const key = rule.plan.highlightKey;
+      if (!key) continue;
+      this.lastHighlightRuleId = rule.id;
+      if (this._tenantId && !ctx.isBot) {
+        const tid = this._tenantId;
+        void import("@/lib/observability/rule-fire-store")
+          .then((m) => m.recordRuleFire(tid, rule.id))
+          .catch(() => { /* pre-migration / no DB: ignore */ });
+      }
+      return { ...rest, highlightKey: key };
+    }
+    this.lastHighlightRuleId = null;
+    return rest;
   }
 
   /**

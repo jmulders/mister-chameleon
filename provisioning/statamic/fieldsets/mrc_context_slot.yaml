@@ -12,6 +12,7 @@ fields:
         feature: 'Features'
         conversion: 'Conversion'
         notification: 'Notification'
+        highlight: 'Highlight'
         form: 'Form'
       validate: required
   -
