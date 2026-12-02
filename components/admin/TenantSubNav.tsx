@@ -385,7 +385,7 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
 
   const activeGroup = groups.find((g) => isGroupActive(g)) ?? groups[0];
   const helpSection = helpSectionFor(pathname, tenantId, searchParams.get("tab"));
-  const helpButton  = <HelpLink section={helpSection} label="Uitleg bij deze pagina" className="my-1" />;
+  const helpButton  = <HelpLink section={helpSection} label="Uitleg bij deze pagina" className="my-1" tourDot tourTarget="help-button" />;
 
   return (
     <div className="border-b border-neutral-200 bg-white shadow-sm">
@@ -414,6 +414,7 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
       <div className="flex items-end">
       <nav
         ref={navRef}
+        data-tour="tenant-nav"
         className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-4 pt-2 [scrollbar-width:none] sm:px-6"
         aria-label={`${tenantId} workspace navigation`}
       >
