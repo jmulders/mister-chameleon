@@ -191,6 +191,36 @@ In productie draait de eigenaar de migratie zelf als SQL, vóór de uitrol.
 7. Eerst alleen aan voor de tenant `statamic`, achter een schakelaar
    (`ASSISTANT_ENABLED`). Daarna proberen we het met een echte inrichting.
 
+## Stand van de bouw (2 december 2026)
+
+Gebouwd in de eerste stap:
+
+- Migratie `20240101000199_assistant.sql` met de drie tabellen. Voor productie als SQL 43.
+- `POST /api/admin/assistant` met de lus (`ai/assistant/run-turn.ts`), de systeemprompt
+  en het gereedschap (`ai/assistant/tools.ts`): `get_rules`, `check_config`,
+  `list_fields`, `list_variants`, `rule_stats`, `simulate_visit`, `propose_rule` en
+  `propose_rule_change`.
+- Uitvoeren, annuleren en terugdraaien als serveracties
+  (`app/admin/tenants/[tenantId]/assistant-actions.ts`). Elke klik checkt opnieuw de
+  rechten en of de regels nog gelijk zijn aan die van het voorstel, en slaat op via
+  `saveTenantRulesAction`.
+- Het paneel (`components/admin/AssistantPanel.tsx`), alleen waar `ASSISTANT_ENABLED`
+  de tenant noemt.
+- Afrekenen volgens de besluiten (`ai/assistant/limits.ts`), en de nachtelijke
+  opschoning (`/api/cron/assistant-purge`). Een gesprek is 30 dagen na de start niet
+  meer te hervatten en wordt dan in zijn geheel verwijderd, met de berichten erin. Losse
+  oude berichten uit een lopend gesprek weghalen kan niet: dan begint de geschiedenis
+  halverwege en weigert de API hem.
+
+Nog niet in deze stap:
+
+- `list_blocks` / `get_block` / `propose_block_text`: teksten van een blok voorstellen.
+- Het maximum per tenant in het beheer instellen. Nu is het vast € 10 per maand.
+- De automatische terugval op een ander model bij een weigering (`fallbacks`). De
+  geïnstalleerde SDK (0.95) kent die parameter nog niet. Een weigering geeft nu een
+  nette melding.
+- Het naspelen houdt geen rekening met gedrag en met de vertrouwensdrempel.
+
 ## Besluiten (2 december 2026)
 
 - **Wie:** superbeheerders en tenantbeheerders van klanten.
