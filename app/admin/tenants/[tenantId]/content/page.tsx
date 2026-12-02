@@ -514,6 +514,7 @@ export default async function TenantContentPage({
           tenantId={tenantId}
           hasCmsWriteToken={hasCmsWriteToken}
           cmsProvider={safeTenant.cms?.provider ?? "mock"}
+          statamicBaseUrl={safeTenant.cms?.statamicBaseUrl ?? null}
         />
 
         {/* Provisioning — writes starter pages + variants to the CMS.

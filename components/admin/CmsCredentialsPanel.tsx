@@ -51,6 +51,8 @@ interface CmsCredentialsPanelProps {
    * because provisioning will succeed via the platform fallback.
    */
   platformWriteTokenConfigured?: boolean;
+  /** Statamic only: the tenant's own CMS address (cms.statamicBaseUrl), when set. */
+  statamicBaseUrl?: string | null;
 }
 
 type PanelState =
@@ -92,6 +94,7 @@ export function CmsCredentialsPanel({
   hasCmsWriteToken: initialHasToken,
   cmsProvider,
   platformWriteTokenConfigured = false,
+  statamicBaseUrl = null,
 }: CmsCredentialsPanelProps) {
   const [panelState, setPanelState] = useState<PanelState>({ mode: "idle" });
   const [tokenInput,  setTokenInput]  = useState("");
@@ -204,28 +207,52 @@ export function CmsCredentialsPanel({
       )}
 
       {/* ── Statamic ──────────────────────────────────────────────────────── */}
+      {/* Shows the state, not the mechanism: is this tenant connected to its
+          own CMS, at which address, and what to do when it is not. */}
       {cmsProvider === "statamic" && (
         <InfoPanel>
-          This tenant&apos;s Statamic instance is determined by its{" "}
-          <strong>CMS base URL</strong>{" "}
-          (<code className="rounded bg-neutral-100 px-1 font-mono">statamicBaseUrl</code>) —
-          the tenant&apos;s own Ploi host — set by the <strong>Provision / Finalize</strong>{" "}
-          step on this Setup page. That is the per-tenant connection.
-          <span className="mt-2 block text-neutral-500">
-            No API token is needed: instances run with{" "}
-            <code className="rounded bg-neutral-100 px-1 font-mono">STATAMIC_API_ENABLED=true</code>
-            {" "}(public read-only API). The global{" "}
-            <code className="rounded bg-neutral-100 px-1 font-mono">STATAMIC_API_URL</code>/
-            <code className="rounded bg-neutral-100 px-1 font-mono">STATAMIC_API_TOKEN</code>
-            {" "}env vars and{" "}
-            <Link
-              href="/admin/platform/cms"
-              className="font-medium text-indigo-600 hover:underline"
-            >
-              Platform → CMS settings
-            </Link>
-            {" "}are only a fallback used when a tenant has no own base URL.
-          </span>
+          {statamicBaseUrl ? (
+            <div data-testid="statamic-connection" data-state="connected">
+              <p className="font-medium text-neutral-900">
+                <span aria-hidden="true" className="mr-1.5 text-emerald-600">●</span>
+                Connected to its own CMS
+              </p>
+              <p className="mt-1">
+                Content is read from{" "}
+                <a href={statamicBaseUrl} target="_blank" rel="noreferrer" className="font-mono text-indigo-600 hover:underline">
+                  {statamicBaseUrl.replace(/^https?:\/\//, "")}
+                </a>
+                . Nothing to fill in here: no token is needed.
+              </p>
+            </div>
+          ) : (
+            <div data-testid="statamic-connection" data-state="missing">
+              <p className="font-medium text-neutral-900">
+                <span aria-hidden="true" className="mr-1.5 text-amber-500">●</span>
+                No CMS address yet
+              </p>
+              <p className="mt-1">
+                Run <strong>Provision</strong> and then <strong>Finalize</strong> below on this page. That
+                sets the address of this tenant&apos;s CMS. Until then the shared settings under{" "}
+                <Link href="/admin/platform/cms" className="font-medium text-indigo-600 hover:underline">
+                  Platform → CMS settings
+                </Link>{" "}
+                are used.
+              </p>
+            </div>
+          )}
+          <details className="mt-3 text-neutral-500">
+            <summary className="cursor-pointer text-xs">Technical details</summary>
+            <p className="mt-1 text-xs">
+              The address is stored as{" "}
+              <code className="rounded bg-neutral-100 px-1 font-mono">cms.statamicBaseUrl</code>. The CMS
+              serves a public read-only API (<code className="rounded bg-neutral-100 px-1 font-mono">STATAMIC_API_ENABLED=true</code>),
+              so no token is stored per tenant. The{" "}
+              <code className="rounded bg-neutral-100 px-1 font-mono">STATAMIC_API_URL</code> /{" "}
+              <code className="rounded bg-neutral-100 px-1 font-mono">STATAMIC_API_TOKEN</code> environment
+              variables are only the fallback for a tenant without its own address.
+            </p>
+          </details>
         </InfoPanel>
       )}
 
