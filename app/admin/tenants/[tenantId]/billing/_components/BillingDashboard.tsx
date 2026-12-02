@@ -2878,7 +2878,7 @@ function DebugPanel({ tenantId, wallet, enrichmentUsageSummary, reloadAttempts, 
       )}
 
       <Card>
-        <SectionTitle>Stripe mode</SectionTitle>
+        <SectionTitle sub="The *WebhookSecretPresent flags only look at environment variables. A webhook secret saved under Platform → Integrations → Stripe is used too and is not shown here.">Stripe mode</SectionTitle>
         <pre className="overflow-x-auto rounded-lg bg-neutral-50 p-3 text-xs text-neutral-600">
           {JSON.stringify(stripeModeInfo, null, 2)}
         </pre>
@@ -3613,7 +3613,7 @@ export function BillingDashboard({
               {LABELS.SECTION_CATEGORIES}
             </SectionTitle>
             {grandTotal === 0 ? (
-              <Card><EmptyState {...EMPTY_STATES.no_usage} /></Card>
+              <Card><EmptyState {...(enrichmentUsageSummary.some((r) => r.call_count > 0) ? EMPTY_STATES.no_credits_used : EMPTY_STATES.no_usage)} /></Card>
             ) : (
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                 {breakdown.map((b) => (

@@ -157,7 +157,7 @@ export function LeadCrmSettings({
       const res = await testAbmHubspotSyncAction(tenantId);
       setHubspotMsg(
         res.ok
-          ? `✓ Verbonden: testbedrijf "Mister Chameleon (Sync Test)" aangemaakt/bijgewerkt${res.companyId ? ` (id ${res.companyId})` : ""}.`
+          ? `✓ Connected: test company "Mister Chameleon (Sync Test)" created or updated${res.companyId ? ` (id ${res.companyId})` : ""}.`
           : `✗ ${res.error}`,
       );
     });
@@ -264,8 +264,8 @@ export function LeadCrmSettings({
           <button onClick={saveHubspot} disabled={pending} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
             {pending ? "Saving…" : "Save token"}
           </button>
-          <button onClick={testHubspot} disabled={pending} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
-            Test verbinding
+          <button onClick={testHubspot} disabled={pending} title="Creates or updates one test company in HubSpot" className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
+            Test connection
           </button>
         </div>
         {hubspotMsg && <span className="block break-words text-xs text-neutral-500">{hubspotMsg}</span>}

@@ -26,7 +26,7 @@ function directives(csp: string): Record<string, string> {
 }
 
 describe("buildContentSecurityPolicy", () => {
-  const csp = buildContentSecurityPolicy({ nonce: "n0nce123", isDev: false });
+  const csp = buildContentSecurityPolicy({ nonce: "n0nce123", isDev: false, enforce: true });
   const d = directives(csp);
 
   it("font-src allows self (next/font) — not 'none'", () => {
@@ -82,8 +82,14 @@ describe("buildContentSecurityPolicy", () => {
 
   it("adds upgrade-insecure-requests in prod, not in dev", () => {
     assert.ok("upgrade-insecure-requests" in d);
-    const dev = directives(buildContentSecurityPolicy({ nonce: "x", isDev: true }));
+    const dev = directives(buildContentSecurityPolicy({ nonce: "x", isDev: true, enforce: true }));
     assert.ok(!("upgrade-insecure-requests" in dev));
+  });
+
+  it("leaves upgrade-insecure-requests out of a report-only policy (the browser ignores it there and logs an error)", () => {
+    const ro = directives(buildContentSecurityPolicy({ nonce: "x", isDev: false, enforce: false }));
+    assert.ok(!("upgrade-insecure-requests" in ro));
+    assert.ok("script-src" in ro);
   });
 });
 
