@@ -115,6 +115,7 @@ export const ENRICHMENT_PRICE_CENTS: Record<UsageEventType, number> = {
   crm_lookup:      6,
   ai_variant_generation: 6,
   ai_rule_suggestion:    6,
+  ai_assistant_answer:   15,
 };
 
 /**
@@ -242,6 +243,13 @@ export const ENRICHMENT_TYPE_CONFIG: Record<UsageEventType, EnrichmentTypeConfig
     creditsPerCall: 6,
     displayName:    "AI Rule Suggestion",
     description:    "AI rule suggester — one LLM call proposing a validated decision rule",
+    billable:       true,
+    category:       "brainpower",
+  },
+  ai_assistant_answer: {
+    creditsPerCall: 15,
+    displayName:    "AI Assistant Answer",
+    description:    "Admin AI assistant — one answer beyond the 50 included in Growth and Pro",
     billable:       true,
     category:       "brainpower",
   },

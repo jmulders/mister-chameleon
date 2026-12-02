@@ -136,6 +136,12 @@ export interface CreditBundle {
    * Undefined on the client (env vars are server-only).
    */
   stripePrice?: string;
+  /**
+   * Whether the buy button works. Set by the billing page: with Stripe a
+   * bundle needs a Price ID, with Mollie a configured key is enough. Left
+   * unset, the buttons fall back to "has a Stripe Price ID".
+   */
+  purchasable?: boolean;
 }
 
 /**
@@ -167,6 +173,8 @@ export interface SessionCreditBundle {
    * Undefined on the client (env vars are server-only).
    */
   stripePrice?:    string;
+  /** See CreditBundle.purchasable. */
+  purchasable?:    boolean;
 }
 
 // ── Calculator types ───────────────────────────────────────────────────────────
@@ -636,7 +644,8 @@ export type UsageEventType =
   | "firstparty_company_lookup" // First-party company DB hit — served from the shared pool, cheaper than a paid identify
   | "location_lookup"   // First-party location enricher — CBS PC4 statistics (free open data, small credit)
   | "ai_variant_generation" // AI variant generator — one LLM generation call (Brainpower, 6 credits)
-  | "ai_rule_suggestion";   // AI rule suggester — one LLM call proposing a decision rule (Brainpower, 6 credits)
+  | "ai_rule_suggestion"    // AI rule suggester — one LLM call proposing a decision rule (Brainpower, 6 credits)
+  | "ai_assistant_answer";  // Admin AI assistant — one answer beyond the included ones (Brainpower, 15 credits)
 
 /**
  * Input for recording a single usage event.

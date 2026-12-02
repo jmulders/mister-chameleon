@@ -48,6 +48,7 @@ import type { CreditSettings }                 from "@/billing/credits";
 import { CREDIT_SETTINGS_DEFAULTS }            from "@/billing/credits";
 import type { FallbackMode }                   from "@/billing/credits";
 import { creditWallet, debitWallet, ensureWallet, updateWalletStatus } from "@/billing/wallet";
+import { cleanBillingDetails, saveBillingDetails, type BillingDetailsInput } from "@/billing/billing-details";
 import { CREDIT_BUNDLES, isValidPlanId } from "@/billing/plans";
 import type { BillingPlanId }                    from "@/billing/types";
 import { addCredits }                          from "@/billing/usage";
@@ -1159,6 +1160,59 @@ export async function confirmSessionBundlePurchaseAction(
   } catch (err) {
     console.error("[billing/actions] confirmSessionBundlePurchaseAction failed", err);
     return { ok: false, error: (err as Error).message };
+  }
+}
+
+// ── Billing details: who to invoice, and which VAT holds ──────────────────────
+
+/**
+ * Save the tenant's billing details. The country and the VAT number decide
+ * the VAT on every later charge, so what is typed is checked first: a VAT
+ * number must be one, and must belong to the country chosen.
+ */
+export async function saveBillingDetailsAction(
+  tenantId: string,
+  input:    BillingDetailsInput,
+): Promise<{ ok: true } | { ok: false; error: string }> {
+  await requireTenantAction(tenantId);
+
+  try {
+    await requireAdmin();
+    const cleaned = cleanBillingDetails(tenantId, input);
+    if (!cleaned.ok) return { ok: false, error: cleaned.error };
+    return await saveBillingDetails(getServiceClient(), cleaned.details);
+  } catch (err) {
+    console.error("[billing/actions] saveBillingDetailsAction failed", err);
+    return { ok: false, error: (err as Error).message };
+  }
+}
+
+// ── Return from a Mollie checkout ──────────────────────────────────────────────
+
+/**
+ * The customer is back from Mollie with ?mollie=return&ref=<uuid>.
+ *
+ * Finds the payment by the platform's own reference, reads it back from Mollie
+ * and delivers it when it is paid. The webhook does the same; whichever comes
+ * first credits, the other is told it was done (billing/mollie-fulfil.ts).
+ *
+ * Returns the query string the billing page continues with, so the existing
+ * result banners show, or null when the reference is not this tenant's.
+ */
+export async function confirmMollieReturnAction(
+  tenantId: string,
+  ref:      string,
+): Promise<string | null> {
+  await requireTenantAction(tenantId);
+
+  try {
+    await requireAdmin();
+    const { settleMollieReturn } = await import("@/billing/mollie-checkout");
+    return await settleMollieReturn(getServiceClient(), tenantId, ref);
+  } catch (err) {
+    console.error("[billing/actions] confirmMollieReturnAction failed", err);
+    // The payment may well be fine: the webhook delivers it. Say it is on its way.
+    return "mollie=pending";
   }
 }
 

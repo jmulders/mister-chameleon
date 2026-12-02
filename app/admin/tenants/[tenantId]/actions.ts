@@ -22,6 +22,7 @@ import {
 }                         from "@/lib/admin-auth/authorization";
 import { DEV_TENANT_COOKIE, DEV_TENANT_COOKIE_MAX_AGE } from "@/tenant/dev-tenant-cookie";
 import { validateDesignTokenUpload } from "@/tenant/design-token-validator";
+import { mergeFormDesign, keepStoredTopLevel } from "@/tenant/merge-settings-form";
 import { logger } from "@/lib/logger";
 import { parseAvatarConfig, type AdminAvatarConfig } from "@/components/admin/avatar-util";
 import { provisionTenant }           from "@/cms/seed/tenant-provisioner";
@@ -107,30 +108,6 @@ function mergeCmsWriteToken(
   return incoming;
 }
 
-// ── Token override preservation ───────────────────────────────────────────────
-//
-// The main settings form does not expose design.tokenOverrides — it only
-// handles theme, primaryColor, and primaryFont.  Without this merge, saving
-// via the form would silently wipe any token overrides set via the design
-// token upload.  We restore them from the stored record when the form
-// submission doesn't include its own tokenOverrides.
-
-function mergeStoredTokenOverrides(
-  incoming: TenantDesignSettings,
-  stored:   TenantDesignSettings,
-): TenantDesignSettings {
-  // If the incoming payload already carries tokenOverrides (e.g. from a
-  // programmatic save), keep them as-is.
-  if (incoming.tokenOverrides !== undefined) return incoming;
-
-  // If the stored record has tokenOverrides, carry them forward.
-  if (stored.tokenOverrides && Object.keys(stored.tokenOverrides).length > 0) {
-    return { ...incoming, tokenOverrides: stored.tokenOverrides };
-  }
-
-  return incoming;
-}
-
 /**
  * Upserts a tenant's settings, then invalidates the admin cache.
  *
@@ -138,7 +115,8 @@ function mergeStoredTokenOverrides(
  * browser never received (and therefore couldn't echo back):
  *
  *   1. AI API keys            — stripped before sending to client; restored here.
- *   2. design.tokenOverrides  — set via token upload, not in the main form.
+ *   2. design (all but theme, primaryColor, primaryFont) — set on the Design tab.
+ *   4. every top-level key the form does not show (snippet, ga4, gtm, ...).
  *   3. cmsProvisionedAt       — managed by provisionSiteAction, not the form.
  *
  * Validates the shape server-side (via saveTenant → validateTenantSettings)
@@ -157,10 +135,11 @@ export async function saveTenantAction(
 
   const tenant: TenantSettings = stored
     ? {
-        ...incoming,
+        // Start from the stored record: the form only sends what it shows.
+        ...keepStoredTopLevel(incoming, stored),
         ai:     mergeStoredApiKeys(incoming.ai, stored.ai),
         cms:    mergeCmsWriteToken(incoming.cms, stored.cms),
-        design: mergeStoredTokenOverrides(incoming.design, stored.design),
+        design: mergeFormDesign(incoming.design, stored.design),
         // Preserve the CMS provisioning timestamp — it is managed exclusively
         // by provisionSiteAction and must survive form saves that don't know
         // about it.  The incoming form payload will never include it, so we
