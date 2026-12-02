@@ -4,6 +4,8 @@ import Link        from "next/link";
 import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn }      from "@/lib/utils";
+import { HelpLink } from "@/components/admin/help/HelpProvider";
+import { helpSectionFor } from "@/lib/help/help-sections";
 
 /**
  * TenantSubNav
@@ -382,6 +384,8 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
   }
 
   const activeGroup = groups.find((g) => isGroupActive(g)) ?? groups[0];
+  const helpSection = helpSectionFor(pathname, tenantId, searchParams.get("tab"));
+  const helpButton  = <HelpLink section={helpSection} label="Uitleg bij deze pagina" className="my-1" />;
 
   return (
     <div className="border-b border-neutral-200 bg-white shadow-sm">
@@ -407,9 +411,10 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
       </div>
 
       {/* Primary tab row */}
+      <div className="flex items-end">
       <nav
         ref={navRef}
-        className="flex items-center gap-0.5 overflow-x-auto px-4 pt-2 [scrollbar-width:none] sm:px-6"
+        className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-4 pt-2 [scrollbar-width:none] sm:px-6"
         aria-label={`${tenantId} workspace navigation`}
       >
         {groups.map((group) => {
@@ -434,10 +439,14 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
           );
         })}
       </nav>
+      {/* The "?" sits on the sub-nav row; a group without one (Overview) has it here. */}
+      {activeGroup.items.length === 0 && <div className="shrink-0 pr-3 sm:pr-5">{helpButton}</div>}
+      </div>
 
       {/* Secondary sub-nav row — shown only when the active group has items */}
       {activeGroup.items.length > 0 && (
-        <div ref={subNavRef} className="flex items-center gap-0 overflow-x-auto border-t border-neutral-100 bg-neutral-50/50 px-4 [scrollbar-width:none] sm:px-6">
+        <div className="flex items-center border-t border-neutral-100 bg-neutral-50/50">
+        <div ref={subNavRef} className="flex min-w-0 flex-1 items-center gap-0 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6">
           {activeGroup.items.map((item) => {
             const active = isSubItemActive(item);
             return (
@@ -456,6 +465,8 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
               </Link>
             );
           })}
+        </div>
+        <div className="shrink-0 pr-3 sm:pr-5">{helpButton}</div>
         </div>
       )}
     </div>

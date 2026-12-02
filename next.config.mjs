@@ -45,6 +45,9 @@ const nextConfig = {
     // The admin docs viewer reads docs/*.md at runtime — bundle them so the
     // serverless function can find them on Vercel.
     "/admin/platform/docs/**": ["./docs/**/*.md"],
+    // The "?" help panel and the tenant manual page read docs/handleiding.md.
+    "/api/admin/help": ["./docs/handleiding.md"],
+    "/admin/tenants/[tenantId]/help": ["./docs/handleiding.md"],
   },
 
   // ── Server Actions ──────────────────────────────────────────────────────────

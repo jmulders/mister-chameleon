@@ -26,6 +26,7 @@ import { getTenantById }      from "@/tenant/server";
 import { isPlatformCmsProvider } from "@/tenant/cms-model";
 import { TenantSubNav }       from "@/components/admin/TenantSubNav";
 import { AssistantPanel }     from "@/components/admin/AssistantPanel";
+import { HelpProvider }       from "@/components/admin/help/HelpProvider";
 import { assistantEnabledFor, getAssistantRuntimeConfig } from "@/ai/config";
 import {
   getRequiredAdminSession,
@@ -63,6 +64,7 @@ export default async function TenantWorkspaceLayout({
   }
 
   return (
+    <HelpProvider tenantId={tenantId}>
     <div className="flex flex-col min-h-full">
       {/* Tenant tab bar.
           Suspense: TenantSubNav reads useSearchParams() (the Design sub-items
@@ -81,5 +83,6 @@ export default async function TenantWorkspaceLayout({
       {/* AI assistant (docs/design/ai-assistent.md), only where it is switched on. */}
       {assistantEnabledFor(getAssistantRuntimeConfig(), tenantId) && <AssistantPanel tenantId={tenantId} />}
     </div>
+    </HelpProvider>
   );
 }
