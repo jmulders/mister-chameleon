@@ -167,7 +167,10 @@ export function getTenantReadiness(
   // (e.g. from the onboarding form).  When absent, the check fails with a hint
   // to supply the URL during the next review or by re-running onboarding.
   //
-  const rawUrl      = opts?.websiteUrl?.trim() ?? "";
+  // Falls back to the domain stored on the tenant (Settings → Identity, and
+  // since 2 Dec 2026 also written by onboarding). Before, the setup page passed
+  // no URL and the check stayed open on every tenant, also with a domain set.
+  const rawUrl      = (opts?.websiteUrl?.trim() || tenant.primaryDomain?.trim()) ?? "";
   const urlProvided = rawUrl.length > 0;
   const urlValid    = urlProvided && isPlausibleHostname(rawUrl);
   checks.push({
@@ -177,8 +180,8 @@ export function getTenantReadiness(
     hint:   urlValid
       ? undefined
       : urlProvided
-        ? "The website URL is not a valid hostname. Correct it before registering the canonical hostname in resolve-tenant.ts."
-        : "The primary website URL is not stored in tenant settings. Verify it and register the hostname in resolve-tenant.ts.",
+        ? "The primary domain is not a valid hostname. Correct it under Settings → Identity."
+        : "No primary domain is set. Add it under Settings → Identity (for example example.com).",
   });
 
   // ── 3. CMS provider: not mock ───────────────────────────────────────────────
