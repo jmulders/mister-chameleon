@@ -6,7 +6,7 @@
  * ─── Responsibility ───────────────────────────────────────────────────────────
  *
  *   This editor controls STRUCTURAL shape — which nav/footer component is
- *   rendered — separately from color tokens (which live in the Advanced tab).
+ *   rendered — separately from color tokens (which live on the Customize tab).
  *
  *   Header variants:
  *     minimal     — compact strip, horizontal links, no dropdown panels
@@ -715,7 +715,7 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
       <div>
         <SectionLabel>Footer variant</SectionLabel>
         <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0 0 0.75rem" }}>
-          Controls the footer layout structure. Color tokens remain configurable separately in the Advanced tab.
+          Controls the footer layout structure. Color tokens remain configurable separately on the Customize tab.
         </p>
 
         {/* Inherited / override status indicator */}

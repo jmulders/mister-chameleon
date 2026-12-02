@@ -492,7 +492,7 @@ function FamilyTypographyPanel({
  * Compact "Currently applied" overview for the Presets tab: the active theme
  * plus how much has been customised on top of it. Read-only summary; the actual
  * actions are reused from where they already live (Reset design above, and the
- * clear/remove controls on the Blocks tab).
+ * clear/remove controls on the Block styles tab).
  */
 function CurrentlyAppliedCard({
   activeTheme,

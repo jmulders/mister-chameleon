@@ -362,7 +362,7 @@ export default async function TenantDecisionsPage({
             {mode === "disabled" && (
               <p className="text-sm text-neutral-400 self-center">
                 AI is disabled for this tenant. Decisions will use rules and fallback.
-                Enable AI in the Overview settings to start logging decisions.
+                Enable AI under Admin → Settings to start logging decisions.
               </p>
             )}
           </div>

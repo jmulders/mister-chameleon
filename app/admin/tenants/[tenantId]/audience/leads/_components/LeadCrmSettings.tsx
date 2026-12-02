@@ -157,7 +157,7 @@ export function LeadCrmSettings({
       const res = await testAbmHubspotSyncAction(tenantId);
       setHubspotMsg(
         res.ok
-          ? `✓ Connected: test company "Mister Chameleon (Sync Test)" created or updated${res.companyId ? ` (id ${res.companyId})` : ""}.`
+          ? `✓ Connected: test company "Mister Chameleon Sync Test" created or updated${res.companyId ? ` (id ${res.companyId})` : ""}.`
           : `✗ ${res.error}`,
       );
     });

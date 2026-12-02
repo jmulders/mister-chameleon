@@ -369,10 +369,10 @@ export default async function TenantContentPage({
               Sync CMS
             </a>{" "}
             below to recreate missing documents, or{" "}
-            <a href="../" className="font-medium underline hover:text-amber-900">
+            <a href={`${base}/setup`} className="font-medium underline hover:text-amber-900">
               Initialize site
             </a>{" "}
-            on the Overview tab for first-time setup.
+            on the Setup tab for first-time setup.
           </p>
         </div>
       )}
@@ -404,10 +404,10 @@ export default async function TenantContentPage({
                   Sync CMS
                 </a>{" "}
                 below to provision starter pages, or{" "}
-                <a href="../" className="text-brand-600 hover:underline">
+                <a href={`${base}/setup`} className="text-brand-600 hover:underline">
                   Initialize site
                 </a>{" "}
-                on the Overview tab for first-time setup.
+                on the Setup tab for first-time setup.
               </p>
             </div>
           ) : (
@@ -514,7 +514,7 @@ export default async function TenantContentPage({
       {/* ── CMS Sync ──────────────────────────────────────────────────────── */}
       {/* Credentials panel (write token) + sync panel live here so operators
           can manage and repair CMS content in one place.
-          For first-time tenant bootstrap use "Initialize site" on the Overview. */}
+          For first-time tenant bootstrap use "Initialize site" on the Setup tab. */}
       <div id="cms-sync" className="space-y-4 pt-4 border-t border-neutral-100">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
@@ -523,8 +523,8 @@ export default async function TenantContentPage({
           <p className="mt-1 text-xs text-neutral-400">
             Recreate missing or stale CMS documents without changing tenant settings,
             design, or integrations.{" "}
-            <a href="../" className="text-brand-600 hover:underline">
-              Use Initialize site on the Overview tab
+            <a href={`${base}/setup`} className="text-brand-600 hover:underline">
+              Use Initialize site on the Setup tab
             </a>{" "}
             for first-time tenant bootstrap.
           </p>

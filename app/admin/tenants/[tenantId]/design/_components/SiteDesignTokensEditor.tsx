@@ -81,7 +81,7 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
       if (kind === "preset") {
         throw new Error(
           "This looks like a grouped theme preset (a theme plus color/typography groups). " +
-          "Import it in the Builder tab (Import theme preset) or the Saved token sets panel on the Advanced tab. " +
+          "Import it on the Customize tab (Import theme preset or Token sets). " +
           "This box expects a single flat tokens object: { \"primary\": \"#...\", ... }.",
         );
       }
@@ -217,7 +217,7 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
         <code style={{ fontFamily: "ui-monospace, monospace" }}>theme</code> plus grouped{" "}
         <code style={{ fontFamily: "ui-monospace, monospace" }}>color</code> /{" "}
         <code style={{ fontFamily: "ui-monospace, monospace" }}>typography</code> and header/footer chrome),
-        use the Builder tab or the Saved token sets panel on the Advanced tab.
+        use the Customize tab (Import theme preset or Token sets).
       </p>
 
       {/* JSON panel */}
@@ -226,7 +226,7 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
           <div style={{ fontSize: "0.75rem", color: "#6b7280", marginBottom: "0.4rem" }}>
             Expects a single flat tokens object, for example{" "}
             <code style={{ fontFamily: "ui-monospace, monospace" }}>{"{ \"primary\": \"#6d28d9\", \"fontBody\": \"Inter\" }"}</code>.
-            Block token sets (an array) go in the Blocks tab; a full theme preset goes in the Builder tab.
+            Block token sets (an array) go in Block token sets below; a full theme preset goes on the Customize tab.
           </div>
           <textarea
             value={jsonText}

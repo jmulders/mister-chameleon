@@ -2,7 +2,7 @@
  * Admin — Adaptive email (preview).
  *
  * Slice 1 of adaptive email: render the personalised email a KNOWN recipient
- * would get, reusing the decision engine + block library. Preview only — no send.
+ * would get, reusing the decision engine + block library. Preview, test send and batch send.
  * See docs/design/adaptive-email.md. Auth via the tenant workspace layout.
  */
 
@@ -55,7 +55,7 @@ export default async function AdaptiveEmailPage({
       <AdminPageHeader
         eyebrow="Personalisation"
         title="Adaptive email"
-        description="Preview the personalised email a known recipient would receive. Same decision engine and blocks as the website, tailored to what you know about the lead. Preview only; sending comes later."
+        description="Preview the personalised email a known recipient would receive. Same decision engine and blocks as the website, tailored to what you know about the lead. Preview it here, then send it to the leads you confirm."
       />
       <EmailTemplatesClient tenantId={tenantId} overview={templatesOverview} />
       <EmailVariantsEditor
