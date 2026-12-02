@@ -195,7 +195,7 @@ export function BlockTokenSetsEditor({ tenantId, initialSets }: BlockTokenSetsEd
           <div style={{ fontSize: "0.75rem", color: "#6b7280", marginBottom: "0.4rem" }}>
             Expects an array of named sets, for example{" "}
             <code style={{ fontFamily: "ui-monospace, monospace" }}>{"[{ \"key\": \"cta\", \"name\": \"CTA\", \"tokens\": { \"primary\": \"#...\" } }]"}</code>.
-            A single flat tokens object goes in the Advanced tab; a full theme preset goes in the Builder tab.
+            A single flat tokens object or a full theme preset goes on the Customize tab.
           </div>
           <textarea
             value={jsonText}

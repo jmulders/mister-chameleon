@@ -2707,8 +2707,10 @@ function SubscriptionPanel({ tenantId, subscription, plan, tenantPackage, allPla
 
 // ── PART 10: Debug panel ──────────────────────────────────────────────────────
 
-function DebugPanel({ tenantId, wallet, enrichmentUsageSummary, reloadAttempts, debugData, stripeModeInfo, spendToday, spendThisMonth }: {
+function DebugPanel({ tenantId, wallet, enrichmentUsageSummary, reloadAttempts, debugData, stripeModeInfo, spendToday, spendThisMonth, isSuperAdmin }: {
   tenantId:                  string;
+  /** Reconciling writes a credit adjustment, which only a platform admin may do. */
+  isSuperAdmin:              boolean;
   wallet:                    TenantWallet | null;
   enrichmentUsageSummary:    EnrichmentUsageSummaryRow[];
   reloadAttempts:            WalletReloadAttempt[];
@@ -2864,7 +2866,10 @@ function DebugPanel({ tenantId, wallet, enrichmentUsageSummary, reloadAttempts, 
               </div>
             ))}
           </dl>
-          {debugData.discrepancy > 5 && (
+          {debugData.discrepancy > 5 && !isSuperAdmin && (
+            <p className="mt-3 text-[11px] text-neutral-500">A platform admin can reconcile this difference.</p>
+          )}
+          {debugData.discrepancy > 5 && isSuperAdmin && (
             <div className="mt-3 flex items-center gap-3 flex-wrap">
               <button
                 onClick={handleReconcileLedger}
@@ -3784,6 +3789,7 @@ export function BillingDashboard({
           webhookEvents={webhookEvents}
           spendToday={spendToday}
           spendThisMonth={spendThisMonth}
+          isSuperAdmin={isSuperAdmin}
         />
       )}
     </div>

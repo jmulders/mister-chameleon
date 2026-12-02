@@ -100,7 +100,7 @@ export default async function WebhooksOverviewPage({
       <AdminPageHeader
         eyebrow="Integrations"
         title="Webhooks"
-        description="Every outbound webhook this tenant sends, across both mechanisms. This is a read-only overview; each webhook is edited on its own page (linked below). Nothing here changes how or when a webhook fires."
+        description="Every outbound webhook this tenant sends, across both mechanisms. Independent webhook rules are created and edited right here. Webhooks that belong to a lead rule or a form are edited on their own page (linked below)."
       />
 
       {total === 0 && (
