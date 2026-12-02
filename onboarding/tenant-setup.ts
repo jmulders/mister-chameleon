@@ -488,8 +488,16 @@ export function onboardingInputToTenantSettings(
         theme: resolvedTheme,
       };
 
+  // The name and website the operator entered at intake. Without them the new
+  // tenant had no name and no domain (the readiness check stayed open and the
+  // tenant list showed the id), until someone typed both again in Settings.
+  const name          = input.tenantName.trim();
+  const primaryDomain = canonicalHostnameFromInput(input);
+
   return {
     tenantId:   input.tenantId,
+    ...(name ? { name } : {}),
+    ...(primaryDomain ? { primaryDomain } : {}),
     packageKey: input.packageKey,
     features,
     blocks,
