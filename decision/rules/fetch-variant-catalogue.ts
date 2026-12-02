@@ -11,6 +11,10 @@
  *   2. CMS tenant-scoped variants (tenantId == $tenantId) — labelled "CMS / Tenant".
  *   3. CMS shared variants (!defined(tenantId)) — labelled "CMS / Shared".
  *
+ *   Hero, proof and CTA variants the tenant authored itself join step 2 as
+ *   "CMS / Tenant", with or without Sanity: its Platform CMS store
+ *   (platform_cms_content) and its own adaptive blocks (adaptive_blocks).
+ *
  *   Deduplication: if a CMS document uses the same key as a platform variant
  *   it is skipped — the platform entry takes precedence.  This prevents
  *   accidental double-entries when a CMS author re-creates a platform key.
@@ -44,6 +48,7 @@ import {
 import type { VariantCatalogue, VariantEntry, VariantSource } from "./variant-catalogue";
 import { getAdaptiveBlockByKey } from "@/lib/adaptive-blocks/adaptive-blocks-store";
 import { EMAIL_TEMPLATE_KEYS } from "@/lib/email/adaptive-email";
+import { fetchTenantOwnVariants } from "./platform-tenant-variants";
 
 /**
  * Form types that can carry authored variants. Kept in sync with the decision
@@ -102,14 +107,28 @@ export async function fetchVariantCatalogue(
 ): Promise<VariantCatalogue> {
   // Form + email variants are tenant-authored (adaptive_blocks), independent of
   // Sanity — load them up front so both the Sanity and fallback paths attach them.
-  const [forms, emails] = await Promise.all([
+  const [forms, emails, own] = await Promise.all([
     fetchAdaptiveVariants(tenantId ?? null, FORM_TYPES, "form"),
     fetchAdaptiveVariants(tenantId ?? null, EMAIL_TEMPLATE_KEYS, "email"),
+    fetchTenantOwnVariants(tenantId ?? null),
   ]);
 
-  // ── Fallback: no Sanity → platform-only ────────────────────────────────────
+  // The platform catalogue plus the tenant's own Platform CMS variants.
+  const withOwn = (): VariantCatalogue => {
+    const platform = buildPlatformCatalogue();
+    return {
+      ...platform,
+      hero:  mergeEntries(platform.hero,  own.hero,  tenantId ?? null),
+      proof: mergeEntries(platform.proof, own.proof, tenantId ?? null),
+      cta:   mergeEntries(platform.cta,   own.cta,   tenantId ?? null),
+      forms,
+      emails,
+    };
+  };
+
+  // ── Fallback: no Sanity → platform + own Platform CMS variants ─────────────
   if (!serverEnv.sanity.projectId) {
-    return { ...buildPlatformCatalogue(), forms, emails };
+    return withOwn();
   }
 
   try {
@@ -128,9 +147,9 @@ export async function fetchVariantCatalogue(
     const platform = buildPlatformCatalogue();
 
     return {
-      hero:         mergeEntries(platform.hero,         heroRows,         tenantId ?? null),
-      proof:        mergeEntries(platform.proof,        proofRows,        tenantId ?? null),
-      cta:          mergeEntries(platform.cta,          ctaRows,          tenantId ?? null),
+      hero:         mergeEntries(platform.hero,         [...own.hero,  ...heroRows],  tenantId ?? null),
+      proof:        mergeEntries(platform.proof,        [...own.proof, ...proofRows], tenantId ?? null),
+      cta:          mergeEntries(platform.cta,          [...own.cta,   ...ctaRows],   tenantId ?? null),
       feature:      mergeEntries(platform.feature,      featureRows,      tenantId ?? null),
       conversion:   mergeEntries(platform.conversion,   conversionRows,   tenantId ?? null),
       notification: mergeEntries(platform.notification, notificationRows, tenantId ?? null),
@@ -139,7 +158,7 @@ export async function fetchVariantCatalogue(
     };
   } catch (err) {
     logger.warn("[fetchVariantCatalogue] Sanity query failed; using platform catalogue only.", { error: String(err) });
-    return { ...buildPlatformCatalogue(), forms, emails };
+    return withOwn();
   }
 }
 

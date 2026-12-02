@@ -7,11 +7,13 @@
  *
  *   1. Heading and one paragraph: three plans, a price per month, a free trial.
  *   2. The three plans: Starter, Growth, Pro.
- *   3. Four questions every buyer has: what counts as a visit, what happens
+ *   3. Outsourcing: rather not do it yourself? A link to /uitbesteden. No
+ *      price: it is on request.
+ *   4. Four questions every buyer has: what counts as a visit, what happens
  *      over the limit, how company lookups are paid, and the yearly discount.
- *   4. Credits: what they are for. Nothing is sold here; credits are bought
+ *   5. Credits: what they are for. Nothing is sold here; credits are bought
  *      in the account.
- *   5. Closing call to action.
+ *   6. Closing call to action.
  *
  * The page starts with the plans, because that is what a visitor came for.
  * Credits come last: they only matter once you look up companies.
@@ -38,6 +40,7 @@
 import Link from "next/link";
 import type { Metadata } from "next";
 import { BILLING_PLANS, type BillingPlan } from "@/billing/plans";
+import { trialNeedsPayment } from "@/billing/trial-signup";
 import { PlanCartButton } from "./_components/CartButtons";
 import { resolveOwnBlockVariant } from "@/lib/page-owned-variant";
 import { adviceFrom, type PricingAdvice } from "@/lib/pricing-advice";
@@ -46,7 +49,7 @@ import { CreditCalculator } from "./_components/CreditCalculator";
 
 export const metadata: Metadata = {
   title:       "Prijzen website personalisatie | Mister Chameleon",
-  description: "Vanaf € 149 per maand voor 25.000 gepersonaliseerde bezoeken. Bekijk de drie pakketten en probeer 14 dagen gratis.",
+  description: "Vanaf € 149 per maand, voor tot 1.500 gepersonaliseerde bezoeken. Bekijk de drie pakketten en probeer 14 dagen gratis.",
   alternates:  { canonical: "/prijzen" },
 };
 
@@ -88,11 +91,11 @@ const CREDIT_FACTS = [
   },
   {
     title: "Alleen met toestemming",
-    text:  "Je site zoekt alleen iets op bij een bezoeker die daar toestemming voor gaf. Bekijkt hij meer pagina's in hetzelfde bezoek, dan zoekt je site één keer.",
+    text:  "Je site verrijkt alleen de context van een bezoeker die daar toestemming voor gaf. Bekijkt hij meer pagina's in hetzelfde bezoek, dan gebeurt dat één keer.",
   },
   {
     title: "Je bepaalt het maximum",
-    text:  "Je stelt in je account een maximum per maand in. Daarboven zoekt je site niets meer op.",
+    text:  "Je stelt in je account een maximum per maand in. Daarboven verrijkt je site niets meer.",
   },
   {
     title: "Is je tegoed op, dan stopt het",
@@ -128,8 +131,8 @@ const QUESTIONS = [
     a: "Dan zien nieuwe bezoekers je gewone site. Er komt geen onverwachte rekening. Je kunt een bundel bijkopen of een pakket hoger gaan.",
   },
   {
-    q: "Opzoeken gaat met credits",
-    a: "Voor wat je site opzoekt, zoals het bedrijf achter een bezoek of de klant in je CRM, betaal je met credits. Eén credit is één cent. Je stelt zelf een maximum per maand in.",
+    q: "Context verrijken gaat met credits",
+    a: "Voor het verrijken van de context van een bezoek, zoals het bedrijf erachter of de klant in je CRM, betaal je met credits. Wat het kost hangt af van de bron. Eén credit is één cent. Je stelt zelf een maximum per maand in.",
   },
   {
     q: "Per jaar betalen is voordeliger",
@@ -201,6 +204,8 @@ function PlanCard({ plan, advised }: { plan: BillingPlan; advised?: BillingPlan[
         className="mt-4 rounded-lg px-3 py-2 text-sm"
         style={{ background: popular ? ON_INVERSE_TINT : "var(--bg-subtle)" }}
       >
+        {/* "tot": the number is a ceiling, not a quota you have to use. */}
+        <span style={{ color: muted }}>tot </span>
         <span className="font-semibold" style={{ color: strong }}>
           {count(plan.limits.personalizedSessionsPerMonth)}
         </span>{" "}
@@ -270,7 +275,9 @@ export default async function PrijzenPage() {
         </h1>
         <p className="mx-auto mt-5 max-w-2xl text-lg" style={{ color: "var(--text-muted)" }}>
           Drie pakketten. Je betaalt per maand voor een aantal gepersonaliseerde bezoeken.
-          Je kunt elk pakket 14 dagen gratis proberen. Je betaalt pas na 14 dagen.
+          {trialNeedsPayment()
+            ? "Je kunt elk pakket 14 dagen gratis proberen. Je betaalt pas na 14 dagen."
+            : "Je kunt elk pakket 14 dagen gratis proberen, zonder betaalgegevens. Daarna kies je zelf of je doorgaat."}
         </p>
       </section>
 
@@ -280,6 +287,32 @@ export default async function PrijzenPage() {
       <section id="pakketten" aria-label="Pakketten" className="mx-auto max-w-5xl px-6 pb-20">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
           {plans.map((plan) => <PlanCard key={plan.id} plan={plan} advised={advice?.planId as BillingPlan["id"] | undefined} />)}
+        </div>
+      </section>
+
+      {/* ── Outsourcing ──────────────────────────────────────────────────── */}
+      {/* The plans are the platform. Who would rather not do the work, can hand
+          it over: Mister Chameleon writes, sets up and improves. Price on
+          request, so no amount here (owner's request, 29 Nov 2026). */}
+      <section id="uitbesteden" aria-label="Uitbesteden" className="mx-auto max-w-5xl px-6 pb-20">
+        <div
+          className="flex flex-col gap-4 rounded-2xl border p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8"
+          style={{ background: "var(--card-bg)", borderColor: "var(--card-border)" }}
+        >
+          <div className="max-w-2xl">
+            <h2 className="text-xl font-bold sm:text-2xl" style={{ color: "var(--text)" }}>Liever niet zelf doen?</h2>
+            <p className="mt-2 text-base leading-relaxed" style={{ color: "var(--text-muted)" }}>
+              Dan doen wij het voor je. We schrijven de versies, richten het platform in en verbeteren het,
+              met een vast overleg over wat het opleverde. Je krijgt een voorstel op maat.
+            </p>
+          </div>
+          <Link
+            href="/uitbesteden"
+            className="inline-flex shrink-0 items-center justify-center rounded-lg px-5 py-3 text-sm font-semibold"
+            style={{ background: "var(--primary)", color: "var(--primary-text)" }}
+          >
+            Lees hoe uitbesteden werkt
+          </Link>
         </div>
       </section>
 
@@ -305,10 +338,10 @@ export default async function PrijzenPage() {
       {/* ── Credits ──────────────────────────────────────────────────────── */}
       <section id="credits" className="mx-auto max-w-5xl px-6 py-20">
         <div className="mx-auto max-w-2xl text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl" style={{ color: "var(--text)" }}>Credits, voor wat je site opzoekt</h2>
+          <h2 className="text-2xl font-bold sm:text-3xl" style={{ color: "var(--text)" }}>Credits, voor het verrijken van de context</h2>
           <p className="mt-3 text-base" style={{ color: "var(--text-muted)" }}>
-            Je pakket dekt je bezoeken. Credits betalen wat je site daarbij opzoekt, zoals het bedrijf
-            achter een bezoek of de klant in je CRM. Je hebt ze alleen nodig als je zo&apos;n bron aanzet.
+            Je pakket dekt je bezoeken. Credits betalen het verrijken van de context van een bezoek, zoals
+            het bedrijf erachter of de klant in je CRM. Je hebt ze alleen nodig als je zo&apos;n bron aansluit.
           </p>
         </div>
         <div className="mt-10 grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -324,13 +357,16 @@ export default async function PrijzenPage() {
           ))}
         </div>
         <p className="mx-auto mt-8 max-w-2xl text-center text-sm" style={{ color: "var(--text-muted)" }}>
-          Je begint zonder credits. Je koopt ze pas als je een bron aanzet waarvoor ze nodig zijn.
+          Je begint zonder credits. Je koopt ze pas als je een bron aansluit waarvoor ze nodig zijn.
         </p>
 
         {lookupPrices && (
           <>
             <div className="mx-auto mt-14 max-w-2xl">
-              <h3 className="text-center text-lg font-semibold" style={{ color: "var(--text)" }}>Wat een opzoeking kost</h3>
+              <h3 className="text-center text-lg font-semibold" style={{ color: "var(--text)" }}>Wat een contextverrijking kost</h3>
+              <p className="mt-2 text-center text-sm" style={{ color: "var(--text-muted)" }}>
+                Elke bron heeft een eigen prijs per verrijking. Je betaalt alleen voor de bronnen die je aansluit.
+              </p>
               <ul data-part="lookup-prices" className="mt-5 divide-y" style={{ borderColor: "var(--card-border)" }}>
                 {lookupRows(lookupPrices).map((row) => (
                   <li

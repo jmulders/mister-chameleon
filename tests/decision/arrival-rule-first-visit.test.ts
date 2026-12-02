@@ -46,14 +46,32 @@ describe("restsOnArrivalOnly", () => {
     assert.equal(restsOnArrivalOnly(group("or", field("source", "linkedin"), field("utmSource", "linkedin"))), true);
   });
 
-  it("says no for what the platform learns from a visit", () => {
-    for (const name of ["visitType", "timeOfDay", "device", "journey.funnelStage", "journey.intentScore", "interestPrimary", "companyType", "crm.isCustomer"]) {
+  it("says no for behaviour: what the platform learns from visits", () => {
+    for (const name of ["visitType", "pageViewCount", "priorVisitCount", "isReturningVisitor", "leadScore", "gaSessionCount",
+                        "journey.funnelStage", "journey.intentScore", "interestPrimary", "funnelStage", "engagementScore", "audienceSegmentIds"]) {
       assert.equal(restsOnArrivalOnly(field(name)), false, name);
     }
   });
 
+  it("says yes for other facts of the visit: time, device, entry page, company, place", () => {
+    for (const name of ["timeOfDay", "isWeekend", "device", "deviceType", "entryPath", "leadinfoBranchCode", "leadinfoEmployeesTotal",
+                        "companyName", "companyType", "industryGroup", "crm.isCustomer", "city", "locationIncomeBand", "isRaining"]) {
+      assert.equal(restsOnArrivalOnly(field(name)), true, name);
+    }
+  });
+
+  it("lets the rules from 29 Nov 2026 through: agency by company, landing page or campaign", () => {
+    const bureau = group("or",
+      field("leadinfoBranchCode", "73110"),
+      field("entryPath", "/cases/klantsites-in-een-omgeving"),
+      field("utmCampaign", "bureau", "contains"));
+    assert.equal(restsOnArrivalOnly(bureau), true);
+    assert.equal(restsOnArrivalOnly(group("or", field("timeOfDay", ["evening", "night"], "in"), field("isWeekend", true))), true);
+  });
+
   it("says no when arrival is only part of the condition", () => {
     assert.equal(restsOnArrivalOnly(group("and", field("source", "google"), field("visitType", "new"))), false);
+    assert.equal(restsOnArrivalOnly(group("or", field("leadinfoBranchCode", "73110"), field("pageViewCount", 3, "greater_than"))), false);
     // With "or" the match may have come from the other part.
     assert.equal(restsOnArrivalOnly(group("or", field("source", "google"), field("journey.intentScore", 50))), false);
     assert.equal(restsOnArrivalOnly(group("and", field("source", "linkedin"), group("or", field("utmMedium", "paid"), field("visitType", "new")))), false);
@@ -98,7 +116,7 @@ describe("the gate on a first visit", () => {
     assert.equal(out.plan.ctaKey, "cta_platform");
     assert.equal(out.anySlotGated, false);
     assert.deepEqual([out.gating.hero, out.gating.proof, out.gating.cta], [true, true, true]);
-    assert.match(out.gatingSummary, /where the visitor came from: hero, proof, cta/);
+    assert.match(out.gatingSummary, /facts of the visit: hero, proof, cta/);
   });
 
   it("keeps the theme behind the gate, also for an arrival rule", () => {
@@ -138,7 +156,8 @@ describe("the homepage pipeline", () => {
   });
 
   it("keeps the control group, the cap and bots on the default plan before any rule runs", () => {
-    assert.match(source, /const forceDefaultForBot = isControl \|\| isBotUserAgent/);
+    assert.match(source, /const isUaBot = isBotUserAgent\(h\.get\("user-agent"\)\);/);
+    assert.match(source, /const forceDefaultForBot = isControl \|\| isWarmup \|\| isUaBot;/);
     assert.match(source, /new RulesDecisionProvider\(tenantRulesConfig \?\? undefined, forceDefaultForBot,/);
   });
 });

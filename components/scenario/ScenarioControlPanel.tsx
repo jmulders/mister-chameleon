@@ -71,6 +71,10 @@ import { DEMO_FLOW_LIST, runDemoFlow, type DemoFlowProgress } from "./demo-flows
 import { applyScenarioOverride } from "./apply-scenario-override";
 import { shouldPollJourneyState, consoleIsActive, shouldFetchBackendState } from "./journey-poll";
 import { startsMinimized } from "./panel-start";
+import { TOUCH_LAYOUT_QUERY, HEADER_LINE, panelCloseSizes, panelWidthCss, escapeCloses } from "./panel-close";
+import {
+  demoControlsAskedInAddress, readDemoControlsEnabled, subscribeToDemoControls, writeDemoControlsEnabled,
+} from "./demo-controls-state";
 import { claimLauncherSide } from "@/lib/layout/floating-stack";
 import { getConsent } from "@/tracking/consent-store";
 import { ENRICHER_REGISTRY, type EnricherKey } from "@/lib/scenario/enricher-registry";
@@ -1665,6 +1669,9 @@ function WhyThisTab({ journey }: { journey: JourneyState | null }) {
   );
 }
 
+/** The debug page that lists every context variable of the current visit. */
+const ENGINE_DEBUG_PATH = "/engine-debug";
+
 // ── Tab 3: Live State ─────────────────────────────────────────────────────────
 
 // ── LiveStateTab sub-componenten ──────────────────────────────────────────────
@@ -2066,9 +2073,9 @@ export function ScenarioControlPanel({ scenarioPanel, scenarioPresets, scenarioO
       stored,
     });
   });
-  // Whether the DemoControlsToggle on /demo-controls has enabled the panel.
-  // Default true — absence of the key means "enabled".
-  const [demoControlsEnabled, setDemoControlsEnabled] = useState(true);
+  // Whether the visitor switched the console on, in the site menu or on
+  // /demo-controls. Off until they did: absence of the key means "off".
+  const [demoControlsEnabled, setDemoControlsEnabled] = useState(false);
 
   const [tab, setTabRaw] = useState<TabKey>(() => {
     // Restore the last-active tab from localStorage so it survives remounts
@@ -2108,23 +2115,19 @@ export function ScenarioControlPanel({ scenarioPanel, scenarioPresets, scenarioO
   useEffect(() => {
     setMounted(true);
     setVisible(shouldShowPanel());
-    // Read the demo-controls toggle state set by DemoControlsToggle.
-    try {
-      setDemoControlsEnabled(localStorage.getItem("mc_demo_controls_active") !== "0");
-    } catch { /* localStorage unavailable */ }
+    // An address with ?scenario=true is a request for the console: it switches
+    // it on for this browser, and the switch in the menu follows.
+    if (demoControlsAskedInAddress(window.location.search)) writeDemoControlsEnabled(true);
+    // Whether the visitor has the console switched on: the switch in the site
+    // menu and the one on /demo-controls set it (demo-controls-state.ts).
+    setDemoControlsEnabled(readDemoControlsEnabled());
   }, []);
 
-  // Listen for toggle changes dispatched by DemoControlsToggle (same tab).
-  useEffect(() => {
-    function handleToggle(e: Event) {
-      const detail = (e as CustomEvent<{ enabled: boolean }>).detail;
-      setDemoControlsEnabled(detail.enabled);
-      // Re-open when re-enabled; collapse to minimized when disabled.
-      if (detail.enabled) setMinimized(false);
-    }
-    window.addEventListener("mc_demo_controls_changed", handleToggle);
-    return () => window.removeEventListener("mc_demo_controls_changed", handleToggle);
-  }, []);
+  // Follow the two switches (same tab). Switched on, the console opens.
+  useEffect(() => subscribeToDemoControls((enabled) => {
+    setDemoControlsEnabled(enabled);
+    if (enabled) setMinimized(false);
+  }), []);
 
   // Force the panel open whenever the visitor is on /demo-controls
   // AND the toggle is enabled.
@@ -2135,6 +2138,41 @@ export function ScenarioControlPanel({ scenarioPanel, scenarioPresets, scenarioO
       setMinimized(false);
     }
   }, [pathname, demoControlsEnabled]);
+
+  // ── Opening and closing ───────────────────────────────────────────────────
+  //
+  // One place for both, so every control that opens or closes the console
+  // remembers the choice the same way. /demo-controls is not remembered as
+  // closed: that page exists to show the console.
+  const collapse = useCallback(() => {
+    try { if (pathname !== "/demo-controls") localStorage.setItem("mc_scenario_panel_minimized", "1"); } catch { /* ignore */ }
+    setMinimized(true);
+  }, [pathname]);
+  const expand = useCallback(() => {
+    try { localStorage.setItem("mc_scenario_panel_minimized", "0"); } catch { /* ignore */ }
+    setMinimized(false);
+  }, []);
+
+  // A finger needs larger targets than a mouse (see panel-close.ts).
+  const [touchLayout, setTouchLayout] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(TOUCH_LAYOUT_QUERY);
+    const sync  = () => setTouchLayout(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+
+  // Escape closes the open console, except while typing in one of its fields.
+  useEffect(() => {
+    if (minimized || !visible || !demoControlsEnabled) return;
+    const onKey = (e: KeyboardEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (escapeCloses(e.key, target?.tagName, target?.isContentEditable === true)) collapse();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [minimized, visible, demoControlsEnabled, collapse]);
 
   // The collapsed console is a button in the bottom-right corner. While it is
   // on screen it takes that side of the launcher row, so a corner toast sits
@@ -2446,7 +2484,8 @@ export function ScenarioControlPanel({ scenarioPanel, scenarioPresets, scenarioO
   if (!visible) return null;
   if (!demoControlsEnabled) return null;
 
-  const panelWidth = 360;
+  const panelWidth = panelWidthCss(360, 16);
+  const closeSizes = panelCloseSizes(touchLayout);
 
   return (
     <>
@@ -2480,12 +2519,16 @@ export function ScenarioControlPanel({ scenarioPanel, scenarioPresets, scenarioO
 
       {/* Floating toggle button (shown when panel is minimized) */}
       {minimized && (
-        <button onClick={() => { localStorage.setItem("mc_scenario_panel_minimized", "0"); setMinimized(false); }}
+        <button onClick={expand}
+          data-part="scenario-open"
+          aria-expanded={false}
+          aria-label="Open Scenario Control"
           style={{
             position: "fixed", bottom: 20, right: 20, zIndex: 9999,
             background: scenario.active ? "#ef4444" : "#1e293b",
-            color: "#fff", border: "none", borderRadius: 20, padding: "6px 14px",
-            fontSize: 11, fontWeight: 700, cursor: "pointer",
+            color: "#fff", border: "none", borderRadius: 999,
+            minHeight: closeSizes.opener.minHeight, padding: closeSizes.opener.padding,
+            fontSize: closeSizes.opener.fontSize, fontWeight: 700, cursor: "pointer",
             boxShadow: "0 2px 8px rgba(0,0,0,0.3)",
           }}>
           {scenario.active ? "⚡ SCENARIO ACTIVE" : "🎭 Scenario Control"}
@@ -2510,34 +2553,83 @@ export function ScenarioControlPanel({ scenarioPanel, scenarioPresets, scenarioO
             display: "flex", alignItems: "center", justifyContent: "space-between",
             flexShrink: 0,
           }}>
-            <div style={{ display: "flex", alignItems: "center", gap: 7 }}>
-              <span style={{ fontSize: 14 }}>🎭</span>
-              <div>
-                <div style={{ fontSize: 12, fontWeight: 700, color: "#111827" }}>
+            {/*
+              * The title is a button: the whole of it closes the console. It
+              * takes the room the links on the right leave, so on a phone it
+              * is a target half the width of the panel.
+              */}
+            <button
+              type="button"
+              data-part="scenario-title"
+              onClick={collapse}
+              aria-expanded={true}
+              aria-label="Close Scenario Control"
+              title="Close"
+              style={{ display: "flex", alignItems: "center", gap: 7, flex: 1, minWidth: 0,
+                alignSelf: "stretch", margin: "-9px 0 -9px -13px",
+                padding: closeSizes.compactHeader ? "9px 4px 9px 13px" : "9px 8px 9px 13px",
+                background: "transparent", border: "none", textAlign: "left",
+                font: "inherit", cursor: "pointer" }}>
+              {!closeSizes.compactHeader && <span style={{ fontSize: 14 }}>🎭</span>}
+              <span style={{ display: "block", minWidth: 0 }}>
+                <span style={{ ...HEADER_LINE, fontSize: 12, fontWeight: 700, color: "#111827" }}>
                   Scenario Control
-                </div>
+                </span>
                 {scenario.active ? (
-                  <div style={{ fontSize: 10, color: "#ef4444", fontWeight: 600 }}>
-                    ⚡ {scenario.label ?? "SCENARIO MODE ACTIVE"}
-                  </div>
+                  <span style={{ ...HEADER_LINE, fontSize: 10, color: "#ef4444", fontWeight: 600 }}>
+                    {/* On a phone the red says it already; the mark would cost the name its last letters. */}
+                    {closeSizes.compactHeader ? "" : "⚡ "}{scenario.label ?? "SCENARIO MODE ACTIVE"}
+                  </span>
                 ) : (
-                  <div style={{ fontSize: 10, color: "#9ca3af" }}>Real behavioral data</div>
+                  <span style={{ ...HEADER_LINE, fontSize: 10, color: "#9ca3af" }}>Real behavioral data</span>
                 )}
-              </div>
-            </div>
-            <div style={{ display: "flex", gap: 5 }}>
+              </span>
+            </button>
+            <div style={{ display: "flex", gap: 5, alignItems: "center" }}>
+              {/*
+                * The full list: every context variable of this visit with its
+                * value, its source and what a preset overrides. The tabs below
+                * show a part of it. In the header so it is there on every tab
+                * and never behind a notification at the foot of the page, and
+                * in a new tab so the page being looked at stays open.
+                */}
+              <a
+                data-part="scenario-debug-link"
+                href={ENGINE_DEBUG_PATH}
+                target="_blank"
+                rel="noopener"
+                title="Every context variable of this visit, with its value"
+                style={{ display: "inline-flex", alignItems: "center",
+                  minHeight: closeSizes.headerLinkMinHeight, boxSizing: "border-box",
+                  padding: "2px 7px", background: "#eef2ff", color: "#4338ca",
+                  borderRadius: 5, fontSize: 10, fontWeight: 700, textDecoration: "none",
+                  whiteSpace: "nowrap" }}
+              >
+                {closeSizes.compactHeader ? "Variables ↗" : "All variables ↗"}
+              </a>
               {scenario.active && (
-                <button onClick={() => { clearScenario(); triggerRefresh(); }}
-                  style={{ padding: "2px 7px", background: "#fee2e2", color: "#dc2626",
-                    border: "none", borderRadius: 5, fontSize: 10, fontWeight: 700,
-                    cursor: "pointer" }}>
+                <button
+                  type="button"
+                  data-part="scenario-exit"
+                  onClick={() => { clearScenario(); triggerRefresh(); }}
+                  aria-label="Exit the scenario"
+                  style={{ minHeight: closeSizes.headerExit.minHeight, padding: closeSizes.headerExit.padding,
+                    background: "#fee2e2", color: "#dc2626",
+                    border: "none", borderRadius: 5, fontSize: closeSizes.headerExit.fontSize, fontWeight: 700,
+                    cursor: "pointer", whiteSpace: "nowrap" }}>
                   Exit
                 </button>
               )}
-              <button onClick={() => { if (pathname !== "/demo-controls") localStorage.setItem("mc_scenario_panel_minimized", "1"); setMinimized(true); }}
-                style={{ padding: "2px 7px", background: "#f1f5f9", color: "#6b7280",
-                  border: "none", borderRadius: 5, fontSize: 11, cursor: "pointer" }}>
-                ▾
+              <button
+                type="button"
+                data-part="scenario-close"
+                onClick={collapse}
+                aria-label="Close Scenario Control"
+                style={{ minHeight: closeSizes.headerClose.minHeight, padding: closeSizes.headerClose.padding,
+                  background: "#1e293b", color: "#fff", border: "none", borderRadius: 999,
+                  fontSize: closeSizes.headerClose.fontSize, fontWeight: 700, cursor: "pointer",
+                  whiteSpace: "nowrap" }}>
+                Close ▾
               </button>
             </div>
           </div>
@@ -2555,18 +2647,24 @@ export function ScenarioControlPanel({ scenarioPanel, scenarioPresets, scenarioO
           )}
 
           {/* Tabs */}
-          <div style={{
-            display: "flex", borderBottom: "1px solid #e5e7eb",
-            background: "#f8fafc", flexShrink: 0,
-          }}>
+          <div
+            data-part="scenario-tabs"
+            style={{
+              display: "flex", borderBottom: "1px solid #e5e7eb",
+              background: "#f8fafc", flexShrink: 0,
+              overflowX: closeSizes.tabs.scroll ? "auto" : "visible",
+            }}>
             {TABS.map((t) => (
-              <button key={t.key} onClick={() => setTab(t.key)}
+              <button key={t.key} type="button" data-part="scenario-tab" onClick={() => setTab(t.key)}
+                aria-pressed={tab === t.key}
                 style={{
-                  flex: 1, padding: "6px 3px", border: "none", background: "transparent",
+                  flex: closeSizes.tabs.flex, minHeight: closeSizes.tabs.minHeight,
+                  padding: closeSizes.tabs.padding, border: "none", background: "transparent",
                   borderBottom: tab === t.key ? "2px solid #6366f1" : "2px solid transparent",
-                  fontSize: 10, fontWeight: tab === t.key ? 700 : 500,
+                  fontSize: closeSizes.tabs.fontSize,
+                  fontWeight: tab === t.key ? closeSizes.tabs.activeWeight : closeSizes.tabs.weight,
                   color: tab === t.key ? "#4f46e5" : "#9ca3af",
-                  cursor: "pointer",
+                  cursor: "pointer", whiteSpace: "nowrap",
                 }}>
                 {t.label}
               </button>
@@ -2581,6 +2679,7 @@ export function ScenarioControlPanel({ scenarioPanel, scenarioPresets, scenarioO
                 onApply={triggerRefresh}
                 overrides={effectiveOverrides}
                 timeOptions={scenarioPanel?.timeOptions}
+                moments={scenarioPanel?.moments}
               />
             )}
             {tab === "context" && (

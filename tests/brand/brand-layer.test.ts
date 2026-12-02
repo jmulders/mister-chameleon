@@ -68,7 +68,10 @@ describe("brand layer follows the applied preset", () => {
     const source = readFileSync("lib/brand/brand-layer.ts", "utf8");
     assert.doesNotMatch(source, /MARKETING_SITE_TENANT|process\.env|tenantId/);
     const layout = readFileSync("app/layout.tsx", "utf8");
-    assert.match(layout, /data-brand=\{brandLayerFor\(tenantSettings\?\.design, galleryCard\)/);
+    // Worked out once, because the theme signature needs it as well, and
+    // written on <html> from that one value.
+    assert.match(layout, /const brandLayer\s*=\s*brandLayerFor\(tenantSettings\?\.design, galleryCard\)/);
+    assert.match(layout, /data-brand=\{brandLayer\}/);
   });
 
   it("is written by the gallery apply when the preset carries one", () => {
@@ -445,6 +448,7 @@ describe("the hooks the stylesheet relies on", () => {
     "components/blocks/sections/FeatureGridBlock.tsx",
     "components/blocks/sections/CtaSectionBlock.tsx",
     "components/blocks/sections/TextSectionBlock.tsx",
+    "components/blocks/sections/ArticleMetaBlock.tsx",
     "components/blocks/NotificationBlock.tsx",
     "components/layout/footer/FooterCorporate.tsx",
     "components/layout/footer/FooterMinimal.tsx",

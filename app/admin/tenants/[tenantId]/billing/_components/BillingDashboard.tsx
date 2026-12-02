@@ -56,6 +56,7 @@ import {
   saveCreditSettingsAction,
   saveWalletCapAction,
   saveAutoReloadAction,
+  saveBillingDetailsAction,
   saveNotificationSettingsAction,
   addCreditsAction,
   reactivateWalletAction,
@@ -224,6 +225,33 @@ export interface BillingDashboardProps {
   sessionBuyStatus?:      "success" | "cancelled";
   /** Bundle ID that was just purchased (only present when sessionBuyStatus="success"). */
   sessionBoughtBundleId?: string;
+  /**
+   * A payment that came back without a final answer (Mollie).
+   * "pending" — not paid yet but still open: a slow method, or the answer is
+   *             on its way by webhook. The balance updates by itself.
+   * "problem" — paid, but the platform could not match it to a purchase.
+   */
+  paymentNotice?: "pending" | "problem" | "restored" | "method";
+  /**
+   * Set when Mollie is the provider and a subscription charge failed or was
+   * reversed: what the tenant can pay to restore the subscription.
+   */
+  mollieOverdue?: { amountCents: number; trialEnded?: boolean } | null;
+  /** True when a trial ended with no payment method: the subscription is paused. */
+  trialEnded?: boolean;
+  /**
+   * Who to invoice, and the country and VAT number that decide the VAT. Set
+   * when Mollie is the provider: there the platform adds the VAT itself.
+   */
+  billingDetails?: BillingDetailsView | null;
+  /** The invoices the platform issued for this tenant, newest first. */
+  platformInvoices?: PlatformInvoiceView[];
+  /**
+   * Set when Mollie is the payment provider: whether this tenant has given a
+   * mandate for automatic top-ups, and through which method. Absent means
+   * Stripe, and the Stripe payment method decides as before.
+   */
+  mollieMandate?: MollieMandateInfo | null;
   /**
    * Dunning (payment-due) settings for this tenant.
    * When present, the Payment Due Notifications panel is shown in the Plan tab.
@@ -490,16 +518,117 @@ function BalanceHero({
 
 // ── Alert banners ─────────────────────────────────────────────────────────────
 
+// ── Mollie: pay an open subscription amount ──────────────────────────────────
+
+function PayOverdueBanner({ tenantId, amountCents, trialEnded = false }: { tenantId: string; amountCents: number; trialEnded?: boolean }) {
+  const [busy,  setBusy]  = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function pay() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/billing/mollie/pay-overdue", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ tenantId }),
+      });
+      const json = await res.json() as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        setError(json.error ?? "Could not start the payment. Please try again.");
+        setBusy(false);
+        return;
+      }
+      window.location.href = json.url;
+    } catch {
+      setError("Network error. Please try again.");
+      setBusy(false);
+    }
+  }
+
+  // A trial that ended is not a missed payment: nothing was owed. Said calmly,
+  // in blue, with the same button behind it.
+  if (trialEnded) {
+    return (
+      <div data-part="trial-ended" className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+        <p className="text-sm font-semibold text-blue-900">Your trial has ended</p>
+        <p className="text-xs text-blue-800 mt-0.5">
+          Nothing was charged. Your site shows its ordinary pages again, and your account, rules and versions are
+          still here. Pay the first month of €{(amountCents / 100).toFixed(2)} to go on. By paying you also authorise
+          Mister Chameleon to collect the following months from the same account.
+        </p>
+        <button
+          type="button"
+          onClick={pay}
+          disabled={busy}
+          className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-blue-700 px-3 py-1.5 text-xs font-medium text-white hover:bg-blue-800 transition-colors disabled:opacity-60"
+        >
+          {busy ? "Opening…" : "Go on with this plan →"}
+        </button>
+        {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+      </div>
+    );
+  }
+
+  return (
+    <div className="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+      <p className="text-sm font-semibold text-red-800">
+        A subscription payment of €{(amountCents / 100).toFixed(2)} did not come through
+      </p>
+      <p className="text-xs text-red-700 mt-0.5">
+        Pay it now to keep your subscription running. By paying you also authorise Mister Chameleon to collect the
+        following months from the same account.
+      </p>
+      <button
+        type="button"
+        onClick={pay}
+        disabled={busy}
+        className="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-red-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-red-700 transition-colors disabled:opacity-50"
+      >
+        {busy ? "Opening…" : "Pay now →"}
+      </button>
+      {error && <p className="mt-2 text-xs text-red-700">{error}</p>}
+    </div>
+  );
+}
+
+// ── Mollie mandate (automatic top-ups) ────────────────────────────────────────
+
+export interface MollieMandateInfo {
+  /** True when a paid first payment gave the platform a mandate. */
+  authorised: boolean;
+  /** The method of that first payment: "ideal", "creditcard", … */
+  method:     string | null;
+}
+
+/** How a mandate's method reads to the tenant. */
+function mandateMethodLabel(method: string | null): string {
+  if (method === "creditcard") return "card";
+  if (method === "ideal")      return "direct debit, set up with iDEAL";
+  if (method === "directdebit") return "direct debit";
+  return method ?? "payment method on file";
+}
+
+/**
+ * Whether an automatic top-up can be charged at all. With Mollie that is the
+ * mandate, with Stripe the saved payment method.
+ */
+function canAutoReload(wallet: TenantWallet, mollieMandate?: MollieMandateInfo | null): boolean {
+  return mollieMandate ? mollieMandate.authorised : Boolean(wallet.stripe_payment_method_id);
+}
+
 function AlertBanners({
   wallet,
   reloadAttempts,
   statusKey,
   spendThisMonth,
+  mollieMandate,
 }: {
   wallet:         TenantWallet | null;
   reloadAttempts: WalletReloadAttempt[];
   statusKey:      keyof typeof WALLET_STATUS;
   spendThisMonth: number;
+  mollieMandate?: MollieMandateInfo | null;
 }) {
   const alerts: { icon: string; msg: string; level: "red" | "amber" }[] = [];
 
@@ -521,7 +650,7 @@ function AlertBanners({
   if (statusKey === "cap_reached") alerts.push({ icon: "◎", msg: ANOMALY_LABELS.MONTHLY_CAP_REACHED, level: "amber" });
   if (reloadAttempts[0]?.status === "failed")
     alerts.push({ icon: "↺", msg: ANOMALY_LABELS.AUTO_RELOAD_FAILED, level: "red" });
-  if (wallet?.auto_reload_enabled && !wallet.stripe_payment_method_id)
+  if (wallet?.auto_reload_enabled && !canAutoReload(wallet, mollieMandate))
     alerts.push({ icon: "💳", msg: ANOMALY_LABELS.AUTO_RELOAD_NO_METHOD, level: "amber" });
 
   if (alerts.length === 0) return null;
@@ -902,13 +1031,17 @@ function AutoReloadCard({
   tenantId,
   wallet,
   reloadAttempts,
+  mollieMandate,
 }: {
   tenantId:       string;
   wallet:         TenantWallet | null;
   reloadAttempts: WalletReloadAttempt[];
+  mollieMandate?: MollieMandateInfo | null;
 }) {
   const [pending, startTransition] = useTransition();
   const [saved,   setSaved]        = useState(false);
+  const [authorising,    setAuthorising]    = useState(false);
+  const [authoriseError, setAuthoriseError] = useState<string | null>(null);
   const [autoEnabled, setAutoEnabled] = useState(wallet?.auto_reload_enabled ?? false);
   const [triggerVal,  setTriggerVal]  = useState(String(wallet?.auto_reload_trigger_cents ?? 500));
   const [amountVal,   setAmountVal]   = useState(String(wallet?.auto_reload_amount_cents  ?? 5000));
@@ -928,6 +1061,29 @@ function AutoReloadCard({
       if (r.ok) setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     });
+  }
+
+  async function handleAuthorise() {
+    setAuthorising(true);
+    setAuthoriseError(null);
+    try {
+      const res = await fetch("/api/billing/mollie/authorise", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ tenantId, amountCents: parseInt(amountVal, 10) || 0 }),
+      });
+      const json = await res.json() as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        setAuthoriseError(json.error ?? "Could not start the payment. Please try again.");
+        setAuthorising(false);
+        return;
+      }
+      // Off to the Mollie checkout. The page unmounts, no state to reset.
+      window.location.href = json.url;
+    } catch {
+      setAuthoriseError("Network error. Please try again.");
+      setAuthorising(false);
+    }
   }
 
   return (
@@ -972,15 +1128,47 @@ function AutoReloadCard({
             </div>
           </div>
 
-          <div className={`rounded-lg border px-3 py-2 text-xs ${
-            wallet.stripe_payment_method_id
-              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-              : "border-amber-200 bg-amber-50 text-amber-700"
-          }`}>
-            {wallet.stripe_payment_method_id
-              ? `✓ Payment method linked`
-              : `⚠ No payment method. Auto-reload will not fire`}
-          </div>
+          {mollieMandate ? (
+            // Mollie: the tenant authorises automatic top-ups by paying the first one.
+            mollieMandate.authorised ? (
+              <div className="rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-700">
+                ✓ Automatic top-ups authorised ({mandateMethodLabel(mollieMandate.method)})
+                {mollieMandate.method !== "creditcard" && (
+                  <span className="block mt-0.5 text-emerald-600">
+                    A direct debit takes a few working days. The balance is added when the bank confirms it.
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700 space-y-2">
+                <p>⚠ Not authorised yet. Auto-reload will not fire.</p>
+                <p className="text-amber-800">
+                  Pay the first top-up of €{((parseInt(amountVal, 10) || 0) / 100).toFixed(2)} (plus VAT) now. By paying it you
+                  authorise Mister Chameleon to collect later automatic top-ups of the amount set above from the same
+                  account, within the monthly cap. You can switch auto-reload off at any time.
+                </p>
+                <button
+                  type="button"
+                  onClick={handleAuthorise}
+                  disabled={authorising}
+                  className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-brand-700 transition-colors disabled:opacity-50"
+                >
+                  {authorising ? "Opening…" : "Pay first top-up and authorise →"}
+                </button>
+                {authoriseError && <p className="text-red-600">{authoriseError}</p>}
+              </div>
+            )
+          ) : (
+            <div className={`rounded-lg border px-3 py-2 text-xs ${
+              wallet.stripe_payment_method_id
+                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                : "border-amber-200 bg-amber-50 text-amber-700"
+            }`}>
+              {wallet.stripe_payment_method_id
+                ? `✓ Payment method linked`
+                : `⚠ No payment method. Auto-reload will not fire`}
+            </div>
+          )}
 
           {lastAttempt && (
             <div className={`rounded-lg border px-3 py-2 text-xs ${
@@ -1003,6 +1191,271 @@ function AutoReloadCard({
 }
 
 // ── PART 8: Stripe / payment status ──────────────────────────────────────────
+
+// ── Invoices issued by the platform ───────────────────────────────────────────
+
+export interface PlatformInvoiceView {
+  number:      string;
+  issuedAt:    string;
+  description: string;
+  grossCents:  number;
+  paid:        boolean;
+}
+
+function PlatformInvoicesCard({ tenantId, invoices }: { tenantId: string; invoices: PlatformInvoiceView[] }) {
+  return (
+    <Card>
+      <SectionTitle sub="Every charge gets an invoice. It is also mailed to the address in your billing details.">
+        Invoices
+      </SectionTitle>
+      {invoices.length === 0 ? (
+        <p className="text-sm text-neutral-400">No invoices yet.</p>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-sm">
+            <thead>
+              <tr className="text-left text-xs font-medium text-neutral-500">
+                <th className="py-2 pr-3">Number</th>
+                <th className="py-2 pr-3">Date</th>
+                <th className="py-2 pr-3">For</th>
+                <th className="py-2 pr-3 text-right">Total</th>
+                <th className="py-2 pr-3">Status</th>
+                <th className="py-2" />
+              </tr>
+            </thead>
+            <tbody>
+              {invoices.map((inv) => (
+                <tr key={inv.number} className="border-t border-neutral-100">
+                  <td className="py-2 pr-3 font-mono text-xs text-neutral-700">{inv.number}</td>
+                  <td className="py-2 pr-3 text-neutral-600">{fmtDateTime(inv.issuedAt).split(",")[0]}</td>
+                  <td className="py-2 pr-3 text-neutral-700">{inv.description}</td>
+                  <td className="py-2 pr-3 text-right text-neutral-900">€{(inv.grossCents / 100).toFixed(2)}</td>
+                  <td className="py-2 pr-3">
+                    <Badge
+                      label={inv.paid ? "Paid" : "Open"}
+                      bg={inv.paid ? "bg-emerald-100" : "bg-amber-100"}
+                      text={inv.paid ? "text-emerald-700" : "text-amber-700"}
+                    />
+                  </td>
+                  <td className="py-2 text-right">
+                    <a
+                      href={`/api/billing/invoices/${inv.number}/pdf?tenantId=${encodeURIComponent(tenantId)}`}
+                      className="text-xs font-medium text-brand-600 hover:underline"
+                    >
+                      PDF
+                    </a>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+// ── Billing details ───────────────────────────────────────────────────────────
+
+export interface BillingDetailsView {
+  company_name:  string | null;
+  address_line:  string | null;
+  postal_code:   string | null;
+  city:          string | null;
+  country:       string;
+  vat_number:    string | null;
+  invoice_email: string | null;
+  /** What these details come to: "21% VAT", or why it is 0%. */
+  vatLine:       string;
+}
+
+/**
+ * Who the invoices go to, and the two fields that decide the VAT: the country
+ * and the VAT number. Changing them changes what later charges cost, so the
+ * card says what holds now.
+ */
+function BillingDetailsCard({ tenantId, details }: { tenantId: string; details: BillingDetailsView }) {
+  const [pending, startTransition] = useTransition();
+  const [saved,   setSaved]        = useState(false);
+  const [error,   setError]        = useState<string | null>(null);
+  const [form, setForm] = useState({
+    company_name:  details.company_name  ?? "",
+    address_line:  details.address_line  ?? "",
+    postal_code:   details.postal_code   ?? "",
+    city:          details.city          ?? "",
+    country:       details.country,
+    vat_number:    details.vat_number    ?? "",
+    invoice_email: details.invoice_email ?? "",
+  });
+  const set = (key: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [key]: e.target.value }));
+
+  function handleSave(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    startTransition(async () => {
+      const r = await saveBillingDetailsAction(tenantId, form);
+      if (!r.ok) { setError(r.error); return; }
+      setSaved(true);
+      setTimeout(() => window.location.reload(), 900);
+    });
+  }
+
+  const input = "w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-neutral-300";
+  const label = "mb-1 block text-xs font-medium text-neutral-600";
+  const incomplete = !details.company_name || !details.address_line || !details.postal_code || !details.city;
+
+  return (
+    <Card>
+      <SectionTitle sub="Who your invoices go to. The country and the VAT number decide the VAT on what you are charged.">
+        Billing details
+      </SectionTitle>
+      <form onSubmit={handleSave} className="space-y-3">
+        <div>
+          <label className={label}>Company name</label>
+          <input className={input} value={form.company_name} onChange={set("company_name")} autoComplete="organization" />
+        </div>
+        <div>
+          <label className={label}>Address</label>
+          <input className={input} value={form.address_line} onChange={set("address_line")} autoComplete="street-address" />
+        </div>
+        <div className="grid grid-cols-3 gap-3">
+          <div>
+            <label className={label}>Postal code</label>
+            <input className={input} value={form.postal_code} onChange={set("postal_code")} autoComplete="postal-code" />
+          </div>
+          <div>
+            <label className={label}>City</label>
+            <input className={input} value={form.city} onChange={set("city")} autoComplete="address-level2" />
+          </div>
+          <div>
+            <label className={label}>Country code</label>
+            <input className={input} value={form.country} onChange={set("country")} maxLength={2} placeholder="NL" autoComplete="country" />
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <div>
+            <label className={label}>VAT number <span className="font-normal text-neutral-400">(optional)</span></label>
+            <input className={input} value={form.vat_number} onChange={set("vat_number")} placeholder="NL123456789B01" />
+          </div>
+          <div>
+            <label className={label}>Send invoices to</label>
+            <input className={input} type="email" value={form.invoice_email} onChange={set("invoice_email")} autoComplete="email" />
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+          Prices exclude VAT. With these details: <strong>{details.vatLine}</strong>
+        </div>
+        {incomplete && (
+          <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+            ⚠ An invoice needs your company name and full address. Please complete them.
+          </div>
+        )}
+        {error && <p className="text-xs text-red-600">{error}</p>}
+
+        <div className="flex justify-end">
+          <SaveButton pending={pending} saved={saved} />
+        </div>
+      </form>
+    </Card>
+  );
+}
+
+// ── Mollie: payment method and subscription state ────────────────────────────
+//
+// The Stripe card next to this one leads to Stripe's customer portal. Mollie
+// has none. What a tenant needs from it is here: which payment method is on
+// file, and a way to set one up or replace it. That goes through a payment of
+// one cent, because at Mollie a payment method is a mandate and a mandate
+// comes from a payment that is really paid.
+
+function MolliePaymentCard({ tenantId, subscription, mollieMandate }: {
+  tenantId:      string;
+  subscription:  Subscription | null;
+  mollieMandate: MollieMandateInfo;
+}) {
+  const [busy,  setBusy]  = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function verify() {
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/billing/mollie/payment-method", {
+        method:  "POST",
+        headers: { "Content-Type": "application/json" },
+        body:    JSON.stringify({ tenantId }),
+      });
+      const json = await res.json() as { url?: string; error?: string };
+      if (!res.ok || !json.url) {
+        setError(json.error ?? "Could not start the verification. Please try again.");
+        setBusy(false);
+        return;
+      }
+      window.location.href = json.url;
+    } catch {
+      setError("Network error. Please try again.");
+      setBusy(false);
+    }
+  }
+
+  const status = subscription?.status ?? null;
+  const rows: { label: string; value: React.ReactNode; warn?: boolean }[] = [
+    { label: "Payment provider", value: <span className="text-sm text-neutral-700">Mollie</span> },
+    {
+      label: "Subscription",
+      value: status
+        ? <Badge
+            label={status}
+            bg={status === "active" ? "bg-emerald-100" : status === "trialing" ? "bg-blue-100" : status === "past_due" ? "bg-amber-100" : status === "unpaid" ? "bg-red-100" : "bg-neutral-100"}
+            text={status === "active" ? "text-emerald-700" : status === "trialing" ? "text-blue-700" : status === "past_due" ? "text-amber-700" : status === "unpaid" ? "text-red-700" : "text-neutral-600"}
+          />
+        : <span className="text-neutral-400 text-sm">No subscription</span>,
+    },
+    {
+      label: "Payment method",
+      value: mollieMandate.authorised
+        ? <span className="text-sm text-neutral-700">{mandateMethodLabel(mollieMandate.method)}</span>
+        : <span className="text-neutral-400 text-sm">None</span>,
+      warn: !mollieMandate.authorised && (status === "active" || status === "trialing"),
+    },
+  ];
+
+  return (
+    <Card>
+      <SectionTitle sub="The payment method your subscription and top-ups are collected from.">
+        {LABELS.SECTION_PAYMENT}
+      </SectionTitle>
+      <dl className="space-y-2">
+        {rows.map((row) => (
+          <div key={row.label} className={`flex items-center justify-between rounded-lg px-3 py-2 ${row.warn ? "bg-amber-50" : "bg-neutral-50"}`}>
+            <dt className="text-xs font-medium text-neutral-500">{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <div className="mt-4 space-y-2">
+        <p className="text-xs text-neutral-500">
+          {mollieMandate.authorised
+            ? "To use another account or card, verify it with a payment of €0.01. "
+            : "Set up a payment method with a payment of €0.01. "}
+          By paying it you authorise Mister Chameleon to collect your subscription and automatic top-ups from that
+          account. It replaces the payment method on file.
+        </p>
+        <button
+          type="button"
+          onClick={verify}
+          disabled={busy}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white hover:bg-brand-700 transition-colors disabled:opacity-50"
+        >
+          {busy ? "Opening…" : mollieMandate.authorised ? "Change payment method →" : "Set up payment method →"}
+        </button>
+        {error && <p className="text-xs text-red-600">{error}</p>}
+      </div>
+    </Card>
+  );
+}
 
 function StripeStatusCard({ tenantId, stripeModeInfo, subscription, wallet, onNavigateToSubscription }: {
   tenantId:                  string;
@@ -2513,9 +2966,10 @@ function BuyCreditsPanel({ tenantId, bundles }: { tenantId: string; bundles: Cre
 
               <p className="mb-4 text-2xl font-bold text-neutral-900">
                 €{priceEuro}
+                <span className="ml-1 text-xs font-normal text-neutral-400">excl. VAT</span>
               </p>
 
-              {bundle.stripePrice ? (
+              {(bundle.purchasable ?? Boolean(bundle.stripePrice)) ? (
                 <button
                   onClick={() => handleBuy(bundle.id)}
                   disabled={isAnyLoading}
@@ -2881,7 +3335,7 @@ function StripePaymentsTab({
               ? new Date(invoices[0].createdAt).toLocaleDateString("en-GB", {
                   day: "numeric", month: "short", year: "numeric",
                 })
-              : ": "}
+              : "none"}
           </p>
         </div>
       </div>
@@ -2944,10 +3398,10 @@ function StripePaymentsTab({
                     {inv.periodStart && inv.periodEnd ? (
                       <>
                         {new Date(inv.periodStart).toLocaleDateString("en-GB", { day: "numeric", month: "short" })}
-                        {": "}
+                        {" to "}
                         {new Date(inv.periodEnd).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}
                       </>
-                    ) : ": "}
+                    ) : "none"}
                   </td>
                   <td className="py-2.5 pr-4 text-right font-medium tabular-nums">
                     {formatCurrency(inv.status === "paid" ? inv.amountPaid : inv.amountDue, inv.currency)}
@@ -3018,6 +3472,12 @@ export function BillingDashboard({
   sessionBundles,
   sessionBuyStatus,
   sessionBoughtBundleId,
+  paymentNotice,
+  mollieMandate,
+  mollieOverdue,
+  trialEnded = false,
+  billingDetails,
+  platformInvoices,
   dunningSettings,
   stripeInvoices = [],
   stripeInvoicesError,
@@ -3041,7 +3501,68 @@ export function BillingDashboard({
       <BalanceHero wallet={wallet} spendToday={spendToday} spendThisMonth={spendThisMonth} statusKey={statusKey} tenantId={tenantId} isSuperAdmin={isSuperAdmin} />
 
       {/* Alert banners */}
-      <AlertBanners wallet={wallet} reloadAttempts={reloadAttempts} statusKey={statusKey} spendThisMonth={spendThisMonth} />
+      <AlertBanners wallet={wallet} reloadAttempts={reloadAttempts} statusKey={statusKey} spendThisMonth={spendThisMonth} mollieMandate={mollieMandate} />
+
+      {/* An open subscription payment the tenant can settle themselves (Mollie) */}
+      {mollieOverdue && paymentNotice !== "restored" && (
+        <PayOverdueBanner tenantId={tenantId} amountCents={mollieOverdue.amountCents} trialEnded={mollieOverdue.trialEnded === true} />
+      )}
+      {/* The same news without Mollie: the plans below are how the tenant goes on. */}
+      {trialEnded && !mollieOverdue && paymentNotice !== "restored" && (
+        <div data-part="trial-ended" className="mb-4 rounded-xl border border-blue-200 bg-blue-50 px-4 py-3">
+          <p className="text-sm font-semibold text-blue-900">Your trial has ended</p>
+          <p className="text-xs text-blue-800 mt-0.5">
+            Nothing was charged. Your site shows its ordinary pages again, and your account, rules and versions are
+            still here. Choose a plan on the Plan tab to go on.
+          </p>
+        </div>
+      )}
+      {paymentNotice === "method" && (
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+          <span className="mt-0.5 text-emerald-500">✓</span>
+          <div>
+            <p className="text-sm font-semibold text-emerald-800">Payment method saved</p>
+            <p className="text-xs text-emerald-700 mt-0.5">
+              Your subscription and automatic top-ups are collected from this account from now on.
+            </p>
+          </div>
+        </div>
+      )}
+      {paymentNotice === "restored" && (
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3">
+          <span className="mt-0.5 text-emerald-500">✓</span>
+          <div>
+            <p className="text-sm font-semibold text-emerald-800">Payment received</p>
+            <p className="text-xs text-emerald-700 mt-0.5">
+              Your subscription is active again. Later months are collected from the account you just paid with.
+            </p>
+          </div>
+        </div>
+      )}
+
+      {/* A payment without a final answer yet, or one that needs a look */}
+      {paymentNotice === "pending" && (
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3">
+          <span className="mt-0.5 text-amber-500">…</span>
+          <div>
+            <p className="text-sm font-semibold text-amber-800">Payment in progress</p>
+            <p className="text-xs text-amber-700 mt-0.5">
+              Your bank has not confirmed the payment yet. Your balance is updated as soon as it does. You do not need to pay again.
+            </p>
+          </div>
+        </div>
+      )}
+      {paymentNotice === "problem" && (
+        <div className="mb-4 flex items-start gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3">
+          <span className="mt-0.5 text-red-500">!</span>
+          <div>
+            <p className="text-sm font-semibold text-red-800">We could not process this payment automatically</p>
+            <p className="text-xs text-red-700 mt-0.5">
+              Nothing has been added to your balance. Please contact support and do not pay again.
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* Purchase result banner — shown after returning from credit-bundle Checkout */}
       {buyStatus === "success" && (
@@ -3152,16 +3673,24 @@ export function BillingDashboard({
             <NoWalletState />
           ) : (
             <>
-              {/* PART 8: Stripe status */}
-              <StripeStatusCard
-                tenantId={tenantId}
-                stripeModeInfo={stripeModeInfo}
-                subscription={subscription}
-                wallet={wallet}
-                onNavigateToSubscription={() => setTab("subscription")}
-              />
+              {/* PART 8: payment status. Mollie has no portal: its own card. */}
+              {mollieMandate ? (
+                <>
+                  <MolliePaymentCard tenantId={tenantId} subscription={subscription} mollieMandate={mollieMandate} />
+                  {billingDetails && <BillingDetailsCard tenantId={tenantId} details={billingDetails} />}
+                  <PlatformInvoicesCard tenantId={tenantId} invoices={platformInvoices ?? []} />
+                </>
+              ) : (
+                <StripeStatusCard
+                  tenantId={tenantId}
+                  stripeModeInfo={stripeModeInfo}
+                  subscription={subscription}
+                  wallet={wallet}
+                  onNavigateToSubscription={() => setTab("subscription")}
+                />
+              )}
               {/* PART 6: Auto-reload */}
-              <AutoReloadCard tenantId={tenantId} wallet={wallet} reloadAttempts={reloadAttempts} />
+              <AutoReloadCard tenantId={tenantId} wallet={wallet} reloadAttempts={reloadAttempts} mollieMandate={mollieMandate} />
               {/* Notifications */}
               <NotificationCard tenantId={tenantId} wallet={wallet} />
             </>
@@ -3396,9 +3925,17 @@ function SessionsTab({
             </div>
           )}
 
+          {cap.onTrial && (
+            <p className="mt-3 text-xs text-neutral-500">
+              On trial: up to {fmtN(cap.planLimit ?? 0)} personalised sessions, counted from the start of the trial.
+              The monthly sessions of the plan apply once the subscription starts.
+            </p>
+          )}
           {cap.overLimit && (
             <p className="mt-3 text-xs text-red-600 font-medium">
-              Cap reached. Visitors are receiving the default experience until the month resets or credits are purchased.
+              {cap.onTrial
+                ? "Trial limit reached. Visitors are receiving the default experience until the subscription starts or credits are purchased."
+                : "Cap reached. Visitors are receiving the default experience until the month resets or credits are purchased."}
             </p>
           )}
         </div>
@@ -3452,9 +3989,12 @@ function SessionsTab({
                   )}
                 </div>
 
-                <p className="mb-4 text-2xl font-bold text-neutral-900">€{priceEuro}</p>
+                <p className="mb-4 text-2xl font-bold text-neutral-900">
+                  €{priceEuro}
+                  <span className="ml-1 text-xs font-normal text-neutral-400">excl. VAT</span>
+                </p>
 
-                {bundle.stripePrice ? (
+                {(bundle.purchasable ?? Boolean(bundle.stripePrice)) ? (
                   <button
                     onClick={() => handleBuyBundle(bundle.id)}
                     disabled={isAnyLoading}

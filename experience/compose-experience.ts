@@ -297,7 +297,7 @@ export async function composeHomepageExperience(
   // Extended slots (feature, conversion) are fetched concurrently alongside
   // core slots — but their results do NOT trigger the fallback cascade.
   // If a key is absent from the plan, the fetch is skipped (null short-circuit).
-  const [hero, proof, cta, feature, conversion, notification] = await Promise.all([
+  const [hero, proof, cta, feature, conversion, notification, highlight] = await Promise.all([
     cmsProvider.getHeroVariant(plan.heroKey),
     cmsProvider.getProofVariant(plan.proofKey),
     cmsProvider.getCTAVariant(plan.ctaKey),
@@ -305,6 +305,8 @@ export async function composeHomepageExperience(
     plan.featureKey      ? cmsProvider.getFeatureVariant(plan.featureKey)           : Promise.resolve(null),
     plan.conversionKey   ? cmsProvider.getConversionVariant(plan.conversionKey)     : Promise.resolve(null),
     plan.notificationKey ? cmsProvider.getNotificationVariant(plan.notificationKey) : Promise.resolve(null),
+    // The highlight renders like a feature block, from its own key.
+    plan.highlightKey    ? cmsProvider.getFeatureVariant(plan.highlightKey)         : Promise.resolve(null),
   ]);
 
   // ── Step 3: Validate core slots; fall back if any is missing ─────────────
@@ -383,6 +385,7 @@ export async function composeHomepageExperience(
     ...(isNonNull(feature)      && { feature:      feature      as FeatureBlockData      }),
     ...(isNonNull(conversion)   && { conversion:   conversion   as ConversionBlockData   }),
     ...(isNonNull(notification) && { notification: notification as NotificationBlockData }),
+    ...(isNonNull(highlight)    && { highlight:    highlight    as FeatureBlockData      }),
     plan,
   };
 
@@ -393,6 +396,7 @@ export async function composeHomepageExperience(
     ...(isNonNull(feature)      && plan.featureKey      && { featureKey:      plan.featureKey      }),
     ...(isNonNull(conversion)   && plan.conversionKey   && { conversionKey:   plan.conversionKey   }),
     ...(isNonNull(notification) && plan.notificationKey && { notificationKey: plan.notificationKey }),
+    ...(isNonNull(highlight)    && plan.highlightKey    && { highlightKey:    plan.highlightKey    }),
   };
 
   const meta: ExperienceComposerMeta = {

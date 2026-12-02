@@ -44,6 +44,7 @@ import type { ExperiencePlan }             from "@/decision/types";
 import { buildDecisionContext }            from "@/decision/context/build-decision-context";
 import type { EnrichmentDebugInfo }        from "@/decision/context/build-decision-context";
 import { isBotUserAgent }                  from "@/decision/context/detect-bot";
+import { isWarmupHeader, WARMUP_HEADER }   from "@/lib/warmup/warmup-request";
 import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { createCMSProvider, createPreviewCMSProvider, createDraftStatamicProvider } from "@/cms";
 import { getDraft } from "@/lib/statamic-draft-store";
@@ -72,6 +73,7 @@ import {
   injectKnownLeadContext,
   forceKnownLeadSegment,
 } from "@/lib/abm/apply-known-lead";
+import { LEAD_COOKIE, readLeadCookie } from "@/lib/abm/lead-cookie";
 import { recordVisitorProfile, abmLeadToPerson } from "@/lib/lead-base/record-visitor-profile";
 import { getKnownFirmographics, getReturningProfileSignals } from "@/lib/lead-base/visitor-profiles-store";
 import { recordVisitorEvent }              from "@/lib/lead-base/visitor-events-store";
@@ -194,9 +196,10 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
   const h             = await headers();
   const cookieHeader  = h.get("cookie");
   // Keep-warm pings (from /api/cron/keep-warm) carry this header. They exist
-  // only to keep the serverless function + data caches warm, so they must never
-  // consume enrichment credits — billing is disabled for them below.
-  const isWarmup      = h.get("x-mc-warmup") === "1";
+  // only to keep the serverless function + data caches warm, so they must cost
+  // nothing: no enrichment credit (billing is disabled below), no AI call, no
+  // personalisation and no counted session (the caller reads isWarmup).
+  const isWarmup      = isWarmupHeader(h.get(WARMUP_HEADER));
   const cookieStore   = await cookies();
   const localeRaw     = cookieStore.get(LOCALE_COOKIE)?.value ?? "";
   const locale        = isSupportedLocale(localeRaw) ? localeRaw : DEFAULT_LOCALE;
@@ -358,7 +361,12 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
   // Serving exclusion: clear User-Agent bots get the default experience (no
   // personalization). Kept separate from `isControl` so the holdout distribution
   // is unaffected — bot measurement exclusion is handled in recordVisitorProfile.
-  const forceDefaultForBot = isControl || isBotUserAgent(h.get("user-agent"));
+  // A warm-up ping is nobody: it gets the default experience as well.
+  //
+  // The bot verdict is kept on its own: the caller needs it to count no session
+  // for a visitor that was served the default page for being a bot.
+  const isUaBot = isBotUserAgent(h.get("user-agent"));
+  const forceDefaultForBot = isControl || isWarmup || isUaBot;
 
   const rulesProvider = new RulesDecisionProvider(tenantRulesConfig ?? undefined, forceDefaultForBot, tenantConfig.tenantId, sessionId, consent);
   const baseDecisionProvider = new ExperimentDecisionProvider(
@@ -377,7 +385,11 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
 
   let decisionProvider: DecisionProvider = baseDecisionProvider;
 
-  if (aiConfig.mode === "shadow") {
+  // A warm-up ping never reaches an AI provider: every call costs money, and
+  // a ping every few minutes would be most of the calls on a quiet site.
+  const aiMode = isWarmup ? "off" : aiConfig.mode;
+
+  if (aiMode === "shadow") {
     try {
       const aiProvider = createAiProvider(aiConfig.shadowProvider);
       decisionProvider = new ShadowAiDecisionProvider(
@@ -393,7 +405,7 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
         error: err instanceof Error ? err.message : String(err),
       });
     }
-  } else if (aiConfig.mode === "live") {
+  } else if (aiMode === "live") {
     try {
       const aiProvider = createAiProvider(aiConfig.liveProvider);
       decisionProvider = new AiDecisionProvider(
@@ -546,6 +558,9 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
 
   // ── ABM known-lead — phase 1: firmographics BEFORE segment evaluation ─────
   //
+  // Only with personalization consent: readLeadCookie() returns nothing without
+  // it, so a cookie from before the visitor said no is not used.
+  //
   // Resolve the lead referenced by the mc_lead cookie (set by /go/{token}) and
   // load its firmographics (companyName / companyIndustry / companySize /
   // targetAccountMatched) into the enrichment context, plus attach the knownLead
@@ -553,7 +568,9 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
   // firmographics auto-match the known account. Fail-open: any error → no-op.
   let abmLead: Awaited<ReturnType<typeof resolveActiveKnownLead>> = null;
   try {
-    abmLead = await resolveActiveKnownLead(cookieStore.get("mc_lead")?.value);
+    abmLead = await resolveActiveKnownLead(
+      readLeadCookie(cookieStore.get(LEAD_COOKIE)?.value, consent),
+    );
     if (abmLead && !isControl) {
       injectKnownLeadContext(
         postScenarioInput as unknown as import("@/decision/decision-context").DecisionContext,
@@ -900,8 +917,10 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
           experience.plan,
           journeyForGating,
           defaultPlan,
-          // A rule that rests only on where the visitor came from is as certain
-          // on the first page view as later, so its slots pass the gate.
+          // A rule that rests only on facts of the visit (where the visitor came
+          // from, the time, the entry page, the recognised company, the place)
+          // is as certain on the first page view as later, so its slots pass
+          // the gate. Behaviour stays gated. See decision/arrival-rule.ts.
           arrivalPlanOf(
             rulesProvider.lastMatchedRuleId
               ? tenantRulesConfig?.rules?.find((r) => r.id === rulesProvider.lastMatchedRuleId)
@@ -996,6 +1015,12 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
     // the variants a preset forced as if a visitor had earned them.
     analyticsAllowed: consent.analytics && consent.personalization && !scenarioOverrides,
     sessionCap,
+    // A keep-warm ping, proven by its header. The caller counts no session
+    // and writes no analytics for it.
+    isWarmup,
+    // A bot by User-Agent, the same verdict that forced the default plan
+    // above. The caller counts no session for it.
+    isUaBot,
     personalizationGroup,
     // Experiment
     appliedExperiment,

@@ -101,6 +101,8 @@ import type { IndexablePath, ProvisionResult, TestConnectionResult } from "./cms
 import type { TenantSettings } from "@/tenant/types";
 import { mapStatamicSeoFields } from "@/cms/mappers/statamic/seo-fields";
 import { dateOnly, isPublishedBy, newestEntriesFirst, newestFirst } from "./listing-dates";
+import { articleHeaderFor } from "./article-header";
+import { beforeClosingCall, relatedSectionFor } from "./article-related";
 import { tagsWithThemes } from "./listing-themes";
 import { inTeamOrder } from "./team-order";
 
@@ -1807,6 +1809,8 @@ export class StatamicProvider implements CMSProvider {
         page_blocks?:      unknown;
         // dates, as Statamic gives them (see listing-dates.ts for the two shapes)
         date?:             unknown;
+        // the themes of an article (see listing-themes.ts for the two shapes)
+        theme?:            unknown;
         last_modified?:    unknown;
         updated_at?:       unknown;
         // team_members fields
@@ -1864,7 +1868,56 @@ export class StatamicProvider implements CMSProvider {
       }
 
       const resolvedBlocks = await this.resolveFaqBlocks(rawBlocks);
-      const sections = mapStatamicPageBlocksToSections(resolvedBlocks);
+      const blockSections  = mapStatamicPageBlocksToSections(resolvedBlocks);
+
+      // An article opens with a header made from what the entry already has:
+      // its theme, title, excerpt, date, reading time and overview image. An
+      // entry whose editor put a header block of their own keeps that one.
+      const header = collectionHandle === "blog" && !blockSections.some((s) => s?._type === "articleMeta")
+        ? articleHeaderFor({
+            title:         entry.title,
+            date:          entry.date,
+            theme:         entry.theme,
+            excerpt:       entry.excerpt,
+            coverImageUrl: this.resolveAssetUrl(
+              entry.overview_image as Array<{ url?: string; permalink?: string } | string> | string | undefined,
+            ),
+          }, rawBlocks)
+        : null;
+      const opened = header ? [header, ...blockSections] : blockSections;
+
+      // An article closes with a row of other articles to read, before its
+      // call to action. An entry whose editor put a row of their own in the
+      // blocks keeps that one. The row is an extra: when the list of articles
+      // cannot be read, the article is shown without it.
+      let related: ReturnType<typeof relatedSectionFor> = null;
+      if (collectionHandle === "blog" && !blockSections.some((s) => s?._type === "relatedContent")) {
+        try {
+          type RelatedEntry = Pick<CollEntry, "title" | "date" | "theme" | "excerpt" | "overview_image"> & { overview_image_hover?: unknown };
+          type AssetField   = Array<{ url?: string; permalink?: string } | string> | string | undefined;
+          const others = await this.client.fetchAll<RelatedEntry>("blog", 100);
+          related = relatedSectionFor(
+            { slug: entrySlug, theme: entry.theme },
+            others.map((other) => ({
+              id:            other.id,
+              slug:          other.slug,
+              title:         other.title,
+              date:          other.date,
+              theme:         other.theme,
+              excerpt:       other.excerpt,
+              imageUrl:      this.resolveAssetUrl(other.overview_image as AssetField),
+              hoverImageUrl: this.resolveAssetUrl(other.overview_image_hover as AssetField),
+            })),
+            new Date(),
+          );
+        } catch (relatedErr) {
+          logger.warn("[StatamicProvider] article: failed to read the other articles for its closing row", {
+            slug:  entrySlug,
+            error: relatedErr instanceof Error ? relatedErr.message : String(relatedErr),
+          });
+        }
+      }
+      const sections = related ? beforeClosingCall(opened, related) : opened;
 
       return {
         id:             entry.id ?? entrySlug,
@@ -3406,8 +3459,16 @@ export class StatamicProvider implements CMSProvider {
       { collection: PAGES_COLLECTION, prefix: "" },
       ...Object.entries(COLLECTION_PATH_MAP).map(([prefix, collection]) => ({ collection, prefix })),
     ];
+    // Read past the data cache. The cache answers with the list it has and
+    // refreshes afterwards. A sitemap is asked for rarely, so every crawler
+    // got the list as it was at the visit before: on 28 Nov 2026 the live
+    // sitemap still listed 41 addresses an hour and a half after six pages
+    // were published, and 47 on the request after that.
+    // When the fresh read fails the cached list is the fallback: a list from
+    // a minute or an hour ago is better than an error, and far better than a
+    // sitemap without that collection.
     const twice = (collection: string) =>
-      this.client.fetchAll<SitemapEntryFields>(collection, SITEMAP_ENTRY_LIMIT)
+      this.client.fetchAll<SitemapEntryFields>(collection, SITEMAP_ENTRY_LIMIT, { fresh: true })
         .catch(() => this.client.fetchAll<SitemapEntryFields>(collection, SITEMAP_ENTRY_LIMIT));
     const lists = await Promise.all(sources.map(({ collection }) =>
       collection === PAGES_COLLECTION

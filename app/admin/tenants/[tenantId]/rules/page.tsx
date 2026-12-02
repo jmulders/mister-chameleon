@@ -99,6 +99,7 @@ export default async function TenantRulesPage({
           </div>
         }
         initialConfig={result.config}
+        unsavedSeed={result.seed}
         variantCatalogue={variantCatalogue}
         saveAction={boundSave}
         resetAction={boundReset}

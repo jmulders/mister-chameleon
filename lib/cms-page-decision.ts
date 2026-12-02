@@ -83,6 +83,7 @@ import {
   injectKnownLeadContext,
   forceKnownLeadSegment,
 } from "@/lib/abm/apply-known-lead";
+import { LEAD_COOKIE, readLeadCookie } from "@/lib/abm/lead-cookie";
 import { recordVisitorProfile, abmLeadToPerson } from "@/lib/lead-base/record-visitor-profile";
 import { recordVisitorEvent }      from "@/lib/lead-base/visitor-events-store";
 import { getReturningProfileSignals } from "@/lib/lead-base/visitor-profiles-store";
@@ -92,7 +93,7 @@ import {
   applySessionCap,
   servesDefaultExperience,
 }                                        from "@/lib/lead-base/holdout";
-import { checkSessionSoftCapRemembered, recordPersonalizedSession } from "@/billing/plan-enforcement";
+import { checkSessionSoftCapRemembered, countsAsPersonalizedSession, recordPersonalizedSession } from "@/billing/plan-enforcement";
 import { after }                     from "next/server";
 import { getTenantAiRuntimeConfig } from "@/ai/config";
 import { createAiProvider }        from "@/ai/providers/create-ai-provider";
@@ -346,7 +347,12 @@ export async function resolveSlugPageConfig(
     // Skipped over the cap: the visitor got the default page, so there is
     // nothing to bill — and counting it would inflate the counter that decides
     // the cap in the first place.
-    if (!sessionCap.overLimit) {
+    //
+    // Skipped for a bot by User-Agent as well: it is served the default plan
+    // below, and without cookies every request of it would be a new session.
+    // The rule lives in countsAsPersonalizedSession(), shared with the homepage.
+    const isUaBot = isBotUserAgent(request.headers.get("user-agent"));
+    if (countsAsPersonalizedSession({ overLimit: sessionCap.overLimit, isBot: isUaBot })) {
       void recordPersonalizedSession(tenantId, webSessionId, sessionCap).catch(() => null);
     }
 
@@ -358,7 +364,7 @@ export async function resolveSlugPageConfig(
     // Serving exclusion: clear UA bots get the default experience. Separate from
     // `isControl` so the holdout distribution is unaffected (bot measurement
     // exclusion lives in recordVisitorProfile).
-    const forceDefaultForBot = isControl || isBotUserAgent(request.headers.get("user-agent"));
+    const forceDefaultForBot = isControl || isUaBot;
 
     const baseDecisionProvider = new ExperimentDecisionProvider(
       new RulesDecisionProvider(tenantRulesConfig ?? undefined, forceDefaultForBot, tenantId, sessionId, consent),
@@ -449,10 +455,14 @@ export async function resolveSlugPageConfig(
     // A lead's personalized URL can target any page (e.g. /pricing), so fold the
     // lead into this page's context too. Inject firmographics first so segments
     // defined on them auto-match. Fail-open: any error → normal personalization.
-    const leadCookie = (request.headers.get("cookie") ?? "")
-      .split(";").map((c) => c.trim())
-      .find((c) => c.startsWith("mc_lead="))
-      ?.slice("mc_lead=".length);
+    // Only with personalization consent (see lib/abm/lead-cookie.ts).
+    const leadCookie = readLeadCookie(
+      (request.headers.get("cookie") ?? "")
+        .split(";").map((c) => c.trim())
+        .find((c) => c.startsWith(`${LEAD_COOKIE}=`))
+        ?.slice(`${LEAD_COOKIE}=`.length),
+      consent,
+    );
 
     let abmLead: Awaited<ReturnType<typeof resolveActiveKnownLead>> = null;
     try {
