@@ -786,7 +786,10 @@ export type ContextBlockKey =
   | "cta"
   | "feature"
   | "conversion"
-  | "notification";
+  | "notification"
+  // The highlighted article or use case, chosen by highlight-only rules apart
+  // from the winning plan. Rendered as a feature block from plan.highlightKey.
+  | "highlight";
 
 /**
  * CMS-authored page section block types.

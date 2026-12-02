@@ -560,3 +560,43 @@ export function getTenantAiRuntimeConfig(
   // Pass it directly to the shared resolver; null/undefined falls back to env.
   return resolveWithAiSettings(tenant?.ai);
 }
+
+// ── AI assistant in the admin (docs/design/ai-assistent.md) ───────────────────
+//
+//   ASSISTANT_ENABLED   Comma-separated tenant ids, or "all". Empty or absent:
+//                       the assistant is off everywhere.
+//   ASSISTANT_MODEL     Default "claude-sonnet-5-5".
+//   ANTHROPIC_API_KEY   The platform key; the assistant has no per-tenant key.
+
+/** Settings for the admin assistant. Server only. */
+export interface AssistantRuntimeConfig {
+  /** Tenant ids the assistant is switched on for; "all" for every tenant. */
+  enabledFor: readonly string[] | "all";
+  modelId:    string;
+  apiKey:     string | null;
+}
+
+export const ASSISTANT_DEFAULT_MODEL = "claude-sonnet-5-5";
+
+/** Pure: parse ASSISTANT_ENABLED. */
+export function parseAssistantEnabled(raw: string | null | undefined): readonly string[] | "all" {
+  const value = (raw ?? "").trim();
+  if (value.toLowerCase() === "all") return "all";
+  return value.split(",").map((s) => s.trim()).filter((s) => s !== "");
+}
+
+export function getAssistantRuntimeConfig(): AssistantRuntimeConfig {
+  const model = (process.env.ASSISTANT_MODEL ?? "").trim();
+  const key   = (process.env.ANTHROPIC_API_KEY ?? "").trim();
+  return {
+    enabledFor: parseAssistantEnabled(process.env.ASSISTANT_ENABLED),
+    modelId:    model || ASSISTANT_DEFAULT_MODEL,
+    apiKey:     key || null,
+  };
+}
+
+/** Pure: is the assistant on for this tenant? */
+export function assistantEnabledFor(config: Pick<AssistantRuntimeConfig, "enabledFor" | "apiKey">, tenantId: string): boolean {
+  if (!config.apiKey || !tenantId) return false;
+  return config.enabledFor === "all" || config.enabledFor.includes(tenantId);
+}

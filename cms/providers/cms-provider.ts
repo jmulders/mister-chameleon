@@ -102,7 +102,7 @@ export type ProvisionResult =
  * Result of a `testConnection()` call.
  *
  *   ok: true  — the provider can reach the CMS and read content.
- *     provider    — the provider name ("sanity", "storyblok", "statamic", "mock").
+ *     provider    — the provider name ("platform", "sanity", "storyblok", "statamic", "mock").
  *     readAccess  — true when at least one read was successful.
  *
  *   ok: false — connectivity or auth failed.

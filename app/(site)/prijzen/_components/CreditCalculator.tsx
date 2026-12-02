@@ -35,7 +35,9 @@ const FIELD_STYLE = { background: "var(--bg)", borderColor: "var(--card-border)"
 
 export function CreditCalculator({ prices }: { prices: PublicLookupPrices }) {
   const id = useId();
-  const [visits, setVisits]         = useState(25_000);
+  // Starts at what Starter includes, so the first answer is for a site that
+  // fits the smallest plan (billing/plans.ts; a test keeps the two equal).
+  const [visits, setVisits]         = useState(1_500);
   const [consent, setConsent]       = useState(50);
   const [recognised, setRecognised] = useState(10);
   const [on, setOn] = useState<Record<SourceKey, boolean>>(
@@ -144,7 +146,7 @@ export function CreditCalculator({ prices }: { prices: PublicLookupPrices }) {
           </p>
         </div>
         <p className="mt-3 text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
-          Dit is een bovengrens. Wat je site al weet, zoekt hij niet opnieuw op. Je echte verbruik zie je in je account.
+          Dit is een bovengrens. Wat je site al weet, verrijkt hij niet opnieuw. Je echte verbruik zie je in je account.
         </p>
       </div>
     </div>

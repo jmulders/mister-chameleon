@@ -55,6 +55,7 @@
 import { cookies } from "next/headers";
 import type { PageConfig, ContextSlotData, ContextSlotId, ResolvedContextSlot, PageItem } from "@/page-config";
 import type { CMSProvider } from "@/cms";
+import type { FeatureBlockData } from "@/cms/types";
 import { createCMSProvider } from "@/cms";
 import { HeroBlock }          from "@/components/blocks/HeroBlock";
 import { ProofBlock }         from "@/components/blocks/ProofBlock";
@@ -165,6 +166,7 @@ function ContextSlotRenderer(props: ContextSlotRendererProps) {
     : slotId === "proof" ? contextData.proof
     : slotId === "cta"   ? contextData.cta
     : slotId === "feature" ? contextData.feature
+    : slotId === "highlight" ? contextData.highlight
     : undefined;
   // The effect scope sits INSIDE the token scope so the animated wrapper inherits
   // the block's scoped CSS variables (mirrors ContentBlockRenderer). When the slot
@@ -182,6 +184,41 @@ function ContextSlotRenderer(props: ContextSlotRendererProps) {
         {inner}
       </BlockEffectScope>
     </BlockThemeScope>
+  );
+}
+
+/**
+ * Adapt FeatureBlockData (CMS shape: title/body/icon) to the FeatureGridBlock
+ * shape (heading/features[]/description). Shared by the feature and the
+ * highlight slot.
+ */
+function renderFeatureSlot(feature: FeatureBlockData, layoutOverride: { layoutVariant?: string }) {
+  const featureVariant = feature.layoutVariant ?? "feature_grid_3up";
+  // A card's link: the spotlight draws it as a button from ctaLabel/ctaHref.
+  // Every other layout draws the "Lees meer" link under the card, so the
+  // same two fields are handed over as that link there.
+  const linksUnderCard = featureVariant !== "feature_spotlight";
+  const featureData = {
+    heading:  feature.title,
+    features: feature.items.map((item) => ({
+      title:       item.title,
+      description: item.body,
+      icon:        item.icon,
+      // Spotlight fields — passed through so feature_spotlight can render them.
+      media:       item.media,
+      price:       item.price,
+      ctaLabel:    item.ctaLabel,
+      ctaHref:     item.ctaHref,
+      mediaSide:   item.mediaSide,
+      ...(linksUnderCard && featureLinkHref(item.ctaHref) ? { linkHref: featureLinkHref(item.ctaHref), linkLabel: item.ctaLabel } : {}),
+    })),
+  };
+  return (
+    <FeatureGridBlock
+      data={featureData}
+      variant={featureVariant}
+      {...layoutOverride}
+    />
   );
 }
 
@@ -239,38 +276,15 @@ function renderContextSlotInner({ slotId, contextData, layoutVariant, tokenConte
         />
       );
 
-    case "feature": {
+    case "feature":
       if (!contextData.feature) return null;
-      // Adapt FeatureBlockData (CMS shape: title/body/icon) →
-      //       FeatureGridBlockData (component shape: heading/features[]/description)
-      const featureVariant = contextData.feature.layoutVariant ?? "feature_grid_3up";
-      // A card's link: the spotlight draws it as a button from ctaLabel/ctaHref.
-      // Every other layout draws the "Lees meer" link under the card, so the
-      // same two fields are handed over as that link there.
-      const linksUnderCard = featureVariant !== "feature_spotlight";
-      const featureData = {
-        heading:  contextData.feature.title,
-        features: contextData.feature.items.map((item) => ({
-          title:       item.title,
-          description: item.body,
-          icon:        item.icon,
-          // Spotlight fields — passed through so feature_spotlight can render them.
-          media:       item.media,
-          price:       item.price,
-          ctaLabel:    item.ctaLabel,
-          ctaHref:     item.ctaHref,
-          mediaSide:   item.mediaSide,
-          ...(linksUnderCard && featureLinkHref(item.ctaHref) ? { linkHref: featureLinkHref(item.ctaHref), linkLabel: item.ctaLabel } : {}),
-        })),
-      };
-      return (
-        <FeatureGridBlock
-          data={featureData}
-          variant={featureVariant}
-          {...layoutOverride}
-        />
-      );
-    }
+      return renderFeatureSlot(contextData.feature, layoutOverride);
+
+    // The highlighted article or use case: a feature block from its own key,
+    // chosen by the highlight-only rules (usually feature_spotlight).
+    case "highlight":
+      if (!contextData.highlight) return null;
+      return renderFeatureSlot(contextData.highlight, layoutOverride);
 
     case "conversion":
       if (!contextData.conversion) return null;
