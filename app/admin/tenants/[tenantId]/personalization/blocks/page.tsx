@@ -16,6 +16,7 @@ import { ADAPTIVE_SLOT_REGISTRY }   from "@/decision/types";
 import { listAdaptiveBlocksAction }  from "@/lib/adaptive-blocks/adaptive-blocks-actions";
 import { getAdaptiveBlockByKey }     from "@/lib/adaptive-blocks/adaptive-blocks-store";
 import { buildRuleUsageIndex, type RuleUsageRef } from "@/lib/adaptive-blocks/rules-usage";
+import { tenantHasBlocksWithPrefix } from "@/lib/adaptive-blocks/resolve-slot-blocks";
 import { loadTenantRulesConfig }     from "@/decision/rules/load-tenant-rules";
 import { getTenantById }             from "@/tenant/server";
 import { listDesignEffectSets }      from "@/lib/design-effect-sets/effect-sets-store";
@@ -34,6 +35,14 @@ interface Props {
  * (Content › Forms), which also owns fields, email routing, storage, Turnstile.
  */
 const FORM_SLOT_KEYS = ["contact", "application", "appointment"] as const;
+
+const HIGHLIGHT_SLOT = {
+  id:          "highlight",
+  label:       "Highlight",
+  description: "A highlighted article or use case for one audience, picked by a highlight-only rule apart from the winning rule.",
+  keyPrefix:   "highlight_",
+  knownKeys:   [] as readonly string[],
+};
 
 export default async function TenantBlocksPage({ params }: Props) {
   const { tenantId } = await params;
@@ -117,13 +126,19 @@ export default async function TenantBlocksPage({ params }: Props) {
       {/* Slot sections */}
       <TenantBlocksClient
         tenantId={tenantId}
-        slots={ADAPTIVE_SLOT_REGISTRY.map((s) => ({
-          id:          s.id,
-          label:       s.label,
-          description: s.description,
-          keyPrefix:   s.keyPrefix,
-          knownKeys:   s.knownKeys,
-        }))}
+        slots={[
+          ...ADAPTIVE_SLOT_REGISTRY.map((s) => ({
+            id:          s.id,
+            label:       s.label,
+            description: s.description,
+            keyPrefix:   s.keyPrefix,
+            knownKeys:   s.knownKeys,
+          })),
+          // Highlight blocks are the tenant's own (a highlight-only rule picks
+          // one); the platform has no catalogue for them. Show the tab when the
+          // tenant has any, so they can be seen and edited here.
+          ...(tenantHasBlocksWithPrefix(HIGHLIGHT_SLOT.keyPrefix, tenantId, allBlocks) ? [HIGHLIGHT_SLOT] : []),
+        ]}
         allBlocks={allBlocks}
         ruleUsage={ruleUsage}
         initialSlotModes={tenant?.adaptiveSlots ?? null}
