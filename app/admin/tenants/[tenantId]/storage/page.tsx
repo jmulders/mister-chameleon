@@ -31,7 +31,7 @@ export default async function TenantStoragePage({ params }: Props) {
       {/* Header */}
       <div>
         <h1 className="text-xl font-semibold text-neutral-900">Asset storage</h1>
-        <p className="mt-1 text-sm text-neutral-500 max-w-xl">
+        <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
           Choose which storage provider is used when uploading assets for this tenant.
           Leave on <strong className="text-neutral-700">Platform default</strong> unless
           this tenant needs a dedicated provider.

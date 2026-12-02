@@ -51,7 +51,7 @@ export default async function AiPolicyPage({
     <div className="p-4 sm:p-8">
       <div className="mb-8">
         <h1 className="text-xl font-semibold text-neutral-900">AI Policy</h1>
-        <p className="mt-1 text-sm text-neutral-500 max-w-2xl">
+        <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
           Control the AI mode and confidence threshold for each AI sub-system.
           Changes apply immediately. Shadow mode lets you observe AI decisions
           safely before enabling live serving.

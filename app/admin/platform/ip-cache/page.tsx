@@ -18,21 +18,11 @@ import {
   HARD_RETENTION_MATCH_MS,
   HARD_RETENTION_NO_MATCH_MS,
 } from "@/enrichment/ip-company-cache-ttl";
-import type { ReactNode } from "react";
+import { PlatformFact as Fact } from "@/components/admin/PlatformFact";
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
 const days = (ms: number) => `${Math.round(ms / DAY_MS)} days`;
 
-function Fact({ title, tone = "plain", children }: { title: string; tone?: "plain" | "warn"; children: ReactNode }) {
-  const box = tone === "warn" ? "border-amber-200 bg-amber-50" : "border-neutral-200 bg-white";
-  const text = tone === "warn" ? "text-amber-800" : "text-neutral-600";
-  return (
-    <div className={`rounded-lg border px-4 py-3 ${box}`}>
-      <dt className={`text-xs font-semibold ${tone === "warn" ? "text-amber-900" : "text-neutral-900"}`}>{title}</dt>
-      <dd className={`mt-1 text-xs leading-relaxed ${text}`}>{children}</dd>
-    </div>
-  );
-}
 
 export const dynamic = "force-dynamic";
 

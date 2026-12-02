@@ -51,7 +51,7 @@ export function AdPricingForm({ initial }: { initial: AdPricing }) {
   return (
     <form
       onSubmit={(e) => { e.preventDefault(); save(); }}
-      className="max-w-2xl overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm"
+      className="w-full overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-sm"
     >
       <Section title="Advertiser rates" note="What a new ad costs unless the advertiser sets its own rate.">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

@@ -100,7 +100,7 @@ export default async function TenantInterestProfilesPage({
       <div className="mb-8 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Interest profiles</h1>
-          <p className="mt-1 text-sm text-neutral-500 max-w-xl">
+          <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
             Manage interest profiles for{" "}
             <span className="font-medium text-neutral-700">{tenant.name ?? tenantId}</span>.{" "}
             Toggle platform-wide profiles on or off for this tenant.

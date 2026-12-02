@@ -84,7 +84,7 @@ export default async function TenantBlocksPage({ params }: Props) {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Adaptive blocks</h1>
-          <p className="mt-1 text-sm text-neutral-500 max-w-2xl">
+          <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
             Manage the personalised content for each adaptive slot on this tenant&apos;s site, and set
             per slot how a variant is selected with the <em>Mode</em> control (AI-assisted, rules-only,
             or a fixed key).
@@ -157,7 +157,7 @@ export default async function TenantBlocksPage({ params }: Props) {
               managed under Content → Forms
             </span>
           </div>
-          <p className="mt-0.5 text-xs text-neutral-400 max-w-2xl">
+          <p className="mt-0.5 text-xs text-neutral-400 max-w-5xl">
             Forms are adaptive too. Each type can have layout, copy, and field variants, targeted by a
             rule just like the slots above. Variants and delivery settings (fields, email, storage) are
             edited on each form&apos;s page.

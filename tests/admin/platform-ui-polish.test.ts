@@ -50,3 +50,17 @@ test("IP cache intro reads the TTLs from the cache module", () => {
   }
   assert.ok(!/max-w-3xl/.test(src), "intro should use the full width");
 });
+
+test("platform intros use the page width: no narrow paragraph, facts in a grid", () => {
+  for (const f of ["app/admin/platform/ad-pricing/page.tsx", "app/admin/platform/publishers/page.tsx", "app/admin/platform/ip-cache/page.tsx"]) {
+    const src = readFileSync(f, "utf8");
+    assert.doesNotMatch(src, /max-w-(xl|2xl|3xl)/, f);
+    assert.match(src, /<(PlatformFact|Fact)\b/, f);
+  }
+  assert.match(readFileSync("app/admin/platform/ad-pricing/page.tsx", "utf8"), /xl:grid-cols-\[minmax\(0,42rem\)_minmax\(0,1fr\)\]/);
+});
+
+test("page intros are not squeezed into a narrow column", () => {
+  const header = readFileSync("components/admin/AdminPageHeader.tsx", "utf8");
+  assert.match(header, /<div className="min-w-0 max-w-5xl flex-1">/);
+});
