@@ -38,7 +38,7 @@ export function TenantFinalizeCard({ tenantId, currentBaseUrl }: { tenantId: str
         </label>
         <label className="block">
           <span className="mb-1 block text-xs font-medium text-neutral-600">Public domain (apex)</span>
-          <input className={inputCls} value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="steunles.nl" />
+          <input className={inputCls} value={domain} onChange={(e) => setDomain(e.target.value)} placeholder="example.com" />
         </label>
       </div>
 
