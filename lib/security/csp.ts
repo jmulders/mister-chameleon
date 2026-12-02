@@ -54,13 +54,19 @@ export interface BuildCspOptions {
   nonce: string;
   /** Development relaxes frame-ancestors (localhost CP) and drops upgrade-insecure. */
   isDev: boolean;
+  /**
+   * Whether the policy is sent as the enforcing header (default: cspEnforced()).
+   * upgrade-insecure-requests only works there: in a report-only policy the
+   * browser ignores it and logs a console error on every page.
+   */
+  enforce?: boolean;
 }
 
 /**
  * Build the CSP directive string. Pure and deterministic given its inputs +
  * env, so it is unit-testable.
  */
-export function buildContentSecurityPolicy({ nonce, isDev }: BuildCspOptions): string {
+export function buildContentSecurityPolicy({ nonce, isDev, enforce = cspEnforced() }: BuildCspOptions): string {
   const sb = supabaseOrigin();
   const extraCp = cpOrigins();
 
@@ -126,7 +132,7 @@ export function buildContentSecurityPolicy({ nonce, isDev }: BuildCspOptions): s
     ["manifest-src", "'self'"],
   ];
 
-  if (!isDev) directives.push(["upgrade-insecure-requests", ""]);
+  if (!isDev && enforce) directives.push(["upgrade-insecure-requests", ""]);
 
   return directives
     .map(([k, v]) => (v ? `${k} ${v}` : k))
