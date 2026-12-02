@@ -80,7 +80,7 @@ export function SnippetOriginsEditor({ tenantId, initialOrigins }: Props) {
               type="text"
               value={row}
               onChange={(e) => update(i, e.target.value)}
-              placeholder="nascita.nl"
+              placeholder="example.com"
               className="rounded-lg border border-neutral-200 px-3 py-2 font-mono text-sm text-neutral-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
             />
             <button
@@ -130,7 +130,7 @@ export function SnippetOriginsEditor({ tenantId, initialOrigins }: Props) {
         <ul className="space-y-2 pt-1 text-xs text-neutral-500">
           <li className="flex gap-2">
             <span className="text-indigo-400">•</span>
-            Enter bare hostnames (e.g. <code className="font-mono bg-neutral-100 px-1 rounded">nascita.nl</code>). Scheme, port and path are ignored.
+            Enter bare hostnames (e.g. <code className="font-mono bg-neutral-100 px-1 rounded">example.com</code>). Scheme, port and path are ignored.
           </li>
           <li className="flex gap-2">
             <span className="text-indigo-400">•</span>
