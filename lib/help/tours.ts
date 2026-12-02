@@ -126,7 +126,7 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "leads", version: 1, section: "leads", title: "Rondleiding door Leads",
+    id: "leads", version: 2, section: "leads", title: "Rondleiding door Leads",
     steps: [
       {
         target: "leads-filters",
@@ -146,7 +146,7 @@ export const TOURS: readonly Tour[] = [
       {
         target: "leads-table",
         title: "Wie er langskwam",
-        body: "Elke rij is een bezoeker. Het gekleurde getal is de leadscore. Hoe hoger, hoe warmer.",
+        body: "Elke rij is een bezoeker. Het gekleurde getal is de leadscore, en Next step zegt wat je nu het beste kunt doen. Klik op de score om te zien hoe hij is opgebouwd.",
         section: "scoring",
       },
     ],
