@@ -78,7 +78,7 @@ export default async function BillingDefaultsPage() {
     : STATIC_DEFAULTS;
 
   return (
-    <div className="p-4 sm:p-8 max-w-6xl">
+    <div className="p-4 sm:p-8">
 
       {/* ── Billing tab navigation ───────────────────────────────────────────── */}
       <div className="mb-2">

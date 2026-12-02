@@ -1,6 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
+import { crumbHref } from "@/lib/admin/breadcrumbs";
 import Link            from "next/link";
 import { Fragment }    from "react";
 import { ResponsiveSidebar, SidebarMenuButton } from "@/components/admin/ResponsiveSidebar";
@@ -32,7 +33,7 @@ function AdminTopBar() {
   const parts   = pathname.split("/").filter(Boolean);
   const crumbs: { label: string; href: string }[] = parts.map((seg, i) => ({
     label: humanize(seg),
-    href:  "/" + parts.slice(0, i + 1).join("/"),
+    href:  crumbHref(parts, i),
   }));
 
   return (

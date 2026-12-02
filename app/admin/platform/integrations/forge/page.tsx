@@ -25,7 +25,7 @@ export default async function IntegrationsForgesPage() {
   const result = await getPlatformForgeSettingsAction();
 
   return (
-    <div className="p-4 sm:p-8 max-w-4xl space-y-5">
+    <div className="p-4 sm:p-8 space-y-5">
 
       {/* Page header */}
       <div>

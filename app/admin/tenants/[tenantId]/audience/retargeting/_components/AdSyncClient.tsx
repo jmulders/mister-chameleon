@@ -10,6 +10,7 @@
  */
 
 import { useState, useTransition, type ReactNode } from "react";
+import { ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import {
   saveAdSyncEnabledAction,
   saveAdSyncSegmentAction,
@@ -289,7 +290,7 @@ export function AdSyncClient({
             <tbody>
               {runsPager.pageItems.map((r) => (
                 <tr key={r.id} className="border-t border-neutral-100">
-                  <td className="py-1">{new Date(r.createdAt).toLocaleString("en-GB")}</td>
+                  <td className="py-1">{new Date(r.createdAt).toLocaleString("en-GB", { timeZone: ADMIN_TIME_ZONE })}</td>
                   <td className="capitalize">{r.platform}</td>
                   <td className={r.status === "ok" ? "text-green-700" : r.status === "skipped" ? "text-neutral-400" : "text-red-700"}>{r.status}</td>
                   <td>+{r.membersSent}</td>
