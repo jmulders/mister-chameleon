@@ -566,6 +566,12 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
           proof: catalogue.proof.map((e) => e.key),
           cta:   catalogue.cta.map((e)   => e.key),
         },
+        // Only the tenant's own variants are worth flagging as unused.
+        deadVariantKeys: {
+          hero:  catalogue.hero.filter((e)  => e.source !== "platform").map((e) => e.key),
+          proof: catalogue.proof.filter((e) => e.source !== "platform").map((e) => e.key),
+          cta:   catalogue.cta.filter((e)   => e.source !== "platform").map((e) => e.key),
+        },
         ...(fireStats ? { fireStats } : {}),
       },
     ),
