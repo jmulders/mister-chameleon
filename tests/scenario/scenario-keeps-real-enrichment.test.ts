@@ -94,10 +94,19 @@ const PRESET_WITHOUT_GEO = {
 const scenarioCookie = (overrides: unknown) =>
   `mc_scenario=${encodeURIComponent(JSON.stringify(overrides))}`;
 
-interface Sent { method: string; table: string }
+interface Sent { method: string; table: string; url: string; body: string }
 const sent: Sent[] = [];
-const writes = () => sent.filter((s) => s.method !== "GET");
-const cacheRequests = () => sent.filter((s) => s.table === "session_enrichment_cache");
+/**
+ * Requests for ONE session (its id is in the URL or the body). Earlier tests
+ * write their own entries without waiting (setSessionEnrichment), and on a slow
+ * CI runner those writes can land after the next test cleared the log, so a
+ * count over all requests failed there while passing locally.
+ */
+const forSession = (sessionId: string) => (s: Sent) => s.url.includes(sessionId) || s.body.includes(sessionId);
+const shape = (s: Sent) => ({ method: s.method, table: s.table });
+const writes = (sessionId: string) => sent.filter((s) => s.method !== "GET").filter(forSession(sessionId)).map(shape);
+const cacheRequests = (sessionId: string) =>
+  sent.filter((s) => s.table === "session_enrichment_cache").filter(forSession(sessionId)).map(shape);
 
 let seq = 0;
 const newSession = () => `sess-scenario-city-${++seq}`;
@@ -183,7 +192,7 @@ describe("a recognised visitor is told one city, on the homepage and on an inner
   before(async () => {
     globalThis.fetch = async (u: unknown, init?: RequestInit) => {
       const table = /\/rest\/v1\/([^?]+)/.exec(String(u))?.[1] ?? new URL(String(u)).host;
-      sent.push({ method: init?.method ?? "GET", table });
+      sent.push({ method: init?.method ?? "GET", table, url: String(u), body: typeof init?.body === "string" ? init.body : "" });
       return new Response("[]", { status: 200, headers: { "content-type": "application/json" } });
     };
     ({ buildDecisionContext: build } = await import("../../decision/context/build-decision-context.ts"));
@@ -266,8 +275,8 @@ describe("a recognised visitor is told one city, on the homepage and on an inner
       assert.equal(ctx.enrichment?.city, COMPANY_CITY);
     }
     await settle();
-    assert.deepEqual(writes(), [], "serving a cached entry must not write anything");
-    assert.deepEqual(cacheRequests(), [], "the entry is in this process: no read of the shared row either");
+    assert.deepEqual(writes(sessionId), [], "serving a cached entry must not write anything");
+    assert.deepEqual(cacheRequests(sessionId), [], "the entry is in this process: no read of the shared row either");
   });
 
   it("a session no pipeline has enriched keeps header geo on an inner page, and nothing is stored for it", async () => {
@@ -277,8 +286,8 @@ describe("a recognised visitor is told one city, on the homepage and on an inner
     const ctx = await contextFor("inner", sessionId, null);
     assert.equal(ctx.enrichment?.city, IP_GEO_CITY);
     await settle();
-    assert.deepEqual(writes(), [], "a miss must not store an entry");
-    assert.deepEqual(cacheRequests(), [{ method: "GET", table: "session_enrichment_cache" }], "one look at the shared row");
+    assert.deepEqual(writes(sessionId), [], "a miss must not store an entry");
+    assert.deepEqual(cacheRequests(sessionId), [{ method: "GET", table: "session_enrichment_cache" }], "one look at the shared row");
     assert.equal((await cache.getSessionEnrichment(sessionId, IP, TENANT)).hit, false);
   });
 
@@ -291,7 +300,7 @@ describe("a recognised visitor is told one city, on the homepage and on an inner
     const ctx = await contextFor("inner", sessionId, null, { enrichmentConsent: false });
     assert.equal(ctx.enrichment?.city, IP_GEO_CITY);
     assert.equal(ctx.enrichment?.companyName ?? null, null);
-    assert.deepEqual(cacheRequests(), []);
+    assert.deepEqual(cacheRequests(sessionId), []);
   });
 
   it("an entry of another connection is not served on an inner page", async () => {
