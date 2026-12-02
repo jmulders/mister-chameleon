@@ -48,6 +48,11 @@ interface TenantSubNavProps {
    * page-variants diagnostics, so the "Variants" item is hidden for them.
    */
   platformCms?: boolean;
+  /**
+   * The Users page is super-admin only (requireSuperAdmin), so the tab is
+   * hidden for everyone else instead of leading to a redirect.
+   */
+  isSuperAdmin?: boolean;
 }
 
 interface SubItem {
@@ -151,7 +156,7 @@ const ICONS = {
   ),
 };
 
-export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platformCms = false }: TenantSubNavProps) {
+export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platformCms = false, isSuperAdmin = false }: TenantSubNavProps) {
   const pathname     = usePathname();
   const searchParams = useSearchParams();
   const base         = `/admin/tenants/${tenantId}`;
@@ -335,7 +340,10 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
   // URL). "Variants" is the page-variants diagnostics (Personalization); "Status"
   // is the content-status inventory (Content). Both require the platform to own
   // the pages.
-  const baseGroups = isAdvertiser ? advertiserGroups : fullGroups;
+  const roleGroups = isAdvertiser ? advertiserGroups : fullGroups;
+  const baseGroups = isSuperAdmin
+    ? roleGroups
+    : roleGroups.map((g) => ({ ...g, items: g.items.filter((it) => it.label !== "Users") }));
   const groups = platformCms
     ? baseGroups
     : baseGroups.map((g) => {

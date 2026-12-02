@@ -31,6 +31,7 @@ import { assistantEnabledFor, getAssistantRuntimeConfig } from "@/ai/config";
 import {
   getRequiredAdminSession,
   assertTenantAccess,
+  isSuperAdmin,
 } from "@/lib/admin-auth/authorization";
 
 export default async function TenantWorkspaceLayout({
@@ -72,7 +73,7 @@ export default async function TenantWorkspaceLayout({
           routes are dynamic anyway (the session read above uses cookies), so the
           fallback is never rendered: it only keeps the build rule satisfied. */}
       <Suspense fallback={null}>
-        <TenantSubNav tenantId={tenantId} tenantName={tenantName} isAdvertiser={isAdvertiser} platformCms={platformCms} />
+        <TenantSubNav tenantId={tenantId} tenantName={tenantName} isAdvertiser={isAdvertiser} platformCms={platformCms} isSuperAdmin={isSuperAdmin(session)} />
       </Suspense>
 
       {/* Page content */}

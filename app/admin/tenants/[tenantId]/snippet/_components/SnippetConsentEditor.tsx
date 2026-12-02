@@ -10,7 +10,7 @@
  * default ("always", for hosts that gate loading behind their own banner).
  *
  * An explicit host signal (including GPC/DNT, which always denies) is honoured in
- * both modes; the tenant privacy ceiling (Settings -> Privacy) applies on top.
+ * both modes; the tenant privacy ceiling (set by the platform) applies on top.
  */
 
 import { useState, useTransition } from "react";
@@ -108,7 +108,7 @@ export function SnippetConsentEditor({ tenantId, initialSource }: Props) {
 
         <ul className="space-y-2 pt-1 text-xs text-neutral-500">
           <li className="flex gap-2"><span className="text-indigo-400">•</span> The anonymous context layer (device, coarse geo, source/UTM, time) always runs. Consent gates only: analytics (GA4/events), personalization (persistent cross-session behaviour + journey), enrichment (IP-to-company / Leadinfo).</li>
-          <li className="flex gap-2"><span className="text-indigo-400">•</span> The tenant privacy ceiling (Settings -&gt; Privacy) can only further restrict, never expand.</li>
+          <li className="flex gap-2"><span className="text-indigo-400">•</span> A tenant privacy ceiling, set by the platform, can only further restrict, never expand.</li>
           <li className="flex gap-2"><span className="text-indigo-400">•</span> Publisher setup instructions are in the guide: docs/publisher-consent-handleiding.md.</li>
         </ul>
       </div>
