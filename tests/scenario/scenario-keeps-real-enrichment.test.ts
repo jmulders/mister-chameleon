@@ -208,6 +208,21 @@ describe("a recognised visitor is told one city, on the homepage and on an inner
   // settle, so a write counted in a test is one the request under test made.
   const settle = () => new Promise((r) => setTimeout(r, 5));
 
+  /**
+   * Wait until the test's own setup write (enrichedSession → setSessionEnrichment,
+   * which does not wait for the shared row) has been sent, then clear the log.
+   * A fixed 5 ms was too short on CI: the setup POST of the same session then
+   * landed after the clear and counted as a write of the request under test.
+   */
+  const awaitSetupWrite = async (sessionId: string) => {
+    const deadline = Date.now() + 2_000;
+    while (Date.now() < deadline && !sent.some((s) => s.method !== "GET" && forSession(sessionId)(s))) {
+      await new Promise((r) => setTimeout(r, 5));
+    }
+    await settle();
+    sent.length = 0;
+  };
+
   beforeEach(() => { sent.length = 0; });
 
   it("the homepage names the company's city (the reference: what /engine-debug showed)", async () => {
@@ -267,8 +282,7 @@ describe("a recognised visitor is told one city, on the homepage and on an inner
 
   it("an inner page reads the entry and does nothing else: no stage, no write", async () => {
     const sessionId = enrichedSession();
-    await settle();
-    sent.length = 0;
+    await awaitSetupWrite(sessionId);
 
     for (const cookieHeader of [null, scenarioCookie(PRESET_WITHOUT_GEO)]) {
       const ctx = await contextFor("inner", sessionId, cookieHeader);
@@ -295,8 +309,7 @@ describe("a recognised visitor is told one city, on the homepage and on an inner
     // consent.enrichment is what lets the pipeline run and store the entry.
     // After it is withdrawn the entry may still exist, and must not be served.
     const sessionId = enrichedSession();
-    await settle();
-    sent.length = 0;
+    await awaitSetupWrite(sessionId);
     const ctx = await contextFor("inner", sessionId, null, { enrichmentConsent: false });
     assert.equal(ctx.enrichment?.city, IP_GEO_CITY);
     assert.equal(ctx.enrichment?.companyName ?? null, null);
