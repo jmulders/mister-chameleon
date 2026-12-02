@@ -34,13 +34,14 @@ import {
   savePlatformAiAction,
   savePlatformVercelAction,
 } from "@/app/admin/platform/settings/actions";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Timestamp formatter ────────────────────────────────────────────────────────
 
 function formatUpdatedAt(iso: string | null | undefined): string | null {
   if (!iso) return null;
   try {
-    return new Intl.DateTimeFormat(undefined, {
+    return new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
       dateStyle: "medium",
       timeStyle: "short",
     }).format(new Date(iso));

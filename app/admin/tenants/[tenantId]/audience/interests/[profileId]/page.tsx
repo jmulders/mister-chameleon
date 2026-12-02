@@ -25,11 +25,12 @@ import {
 } from "../actions";
 import type { ProfileFormValues } from "@/app/admin/interest-profiles/_components/ProfileForm";
 import type { InterestProfile }   from "@/interest-profiles/types";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
+  return new Date(iso).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day:    "2-digit",
     month:  "short",
     year:   "numeric",

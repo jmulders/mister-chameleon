@@ -32,6 +32,7 @@
 import { createClient }          from "@supabase/supabase-js";
 import { getRequiredAdminSession } from "@/lib/admin-auth/authorization";
 import { BillingNav }            from "@/components/admin/BillingNav";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 export const dynamic = "force-dynamic";
 
@@ -94,7 +95,7 @@ function fmtEur(eur: number): string {
 }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleString("nl-NL", {
+  return new Date(iso).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day:    "2-digit",
     month:  "short",
     hour:   "2-digit",

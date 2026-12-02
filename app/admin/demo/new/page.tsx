@@ -25,6 +25,7 @@
 import { LayersIcon } from "@/components/admin/icons";
 import { useState, useRef, useEffect } from "react";
 import Link                             from "next/link";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -383,7 +384,7 @@ function SuccessPanel({
     });
   }
 
-  const expiresDate = new Date(result.expiresAt).toLocaleDateString("en-GB", {
+  const expiresDate = new Date(result.expiresAt).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day: "numeric", month: "long", year: "numeric",
   });
 

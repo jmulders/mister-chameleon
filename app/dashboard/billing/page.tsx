@@ -17,6 +17,7 @@ import {
 } from "@/billing/plan-enforcement";
 import { getEffectivePlan } from "@/billing/plan-enforcement";
 import { SESSION_CREDIT_BUNDLES } from "@/billing/plans";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 export const metadata = { title: "Session Credits · Dashboard" };
 
@@ -27,7 +28,7 @@ function fmtNumber(n: number): string {
 }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
+  return new Date(iso).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day: "numeric", month: "short", year: "numeric",
   });
 }

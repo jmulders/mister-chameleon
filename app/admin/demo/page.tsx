@@ -12,6 +12,7 @@ import { resolveDemoBaseUrl } from "@/lib/base-url";
 import Link                    from "next/link";
 import type { DemoInstance }   from "@/demo/types";
 import { DemoCopyButton }      from "./_components/DemoCopyButton";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +23,7 @@ function isExpired(demo: DemoInstance): boolean {
 }
 
 function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString("en-GB", {
+  return new Date(iso).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day: "numeric", month: "short", year: "numeric",
   });
 }

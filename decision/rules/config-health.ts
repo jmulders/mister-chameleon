@@ -107,6 +107,15 @@ export function isPageBannerKey(key: string): boolean {
   return key.startsWith("hero_page_");
 }
 
+/**
+ * A block that belongs to one page in this slot: `hero_page_<slug>`,
+ * `proof_page_<slug>`, `cta_page_<slug>`. The page itself picks it (see
+ * lib/page-hero-key.ts), so no rule needs to select it.
+ */
+export function isPageOwnedKey(slot: "hero" | "proof" | "cta", key: string): boolean {
+  return slot === "hero" ? isPageBannerKey(key) : key.startsWith(`${slot}_page_`);
+}
+
 function referencedVariantKeys(config: StoredRulesConfig): { hero: Set<string>; proof: Set<string>; cta: Set<string> } {
   const hero = new Set<string>(), proof = new Set<string>(), cta = new Set<string>();
   const add = (p: StoredPlan | undefined) => {
@@ -202,8 +211,9 @@ export function analyzeRulesConfig(config: StoredRulesConfig, input: ConfigHealt
   const deadKeys = input.deadVariantKeys ?? variantKeys;
   const deadIn = (slot: "hero" | "proof" | "cta", allowed: readonly string[], ref: Set<string>) => {
     for (const key of allowed) {
-      // Page banners (hero_page_*) belong to a page, not to a rule.
-      if (slot === "hero" && isPageBannerKey(key)) continue;
+      // A page's own blocks (hero_page_*, proof_page_*, cta_page_*) are picked
+      // by the page, not by a rule.
+      if (isPageOwnedKey(slot, key)) continue;
       if (!ref.has(key)) {
         findings.push({
           severity: "warning", code: "dead-variant", subject: key,

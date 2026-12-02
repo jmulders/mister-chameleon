@@ -29,6 +29,7 @@ import type {
   BillingStageDebugEntry,
   BillingStageResult,
 } from "@/billing/request-debug";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Result badge ──────────────────────────────────────────────────────────────
 
@@ -197,7 +198,7 @@ function RequestCard({ debug }: { debug: BillingRequestDebug }) {
   const failed    = debug.stages.filter((s) => s.result === "failed").length;
   const simulated = debug.stages.filter((s) => s.result === "simulated").length;
 
-  const ts = new Date(debug.timestamp).toLocaleString("nl-NL", {
+  const ts = new Date(debug.timestamp).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit", second: "2-digit",
   });
 

@@ -9,6 +9,7 @@
  */
 
 import type { FailureSignal, FailureSurfaceSummary } from "@/lib/observability/failure-signal-store";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 interface FailureSignalsPanelProps {
   summary: FailureSurfaceSummary[];
@@ -24,7 +25,7 @@ const SURFACE_LABEL: Record<string, string> = {
 function fmt(iso: string | null): string {
   if (!iso) return "n/a";
   try {
-    return new Date(iso).toLocaleString("en-GB");
+    return new Date(iso).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE });
   } catch {
     return iso;
   }

@@ -12,6 +12,7 @@
  */
 
 import type { RuleFireStats } from "@/lib/observability/rule-fire-store";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 interface RuleRef {
   id:    string;
@@ -23,13 +24,12 @@ interface RuleFireStatsPanelProps {
   stats: RuleFireStats;
 }
 
-function fmt(iso: string | null): string {
-  if (!iso) return "—";
-  try {
-    return new Date(iso).toLocaleString("en-US");
-  } catch {
-    return iso;
-  }
+/** The day a rule last fired, e.g. "2 Dec 2026", in the admin's zone. */
+function fmtDay(iso: string | null): string {
+  if (!iso) return "·";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return iso;
+  return d.toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, day: "numeric", month: "short", year: "numeric" });
 }
 
 export function RuleFireStatsPanel({ rules, stats }: RuleFireStatsPanelProps) {
@@ -58,7 +58,7 @@ export function RuleFireStatsPanel({ rules, stats }: RuleFireStatsPanelProps) {
           Rule firings (last {stats.windowDays} days)
         </h2>
         <span className="text-xs text-neutral-500">
-          {stats.total.toLocaleString("en-US")} firings
+          {stats.total.toLocaleString(ADMIN_LOCALE)} firings
         </span>
       </div>
       <p className="mb-4 text-xs text-neutral-500">
@@ -88,7 +88,7 @@ export function RuleFireStatsPanel({ rules, stats }: RuleFireStatsPanelProps) {
                     />
                   </div>
                   <span className={`w-28 shrink-0 text-[11px] tabular-nums ${dead ? "text-amber-700" : "text-neutral-500"}`}>
-                    {dead ? "never fired" : `${r.count.toLocaleString("en-US")} · ${fmt(r.last).split(" ")[0]}`}
+                    {dead ? "never fired" : `${r.count.toLocaleString(ADMIN_LOCALE)} · ${fmtDay(r.last)}`}
                   </span>
                 </div>
               );

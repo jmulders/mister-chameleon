@@ -16,7 +16,7 @@
  * ─── PART 1 + PART 6 (filters) + PART 7 (UI) of the billing monitoring spec ──
  */
 
-import { ADMIN_LOCALE } from "@/lib/admin-date";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import { useState } from "react";
 import type { UsageEventRow, LedgerRow, BreakdownEntry } from "../page";
 
@@ -31,7 +31,7 @@ function fmtEur(v: number): string {
 }
 
 function fmtDate(iso: string): string {
-  return new Date(iso).toLocaleString("nl-NL", {
+  return new Date(iso).toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day:    "2-digit",
     month:  "short",
     hour:   "2-digit",

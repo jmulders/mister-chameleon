@@ -18,6 +18,7 @@ import {
   type AgencyMember,
   type AgencyStats,
 } from "./actions";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 export const metadata = { title: "Agency · Dashboard" };
 
@@ -210,7 +211,7 @@ export default async function AgencyPage({ searchParams }: PageProps) {
                       ) : "—"}
                     </td>
                     <td className="px-5 py-3 text-xs text-neutral-400 whitespace-nowrap">
-                      {new Date(m.created_at).toLocaleDateString("en-GB", {
+                      {new Date(m.created_at).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
                         day: "numeric", month: "short", year: "numeric",
                       })}
                       {m.invite_note && (

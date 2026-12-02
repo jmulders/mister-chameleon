@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import { usePagination, PaginationControls } from "@/components/admin/Pagination";
 import type { AiDecisionLogRow } from "@/data/types";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Badge helpers ─────────────────────────────────────────────────────────────
 
@@ -51,7 +52,7 @@ function formatTime(iso: string): { relative: string; absolute: string } {
   else if (diffHr < 24)  relative = `${diffHr}h ago`;
   else                   relative = `${diffDay}d ago`;
 
-  const absolute = ts.toLocaleString("en-GB", {
+  const absolute = ts.toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
     day:    "2-digit",
     month:  "short",
     hour:   "2-digit",

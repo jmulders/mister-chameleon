@@ -22,7 +22,7 @@
  *   to their own billing page.
  */
 
-import { ADMIN_LOCALE } from "@/lib/admin-date";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import Link                          from "next/link";
 import { createClient }              from "@supabase/supabase-js";
 import { getAllTenants }             from "@/tenant/server";
@@ -255,7 +255,7 @@ export default async function PlatformBillingPage() {
                     </td>
                     <td className="px-5 py-3 text-right text-xs text-neutral-500 whitespace-nowrap">
                       {sub?.current_period_end
-                        ? new Date(sub.current_period_end).toLocaleDateString("nl-NL")
+                        ? new Date(sub.current_period_end).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE })
                         : <span className="text-neutral-400">—</span>
                       }
                     </td>

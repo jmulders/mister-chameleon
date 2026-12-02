@@ -36,12 +36,13 @@ import { listPlatformVariantsAction } from "./actions";
 import { getPlatformStoryblokSettings, storyblokFlags, getPlatformStatamicSettings } from "@/platform/platform-store";
 import type { TestConnectionResult } from "@/cms/providers/cms-provider";
 import type { CMSProviderName, TenantSettings } from "@/tenant/types";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
 function formatDate(iso: string): string {
   try {
-    return new Intl.DateTimeFormat("en-GB", {
+    return new Intl.DateTimeFormat(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE,
       day: "2-digit", month: "short", year: "numeric",
     }).format(new Date(iso));
   } catch {

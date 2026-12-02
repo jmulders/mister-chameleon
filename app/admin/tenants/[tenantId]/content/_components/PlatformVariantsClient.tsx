@@ -34,6 +34,7 @@ import {
   deletePlatformVariantAction,
   seedPlatformVariantsAction,
 } from "../actions";
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Styles ────────────────────────────────────────────────────────────────────
 
@@ -958,7 +959,7 @@ export function PlatformVariantsClient({
                       {row.variant_key}
                     </code>
                     <span className="text-[10px] text-neutral-400 shrink-0">
-                      {new Date(row.updated_at).toLocaleDateString("en-GB", { day: "2-digit", month: "short", year: "numeric" })}
+                      {new Date(row.updated_at).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, day: "2-digit", month: "short", year: "numeric" })}
                     </span>
                   </button>
 
