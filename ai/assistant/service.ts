@@ -21,10 +21,10 @@ import { snapshotOf, type RulesSnapshot } from "./proposals";
 import { insertAction } from "./store";
 
 /** The tenant's rules, fresh from the database (no cache). */
-export async function loadLiveRules(tenantId: string): Promise<{ snapshot: RulesSnapshot; saved: boolean }> {
+export async function loadLiveRules(tenantId: string): Promise<{ snapshot: RulesSnapshot; saved: boolean; unreadable: boolean }> {
   const res = await getTenantRulesAction(tenantId);
   if (!res.ok) throw new Error(res.error);
-  return { snapshot: snapshotOf(res.config), saved: res.seed === undefined };
+  return { snapshot: snapshotOf(res.config), saved: res.seed === undefined, unreadable: res.seed === "invalid" };
 }
 
 export function buildToolContext(input: { tenantId: string; conversationId: string; userId: string }): ToolContext {

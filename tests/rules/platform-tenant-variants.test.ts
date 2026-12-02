@@ -10,8 +10,10 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
 import {
+  groupAdaptiveBlockRows,
   groupTenantVariantRows,
   labelForVariant,
+  mergeTenantVariantRows,
 } from "../../decision/rules/platform-tenant-variants.ts";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
@@ -51,7 +53,7 @@ describe("fetchVariantCatalogue wiring", () => {
   const src = read("decision/rules/fetch-variant-catalogue.ts");
 
   it("loads the tenant's Platform CMS variants", () => {
-    assert.match(src, /fetchPlatformTenantVariants\(tenantId \?\? null\)/);
+    assert.match(src, /fetchTenantOwnVariants\(tenantId \?\? null\)/);
   });
 
   it("merges them in with and without Sanity", () => {
@@ -78,5 +80,34 @@ describe("unsaved default rules", () => {
     assert.match(editor, /setSeedPending\(undefined\)/);
     // The leave-page guard stays on real edits only.
     assert.match(editor, /if \(!isDirty\) return;/);
+  });
+});
+
+describe("adaptive blocks as the tenant's own variants", () => {
+  it("takes active hero/proof/cta blocks, skips inactive ones and other keys", () => {
+    const out = groupAdaptiveBlockRows([
+      { key: "hero_company_recognised", isActive: true, defaultVariant: { title: "Welkom terug" } },
+      { key: "hero_after_hours", isActive: true },
+      { key: "hero_old", isActive: false },
+      { key: "cta_meeting_nl", isActive: true },
+      { key: "form:contact", isActive: true },
+      { key: "highlight_ict", isActive: true },
+    ], "statamic");
+    assert.deepEqual(out.hero.map((r) => r.key), ["hero_after_hours", "hero_company_recognised"]);
+    assert.equal(out.hero.find((r) => r.key === "hero_company_recognised")!.label, "Welkom terug");
+    assert.deepEqual(out.cta.map((r) => r.key), ["cta_meeting_nl"]);
+    assert.deepEqual(out.proof, []);
+  });
+
+  it("merges both sources without duplicates, the first source winning", () => {
+    const a = { hero: [{ key: "hero_x", label: "A", tenantId: "t" }], proof: [], cta: [] };
+    const b = { hero: [{ key: "hero_x", label: "B", tenantId: "t" }, { key: "hero_y", label: "Y", tenantId: "t" }], proof: [], cta: [] };
+    assert.deepEqual(mergeTenantVariantRows(a, b).hero.map((r) => r.label), ["A", "Y"]);
+  });
+
+  it("the catalogue loads both", () => {
+    const src = read("decision/rules/platform-tenant-variants.ts");
+    assert.match(src, /listAdaptiveBlocks\(tenantId, false\)/);
+    assert.match(read("decision/rules/fetch-variant-catalogue.ts"), /fetchTenantOwnVariants\(tenantId \?\? null\)/);
   });
 });
