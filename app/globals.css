@@ -676,3 +676,23 @@ html[data-theme-swap] *::before,
 html[data-theme-swap] *::after {
   transition: none !important;
 }
+
+/* ── Admin select fields ───────────────────────────────────────────────────
+   The browser's own arrow sat against the right edge, small and easy to miss
+   (owner, 2 Dec 2026). Every single-choice select in the admin gets a clear
+   chevron with room around it. Unlayered on purpose: it must win over the
+   px-* utility on each field, which would otherwise take the right padding
+   back. Only inside [data-admin] (app/admin/layout.tsx), so tenant sites keep
+   their own form styling. */
+[data-admin] select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23525252' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.125rem 1.125rem;
+  padding-right: 2.5rem;
+}
+[data-admin] select:not([multiple]):not([size]):disabled {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a3a3a3' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
+}
