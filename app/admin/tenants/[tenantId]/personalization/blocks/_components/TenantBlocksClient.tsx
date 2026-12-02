@@ -459,7 +459,7 @@ function SlotSection({
       </div>
 
       {/* Search + status filter (scoped to this slot). */}
-      <div className="flex flex-wrap items-center gap-2">
+      <div data-tour="blocks-filter" className="flex flex-wrap items-center gap-2">
         <input
           type="search"
           value={search}
@@ -497,7 +497,7 @@ function SlotSection({
         </label>
       </div>
 
-      <div className="space-y-2">
+      <div data-tour="blocks-list" className="space-y-2">
         {filtered.map((r) => (
           <BlockRow
             key={r.blockKey}
@@ -628,7 +628,7 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, init
   return (
     <>
       {/* ── Slot tabs ─────────────────────────────────────────────────────── */}
-      <div role="tablist" aria-label="Block slots" className="flex flex-wrap gap-1 border-b border-neutral-200">
+      <div role="tablist" aria-label="Block slots" data-tour="blocks-slots" className="flex flex-wrap gap-1 border-b border-neutral-200">
         {slots.map((slot, idx) => {
           const selected = slot.id === activeSpec?.id;
           const c = slotCounts[slot.id] ?? { total: 0, customized: 0 };

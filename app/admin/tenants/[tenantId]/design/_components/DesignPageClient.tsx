@@ -579,9 +579,9 @@ export function DesignPageClient({
           title="Design presets"
           description="Pick a ready-made look, grouped by category. Applying one sets the complete look (colours, typography, buttons, radius, chrome, and the site-wide block tokens the adaptive blocks inherit). For a fully custom look, use the Customize tab."
         />
-        <CurrentlyAppliedCard activeTheme={activeTheme} design={design} />
-        <PresetColourExplorer tenantId={tenantId} />
-        <PresetGallery tenantId={tenantId} design={design} />
+        <div data-tour="design-applied"><CurrentlyAppliedCard activeTheme={activeTheme} design={design} /></div>
+        <div data-tour="design-explorer"><PresetColourExplorer tenantId={tenantId} /></div>
+        <div data-tour="design-gallery"><PresetGallery tenantId={tenantId} design={design} /></div>
       </TabPanel>
 
       {/* ── Customize (builder + token sets + advanced token editor) ────────── */}

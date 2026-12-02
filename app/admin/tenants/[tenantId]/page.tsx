@@ -231,7 +231,7 @@ export default async function AdminTenantOverviewPage({
       <div className="p-4 sm:p-8 flex-1 space-y-8">
 
         {/* Quick action cards */}
-        <section>
+        <section data-tour="overview-actions">
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
             Quick actions
           </h2>
@@ -331,7 +331,7 @@ export default async function AdminTenantOverviewPage({
         </section>
 
         {/* Readiness checklist */}
-        <section>
+        <section data-tour="overview-readiness">
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
             Readiness
           </h2>
@@ -339,7 +339,7 @@ export default async function AdminTenantOverviewPage({
         </section>
 
         {/* Config snapshot */}
-        <section>
+        <section data-tour="overview-snapshot">
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
             Configuration snapshot
           </h2>

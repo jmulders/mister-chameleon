@@ -343,7 +343,7 @@ export function LeadBaseClient({
   return (
     <div className="space-y-5">
       {/* ── Filters ─────────────────────────────────────────────────── */}
-      <section className="rounded-lg border border-neutral-200 p-5">
+      <section data-tour="leads-filters" className="rounded-lg border border-neutral-200 p-5">
         <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
           <div>
             <label className={LABEL}>Identity level</label>
@@ -389,13 +389,15 @@ export function LeadBaseClient({
           </button>
           <button onClick={resetFilters} disabled={pending} className="text-xs text-neutral-500 hover:text-neutral-800">Reset</button>
           <div className="flex-1" />
+          <span data-tour="leads-export" className="inline-flex items-center gap-3">
           <button onClick={exportCsv} disabled={profiles.length === 0} className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">Export CSV</button>
           <button onClick={exportJson} disabled={profiles.length === 0} className="rounded-md border border-neutral-300 bg-white px-3 py-2 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">Export JSON</button>
+          </span>
         </div>
       </section>
 
       {/* ── Bulk bar ────────────────────────────────────────────────── */}
-      <div className="flex items-center gap-3 text-sm">
+      <div data-tour="leads-toolbar" className="flex items-center gap-3 text-sm">
         <span className="font-semibold text-neutral-900">Profiles ({profiles.length})</span>
         <label className="flex items-center gap-1.5 text-xs text-neutral-600">
           <input type="checkbox" checked={grouped} onChange={(e) => setGrouped(e.target.checked)} />
@@ -421,7 +423,7 @@ export function LeadBaseClient({
         <p className="text-sm text-neutral-500">No profiles match. Visitors populate this as they browse (homepage).</p>
       ) : (
         <>
-        <div className="overflow-x-auto rounded-lg border border-neutral-200">
+        <div data-tour="leads-table" className="overflow-x-auto rounded-lg border border-neutral-200">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50 text-xs text-neutral-500">
               <tr>

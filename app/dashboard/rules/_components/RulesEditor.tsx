@@ -995,7 +995,7 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
       <ConfigHealthPanel findings={healthFindings} />
 
       {/* ── Rules ───────────────────────────────────────────────────────── */}
-      <section>
+      <section data-tour="rules-list">
         <div className="mb-3 flex items-center justify-between">
           <div>
             <h2 className="text-base font-semibold text-neutral-800">Rules</h2>
@@ -1039,6 +1039,7 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
             <button
               type="button"
               onClick={() => setGalleryOpen(true)}
+              data-tour="rules-add"
               className="inline-flex items-center gap-1.5 rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-sm font-medium text-neutral-700 shadow-sm hover:bg-neutral-50 transition-colors"
             >
               <span aria-hidden className="text-neutral-400">+</span>
@@ -1304,7 +1305,7 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
       </section>
 
       {/* ── Default plan ────────────────────────────────────────────────── */}
-      <section>
+      <section data-tour="rules-default">
         <div className="mb-3">
           <h2 className="text-base font-semibold text-neutral-800">Default plan</h2>
           <p className="text-xs text-neutral-500 mt-0.5">
@@ -1399,7 +1400,7 @@ function SaveBar({
   onReset:    () => void;
 }) {
   return (
-    <div className="flex items-center gap-3 shrink-0">
+    <div data-tour="rules-save" className="flex items-center gap-3 shrink-0">
       {isDirty && (
         <span className="text-xs text-amber-600 font-medium">Unsaved changes</span>
       )}

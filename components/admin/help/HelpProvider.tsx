@@ -8,22 +8,62 @@
  * in from the right with that section of the manual, so the page stays where
  * it was. Links inside the section open the linked section in the same panel,
  * "Hele handleiding" opens the full manual at that section.
+ *
+ * Pages with a guided tour (lib/help/tours.ts) get a "Rondleiding starten"
+ * button at the top of the panel, and the "?" in the tab bar shows a dot
+ * until that tour has been seen in this browser.
  */
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import Link from "next/link";
 import { HelpMarkdown } from "./HelpMarkdown";
+import { TourRunner } from "./TourRunner";
+import {
+  TOURS_SEEN_KEY, isTourSeen, markTourSeen, parseSeen, tourById, tourForSection,
+  type SeenMap, type Tour,
+} from "@/lib/help/tours";
 
 interface HelpContextValue {
-  open:  (sectionId: string) => void;
-  close: () => void;
+  open:      (sectionId: string) => void;
+  close:     () => void;
+  startTour: (tourId: string) => void;
+  /** True when this section has a tour the viewer has not seen yet. */
+  hasNewTour: (sectionId: string) => boolean;
 }
+
+const NOOP: HelpContextValue = { open: () => {}, close: () => {}, startTour: () => {}, hasNewTour: () => false };
+
+// Seen tours live in localStorage, read through useSyncExternalStore so the
+// server render and hydration see "nothing loaded" (no dot) and the browser
+// value appears right after.
+const SEEN_EVENT = "mc-tours-seen";
+
+function readSeenRaw(): string | null {
+  try { return window.localStorage.getItem(TOURS_SEEN_KEY); } catch { return null; }
+}
+
+function writeSeen(seen: SeenMap): void {
+  try { window.localStorage.setItem(TOURS_SEEN_KEY, JSON.stringify(seen)); } catch { /* storage blocked */ }
+  window.dispatchEvent(new Event(SEEN_EVENT));
+}
+
+function subscribeSeen(onChange: () => void): () => void {
+  window.addEventListener("storage", onChange);
+  window.addEventListener(SEEN_EVENT, onChange);
+  return () => {
+    window.removeEventListener("storage", onChange);
+    window.removeEventListener(SEEN_EVENT, onChange);
+  };
+}
+
+/** undefined on the server and during hydration. */
+const serverSeen = (): string | null | undefined => undefined;
 
 const HelpContext = createContext<HelpContextValue | null>(null);
 
 /** open/close for the help panel; a no-op outside a HelpProvider. */
 export function useHelp(): HelpContextValue {
-  return useContext(HelpContext) ?? { open: () => {}, close: () => {} };
+  return useContext(HelpContext) ?? NOOP;
 }
 
 type Loaded =
@@ -38,6 +78,28 @@ export function HelpProvider({ tenantId, children }: { tenantId: string; childre
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
+  const seenRaw = useSyncExternalStore<string | null | undefined>(subscribeSeen, readSeenRaw, serverSeen);
+  // null until mounted: no dot during server render or hydration.
+  const seen = useMemo<SeenMap | null>(() => (seenRaw === undefined ? null : parseSeen(seenRaw)), [seenRaw]);
+  const [tour, setTour] = useState<Tour | null>(null);
+
+  const startTour = useCallback((id: string) => {
+    const t = tourById(id);
+    if (!t) return;
+    setSectionId(null);
+    opener.current = null;
+    setTour(t);
+  }, []);
+
+  const endTour = useCallback((t: Tour) => {
+    setTour(null);
+    writeSeen(markTourSeen(parseSeen(readSeenRaw()), t));
+  }, []);
+
+  const hasNewTour = useCallback((id: string) => {
+    const t = tourForSection(id);
+    return !!t && seen !== null && !isTourSeen(seen, t);
+  }, [seen]);
 
   const open = useCallback((id: string) => {
     if (document.activeElement instanceof HTMLElement && !opener.current) opener.current = document.activeElement;
@@ -77,8 +139,16 @@ export function HelpProvider({ tenantId, children }: { tenantId: string; childre
   }, [sectionId, close]);
 
   return (
-    <HelpContext.Provider value={{ open, close }}>
+    <HelpContext.Provider value={{ open, close, startTour, hasNewTour }}>
       {children}
+      {tour && (
+        <TourRunner
+          key={tour.id}
+          tour={tour}
+          onEnd={() => endTour(tour)}
+          onMore={(section) => { endTour(tour); setSectionId(section); }}
+        />
+      )}
       {sectionId && (
         <aside
           role="dialog"
@@ -107,6 +177,21 @@ export function HelpProvider({ tenantId, children }: { tenantId: string; childre
           </div>
 
           <div ref={bodyRef} className="flex-1 overflow-y-auto px-5 py-4">
+            {(() => {
+              const t = tourForSection(sectionId);
+              if (!t) return null;
+              return (
+                <button
+                  type="button"
+                  onClick={() => startTour(t.id)}
+                  className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3 py-1.5 text-sm font-medium text-brand-700 transition-colors hover:bg-brand-100"
+                >
+                  <svg viewBox="0 0 24 24" fill="currentColor" className="size-3.5" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
+                  Rondleiding starten
+                  {hasNewTour(sectionId) && <><span className="size-2 rounded-full bg-red-500" aria-hidden="true" /><span className="sr-only">nieuw</span></>}
+                </button>
+              );
+            })()}
             {loaded.state === "loading" && <p className="text-sm text-neutral-400">Uitleg laden…</p>}
             {loaded.state === "error" && (
               <p className="text-sm text-neutral-500">
@@ -142,18 +227,30 @@ export function HelpIcon({ className }: { className?: string }) {
 }
 
 /** The round "?" that opens a section: next to a page's own tabs, or anywhere else. */
-export function HelpLink({ section, label = "Uitleg bij dit onderdeel", className = "" }: { section: string; label?: string; className?: string }) {
-  const { open } = useHelp();
+export function HelpLink({ section, label = "Uitleg bij dit onderdeel", className = "", tourDot = false, tourTarget }: {
+  section:    string;
+  label?:     string;
+  className?: string;
+  /** Show a dot when this section has a tour the viewer has not seen. */
+  tourDot?:   boolean;
+  /** data-tour value, so a tour can point at this button. */
+  tourTarget?: string;
+}) {
+  const { open, hasNewTour } = useHelp();
+  const dot = tourDot && hasNewTour(section);
+  const fullLabel = dot ? `${label}, met een nieuwe rondleiding` : label;
   return (
     <button
       type="button"
       onClick={() => open(section)}
-      aria-label={label}
-      title={label}
+      aria-label={fullLabel}
+      title={fullLabel}
       data-help-section={section}
-      className={`inline-flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-brand-50 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 ${className}`}
+      data-tour={tourTarget}
+      className={`relative inline-flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-brand-50 hover:text-brand-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-500 ${className}`}
     >
       <HelpIcon className="size-[18px]" />
+      {dot && <span className="absolute right-0.5 top-0.5 size-2 rounded-full bg-red-500 ring-2 ring-white" aria-hidden="true" />}
     </button>
   );
 }
