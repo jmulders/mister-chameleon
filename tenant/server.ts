@@ -47,6 +47,7 @@ export {
   getAllTenants,
   getTenantById,
   getTenantByIdCached,
+  getTenantForRender,
   getTenantBySiteKey,
   getTenantByDomain,
   getTenantByDomainCached,
@@ -54,6 +55,7 @@ export {
   saveTenant,
   createTenant,
   getTenantPipelineStages,
+  getTenantPipelineStagesRemembered,
 } from "./tenant-store";
 export type { StoreResult } from "./tenant-store";
 

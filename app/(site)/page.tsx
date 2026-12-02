@@ -27,9 +27,12 @@ import { buildTokenContextFromInput }      from "@/lib/tokens/parse-tokens";
 import { cache, Suspense }                 from "react";
 import { cookies, headers }                from "next/headers";
 import { after }                           from "next/server";
-import { homeTitle, requestOrigin, websiteJsonLd } from "@/lib/seo/site-identity";
+import { homeTitle, websiteJsonLd } from "@/lib/seo/site-identity";
+import { organizationJsonLd } from "@/lib/seo/structured-data";
+import { getSiteFacts } from "@/lib/seo/site-facts";
+import { JsonLd } from "@/components/site/JsonLd";
 import type { Metadata }                   from "next";
-import { getActiveTenant, getTenantById }  from "@/tenant/server";
+import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { createCMSProvider }               from "@/cms";
 import { LOCALE_COOKIE, isSupportedLocale, DEFAULT_LOCALE } from "@/lib/locale";
 
@@ -50,7 +53,7 @@ export const dynamic = "force-dynamic";
 
 const getHomePageForMeta = cache(
   async (tenantId: string | null, locale: string) => {
-    const tenant = await getTenantById(tenantId ?? "");
+    const tenant = await getTenantForRender(tenantId ?? "");
     return createCMSProvider(tenant?.cms, tenantId, locale).getPageBySlug("home", locale);
   },
 );
@@ -77,12 +80,9 @@ type PageProps = {
 
 export default async function Home({ searchParams }: PageProps) {
   const params = await searchParams;
-  // WebSite structured data: what Google uses for the site name in results.
-  const [tenant, origin] = await Promise.all([
-    getActiveTenant(),
-    headers().then(requestOrigin),
-  ]);
-  const siteName = tenant.name || tenant.theme.meta.name;
+  // Structured data. WebSite is what Google uses for the site name in results.
+  // Organization says who is behind the site, with its logo.
+  const { origin, siteName, logoUrl } = await getSiteFacts();
 
   // Stream the personalised body so the tenant shell (nav / header / footer from
   // the layout) flushes to the browser immediately while the pipeline + CMS
@@ -92,11 +92,10 @@ export default async function Home({ searchParams }: PageProps) {
   return (
     <>
       {origin && siteName && (
-        <script
-          type="application/ld+json"
-          // eslint-disable-next-line react/no-danger
-          dangerouslySetInnerHTML={{ __html: websiteJsonLd(siteName, origin) }}
-        />
+        <>
+          <JsonLd json={websiteJsonLd(siteName, origin)} />
+          <JsonLd json={organizationJsonLd(siteName, origin, logoUrl)} />
+        </>
       )}
       <Suspense fallback={<HomeSkeleton />}>
         <HomeBody params={params} />
@@ -146,7 +145,10 @@ async function HomeBody({ params }: { params: Record<string, string | string[] |
   // before logServedVariants inserts its row; ON CONFLICT DO NOTHING makes it
   // safe on every page load. Skipped without consent: there is no persistent
   // session then, and the throwaway id was refused by the uuid column on every
-  // such pageview, with an error in the log each time.
+  // such pageview, with an error in the log each time. Skipped under a
+  // Scenario Control preset too (analyticsAllowed is false then): `input` is
+  // the context after the override, so the session row would store the
+  // preset's source, device and UTM values as the visitor's.
   //
   // Billing: idempotent per (tenant, month, session). Only counted when we
   // actually served a personalised page. Over the cap the visitor gets the
@@ -154,8 +156,12 @@ async function HomeBody({ params }: { params: Record<string, string | string[] |
   // for something they did not receive, and would inflate the very counter
   // that decides the cap. sessionCap comes from the pipeline, which already
   // computed it to make that decision.
-  const logAnalytics = isFeatureEnabled(tenant, "analytics") && result.analyticsAllowed;
-  const countSession = !result.sessionCap.overLimit;
+  //
+  // A keep-warm ping is not a visit: it is counted nowhere. Without this each
+  // ping would arrive without a cookie, get a fresh session id and take one
+  // session from the tenant's monthly bundle.
+  const logAnalytics = isFeatureEnabled(tenant, "analytics") && result.analyticsAllowed && !result.isWarmup;
+  const countSession = !result.sessionCap.overLimit && !result.isWarmup;
   const sessionInput = sessionInputFromContext(input, input.pathname ?? "/");
 
   after(async () => {

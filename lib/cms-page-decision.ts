@@ -64,6 +64,7 @@ import path from "path";
 
 import { resolveSession }          from "@/data/session";
 import { fetchVisitorHistory }     from "@/context/fetch-visitor-history";
+import { startVisitorStoredContext } from "@/context/visitor-stored-context";
 import { emptyHistory }            from "@/context/visitor-history";
 import { resolveConsent }          from "@/lib/consent/server-consent";
 import {
@@ -89,7 +90,7 @@ import {
   applySessionCap,
   servesDefaultExperience,
 }                                        from "@/lib/lead-base/holdout";
-import { checkSessionSoftCap, recordPersonalizedSession } from "@/billing/plan-enforcement";
+import { checkSessionSoftCapRemembered, recordPersonalizedSession } from "@/billing/plan-enforcement";
 import { after }                     from "next/server";
 import { getTenantAiRuntimeConfig } from "@/ai/config";
 import { createAiProvider }        from "@/ai/providers/create-ai-provider";
@@ -100,14 +101,14 @@ import {
   applyScenarioToHistory,
   applyScenarioToDecisionContext,
 }                                  from "@/lib/scenario/server-scenario";
-import { evaluateAudienceSegments } from "@/audience-segments/evaluate";
+import { evaluateAudienceSegments, startActiveAudienceSegments } from "@/audience-segments/evaluate";
 import { applyAudienceSegments }    from "@/decision/decision-context";
 import type { DecisionProvider }   from "@/decision/providers/decision-provider";
 import type { ExperiencePlan }     from "@/decision/types";
 import type { PageConfig, ResolvedContextSlot } from "@/page-config";
 import type { TenantSettings }     from "@/tenant/types";
 import { logger }                  from "@/lib/logger";
-import { resolveHeroSlotKeys }     from "@/lib/page-hero-key";
+import { resolveHeroSlotKeys, isPageOwnedSlotKey, resolvePageOwnedSlotKeys } from "@/lib/page-hero-key";
 import { buildTokenContextFromInput, type TokenContext } from "@/lib/tokens/parse-tokens";
 import { getDemoScenarioPlan, getSegmentDemoPlan } from "@/lib/demo/demo-scenario-plans";
 
@@ -276,8 +277,16 @@ export async function resolveSlugPageConfig(
     //
     // Load visitor history and rules config concurrently — both are needed for
     // buildDecisionContext and the rules provider respectively.
+    //
+    // Everything stored about this visitor comes in one read (migration 188),
+    // started here and shared with the returning-visitor signals further down,
+    // which used to be a read of their own after this one. Null while the
+    // migration is not applied: each reader then does its own reads.
+    const storedContextPromise = ((consent.personalization || consent.enrichment) && sessionId)
+      ? startVisitorStoredContext(tenantId, sessionId)
+      : undefined;
     const [rawHistory, tenantRulesConfig] = await Promise.all([
-      consent.personalization ? fetchVisitorHistory(sessionId, tenantId) : Promise.resolve(emptyHistory()),
+      consent.personalization ? fetchVisitorHistory(sessionId, tenantId, storedContextPromise) : Promise.resolve(emptyHistory()),
       (async () => {
         try {
           // No variant catalogue: with allowUnknownVariantKeys the extra keys
@@ -306,12 +315,19 @@ export async function resolveSlugPageConfig(
     //
     // Runs before the provider stack because "default experience" means the
     // tenant's defaultPlan, which is a constructor flag on RulesDecisionProvider.
-    const sessionCap = await checkSessionSoftCap(tenantId);
+    // Remembered for a minute (see checkSessionSoftCapRemembered), so the page
+    // does not wait four reads for it.
+    const sessionCap = await checkSessionSoftCapRemembered(tenantId);
     const personalizationGroup = applySessionCap(
       assignPersonalizationGroup(sessionId, tenant?.enrichment?.personalizationHoldoutPct ?? 0),
       sessionCap.overLimit,
     );
     const isControl = servesDefaultExperience(personalizationGroup);
+
+    // The tenant's active audience segments need only the tenant, so the read
+    // starts here and is under way while the decision context is built. Same
+    // as in the homepage pipeline. The control group gets no segments.
+    const audienceSegmentsPromise = isControl ? null : startActiveAudienceSegments(tenantId);
 
     // ── Billing: count this visit ─────────────────────────────────────────────
     //
@@ -440,7 +456,7 @@ export async function resolveSlugPageConfig(
       // Returning-visitor signals are a persistent, identity-keyed read — gated on
       // persistent-behaviour or enrichment consent.
       if (!isControl && (consent.personalization || consent.enrichment)) {
-        const returningSignals = await getReturningProfileSignals(tenantId, sessionId);
+        const returningSignals = await getReturningProfileSignals(tenantId, sessionId, storedContextPromise);
         injectReturningVisitorContext(
           postScenarioInput as unknown as import("@/decision/decision-context").DecisionContext,
           returningSignals,
@@ -463,7 +479,7 @@ export async function resolveSlugPageConfig(
       ? postScenarioInput
       : applyAudienceSegments(
           postScenarioInput as unknown as import("@/decision/decision-context").DecisionContext,
-          await evaluateAudienceSegments(postScenarioInput, tenantId),
+          await evaluateAudienceSegments(postScenarioInput, tenantId, audienceSegmentsPromise ?? undefined),
         ) as typeof postScenarioInput;
 
     // ── ABM known-lead — phase 2: force the explicitly-linked segment ─────────
@@ -486,6 +502,10 @@ export async function resolveSlugPageConfig(
     // any page with adaptive slots. See docs/lead-base-design.md.
     // Anonymity boundary: persist a profile only with persistent-behaviour or
     // enrichment consent; a visit event only with analytics/personalization.
+    //
+    // With a scenario cookie the recorder writes nothing, as on the homepage:
+    // `input` is the context after the override. The visit event is still
+    // written, from the real request.
     const persistProfile = consent.personalization || consent.enrichment;
     const persistEvent   = consent.analytics || consent.personalization;
     after(async () => {
@@ -516,19 +536,25 @@ export async function resolveSlugPageConfig(
 
     // ── Get experience plan from decision engine ───────────────────────────────
     //
-    // When a _scenarioKey is present (set by ScenarioControlPanel after a demo
-    // flow completes, or when a preset is manually activated), bypass the rule
-    // engine entirely and return the hardcoded demo plan for that stage.
+    // A preset from the ScenarioControlPanel changes the CONTEXT (the two passes
+    // above). The tenant's own rules then produce the plan, the same path a real
+    // visitor takes. So a preset shows on an inner page what it shows on the
+    // homepage, and a demo cannot drift away from what the rules really do.
     //
-    // This mirrors the same bypass used in homepage-pipeline.ts and ensures
-    // scenario switching produces visible variant changes on inner CMS pages
-    // (e.g. /features, /pricing, /about) — not just on the homepage.
+    // Only when the scenario says `bypass: true` is the hardcoded demo plan for
+    // its `_scenarioKey` served instead. That is the fallback for a tenant with
+    // no rules yet, and what a tenant demo context asks for explicitly.
     //
-    // Without this, inner pages always call the rule engine which returns the
-    // default plan when no matching rules are configured, so the page never
-    // adapts regardless of the active scenario.
-    const demoPlan = getDemoScenarioPlan(scenarioOverrides?._scenarioKey)
-      ?? getSegmentDemoPlan(scenarioOverrides?.audienceSegmentIds);
+    // This is the same switch as in homepage-pipeline.ts. Until 25 Nov 2026 this
+    // file bypassed the rules for every preset key that had a demo plan. Several
+    // presets share one demo plan there (a LinkedIn visit, a pricing visit and a
+    // returning visit all got the plan for "considering"), so on an inner page
+    // five of the nine presets of a tenant showed another audience's variant
+    // than on its homepage.
+    const demoPlan = scenarioOverrides?.bypass === true
+      ? (getDemoScenarioPlan(scenarioOverrides?._scenarioKey)
+          ?? getSegmentDemoPlan(scenarioOverrides?.audienceSegmentIds))
+      : null;
     const effectiveDecisionProvider: DecisionProvider = demoPlan
       ? { getHomepagePlan: async () => demoPlan }
       : decisionProvider;
@@ -588,7 +614,17 @@ export async function resolveSlugPageConfig(
       // page opens with a heading about that page. The banner then only fills
       // in when that hero has no content. See lib/page-hero-key.ts.
       if (slot.slotId === "hero") {
-        return { ...slot, ...resolveHeroSlotKeys(slot.variantKey, resolvedBannerKey) };
+        return { ...slot, ...resolveHeroSlotKeys(slot.variantKey, resolvedBannerKey, plan.heroKey) };
+      }
+
+      // ── A section the page owns ────────────────────────────────────────────
+      //
+      // `feature_page_<slug>`, `proof_page_<slug>`, `cta_page_<slug>`: the page
+      // keeps its own block here. The engine's pick for this slot would put a
+      // homepage block in its place, so it is not applied. The audience is: the
+      // block shows its variant for the hero the engine picked, when it has one.
+      if (isPageOwnedSlotKey(slot.slotId, slot.variantKey)) {
+        return { ...slot, ...resolvePageOwnedSlotKeys(slot.variantKey, plan.heroKey) };
       }
 
       const engineKey = planKeyForSlot(plan, slot.slotId);

@@ -113,7 +113,18 @@ export async function processSignupAction(
   }
 
   // 4. Bind user to tenant
-  await client.from("admin_user_tenants").insert({ user_id: userId, tenant_id: tenantId, created_at: now });
+  //
+  // The timestamp column is `assigned_at`, filled by its default. A
+  // `created_at` that does not exist made this insert fail every time, and
+  // the answer was not read: the approved user could not open the tenant.
+  const { error: bindErr } = await client
+    .from("admin_user_tenants")
+    .insert({ user_id: userId, tenant_id: tenantId });
+  if (bindErr) {
+    await client.from("tenant_settings").delete().eq("tenant_id", tenantId);
+    await client.from("admin_users").delete().eq("id", userId);
+    return { ok: false, error: `Failed to bind the user to the tenant: ${bindErr.message}` };
+  }
 
   // 5. Create subscription row
   await client.from("subscriptions").upsert({
@@ -141,15 +152,12 @@ export async function processSignupAction(
     const transport                            = resolveTransportConfig(null, platformEmailConfig);
     const adminBaseUrl = await resolveRequestBaseUrl();
     const fromAddress  = serverEnv.email.fromAddress ?? PLATFORM_FROM;
-    const trialEndDate = new Date(trialEndsAt).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
-
-    await sendMail({
-      from:    fromAddress,
-      to:      [email],
-      subject: `Welcome to Mister Chameleon, your ${planLabel} trial has started`,
-      text:    `Hi ${name},\n\nYour ${planLabel} trial is active until ${trialEndDate}.\n\nLog in: ${adminBaseUrl}/admin\n\nThe Mister Chameleon team`,
-      html:    `<p>Hi ${name},</p><p>Your <strong>${planLabel} trial</strong> is active until <strong>${trialEndDate}</strong>.</p><p><a href="${adminBaseUrl}/admin" style="background:#4f46e5;color:white;padding:0.75rem 1.5rem;border-radius:0.5rem;text-decoration:none;font-weight:600;display:inline-block;">Go to your dashboard</a></p>`,
-    }, transport);
+    const { buildTrialWelcomeMail } = await import("@/lib/trial/welcome-mail");
+    const welcome = buildTrialWelcomeMail("nl", {
+      name, planLabel, trialEnds: new Date(trialEndsAt), adminUrl: adminBaseUrl,
+      withoutPayment: !(pending as { stripe_session_id?: string | null }).stripe_session_id,
+    });
+    await sendMail({ from: fromAddress, to: [email], ...welcome }, transport);
   } catch {
     // Non-fatal — tenant is created regardless
   }
@@ -169,13 +177,13 @@ export async function retryEmailAction(
 
   const { data: pending } = await client
     .from("pending_trial_signups")
-    .select("name, email, plan_id, completed_at")
+    .select("name, email, plan_id, completed_at, stripe_session_id")
     .eq("id", pendingId)
     .maybeSingle();
 
   if (!pending) return { ok: false, error: "Signup not found." };
 
-  const { name, email, plan_id } = pending as { name: string; email: string; plan_id: string; completed_at: string };
+  const { name, email, plan_id, completed_at, stripe_session_id } = pending as { name: string; email: string; plan_id: string; completed_at: string | null; stripe_session_id: string | null };
   const planLabel   = plan_id.charAt(0).toUpperCase() + plan_id.slice(1);
 
   try {
@@ -188,13 +196,15 @@ export async function retryEmailAction(
     const adminBaseUrl = await resolveRequestBaseUrl();
     const fromAddress = serverEnv.email.fromAddress ?? PLATFORM_FROM;
 
-    const result = await sendMail({
-      from:    fromAddress,
-      to:      [email],
-      subject: `Welcome to Mister Chameleon, your ${planLabel} trial has started`,
-      text:    `Hi ${name},\n\nYour account is ready.\n\nLog in: ${adminBaseUrl}/admin\n\nThe Mister Chameleon team`,
-      html:    `<p>Hi ${name},</p><p>Your <strong>${planLabel}</strong> account is ready.</p><p><a href="${adminBaseUrl}/admin" style="background:#4f46e5;color:white;padding:0.75rem 1.5rem;border-radius:0.5rem;text-decoration:none;font-weight:600;display:inline-block;">Go to your dashboard</a></p>`,
-    }, transport);
+    // The trial runs 14 days from the moment the account was made.
+    const started = completed_at ? new Date(completed_at) : new Date();
+    const { buildTrialWelcomeMail } = await import("@/lib/trial/welcome-mail");
+    const { TRIAL_DAYS }            = await import("@/billing/trial-provisioning");
+    const welcome = buildTrialWelcomeMail("nl", {
+      name, planLabel, trialEnds: new Date(started.getTime() + TRIAL_DAYS * 24 * 60 * 60 * 1000), adminUrl: adminBaseUrl,
+      withoutPayment: !stripe_session_id,
+    });
+    const result = await sendMail({ from: fromAddress, to: [email], ...welcome }, transport);
 
     if (!result.ok) return { ok: false, error: result.error };
     return { ok: true };
@@ -222,4 +232,41 @@ export async function dismissSignupAction(
 
   revalidatePath("/admin/platform/signups");
   return { ok: true };
+}
+
+/**
+ * Approve a signup whose address is confirmed: make the account now. The
+ * welcome mail goes out as before (billing/trial-provisioning.ts).
+ */
+export async function approveSignupAction(
+  pendingId: string,
+): Promise<{ ok: true; tenantId: string } | { ok: false; error: string }> {
+  await requireSuperAdminAction();
+  await getRequiredAdminSession();
+  try {
+    const { approveTrialSignup } = await import("@/billing/trial-signup");
+    const result = await approveTrialSignup(makeClient(), pendingId);
+    revalidatePath("/admin/platform/signups");
+    return result;
+  } catch (err) {
+    rethrowNextInternal(err);
+    return { ok: false, error: err instanceof Error ? err.message : "Approving failed." };
+  }
+}
+
+/** Turn a waiting signup down. The visitor gets a short mail. */
+export async function rejectSignupAction(
+  pendingId: string,
+): Promise<{ ok: true; mailed: boolean } | { ok: false; error: string }> {
+  await requireSuperAdminAction();
+  await getRequiredAdminSession();
+  try {
+    const { rejectTrialSignup } = await import("@/billing/trial-signup");
+    const result = await rejectTrialSignup(makeClient(), pendingId);
+    revalidatePath("/admin/platform/signups");
+    return result;
+  } catch (err) {
+    rethrowNextInternal(err);
+    return { ok: false, error: err instanceof Error ? err.message : "Rejecting failed." };
+  }
 }

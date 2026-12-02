@@ -115,16 +115,49 @@ de cirkels staan. In de
 opgeslagen instellingen is dat het veld `design.brandLayer`. Geen enkele tenant
 krijgt de cirkels nog op grond van zijn naam.
 
+### Twee presets zonder kleur
+
+Naast de preset "Mister Chameleon" staan er twee in de galerij, in dezelfde categorie
+"House style":
+
+- **Zwart-wit** (`zwart-wit`): zwarte pagina's, witte tekst, witte knoppen met zwarte
+  tekst. Het slotblok is een witte band met zwarte tekst.
+- **Wit-zwart** (`wit-zwart`): witte pagina's, zwarte tekst, zwarte knoppen met witte
+  tekst. Het slotblok is een zwarte band.
+
+Het zwart is het zwart uit het logohandboek (`#1a171b`), de grijzen zijn stappen
+tussen dat zwart en wit. Lettertype, hoofdletters in de titels, hoeken en witruimte
+zijn gelijk aan de preset "Mister Chameleon". Alleen "verstuurd" en "fout" bij een
+formulier houden het groen en rood uit het handboek, omdat zwart die twee niet uit
+elkaar houdt.
+
+Ze dragen zelf geen merklaag. Een site die de cirkels al heeft, houdt ze als een
+regel op een van deze twee overschakelt. De cirkels houden dan hun kleur.
+
+Code: `tenant/design-presets-mister-chameleon.ts`. Test:
+`tests/design/presets-zwart-wit.test.ts`.
+
 ## Wat de site daarvan gebruikt
 
 - Stapnummers als volle cirkel met een wit cijfer, zoals de hoofdstuknummers.
 - Icoontjes van functiekaarten als kleine krantenfoto in een cirkel: een echt
-  voorwerp in zwart-wit op het papier van de huisstijl, met een klein gekleurd
-  bolletje ernaast. Foto's zijn altijd zwart-wit en staan altijd in een cirkel
-  (15-11-2026). De bestanden staan in `public/brand/icoon` en komen uit
-  `tools/mc-iconen` in de CMS-repo. Een icoonnaam zonder bestand houdt het
-  lijnicoon in een volle gekleurde cirkel.
+  voorwerp in zwart-wit op het papier van de huisstijl. Foto's zijn altijd
+  zwart-wit en staan altijd in een cirkel (15-11-2026). De bestanden staan in
+  `public/brand/icoon` en komen uit `tools/mc-iconen` in de CMS-repo. Een
+  icoonnaam zonder bestand houdt het lijnicoon in een volle gekleurde cirkel.
+- Om elke icoonfoto spelen twee of drie gekleurde cirkels (22-11-2026). Eerst
+  stond er bij elk icoon hetzelfde bolletje op dezelfde plek. Nu ligt er
+  minstens één cirkel half achter de foto en schijnt hij erdoorheen, net als
+  bij de grote beelden. Plek, aantal en kleur wisselen per kaart: acht
+  indelingen en zeven kleurstellen, die samen pas na 56 kaarten terugkomen. De
+  cirkels zelf blijven vol van kleur en raken elkaar niet. Voor de grote
+  beelden geldt hetzelfde spel, met twee tot vier cirkels. Dat staat in
+  `tools/mc-beeld/LEESMIJ.md` in de CMS-repo.
 - In een cirkel staat geen tekst (15-11-2026). Stapnummers zijn de uitzondering.
+- Minder lucht tussen de secties dan de presets uit de galerij meegeven. Die
+  geven op een breed scherm 115 pixels boven en onder elke sectie. De huisstijl
+  houdt 64 pixels aan, en 36 op een telefoon (19-11-2026, na de opmerking dat
+  er op /hoe-het-werkt veel loze ruimte tussen de blokken zat).
 - De bolletjes van de achterkant van het visitekaartje, los en met lucht
   ertussen, in een paar gravures. Maat en kleur komen van het kaartje. In de
   voettekst staan ze niet meer. Daar lazen ze klein als een propje (15-11-2026).

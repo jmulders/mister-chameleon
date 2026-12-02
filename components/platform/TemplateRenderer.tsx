@@ -55,6 +55,7 @@
 import { cookies } from "next/headers";
 import type { PageConfig, ContextSlotData, ContextSlotId, ResolvedContextSlot, PageItem } from "@/page-config";
 import type { CMSProvider } from "@/cms";
+import type { FeatureBlockData } from "@/cms/types";
 import { createCMSProvider } from "@/cms";
 import { HeroBlock }          from "@/components/blocks/HeroBlock";
 import { ProofBlock }         from "@/components/blocks/ProofBlock";
@@ -64,14 +65,14 @@ import { NotificationBlock }  from "@/components/blocks/NotificationBlock";
 import { FeatureGridBlock }   from "@/components/blocks/sections/FeatureGridBlock";
 import { mapHeroBlockData } from "@/cms/mappers/content-mappers";
 import { ContentBlockRenderer } from "./ContentBlockRenderer";
-import { listDesignEffectSets } from "@/lib/design-effect-sets/effect-sets-store";
+import { listDesignEffectSetsRemembered } from "@/lib/design-effect-sets/effect-sets-store";
 import type { EffectSet, BlockEffectConfig } from "@/design-system/effects/effect-ref";
 import { getContextualGalleryDefaultTokens } from "@/lib/theme/contextual-block-tokens";
 import { liftDarkCardTokens } from "@/design-system/theme/preset-to-block-tokens";
 import { BlockThemeScope } from "./BlockThemeScope";
 import { BlockEffectScope } from "./BlockEffectScope";
 import type { BlockTokenSet, BlockTokenRef, CuratedBlockTokens } from "@/design-system/theme/block-token-set";
-import { getActiveTenant, getTenantById } from "@/tenant/server";
+import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { isSupportedLocale, DEFAULT_LOCALE, LOCALE_COOKIE } from "@/lib/locale";
 import { getSiteLocale } from "@/lib/site-texts/server";
 import type { SiteLocale } from "@/lib/site-texts/locale";
@@ -80,6 +81,10 @@ import {
   adaptiveVariantToHeroBlockData,
 } from "@/lib/tokens/resolve-adaptive-variant";
 import { parseTokens, type TokenContext } from "@/lib/tokens/parse-tokens";
+import { adaptiveVariantToContextEntry } from "@/lib/tokens/adaptive-variant-to-context";
+import { isPageOwnedSlotKey } from "@/lib/page-hero-key";
+import { isEmptySection } from "@/lib/blocks/empty-section";
+import { featureLinkHref } from "@/cms/mappers/statamic/statamic-mappers";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // BLOCK-TOKEN HELPERS
@@ -161,6 +166,7 @@ function ContextSlotRenderer(props: ContextSlotRendererProps) {
     : slotId === "proof" ? contextData.proof
     : slotId === "cta"   ? contextData.cta
     : slotId === "feature" ? contextData.feature
+    : slotId === "highlight" ? contextData.highlight
     : undefined;
   // The effect scope sits INSIDE the token scope so the animated wrapper inherits
   // the block's scoped CSS variables (mirrors ContentBlockRenderer). When the slot
@@ -178,6 +184,41 @@ function ContextSlotRenderer(props: ContextSlotRendererProps) {
         {inner}
       </BlockEffectScope>
     </BlockThemeScope>
+  );
+}
+
+/**
+ * Adapt FeatureBlockData (CMS shape: title/body/icon) to the FeatureGridBlock
+ * shape (heading/features[]/description). Shared by the feature and the
+ * highlight slot.
+ */
+function renderFeatureSlot(feature: FeatureBlockData, layoutOverride: { layoutVariant?: string }) {
+  const featureVariant = feature.layoutVariant ?? "feature_grid_3up";
+  // A card's link: the spotlight draws it as a button from ctaLabel/ctaHref.
+  // Every other layout draws the "Lees meer" link under the card, so the
+  // same two fields are handed over as that link there.
+  const linksUnderCard = featureVariant !== "feature_spotlight";
+  const featureData = {
+    heading:  feature.title,
+    features: feature.items.map((item) => ({
+      title:       item.title,
+      description: item.body,
+      icon:        item.icon,
+      // Spotlight fields — passed through so feature_spotlight can render them.
+      media:       item.media,
+      price:       item.price,
+      ctaLabel:    item.ctaLabel,
+      ctaHref:     item.ctaHref,
+      mediaSide:   item.mediaSide,
+      ...(linksUnderCard && featureLinkHref(item.ctaHref) ? { linkHref: featureLinkHref(item.ctaHref), linkLabel: item.ctaLabel } : {}),
+    })),
+  };
+  return (
+    <FeatureGridBlock
+      data={featureData}
+      variant={featureVariant}
+      {...layoutOverride}
+    />
   );
 }
 
@@ -235,32 +276,15 @@ function renderContextSlotInner({ slotId, contextData, layoutVariant, tokenConte
         />
       );
 
-    case "feature": {
+    case "feature":
       if (!contextData.feature) return null;
-      // Adapt FeatureBlockData (CMS shape: title/body/icon) →
-      //       FeatureGridBlockData (component shape: heading/features[]/description)
-      const featureData = {
-        heading:  contextData.feature.title,
-        features: contextData.feature.items.map((item) => ({
-          title:       item.title,
-          description: item.body,
-          icon:        item.icon,
-          // Spotlight fields — passed through so feature_spotlight can render them.
-          media:       item.media,
-          price:       item.price,
-          ctaLabel:    item.ctaLabel,
-          ctaHref:     item.ctaHref,
-          mediaSide:   item.mediaSide,
-        })),
-      };
-      return (
-        <FeatureGridBlock
-          data={featureData}
-          variant={contextData.feature.layoutVariant ?? "feature_grid_3up"}
-          {...layoutOverride}
-        />
-      );
-    }
+      return renderFeatureSlot(contextData.feature, layoutOverride);
+
+    // The highlighted article or use case: a feature block from its own key,
+    // chosen by the highlight-only rules (usually feature_spotlight).
+    case "highlight":
+      if (!contextData.highlight) return null;
+      return renderFeatureSlot(contextData.highlight, layoutOverride);
 
     case "conversion":
       if (!contextData.conversion) return null;
@@ -415,7 +439,7 @@ export async function TemplateRenderer({ pageConfig, contextData, tokenContext, 
   let blockTypeEffects: Partial<Record<string, readonly BlockEffectConfig[]>> | undefined;
   try {
     const { tenantId } = await getActiveTenant();
-    const tenant = tenantId ? await getTenantById(tenantId) : null;
+    const tenant = tenantId ? await getTenantForRender(tenantId) : null;
     blockTokenSets = tenant?.design?.blockTokenSets;
     defaultTokens  = tenant?.design?.defaultTokens;
     defaultEffects = tenant?.design?.defaultEffects;
@@ -428,7 +452,7 @@ export async function TemplateRenderer({ pageConfig, contextData, tokenContext, 
     if (injected) defaultTokens = injected;
     // Named effect sets referenced by blocks are resolved from the library.
     // Non-fatal: on failure blocks simply fall back to inline / default effects.
-    effectSets = tenantId ? await listDesignEffectSets(tenantId) : undefined;
+    effectSets = tenantId ? await listDesignEffectSetsRemembered(tenantId) : undefined;
   } catch {
     blockTokenSets = undefined;
     defaultTokens  = undefined;
@@ -457,6 +481,7 @@ export async function TemplateRenderer({ pageConfig, contextData, tokenContext, 
         <NotificationBlock
           id={effectiveContextData.notification.id}
           message={effectiveContextData.notification.message}
+          text={effectiveContextData.notification.text}
           severity={effectiveContextData.notification.severity}
           ctaLabel={effectiveContextData.notification.ctaLabel}
           ctaHref={effectiveContextData.notification.ctaHref}
@@ -555,15 +580,52 @@ async function fetchContextDataFromSlots(
   const localeRaw    = cookieStore.get(LOCALE_COOKIE)?.value ?? "";
   const locale       = isSupportedLocale(localeRaw) ? localeRaw : DEFAULT_LOCALE;
   const { tenantId } = await getActiveTenant();
-  const tenant       = tenantId ? await getTenantById(tenantId) : null;
+  const tenant       = tenantId ? await getTenantForRender(tenantId) : null;
 
   // When a provider override is supplied (e.g. createDraftStatamicProvider from
   // the Live Preview path), use it directly — skips the factory and the
   // CachedCMSProvider wrapper so draft content is always fresh.
   const cms = providerOverride ?? createCMSProvider(tenant?.cms, tenantId, locale);
 
+  // A hero from one variant of an adaptive block. Carries the variant's
+  // block-level tokens + effects so the renderer can scope/animate this hero.
+  // Absent → no wrapper.
+  const heroFromVariant = (
+    content:  Parameters<typeof adaptiveVariantToHeroBlockData>[0],
+    blockKey: string,
+    slotKey:  string,
+  ): NonNullable<ContextSlotData["hero"]> => {
+    const heroData  = adaptiveVariantToHeroBlockData(content, blockKey);
+    const tokenRef  = tokenRefFromVariant(content);
+    const effectRef = content.effects && (content.effects.effectSet || content.effects.effects?.length || content.effects.disabled)
+      ? content.effects
+      : undefined;
+    return {
+      ...heroData,
+      ctaKey: slotKey,
+      ...(tokenRef  ? { tokenRef }  : {}),
+      ...(effectRef ? { effectRef } : {}),
+    };
+  };
+
   // One hero by key: the regular variant first, then an adaptive block.
-  const loadHero = async (key: string): Promise<NonNullable<ContextSlotData["hero"]> | null> => {
+  //
+  // `preferredVariantKey` is set for a page that names its own hero while the
+  // rule engine picked a hero for this visitor. When the page's block has a
+  // variant under that key, the visitor gets it: the same page, introduced for
+  // his audience. Without such a variant nothing changes.
+  const loadHero = async (
+    key: string,
+    preferredVariantKey?: string,
+  ): Promise<NonNullable<ContextSlotData["hero"]> | null> => {
+    if (preferredVariantKey) {
+      const own = await cms.getAdaptiveBlock(key);
+      if (own?.isActive) {
+        const picked = resolveAdaptiveVariant(own, { variantKey: preferredVariantKey });
+        if (!picked.isDefault) return heroFromVariant(picked.content, own.key, key);
+      }
+    }
+
     const data = await cms.getHeroVariant(key);
     if (data) return { ...data, ctaKey: key };
 
@@ -576,19 +638,27 @@ async function fetchContextDataFromSlots(
     const adaptive = await cms.getAdaptiveBlock(key);
     if (!adaptive || !adaptive.isActive) return null;
     const { content } = resolveAdaptiveVariant(adaptive);
-    const heroData    = adaptiveVariantToHeroBlockData(content, adaptive.key);
-    // Carry the resolved variant's block-level tokens + effects so the
-    // renderer can scope/animate this hero. Absent → no wrapper.
-    const tokenRef  = tokenRefFromVariant(content);
-    const effectRef = content.effects && (content.effects.effectSet || content.effects.effects?.length || content.effects.disabled)
-      ? content.effects
-      : undefined;
-    return {
-      ...heroData,
-      ctaKey: key,
-      ...(tokenRef  ? { tokenRef }  : {}),
-      ...(effectRef ? { effectRef } : {}),
-    };
+    return heroFromVariant(content, adaptive.key, key);
+  };
+
+  // A section the page owns (`feature_page_<slug>`, `proof_page_<slug>`,
+  // `cta_page_<slug>`), from its own block.
+  //
+  // Returns undefined for any other slot, so the caller goes on as before.
+  // For a page-owned slot the answer is final: the variant for this visitor's
+  // audience when the block has one, else the default, and nothing at all when
+  // that default is empty. An empty default is how a section is made for some
+  // audiences only: everyone else gets the page without it.
+  const loadOwnSection = async (slot: ResolvedContextSlot): Promise<Partial<ContextSlotData> | undefined> => {
+    const key = slot.variantKey;
+    if (!key || !isPageOwnedSlotKey(slot.slotId, key)) return undefined;
+    const own = await cms.getAdaptiveBlock(key);
+    if (!own?.isActive) return {};
+    const { content } = resolveAdaptiveVariant(own, { variantKey: slot.preferredVariantKey });
+    if (isEmptySection(content)) return {};
+    const entry = adaptiveVariantToContextEntry(slot.slotId, content, own.key);
+    if (!entry) return {};
+    return entry.cta ? { cta: { ...entry.cta, ctaKey: key } } : entry;
   };
 
   // Fetch all active slots in parallel — no waterfall.
@@ -597,21 +667,27 @@ async function fetchContextDataFromSlots(
       const key = slot.variantKey!;
       switch (slot.slotId) {
         case "hero": {
-          const hero = await loadHero(key);
+          const hero = await loadHero(key, slot.preferredVariantKey);
           if (hero) return { hero };
           // The page's own hero has no content yet: show the banner instead.
           const fallback = slot.fallbackVariantKey ? await loadHero(slot.fallbackVariantKey) : null;
           return fallback ? { hero: fallback } : {};
         }
         case "proof": {
+          const own = await loadOwnSection(slot);
+          if (own !== undefined) return own;
           const data = await cms.getProofVariant(key);
           return data ? { proof: data } : {};
         }
         case "cta": {
+          const own = await loadOwnSection(slot);
+          if (own !== undefined) return own;
           const data = await cms.getCTAVariant(key);
           return data ? { cta: { ...data, ctaKey: key } } : {};
         }
         case "feature": {
+          const own = await loadOwnSection(slot);
+          if (own !== undefined) return own;
           const data = await cms.getFeatureVariant(key);
           return data ? { feature: data } : {};
         }

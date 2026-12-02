@@ -148,11 +148,13 @@ Triggered by: push to `main` (after PR merge from develop).
 production.yml
   ├── ci (same checks)
   ├── approve (manual gate — GitHub Environment: production)
-  ├── migrate (supabase db push → production project)
-  ├── deploy (vercel --prod)
   ├── healthcheck (curl /api/health on production URL)
   └── release (scripts/release.ts --create-tag --push --github-release)
 ```
+
+Vercel deploys `main` through its own Git integration, so there is no deploy
+job here. There is no migrate job either: production migrations are applied
+by hand, as reviewed SQL in the production project (see CLAUDE.md).
 
 The release step:
 1. Reads commits since the last tag.

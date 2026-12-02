@@ -44,7 +44,7 @@
  */
 
 import { createClient }             from "@supabase/supabase-js";
-import { notFound }                 from "next/navigation";
+import { notFound, redirect }       from "next/navigation";
 import { getTenantById }            from "@/tenant/server";
 import { AdvertiserBilling }        from "./_components/AdvertiserBilling";
 import { confirmAdTopUpAction }     from "../ads/actions";
@@ -62,7 +62,14 @@ import { serializeError }           from "@/billing/errors";
 import { CREDIT_SETTINGS_DEFAULTS } from "@/billing/credits";
 import type { CreditSettings }      from "@/billing/credits";
 import type { UsageSummary }        from "@/billing/types";
-import { getCreditSettingsAction, confirmBundlePurchaseAction, confirmSubscriptionCheckoutAction, syncPaymentMethodFromStripeAction, confirmSessionBundlePurchaseAction, confirmPlanChangeCheckoutAction } from "./actions";
+import { getCreditSettingsAction, confirmBundlePurchaseAction, confirmSubscriptionCheckoutAction, syncPaymentMethodFromStripeAction, confirmSessionBundlePurchaseAction, confirmPlanChangeCheckoutAction, confirmMollieReturnAction } from "./actions";
+import { bundlePurchasable, getPaymentProvider } from "@/billing/payment-provider";
+import { mollieConfigured }         from "@/billing/mollie";
+import { currentMollieMode, getMollieCustomerRow, usableMandate } from "@/billing/mollie-customer";
+import { overdueAmount }            from "@/billing/mollie-renewal";
+import { getBillingDetails }        from "@/billing/billing-details";
+import { listInvoices }             from "@/billing/invoices";
+import { vatDecision, vatNote, vatRateLabel } from "@/billing/vat";
 import { getDunningSettingsAction, getStripeInvoicesAction } from "./actions";
 import type { StripeInvoiceRow } from "./actions";
 import { BillingDashboard }         from "./_components/BillingDashboard";
@@ -224,6 +231,25 @@ export default async function TenantBillingPage({
   // Stripe Billing Portal return param — indicates the user just came back from
   // the portal and we should sync the payment method without waiting for a webhook.
   const portalReturn = String(sp["portal"] ?? "") === "return";
+
+  // ── Return from a Mollie checkout ──────────────────────────────────────────
+  //
+  // Mollie sends the customer back with ?mollie=return&ref=<uuid>, whether they
+  // paid, cancelled or gave up. The payment is read back from Mollie and
+  // delivered when it is paid, and the page continues at the address the
+  // result banners below already understand. The redirect also takes the
+  // reference out of the address bar, so a reload does not ask Mollie again.
+
+  const mollieParam = String(sp["mollie"] ?? "");
+  if (mollieParam === "return") {
+    const query = await confirmMollieReturnAction(tenantId, String(sp["ref"] ?? ""));
+    redirect(`/admin/tenants/${tenantId}/billing${query ? `?${query}` : ""}`);
+  }
+  const paymentNotice = mollieParam === "pending"  ? "pending"
+                      : mollieParam === "problem"  ? "problem"
+                      : mollieParam === "restored" ? "restored"
+                      : mollieParam === "method"   ? "method"
+                      : undefined;
 
   // ── Confirm bundle purchase server-side ────────────────────────────────────
   //
@@ -618,7 +644,84 @@ export default async function TenantBillingPage({
   // Stripe Price IDs are resolved at runtime: env var first (same source as
   // keys during local dev), then platform_settings DB (admin-configured for prod).
 
-  const creditBundles = await getResolvedCreditBundles();
+  // With Mollie a bundle needs no Stripe Price ID: the platform names the
+  // amount itself. `purchasable` tells the buy buttons which of the two holds.
+  const paymentProvider = getPaymentProvider();
+  const mollieReady     = mollieConfigured();
+  const creditBundles = (await getResolvedCreditBundles())
+    .map((b) => ({ ...b, purchasable: bundlePurchasable(b, paymentProvider, mollieReady) }));
+  const sessionBundles = SESSION_CREDIT_BUNDLES
+    .map((b) => ({ ...b, purchasable: bundlePurchasable(b, paymentProvider, mollieReady) }));
+
+  // With Mollie the platform adds the VAT itself, from the tenant's country
+  // and VAT number. The card shows them, and what they come to.
+  let billingDetails: {
+    company_name: string | null; address_line: string | null; postal_code: string | null; city: string | null;
+    country: string; vat_number: string | null; invoice_email: string | null; vatLine: string;
+  } | null = null;
+  if (paymentProvider === "mollie") {
+    const details  = await getBillingDetails(client, tenantId);
+    const decision = vatDecision({ country: details.country, vatNumber: details.vat_number });
+    billingDetails = {
+      company_name:  details.company_name,
+      address_line:  details.address_line,
+      postal_code:   details.postal_code,
+      city:          details.city,
+      country:       details.country,
+      vat_number:    details.vat_number,
+      invoice_email: details.invoice_email,
+      vatLine:       decision.rateBp > 0
+        ? `${vatRateLabel(decision.rateBp)} VAT is added to what you are charged.`
+        : (vatNote(decision.treatment) ?? "No VAT is added."),
+    };
+  }
+
+  // The invoices the platform issued itself, for what it charged through Mollie.
+  let platformInvoices: { number: string; issuedAt: string; description: string; grossCents: number; paid: boolean }[] = [];
+  if (paymentProvider === "mollie") {
+    try {
+      platformInvoices = (await listInvoices(client, tenantId)).map((inv) => ({
+        number: inv.number, issuedAt: inv.issued_at, description: inv.description, grossCents: inv.gross_cents, paid: inv.paid_at !== null,
+      }));
+    } catch (err) {
+      rethrowNextInternal(err);
+      console.warn("[billing/page] invoices read failed:", err);
+    }
+  }
+
+  // A subscription charge on the mandate that failed or was reversed: the
+  // tenant can pay it here. Only asked for a tenant that is behind.
+  //
+  // The same for a trial that ended with no payment method: the subscription
+  // is paused, the first period is open, and paying it is how the tenant goes
+  // on (billing/trial-end.ts). That one is not a missed payment, and the
+  // banner says so.
+  const trialEnded = subscription?.status === "paused";
+  let mollieOverdue: { amountCents: number; trialEnded: boolean } | null = null;
+  if (paymentProvider === "mollie" && (subscription?.status === "past_due" || subscription?.status === "unpaid" || trialEnded)) {
+    try {
+      const owed = await overdueAmount(client, tenantId);
+      mollieOverdue = owed ? { amountCents: owed.amountCents, trialEnded } : null;
+    } catch (err) {
+      rethrowNextInternal(err);
+      console.warn("[billing/page] mollie overdue read failed:", err);
+    }
+  }
+
+  // With Mollie the automatic top-up needs a mandate instead of a saved card.
+  // Null means Stripe: the dashboard then looks at the Stripe payment method.
+  let mollieMandate: { authorised: boolean; method: string | null } | null = null;
+  if (paymentProvider === "mollie") {
+    mollieMandate = { authorised: false, method: null };
+    try {
+      const mode = currentMollieMode();
+      const row  = mode ? await getMollieCustomerRow(client, tenantId, mode) : null;
+      mollieMandate = { authorised: usableMandate(row) !== null, method: row?.mandate_method ?? null };
+    } catch (err) {
+      rethrowNextInternal(err);
+      console.warn("[billing/page] mollie mandate read failed:", err);
+    }
+  }
 
   // ── 10. Dunning settings ───────────────────────────────────────────────────
 
@@ -722,7 +825,13 @@ export default async function TenantBillingPage({
         planChangeStatus={planChangeStatus}
         sessionCap={sessionCap}
         sessionLedger={sessionLedger}
-        sessionBundles={SESSION_CREDIT_BUNDLES}
+        sessionBundles={sessionBundles}
+        paymentNotice={paymentNotice}
+        mollieMandate={mollieMandate}
+        mollieOverdue={mollieOverdue}
+        trialEnded={trialEnded}
+        billingDetails={billingDetails}
+        platformInvoices={platformInvoices}
         sessionBuyStatus={sessionBuyStatus}
         sessionBoughtBundleId={sessionBoughtBundleId}
         dunningSettings={dunningSettings}

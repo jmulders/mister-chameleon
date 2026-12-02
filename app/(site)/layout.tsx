@@ -70,7 +70,7 @@ import { TimezoneCapture } from "@/components/tracking/TimezoneCapture";
 import { ClientContextCollector } from "@/components/tracking/ClientContextCollector";
 import { Ga4TrackingProvider } from "@/components/tracking/Ga4TrackingProvider";
 import { BlockEffectRuntime } from "@/components/platform/BlockEffectRuntime";
-import { getActiveTenant, getTenantById } from "@/tenant/server";
+import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { getRequestThemeDecision } from "@/lib/theme/request-theme";
 import type { ResolvedChrome } from "@/components/layout/chrome-bg";
 
@@ -112,7 +112,7 @@ export default async function SiteLayout({
   let ga4: { measurementId: string; visitorIdParamName: string } | null = null;
   if (tenantId !== "unknown") {
     try {
-      const settings = await getTenantById(tenantId);
+      const settings = await getTenantForRender(tenantId);
       showScenarioControl = settings?.debug?.showScenarioControl === true;
       // Per-tenant curation of what the console offers (presets/roles/time).
       // Absent → null → the panel shows the full built-in lists (current default).
@@ -254,7 +254,8 @@ export default async function SiteLayout({
         Ga4TrackingProvider — injects gtag.js so pageviews + the visitor_id user
         property reach GA4 (feeding the GA4 History enricher). Mounted only when the
         tenant enabled client-mode GA4 with a Measurement ID; consent-gated (analytics)
-        and self-guarding on an invalid id/visitorId.
+        and self-guarding on an invalid id/visitorId. It tells Google what the visitor
+        allowed before its config (see tracking/google-consent.ts).
       */}
       {ga4 && ga4VisitorId && (
         <Ga4TrackingProvider

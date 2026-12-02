@@ -1,25 +1,29 @@
 import type { Metadata } from "next";
 import { tenantIcons } from "@/lib/seo/icons";
+import { requestOrigin } from "@/lib/seo/site-identity";
+import { shareImageEntry } from "@/lib/seo/share-image";
 import "./globals.css";
 // Brand layer for Mister Chameleon's own site; every rule is scoped to html[data-brand].
 import "./brand/mister-chameleon.css";
 
 import { cookies, headers }      from "next/headers";
-import { getActiveTenant, getTenantById } from "@/tenant/server";
+import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { tenantThemeToCSS }      from "@/design-system/theme/tenant-theme";
 import { resolveThemeForTenant, resolvedThemeToCSS } from "@/tenant/resolve-theme";
 import { ALL_FONT_VARIABLES, geistSans, geistMono, resolveGoogleFontCss } from "@/lib/fonts";
 import { LeadinfoProvider }      from "@/components/tracking/LeadinfoProvider";
+import { GtmLoader }             from "@/components/tracking/GtmLoader";
 import { ConsentBanner }         from "@/components/tracking/ConsentBanner";
 import { SiteLocaleProvider }    from "@/components/site/SiteLocale";
 import { toSiteLocale }          from "@/lib/site-texts/locale";
-import { getSiteLanguage }       from "@/lib/site-texts/server";
+import { getSiteLanguage, getSiteLocale } from "@/lib/site-texts/server";
+import { isSignInPath }          from "@/lib/admin-auth/sign-in-texts";
 import { CookiePreferences }     from "@/components/tracking/CookiePreferences";
 import { toConsentLocale }       from "@/tracking/consent-i18n";
 import { getDesignPreset } from "@/tenant/design-presets-gallery";
 import { buildCompleteLookDesign } from "@/lib/design/complete-look";
 import { THEME_PRESETS, isThemePresetKey, type ThemePresetKey } from "@/design-system/theme/presets";
-import { createCMSProvider }     from "@/cms/providers/create-cms-provider";
+import { getTenantSiteSettings } from "@/cms/providers/tenant-site-settings";
 import { getRequestThemeDecision } from "@/lib/theme/request-theme";
 import { brandLayerFor }          from "@/lib/brand/brand-layer";
 import { schemeFor }              from "@/lib/theme/scheme";
@@ -126,11 +130,32 @@ export async function generateMetadata(): Promise<Metadata> {
   // NOT the active theme's name. Pages with their own generateMetadata (slug,
   // blog, etc.) override this with their CMS SEO title; the homepage inherits
   // this default. Falling back to the theme name only when a tenant has no name.
+  // The address of this site on this request, for the canonical below. Per
+  // host, because every tenant domain is its own site.
+  const origin = requestOrigin(await headers());
   return {
     title:       tenant.name || tenant.theme.meta.name,
     description: tenant.theme.meta.tagline,
+    // Every page names its own address as the canonical: "./" is resolved
+    // against the path of the page that is asked for, without its query. So a
+    // visit with campaign parameters and a plain visit count as one page. A
+    // page whose editor filled in another canonical says so itself.
+    ...(origin ? { metadataBase: new URL(origin), alternates: { canonical: "./" } } : {}),
     // og:site_name, one of the signals Google uses for the site name in results.
-    openGraph:   { siteName: tenant.name || tenant.theme.meta.name },
+    // With this object in place Next fills og:title and og:description from
+    // each page's own title and description.
+    // og:type "website" is what a page is unless it says otherwise (an article
+    // does). og:image is the site's own card, drawn per tenant at /share-image:
+    // without an image a shared link shows as bare text. The card needs the
+    // host to be absolute, so it is only named when the host is known.
+    openGraph:   {
+      siteName: tenant.name || tenant.theme.meta.name,
+      type:     "website",
+      ...(origin ? { images: [shareImageEntry()] } : {}),
+    },
+    // The large card on X and in apps that read Twitter tags. Title,
+    // description and image follow the Open Graph ones.
+    twitter:     { card: "summary_large_image" },
     icons: tenantIcons(tenant.theme.meta.faviconPath),
   };
 }
@@ -194,14 +219,18 @@ export default async function RootLayout({
   // precedence over CMS (siteSettings.themePreset) so the visual editor in the admin
   // is always the source of truth.  CMS themePreset is a fallback only.
   //
-  // createCMSProvider(undefined, tenantId) uses env-var priority (Statamic/Storyblok/Sanity).
-  // Tenant-specific CMS overrides are handled by the Header/Footer components which
-  // normalize tenantSettings.cms first — layout.tsx runs before tenantSettings is available.
-  const [tenantSettings, cmsSettings] = await Promise.all([
-    getTenantById(tenantConfig.tenantId),
-    // The site's own language, so this shares one cache entry with header and footer.
-    getSiteLanguage().then((lang) => createCMSProvider(undefined, tenantConfig.tenantId).getSiteSettings(lang)).catch(() => null),
+  // The tenant first, because it says which CMS is the tenant's. The settings
+  // are then read from that CMS, the same one header and footer read, in the
+  // site's own language, so all four share one remembered answer. Asking the
+  // platform's default CMS here broke that answer's refresh: see
+  // cms/providers/tenant-site-settings.ts.
+  const [tenantSettings, siteLanguage] = await Promise.all([
+    getTenantForRender(tenantConfig.tenantId),
+    getSiteLanguage().catch(() => null),
   ]);
+  const cmsSettings = siteLanguage
+    ? await getTenantSiteSettings(tenantConfig.tenantId, tenantSettings, siteLanguage).catch(() => null)
+    : null;
 
   // ── Contextual theme decision ─────────────────────────────────────────────────
   //
@@ -409,6 +438,11 @@ export default async function RootLayout({
   // Never show the consent banner on admin pages, the internal dashboard or the
   // block-preview surface (it renders inside the editor's iframe — the cookie
   // chrome is noise).
+  // A tenant that shows the platform's banner gets its tag manager only after
+  // the visitor allowed something a tag can fall under (GtmLoader). A tenant
+  // that turned the banner off asks for consent in its own way, inside its
+  // container, and keeps the plain snippet.
+  const gtmWaitsForConsent = privacySettings?.showConsentBanner !== false;
   const showConsentBanner =
     privacySettings?.showConsentBanner !== false &&
     !_consentPathname.startsWith("/admin") &&
@@ -424,9 +458,13 @@ export default async function RootLayout({
   // the tenant's site is written in. It goes on <html lang> (it said "en" on
   // every site, also the Dutch ones, which is what a screen reader and a search
   // engine go by) and down to client components for the platform's own texts.
-  // The admin and the dashboard are English, whatever the site speaks.
+  // The admin and the dashboard are English, whatever the site speaks. The
+  // sign-in pages are the exception: they are in Dutch or English, after the
+  // site (lib/admin-auth/sign-in-texts.ts).
   const isAppShell = _consentPathname.startsWith("/admin") || _consentPathname.startsWith("/dashboard");
-  const htmlLang   = isAppShell ? "en" : await getSiteLanguage();
+  const htmlLang   = isSignInPath(_consentPathname) ? await getSiteLocale()
+                   : isAppShell                     ? "en"
+                   : await getSiteLanguage();
 
   const consentLocale = toConsentLocale(
     (await cookies()).get("mc_locale")?.value ?? tenantConfig.defaultLocale,
@@ -453,6 +491,9 @@ export default async function RootLayout({
       // Dark or light, worked out from the page background of the look this
       // request gets. For stylesheets that need to know (lib/theme/scheme.ts).
       data-scheme={schemeFor(resolvedTheme.vars["--background"], resolvedTheme.vars["--bg"], finalThemePreset.colors.background.bg)}
+      // Headings in capitals run wider. A stylesheet that sizes a headline to
+      // fit one line needs to know (app/brand/mister-chameleon.css, part 6b).
+      data-headings={resolvedTheme.vars["--block-heading-transform"] === "uppercase" ? "caps" : undefined}
       {...(themeTraceAttr ? { "data-theme-trace": themeTraceAttr } : {})}
       suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} ${ALL_FONT_VARIABLES}`}
@@ -557,8 +598,10 @@ export default async function RootLayout({
           />
         )}
 
-        {/* Google Tag Manager (per-tenant) — establishes window.dataLayer. */}
-        {gtmContainerId && (
+        {/* Google Tag Manager (per-tenant) — establishes window.dataLayer.
+            Only for a tenant without the platform's banner. With the banner
+            the container waits for consent and GtmLoader loads it. */}
+        {gtmContainerId && !gtmWaitsForConsent && (
           <script
             id="gtm-base"
             nonce={cspNonce}
@@ -579,7 +622,7 @@ export default async function RootLayout({
         )}
       </head>
       <body className="antialiased">
-        {gtmContainerId && (
+        {gtmContainerId && !gtmWaitsForConsent && (
           <noscript
             dangerouslySetInnerHTML={{
               __html:
@@ -589,6 +632,7 @@ export default async function RootLayout({
           />
         )}
         <SiteLocaleProvider locale={toSiteLocale(htmlLang)}>{children}</SiteLocaleProvider>
+        {gtmContainerId && gtmWaitsForConsent && <GtmLoader containerId={gtmContainerId} />}
         {leadinfoEnabled && (
           <LeadinfoProvider
             siteToken={leadinfoSettings!.siteToken!}

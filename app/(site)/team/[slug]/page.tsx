@@ -23,7 +23,11 @@ import { pageNeedsTitleHeading }   from "@/lib/page-title";
 import { PageTitleHeader }         from "@/components/site/PageTitleHeader";
 import { getSiteLocale } from "@/lib/site-texts/server";
 import { PAGE_TEXTS } from "@/lib/site-texts/pages";
-import { getActiveTenant, getTenantById } from "@/tenant/server";
+import { getActiveTenant, getTenantForRender } from "@/tenant/server";
+import { ownCanonical, ownOpenGraph } from "@/lib/seo/page-metadata";
+import { personJsonLd } from "@/lib/seo/structured-data";
+import { getSiteFacts } from "@/lib/seo/site-facts";
+import { JsonLd } from "@/components/site/JsonLd";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -34,7 +38,7 @@ type PageProps = {
 // ── Memoised data fetch ───────────────────────────────────────────────────────
 
 const getPageData = cache(async (slug: string, tenantId: string | null) => {
-  const tenant = await getTenantById(tenantId ?? "");
+  const tenant = await getTenantForRender(tenantId ?? "");
   return createCMSProvider(tenant?.cms, tenantId).getPageBySlug(`team/${slug}`);
 });
 
@@ -55,14 +59,10 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     robots:      (page.robots?.noindex || page.robots?.nofollow)
                    ? { index: !page.robots.noindex, follow: !page.robots.nofollow }
                    : undefined,
-    alternates:  page.canonicalUrl ? { canonical: page.canonicalUrl } : undefined,
-    openGraph:   (page.ogTitle ?? page.ogDescription ?? page.ogImage)
-                   ? {
-                       title:       page.ogTitle       ?? page.seoTitle       ?? page.title,
-                       description: page.ogDescription ?? page.seoDescription,
-                       images:      page.ogImage ? [page.ogImage] : undefined,
-                     }
-                   : undefined,
+    // Only what the editor filled in. Without it the page keeps the layout's:
+    // its own address as canonical, and Open Graph from its title and description.
+    ...ownCanonical(page),
+    ...ownOpenGraph(page),
   };
 }
 
@@ -78,9 +78,21 @@ export default async function TeamMemberDetailPage({ params }: PageProps) {
   }
 
   const pageConfig = mapPageDataToPageConfig(page);
+  const { origin, siteName } = await getSiteFacts();
 
   return (
     <main>
+      {origin && page.person && (
+        <JsonLd
+          json={personJsonLd({
+            name:   page.person.name,
+            role:   page.person.role,
+            path:   `/team/${slug}`,
+            sameAs: page.person.profileUrl,
+            siteName,
+          }, origin)}
+        />
+      )}
       {pageNeedsTitleHeading(pageConfig.contextSlots, pageConfig.contentBlocks) && page.title && (
         <PageTitleHeader title={page.title} />
       )}

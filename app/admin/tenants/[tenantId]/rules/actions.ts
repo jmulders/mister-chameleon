@@ -80,6 +80,12 @@ function tenantRulesKey(tenantId: string): string {
 export async function getTenantRulesAction(tenantId: string): Promise<{
   ok:     true;
   config: StoredRulesConfig;
+  /**
+   * Set when `config` is the seed, not what is in effect: "none" = no saved
+   * rules yet (decide then uses the built-in runtime rules), "invalid" = the
+   * saved row could not be loaded into the editor.
+   */
+  seed?:  "none" | "invalid";
 } | {
   ok:    false;
   error: string;
@@ -115,7 +121,7 @@ export async function getTenantRulesAction(tenantId: string): Promise<{
 
   if (!data) {
     // No row yet — return seed so the editor shows defaults on first visit.
-    return { ok: true, config: SEED_RULES_CONFIG };
+    return { ok: true, config: SEED_RULES_CONFIG, seed: "none" };
   }
 
   // Use the same extraKeys as the save path for consistent validation.
@@ -134,7 +140,7 @@ export async function getTenantRulesAction(tenantId: string): Promise<{
       `[tenant-rules-actions] rules_config row for "${tenantId}" failed validation; using seed:`,
       errors,
     );
-    return { ok: true, config: SEED_RULES_CONFIG };
+    return { ok: true, config: SEED_RULES_CONFIG, seed: "invalid" };
   }
 
   return { ok: true, config: raw as StoredRulesConfig };

@@ -54,6 +54,7 @@
 import "server-only";
 
 import { unstable_cache, revalidateTag } from "next/cache";
+import { forgetRememberedReads, noteFailedRead, rememberedRead } from "@/lib/cache/remembered-read";
 import type {
   TenantSettings,
   PackageKey,
@@ -115,7 +116,9 @@ export type StoreResult<T> =
 const VALID_PACKAGE_KEYS       = new Set<PackageKey>(["starter", "growth", "pro"]);
 const VALID_AI_MODES           = new Set(["disabled", "shadow", "live"]);
 const VALID_AI_PROVIDER_NAMES  = new Set(["openai", "claude", "gemini"]);
-const VALID_CMS_PROVIDERS    = new Set<CMSProviderName>(["sanity", "storyblok", "statamic", "mock"]);
+// Must cover every CMSProviderName: the onboarding and settings forms offer all
+// of them, and a missing one made "Platform (built-in)" impossible to save.
+const VALID_CMS_PROVIDERS    = new Set<CMSProviderName>(["platform", "sanity", "storyblok", "statamic", "mock"]);
 const VALID_THEME_KEYS       = new Set<ThemeKey>(
   Object.keys(DESIGN_PRESETS) as ThemeKey[],
 );
@@ -457,6 +460,16 @@ export function validateTenantSettings(raw: unknown): StoreResult<TenantSettings
         if (!Array.isArray(v) || v.some((x) => typeof x !== "string")) {
           errors.push(`scenarioPanel.${key}: must be an array of strings when present.`);
         }
+      }
+      // moments: an array of objects with a key and a label. Which window or
+      // day each one sets is checked by the panel, which leaves out what
+      // cannot work (components/scenario/demo-moments.ts).
+      if (sp.moments !== undefined) {
+        const ok = Array.isArray(sp.moments) && sp.moments.every((m) =>
+          !!m && typeof m === "object" &&
+          typeof (m as Record<string, unknown>).key === "string" &&
+          typeof (m as Record<string, unknown>).label === "string");
+        if (!ok) errors.push("scenarioPanel.moments: must be an array of { key, label } objects when present.");
       }
     }
   }
@@ -903,6 +916,23 @@ export async function getTenantByIdCached(tenantId: string): Promise<TenantSetti
 }
 
 /**
+ * The tenant settings for anything that renders a public page.
+ *
+ * From the cross-instance cache (two minutes, dropped on every save in the
+ * admin), with the direct read as the fallback for a cache that has nothing.
+ *
+ * Use this in layouts, pages and render helpers, never getTenantById(): that
+ * one reads the database on every request. On 21 Nov 2026 it was the one read
+ * the homepage still waited for after the rest of the configuration had moved
+ * to memory, and on a quiet site it took two seconds. Admin screens, previews
+ * and writes keep getTenantById(), so an edit is visible to the one who made it.
+ */
+export async function getTenantForRender(tenantId: string): Promise<TenantSettings | null> {
+  if (!tenantId) return null;
+  return (await getTenantByIdCached(tenantId)) ?? (await getTenantById(tenantId));
+}
+
+/**
  * Returns the tenant whose snippet siteKey matches the given string, or null.
  *
  * Uses a direct Supabase JSONB column filter so only the matching row is
@@ -1040,6 +1070,9 @@ export async function saveTenant(
   } catch {
     // Outside a request scope (e.g. a CLI script) — safe to ignore.
   }
+  // The same for the remembered configuration reads (session cap, segments,
+  // effect sets and so on): a plan or package change must not wait a minute.
+  forgetRememberedReads();
 
   return {
     ok:   true,
@@ -1161,6 +1194,7 @@ export async function getTenantPipelineStages(
     // 42P01 = table does not exist (migration 090 not yet applied) — silent fallback.
     if (error) {
       if (error.code !== "42P01") {
+        noteFailedRead();
         logger.warn("[tenant-store] getTenantPipelineStages DB error", {
           tenantId,
           code:    error.code,
@@ -1178,6 +1212,17 @@ export async function getTenantPipelineStages(
       enabled:  Boolean(r.enabled),
     }));
   } catch {
+    noteFailedRead();
     return [];
   }
 }
+
+/**
+ * getTenantPipelineStages() for the public render path: the answer is
+ * remembered for a minute, so a visitor does not wait for the read.
+ */
+export const getTenantPipelineStagesRemembered = rememberedRead(
+  "tenant-pipeline-stages",
+  getTenantPipelineStages,
+  { seconds: 60 },
+);

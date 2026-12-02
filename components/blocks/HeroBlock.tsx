@@ -185,6 +185,22 @@ export interface HeroBlockProps {
  * Renders up to 2 TrackedCTAButtons in a flex row.
  * Position-based variant defaults: idx 0 → primary, idx 1 → secondary.
  */
+/**
+ * The first hero button can take its own colours (--hero-cta-*), for a hero
+ * whose ground is close to the primary colour: an orange hero with an orange
+ * button showed no button at all ("Oranje speelt", 29 Nov 2026). Each value
+ * falls back to exactly what the button uses without them, so every other hero
+ * is unchanged. Important, so these win over the button's own colour classes.
+ */
+const HERO_PRIMARY_CTA = [
+  "!bg-[var(--hero-cta-bg,var(--btn-bg,var(--primary)))]",
+  "!text-[var(--hero-cta-text,var(--btn-text,var(--primary-text,#fff)))]",
+  "hover:!bg-[var(--hero-cta-hover-bg,var(--btn-hover-bg,var(--primary-hover)))]",
+].join(" ");
+
+/** The second hero button's text, by the same rule (--hero-cta-secondary-text). */
+const HERO_SECONDARY_CTA = "!text-[var(--hero-cta-secondary-text,var(--btn-secondary-text,var(--primary,#4338ca)))]";
+
 function HeroCTARow({
   ctas,
   ctaKey,
@@ -196,27 +212,36 @@ function HeroCTARow({
   if (visible.length === 0) return null;
 
   return (
-    // Mobile-first: stack buttons vertically on xs; row from sm upward.
-    // `w-full sm:w-auto` on each button ensures they're thumb-friendly on mobile.
+    // One row on every width, a phone included: two buttons side by side keep
+    // the hero short. They wrap only when the two labels do not fit together.
+    // On a phone the side padding is 20 px instead of 24, which is what lets two
+    // labels of about a dozen characters share a 360 px screen.
     //
     // color is pinned to the hero title colour so an opt-in outline/ghost CTA
     // (which inherits currentColor) stays readable on the dark hero surface.
     // primary/secondary set their own text colour and are unaffected.
     <div
-      className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4"
+      className="flex flex-wrap items-center gap-3 sm:gap-4"
       style={{ color: "var(--hero-title-color)" }}
     >
-      {visible.map((cta, i) => (
-        <TrackedCTAButton
-          key={`${cta.href}-${i}`}
-          href={cta.href}
-          label={cta.label}
-          ctaKey={ctaKey}
-          position="hero"
-          variant={cta.variant ?? (i === 0 ? "primary" : "secondary")}
-          className="w-full sm:w-auto"
-        />
-      ))}
+      {visible.map((cta, i) => {
+        const variant = cta.variant ?? (i === 0 ? "primary" : "secondary");
+        return (
+          <TrackedCTAButton
+            key={`${cta.href}-${i}`}
+            href={cta.href}
+            label={cta.label}
+            ctaKey={ctaKey}
+            position="hero"
+            variant={variant}
+            className={
+              variant === "primary"   ? `max-sm:px-5 ${HERO_PRIMARY_CTA}`
+              : variant === "secondary" ? `max-sm:px-5 ${HERO_SECONDARY_CTA}`
+              : "max-sm:px-5"
+            }
+          />
+        );
+      })}
     </div>
   );
 }
@@ -1354,10 +1379,33 @@ export function HeroBlock({
                 </Stack>
               </div>
 
-              {/* Media column — rounded, clipped, ~45% width on desktop */}
+              {/*
+                * Media column, ~42% of the row on desktop, below the text on a
+                * phone.
+                *
+                * The box is 16:9 and the media fills it. An image is drawn with
+                * `fill`, so it takes its size from this box: until 26 Nov 2026
+                * the box had no height of its own and a picture here was zero
+                * pixels high. Only an embedded video showed, because its
+                * wrapper brings its own aspect ratio.
+                *
+                * Frame (radius, shadow, border) from the same theme tokens as
+                * the split hero, so a hero picture looks the same in both.
+                */}
               <div className="w-full md:w-[42%] shrink-0">
-                <div className="overflow-hidden rounded-xl shadow-lg">
-                  <HeroMediaPanel media={media} />
+                <div
+                  data-part="page-banner-media"
+                  className="relative aspect-video w-full overflow-hidden"
+                  style={{
+                    borderRadius: "var(--block-media-radius, 0.75rem)",
+                    boxShadow:    "var(--block-media-shadow, none)",
+                    border:       "var(--block-media-border, none)",
+                    background:   "var(--block-media-bg, transparent)",
+                  }}
+                >
+                  <div className="absolute inset-0">
+                    <HeroMediaPanel media={media} className="h-full w-full" />
+                  </div>
                 </div>
               </div>
             </div>

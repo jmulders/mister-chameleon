@@ -1,7 +1,11 @@
 /**
  * POST /api/trial/checkout-session
  *
- * Initiates a Stripe-first trial signup:
+ * Starts a trial signup. Since 28 Nov 2026 that asks for no payment: the form
+ * is stored, a confirmation link is mailed and the account is made when the
+ * link is opened (step 5a, billing/trial-signup.ts). What follows describes
+ * the older road, still there behind TRIAL_REQUIRES_PAYMENT=on:
+ *
  *
  *   1. Validates inputs (same rules as /api/trial/start)
  *   2. Checks email is not already registered
@@ -51,6 +55,10 @@ import { headers }                               from "next/headers";
 import { getActiveTenant }                       from "@/tenant/server";
 import { resolveSession }                        from "@/data/session";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { mollieTrialSignupEnabled, startMollieTrialSignup } from "@/billing/mollie-trial";
+import { trialNeedsPayment, trialNeedsApproval, signTrialConfirmation, confirmationUrl, confirmationMail, sendConfirmationMail } from "@/billing/trial-signup";
+import { cleanBillingDetails } from "@/billing/billing-details";
 export const dynamic = "force-dynamic";
 export const runtime = "nodejs";
 
@@ -65,7 +73,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   // ── 1. Parse body ────────────────────────────────────────────────────────────
 
-  let body: { name?: string; email?: string; company?: string; password?: string; planId?: string };
+  let body: { name?: string; email?: string; company?: string; password?: string; planId?: string; country?: string; vatNumber?: string };
   try {
     body = await request.json() as typeof body;
   } catch {
@@ -89,6 +97,15 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
 
   if (!["starter", "growth", "pro"].includes(planId)) {
     return NextResponse.json({ error: t.invalidPlan }, { status: 400 });
+  }
+
+  // The country and the VAT number decide the VAT on what is charged after the
+  // trial. A number that is none, or of another country, is refused here: it
+  // would otherwise quietly change what the tenant pays.
+  const billing = cleanBillingDetails("pending", { country: body.country, vat_number: body.vatNumber });
+  if (!billing.ok) {
+    const aboutCountry = typeof body.country === "string" && body.country.trim() !== "" && !/^[A-Za-z]{2}$/.test(body.country.trim());
+    return NextResponse.json({ error: aboutCountry ? t.countryInvalid : t.vatNumberInvalid }, { status: 400 });
   }
 
   // ── 3. Check email uniqueness ────────────────────────────────────────────────
@@ -123,7 +140,10 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const { data: pending, error: pendingError } = await (db as any)
     .from("pending_trial_signups")
-    .insert({ name, email, company, password_hash: passwordHash, plan_id: planId })
+    .insert({
+      name, email, company, password_hash: passwordHash, plan_id: planId,
+      country: billing.details.country, vat_number: billing.details.vat_number,
+    })
     .select("id")
     .single();
 
@@ -133,6 +153,64 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   }
 
   const pendingId = pending.id as string;
+
+  // ── 5a. No payment ─────────────────────────────────────────────────────────
+  //
+  // The default since 28 Nov 2026: a trial asks for no payment details. The
+  // visitor's e-mail address stands in for the payment. A link goes to it and
+  // the account is made when the link is opened (billing/trial-signup.ts).
+  // TRIAL_REQUIRES_PAYMENT=on brings back the two roads below.
+
+  if (!trialNeedsPayment()) {
+    const origin = request.headers.get("origin") ?? process.env["NEXT_PUBLIC_APP_URL"] ?? "http://localhost:3000";
+    try {
+      const token = await signTrialConfirmation(pendingId, process.env["ADMIN_SESSION_SECRET"] ?? "");
+      const url   = confirmationUrl(origin, token);
+      const approval = trialNeedsApproval();
+      const sent  = await sendConfirmationMail(email, confirmationMail(await getSiteLocale().catch(() => "en" as const), { name, url, approval }));
+      if (!sent && process.env["NODE_ENV"] === "production") {
+        // No mail, no way on. Remove the row so the visitor can try again.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        await (db as any).from("pending_trial_signups").delete().eq("id", pendingId);
+        return NextResponse.json({ error: t.mailDown }, { status: 502 });
+      }
+      console.log(`[trial/checkout-session] confirmation mail ${sent ? "sent" : "not sent (no transport)"} for pending=${pendingId}`);
+      // Outside production there is often no mail transport: hand the link
+      // back so the signup can be followed through by hand.
+      return NextResponse.json({ confirm: true, approval, ...(sent || process.env["NODE_ENV"] === "production" ? {} : { devConfirmUrl: url }) });
+    } catch (err) {
+      console.error("[trial/checkout-session] confirmation error:", err instanceof Error ? err.message : err);
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (db as any).from("pending_trial_signups").delete().eq("id", pendingId);
+      return NextResponse.json({ error: t.tryAgain }, { status: 500 });
+    }
+  }
+
+  // ── 5b. Mollie ───────────────────────────────────────────────────────────────
+  //
+  // With Mollie as the provider (and its trial switch on) the visitor pays a
+  // small verification amount instead of putting a card on file. Paying it
+  // gives the mandate the plan is charged on after the trial. The account is
+  // created when that payment is paid (billing/mollie-trial.ts).
+
+  if (mollieTrialSignupEnabled()) {
+    const publicBaseUrl = process.env["NEXT_PUBLIC_APP_URL"] ?? null;
+    const origin        = request.headers.get("origin") ?? publicBaseUrl ?? "http://localhost:3000";
+    try {
+      const { url, paymentId } = await startMollieTrialSignup(
+        db as unknown as SupabaseClient,
+        { pendingId, company, email, planId, origin, publicBaseUrl },
+      );
+      console.log(`[trial/checkout-session] Mollie verification payment created: ${paymentId}`);
+      return NextResponse.json({ url });
+    } catch (err) {
+      console.error("[trial/checkout-session] Mollie error:", err instanceof Error ? err.message : err);
+      // Clean up the pending row so the visitor can try again.
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await (db as any).from("pending_trial_signups").delete().eq("id", pendingId);
+      return NextResponse.json({ error: t.paymentError }, { status: 500 });
+    }
+  }
 
   // ── 6. Resolve Stripe credentials + price ID ────────────────────────────────
   // Credentials are resolved first so mode can be passed to price ID lookup —

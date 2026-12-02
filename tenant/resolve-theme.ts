@@ -275,6 +275,12 @@ const COLOR_CSS_VARS: Record<string, string[]> = {
   gradient:              ["--gradient"],
   gradientHero:          ["--gradient-hero"],
   gradientAccent:        ["--gradient-accent"],
+  // The first hero button, for a hero whose ground is close to the primary
+  // colour (an orange hero with an orange button). Absent = the normal button.
+  heroCtaBg:             ["--hero-cta-bg"],
+  heroCtaText:           ["--hero-cta-text"],
+  heroCtaHoverBg:        ["--hero-cta-hover-bg"],
+  heroCtaSecondaryText:  ["--hero-cta-secondary-text"],
 };
 
 /**
@@ -738,6 +744,18 @@ export function resolveThemeForTenant(
     if (secBg && secText) {
       const ratio = contrastRatio(secText, secBg);
       if (ratio !== null && ratio < 4.5) vars["--btn-secondary-text"] = readableText(secBg);
+    }
+  }
+
+  // The badge is the same pair (brand tint with brand text) and gets the same
+  // rule. In a dark preset the brand text is a bright amber, which on the light
+  // tint made the tag above the hero headline yellow on yellow.
+  {
+    const badgeBg = vars["--badge-primary-bg"] ?? vars["--muted"] ?? vars["--bg-subtle"];
+    const badgeText = vars["--badge-primary-text"];
+    if (badgeBg && badgeText) {
+      const ratio = contrastRatio(badgeText, badgeBg);
+      if (ratio !== null && ratio < 4.5) vars["--badge-primary-text"] = readableText(badgeBg);
     }
   }
 
