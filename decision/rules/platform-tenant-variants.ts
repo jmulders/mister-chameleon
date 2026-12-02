@@ -12,6 +12,7 @@ import "server-only";
 
 import { getDb }  from "@/data/db";
 import { logger } from "@/lib/logger";
+import { listAdaptiveBlocks } from "@/lib/adaptive-blocks/adaptive-blocks-store";
 
 /** The slot types the rule plan can point at by key. */
 export const PLATFORM_VARIANT_SLOTS = ["hero", "proof", "cta"] as const;
@@ -53,6 +54,55 @@ export function groupTenantVariantRows(rows: ContentRow[], tenantId: string): Te
   }
   for (const slot of PLATFORM_VARIANT_SLOTS) out[slot].sort((a, b) => a.key.localeCompare(b.key));
   return out;
+}
+
+/**
+ * The tenant's own adaptive blocks (adaptive_blocks) whose key names a hero,
+ * proof or CTA variant. Rules on statamic point at such keys
+ * (hero_company_recognised, hero_plaats_veenendaal, hero_after_hours); without
+ * them in the catalogue the editor rejected the whole saved config and showed
+ * the seed instead.
+ */
+export function groupAdaptiveBlockRows(
+  blocks:   { key: string; isActive?: boolean; defaultVariant?: unknown }[],
+  tenantId: string,
+): TenantVariantRows {
+  const out: TenantVariantRows = { hero: [], proof: [], cta: [] };
+  for (const b of blocks) {
+    if (b.isActive === false || typeof b.key !== "string") continue;
+    const slot = b.key.split("_")[0] as PlatformVariantSlot;
+    if (!PLATFORM_VARIANT_SLOTS.includes(slot)) continue;
+    const content = (b.defaultVariant && typeof b.defaultVariant === "object") ? b.defaultVariant as Record<string, unknown> : null;
+    out[slot].push({ key: b.key, label: labelForVariant(b.key, content), tenantId });
+  }
+  for (const slot of PLATFORM_VARIANT_SLOTS) out[slot].sort((a, b) => a.key.localeCompare(b.key));
+  return out;
+}
+
+/** Both sources of the tenant's own variants; the first source wins on a duplicate key. */
+export function mergeTenantVariantRows(...sources: TenantVariantRows[]): TenantVariantRows {
+  const out: TenantVariantRows = { hero: [], proof: [], cta: [] };
+  for (const slot of PLATFORM_VARIANT_SLOTS) {
+    const seen = new Set<string>();
+    for (const src of sources) {
+      for (const row of src[slot]) {
+        if (seen.has(row.key)) continue;
+        seen.add(row.key);
+        out[slot].push(row);
+      }
+    }
+  }
+  return out;
+}
+
+/** Platform CMS variants plus adaptive blocks. Never throws. */
+export async function fetchTenantOwnVariants(tenantId: string | null): Promise<TenantVariantRows> {
+  if (!tenantId) return { hero: [], proof: [], cta: [] };
+  const [pcc, blocks] = await Promise.all([
+    fetchPlatformTenantVariants(tenantId),
+    listAdaptiveBlocks(tenantId, false).catch(() => []),
+  ]);
+  return mergeTenantVariantRows(pcc, groupAdaptiveBlockRows(blocks, tenantId));
 }
 
 /** Never throws: on any failure the editor keeps the platform + Sanity entries. */

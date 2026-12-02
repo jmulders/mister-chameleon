@@ -47,8 +47,12 @@ export interface ProposalRecord {
 
 export interface ToolContext {
   tenantId:   string;
-  /** The tenant's rules as saved, or the editor's seed when nothing is saved. */
-  loadRules:  () => Promise<{ snapshot: RulesSnapshot; saved: boolean }>;
+  /**
+   * The tenant's rules as saved, or the editor's seed when nothing is saved.
+   * `unreadable`: rules ARE saved but could not be loaded, so the snapshot is
+   * the seed and NOT what is in effect. No proposal may be made on it.
+   */
+  loadRules:  () => Promise<{ snapshot: RulesSnapshot; saved: boolean; unreadable?: boolean }>;
   catalogue:  () => Promise<VariantCatalogue>;
   fireStats:  () => Promise<Record<string, RuleFireStat>>;
   /** Store a proposal; returns its id. */
@@ -227,6 +231,9 @@ export interface ToolOutcome {
   proposalId?: string;
 }
 
+/** The tenant's saved rules failed to load: say so instead of reading the seed. */
+export const UNREADABLE = "This tenant has saved rules, but they could not be loaded (they fail validation in the rules editor). Do not describe or change any rules. Tell the user that the saved rules cannot be read right now, that the rules page shows a warning about it, and that a platform admin has to look at it.";
+
 const ok  = (v: unknown): ToolOutcome => ({ content: JSON.stringify(v), isError: false });
 const err = (message: string): ToolOutcome => ({ content: JSON.stringify({ error: message }), isError: true });
 
@@ -237,7 +244,8 @@ export async function runAssistantTool(name: string, input: unknown, ctx: ToolCo
   try {
     switch (name) {
       case "get_rules": {
-        const { snapshot, saved } = await ctx.loadRules();
+        const { snapshot, saved, unreadable } = await ctx.loadRules();
+        if (unreadable) return err(UNREADABLE);
         return ok({
           saved,
           note:        saved ? undefined : "Nothing is saved for this tenant yet: these are the editor's starting rules and NOT in effect. Executing any proposal saves them too.",
@@ -247,7 +255,8 @@ export async function runAssistantTool(name: string, input: unknown, ctx: ToolCo
       }
 
       case "check_config": {
-        const [{ snapshot }, cat, stats] = await Promise.all([ctx.loadRules(), ctx.catalogue(), ctx.fireStats()]);
+        const [{ snapshot, unreadable }, cat, stats] = await Promise.all([ctx.loadRules(), ctx.catalogue(), ctx.fireStats()]);
+        if (unreadable) return err(UNREADABLE);
         const findings = analyzeRulesConfig(configFromSnapshot(snapshot) as StoredRulesConfig, {
           variantKeys: { hero: cat.hero.map((e) => e.key), proof: cat.proof.map((e) => e.key), cta: cat.cta.map((e) => e.key) },
           fireStats:   stats,
@@ -276,7 +285,8 @@ export async function runAssistantTool(name: string, input: unknown, ctx: ToolCo
       }
 
       case "rule_stats": {
-        const [{ snapshot }, stats] = await Promise.all([ctx.loadRules(), ctx.fireStats()]);
+        const [{ snapshot, unreadable }, stats] = await Promise.all([ctx.loadRules(), ctx.fireStats()]);
+        if (unreadable) return err(UNREADABLE);
         return ok({
           windowDays: 30,
           rules: snapshot.rules.map((r) => ({
@@ -290,7 +300,8 @@ export async function runAssistantTool(name: string, input: unknown, ctx: ToolCo
       case "simulate_visit": {
         const { fields, ignored } = simulationFields(input.fields);
         if (Object.keys(fields).length === 0) return err("Give at least one known field (see list_fields) with a string, number or boolean value.");
-        const { snapshot } = await ctx.loadRules();
+        const { snapshot, unreadable } = await ctx.loadRules();
+        if (unreadable) return err(UNREADABLE);
         return ok({ ...simulate(snapshot, fields), ...(ignored.length ? { ignoredFields: ignored } : {}) });
       }
 
@@ -299,7 +310,10 @@ export async function runAssistantTool(name: string, input: unknown, ctx: ToolCo
         if (ctx.proposalCount.n >= ASSISTANT_MAX_PROPOSALS_PER_TURN) {
           return err(`At most ${ASSISTANT_MAX_PROPOSALS_PER_TURN} proposals per question. Ask the user to execute or cancel these first.`);
         }
-        const [{ snapshot, saved }, cat] = await Promise.all([ctx.loadRules(), ctx.catalogue()]);
+        const [{ snapshot, saved, unreadable }, cat] = await Promise.all([ctx.loadRules(), ctx.catalogue()]);
+        // Never propose on the seed while real rules are saved: executing it
+        // would overwrite them.
+        if (unreadable) return err(UNREADABLE);
         const extraKeys = extraKeysOf(cat);
 
         let result: ProposalResult;

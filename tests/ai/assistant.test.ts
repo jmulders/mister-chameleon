@@ -203,6 +203,16 @@ describe("a write tool never writes", () => {
     assert.doesNotMatch(src, /saveTenantRulesAction|rules_config|\.upsert\(|\.insert\(/);
   });
 
+  it("saved rules that cannot be loaded: no reading, no proposals", async () => {
+    const c = ctx({ loadRules: async () => ({ snapshot: base, saved: false, unreadable: true }) });
+    for (const [name, input] of [["get_rules", {}], ["simulate_visit", { fields: { source: "linkedin" } }], ["propose_rule_change", { ruleId: "r.google", enabled: false }]] as const) {
+      const r = await runAssistantTool(name, input, c);
+      assert.equal(r.isError, true, name);
+      assert.match(r.content, /could not be loaded/, name);
+    }
+    assert.equal(c.saved.length, 0);
+  });
+
   it("an unsaved tenant is flagged: executing also saves the starting rules", async () => {
     const c = ctx({ loadRules: async () => ({ snapshot: base, saved: false }) });
     await runAssistantTool("propose_rule_change", { ruleId: "r.google", enabled: false }, c);

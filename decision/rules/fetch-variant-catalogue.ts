@@ -11,8 +11,9 @@
  *   2. CMS tenant-scoped variants (tenantId == $tenantId) — labelled "CMS / Tenant".
  *   3. CMS shared variants (!defined(tenantId)) — labelled "CMS / Shared".
  *
- *   Hero, proof and CTA variants the tenant authored in its Platform CMS store
- *   (platform_cms_content) join step 2 as "CMS / Tenant", with or without Sanity.
+ *   Hero, proof and CTA variants the tenant authored itself join step 2 as
+ *   "CMS / Tenant", with or without Sanity: its Platform CMS store
+ *   (platform_cms_content) and its own adaptive blocks (adaptive_blocks).
  *
  *   Deduplication: if a CMS document uses the same key as a platform variant
  *   it is skipped — the platform entry takes precedence.  This prevents
@@ -47,7 +48,7 @@ import {
 import type { VariantCatalogue, VariantEntry, VariantSource } from "./variant-catalogue";
 import { getAdaptiveBlockByKey } from "@/lib/adaptive-blocks/adaptive-blocks-store";
 import { EMAIL_TEMPLATE_KEYS } from "@/lib/email/adaptive-email";
-import { fetchPlatformTenantVariants } from "./platform-tenant-variants";
+import { fetchTenantOwnVariants } from "./platform-tenant-variants";
 
 /**
  * Form types that can carry authored variants. Kept in sync with the decision
@@ -109,7 +110,7 @@ export async function fetchVariantCatalogue(
   const [forms, emails, own] = await Promise.all([
     fetchAdaptiveVariants(tenantId ?? null, FORM_TYPES, "form"),
     fetchAdaptiveVariants(tenantId ?? null, EMAIL_TEMPLATE_KEYS, "email"),
-    fetchPlatformTenantVariants(tenantId ?? null),
+    fetchTenantOwnVariants(tenantId ?? null),
   ]);
 
   // The platform catalogue plus the tenant's own Platform CMS variants.
