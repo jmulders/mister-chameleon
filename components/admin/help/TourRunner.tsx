@@ -12,7 +12,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import type { Tour, TourStep } from "@/lib/help/tours";
-import { placePopover, type Box, type Placement } from "@/lib/help/tour-position";
+import { placePopover, shouldAlignTop, TOP_SAFE, type Box, type Placement } from "@/lib/help/tour-position";
 
 const PAD = 6;
 
@@ -55,29 +55,45 @@ export function TourRunner({ tour, onEnd, onMore }: {
     if (!el) return;
     el.scrollIntoView({ block: "center", inline: "nearest" });
     let frame = 0;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    // rAF for smooth tracking; the timer also lands when the tab is in the
+    // background, where rAF does not run.
     const measure = () => {
       cancelAnimationFrame(frame);
+      clearTimeout(timer);
       frame = requestAnimationFrame(() => setBox(boxOf(el)));
+      timer = setTimeout(() => setBox(boxOf(el)), 60);
     };
     measure();
     window.addEventListener("resize", measure);
     window.addEventListener("scroll", measure, true);
     return () => {
       cancelAnimationFrame(frame);
+      clearTimeout(timer);
       window.removeEventListener("resize", measure);
       window.removeEventListener("scroll", measure, true);
     };
   }, [step]);
 
+  // Which step was already moved to the top, so we scroll at most once per step.
+  const alignedStep = useRef(-1);
+
   useLayoutEffect(() => {
     const card = cardRef.current;
     if (!box || !card) return;
-    setPlace(placePopover(
-      box,
-      { width: card.offsetWidth, height: card.offsetHeight },
-      { width: window.innerWidth, height: window.innerHeight },
-    ));
-  }, [box, index]);
+    const size = { width: card.offsetWidth, height: card.offsetHeight };
+    const viewport = { width: window.innerWidth, height: window.innerHeight };
+    if (alignedStep.current !== index && step && shouldAlignTop(box, size, viewport)) {
+      alignedStep.current = index;
+      const el = findTarget(step.target);
+      if (el) {
+        // The scroll listener re-measures, which places the card below.
+        el.style.scrollMarginTop = `${TOP_SAFE + PAD}px`;
+        el.scrollIntoView({ block: "start", inline: "nearest" });
+      }
+    }
+    setPlace(placePopover(box, size, viewport));
+  }, [box, index, step]);
 
   const placed = place !== null;
   useEffect(() => { primaryRef.current?.focus({ preventScroll: true }); }, [index, placed]);
