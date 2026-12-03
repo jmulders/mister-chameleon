@@ -58,6 +58,8 @@ import { THEME_CATALOG, THEME_PRESETS } from "@/design-system/theme/presets";
 import type { ThemePresetKey } from "@/design-system/theme/presets";
 import { ThemeSwatchGrid } from "@/components/admin/ThemeSwatchGrid";
 import { DESIGN_PRESET_GALLERY } from "@/tenant/design-presets-gallery";
+import { PresetGallery } from "@/app/admin/tenants/[tenantId]/design/_components/PresetGallery";
+import { PresetColourExplorer } from "@/app/admin/tenants/[tenantId]/design/_components/PresetColourExplorer";
 import { getThemeLayoutProfile } from "@/design-system/theme/layout-profiles";
 import { tenantThemeToVarsRecord } from "@/design-system/theme";
 import type { OnboardingInput } from "@/onboarding";
@@ -168,17 +170,6 @@ const DEFAULT_FORM: FormState = {
   galleryPresetId: null,
 };
 
-// Gallery presets grouped by their card category (ungated — mirrors the design
-// tab, where the gallery is available to every tenant regardless of package).
-const GALLERY_GROUPS: { category: string; presets: (typeof DESIGN_PRESET_GALLERY)[number][] }[] = (() => {
-  const byCat = new Map<string, (typeof DESIGN_PRESET_GALLERY)[number][]>();
-  for (const p of DESIGN_PRESET_GALLERY) {
-    const list = byCat.get(p.category) ?? [];
-    list.push(p);
-    byCat.set(p.category, list);
-  }
-  return [...byCat.entries()].map(([category, presets]) => ({ category, presets }));
-})();
 
 // ─────────────────────────────────────────────────────────────────────────────
 // STYLE CONSTANTS
@@ -1606,95 +1597,84 @@ export function OnboardingForm() {
           </div>
         </div>
 
-        {/* ── Curated themes, grouped by category ── */}
-        {catalogGroups.map(({ category, entries }) => (
-          <section key={category}>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              {ONBOARDING_CATEGORY_LABEL[category] ?? category}
+        {/* ── Design presets: the same gallery as the tenant's Design tab ── */}
+        <section aria-labelledby="ob-presets-h" className="space-y-4">
+          <div>
+            <h3 id="ob-presets-h" className="text-sm font-semibold text-neutral-900">Design presets</h3>
+            <p className="mt-0.5 text-xs text-neutral-500">
+              The same presets as on a tenant&apos;s Design tab. Select one and it is applied as a complete look when the
+              tenant is created.
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-              {entries.map((entry) => (
+          </div>
+          <PresetColourExplorer onSelect={selectGalleryPreset} selectedId={form.galleryPresetId} />
+          <PresetGallery onSelect={selectGalleryPreset} selectedId={form.galleryPresetId} disabled={isPending} />
+        </section>
+
+        {/* ── Older starting themes and platform defaults, folded away ── */}
+        <details className="group rounded-xl border border-neutral-200 bg-white">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-semibold text-neutral-800">
+            <span aria-hidden="true" className="text-xs text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+            Other starting themes
+            <span className="text-xs font-normal text-neutral-500">The older curated themes and the platform defaults</span>
+          </summary>
+          <div className="space-y-8 border-t border-neutral-100 px-4 py-5">
+          {/* ── Curated themes, grouped by category ── */}
+          {catalogGroups.map(({ category, entries }) => (
+            <section key={category}>
+              <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+                {ONBOARDING_CATEGORY_LABEL[category] ?? category}
+              </p>
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
+                {entries.map((entry) => (
+                  <ThemePreviewCard
+                    key={entry.presetKey}
+                    themeKey={entry.presetKey as ThemeKey}
+                    label={entry.label}
+                    description={entry.description}
+                    isSelected={!form.galleryPresetId && form.themePreset === entry.presetKey}
+                    disabled={isPending}
+                    onClick={() => selectCuratedTheme(entry.presetKey as ThemeKey)}
+                    onPreview={() => setPreviewingTheme(entry.presetKey as ThemeKey)}
+                  />
+                ))}
+              </div>
+            </section>
+          ))}
+
+          {/* ── Platform defaults (simpler row at the bottom) ── */}
+          <section>
+            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
+              Platform defaults
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-6">
+              {(
+                [
+                  { key: "default", label: "Default",  description: "Standard Mister Chameleon, indigo primary, slate neutrals"         },
+                  { key: "minimal", label: "Minimal",  description: "Monochrome zinc: no colour, maximum content focus"                  },
+                  { key: "bold",    label: "Bold",      description: "Amber on near-black: high energy, conversion-focused"              },
+                  { key: "custom",  label: "Custom",    description: "Fully customisable tokens, configure everything in Design"         },
+                ] as { key: ThemeKey; label: string; description: string }[]
+              ).map((t) => (
                 <ThemePreviewCard
-                  key={entry.presetKey}
-                  themeKey={entry.presetKey as ThemeKey}
-                  label={entry.label}
-                  description={entry.description}
-                  isSelected={!form.galleryPresetId && form.themePreset === entry.presetKey}
+                  key={t.key}
+                  themeKey={t.key}
+                  label={t.label}
+                  description={t.description}
+                  isSelected={!form.galleryPresetId && form.themePreset === t.key}
                   disabled={isPending}
-                  onClick={() => selectCuratedTheme(entry.presetKey as ThemeKey)}
-                  onPreview={() => setPreviewingTheme(entry.presetKey as ThemeKey)}
+                  onClick={() => selectCuratedTheme(t.key)}
+                  onPreview={() => setPreviewingTheme(t.key)}
                 />
               ))}
             </div>
           </section>
-        ))}
-
-        {/* ── Platform defaults (simpler row at the bottom) ── */}
-        <section>
-          <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-            Platform defaults
-          </p>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 2xl:grid-cols-6">
-            {(
-              [
-                { key: "default", label: "Default",  description: "Standard Mister Chameleon, indigo primary, slate neutrals"         },
-                { key: "minimal", label: "Minimal",  description: "Monochrome zinc: no colour, maximum content focus"                  },
-                { key: "bold",    label: "Bold",      description: "Amber on near-black: high energy, conversion-focused"              },
-                { key: "custom",  label: "Custom",    description: "Fully customisable tokens, configure everything in Design"         },
-              ] as { key: ThemeKey; label: string; description: string }[]
-            ).map((t) => (
-              <ThemePreviewCard
-                key={t.key}
-                themeKey={t.key}
-                label={t.label}
-                description={t.description}
-                isSelected={!form.galleryPresetId && form.themePreset === t.key}
-                disabled={isPending}
-                onClick={() => selectCuratedTheme(t.key)}
-                onPreview={() => setPreviewingTheme(t.key)}
-              />
-            ))}
           </div>
-        </section>
-
-        {/* ── Gallery presets, grouped by category (applied as a complete look) ── */}
-        {GALLERY_GROUPS.map(({ category, presets }) => (
-          <section key={category}>
-            <p className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-400">
-              {category}
-            </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6">
-              {presets.map((p) => (
-                <button
-                  key={p.id}
-                  type="button"
-                  disabled={isPending}
-                  onClick={() => selectGalleryPreset(p.id)}
-                  className={cn(
-                    "flex flex-col rounded-xl border bg-white p-3 text-left transition-colors",
-                    form.galleryPresetId === p.id
-                      ? "border-brand-500 ring-2 ring-brand-100"
-                      : "border-neutral-200 hover:border-neutral-300",
-                    isPending && "opacity-60",
-                  )}
-                >
-                  <div className="mb-2 flex gap-1">
-                    {[p.swatch.background, p.swatch.primary, p.swatch.accent, p.swatch.foreground].map((c, i) => (
-                      <span key={i} className="h-6 flex-1 rounded" style={{ backgroundColor: c }} />
-                    ))}
-                  </div>
-                  <span className="text-sm font-semibold text-neutral-800">{p.name}</span>
-                  <span className="mt-0.5 line-clamp-2 text-xs text-neutral-500">{p.description}</span>
-                </button>
-              ))}
-            </div>
-          </section>
-        ))}
+        </details>
 
         {/* ── Selected-theme blueprint ── updates live as you click cards ── */}
         {form.galleryPresetId ? (
           <div className="rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 text-sm text-brand-900">
-            Gallery preset selected. It will be applied as a complete look, colours, cards,
+            {DESIGN_PRESET_GALLERY.find((p) => p.id === form.galleryPresetId)?.name ?? "Preset"} selected. It will be applied as a complete look, colours, cards,
             buttons and typography: when the tenant is created.
           </div>
         ) : (
