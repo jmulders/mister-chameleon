@@ -56,6 +56,7 @@
  */
 
 import type { Blueprint } from "../blueprint-types";
+import { MOTIVATION_PAGES, MOTIVATION_RULES } from "./careers-motivation";
 
 export const careersPlatformBlueprint: Blueprint = {
   key:             "careers_platform",
@@ -260,6 +261,8 @@ export const careersPlatformBlueprint: Blueprint = {
         },
       ],
     },
+    // Candidate motivation pages (careers-motivation.ts).
+    ...MOTIVATION_PAGES,
   ],
 
   // ── Behavioral rules ────────────────────────────────────────────────────────
@@ -428,6 +431,9 @@ export const careersPlatformBlueprint: Blueprint = {
       },
     },
 
+
+    // Candidate motivation (careers-motivation.ts), priorities 25 to 29.
+    ...MOTIVATION_RULES,
   ],
 
   // ── Scoring rules ───────────────────────────────────────────────────────────

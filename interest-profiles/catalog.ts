@@ -39,6 +39,7 @@
  */
 
 import type { InterestProfileFamily, InterestProfileDefaultStatus, InterestTag } from "./types";
+import { MOTIVATION_CATALOG } from "./motivation-catalog";
 
 // ── Catalog profile type ───────────────────────────────────────────────────────
 
@@ -658,6 +659,9 @@ export const INTEREST_PROFILE_CATALOG: readonly CatalogProfile[] = [
     recommendedSiteModels: ["real_estate"],
     defaultStatus:         "suggested",
   },
+
+  // ── Careers — candidate motivation (scored apart, see motivation.ts) ──────
+  ...MOTIVATION_CATALOG,
 
 ];
 

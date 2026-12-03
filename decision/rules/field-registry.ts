@@ -42,6 +42,7 @@ import type { DayOfWeek, TimeOfDay, SeasonalEvent } from "@/context/time";
 import type { ClientContext } from "@/context/client-context";
 import type { DerivedContext } from "@/context/derived-context";
 import type { InterestScore, InterestContextVars } from "@/interest-profiles/types";
+import type { MotivationContext } from "@/interest-profiles/motivation";
 
 // ── Rule evaluation context ────────────────────────────────────────────────────
 
@@ -154,6 +155,13 @@ export type RuleEvaluationContext = DecisionInput & {
    * Null when `interestScores` is null or all scores are zero.
    */
   interestContext?: InterestContextVars | null;
+
+  /**
+   * Candidate motivation on werken-bij sites (interest-profiles/motivation.ts):
+   * the motivation_* profiles scored apart from the other interest profiles.
+   * Null without any motivation signal.
+   */
+  motivationContext?: MotivationContext | null;
 
   /**
    * Comma-joined keys of audience segments that matched for this visitor.
@@ -617,6 +625,8 @@ export type RuleFieldKey =
   | "interestCandidateScore"
   | "interestCommerceProductScore"
   | "interestPropertyScore"
+  | "interestMotivation"
+  | "interestMotivationShare"
   // Audience segment membership
   | "audienceSegmentIds";
 
@@ -2632,6 +2642,24 @@ export const FIELD_REGISTRY: Readonly<Record<RuleFieldKey, FieldDefinition>> = {
     kind:        "number",
     operators:   OPS_NUMBER,
     resolve:     (ctx) => ctx.interestContext?.perProfile["technical"] ?? null,
+  },
+
+  interestMotivation: {
+    label:       "Candidate motivation",
+    description: "Werken-bij sites: the motivation profile the visitor read most about. motivation_vakidioot, motivation_zekerheid, motivation_parttime, motivation_voorwaarden or motivation_carriere. Empty without signal.",
+    group:       "interest",
+    kind:        "nullable_string",
+    operators:   OPS_NULLABLE_STRING,
+    resolve:     (ctx) => ctx.motivationContext?.motivation ?? null,
+  },
+
+  interestMotivationShare: {
+    label:       "Candidate motivation share",
+    description: "How clearly that motivation wins (0–1): its score divided by all motivation scores. Use as a guard, e.g. ≥ 0.4.",
+    group:       "interest",
+    kind:        "number",
+    operators:   OPS_NUMBER,
+    resolve:     (ctx) => ctx.motivationContext?.share ?? null,
   },
 
   interestCandidateScore: {

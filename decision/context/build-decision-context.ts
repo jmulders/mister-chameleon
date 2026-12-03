@@ -57,6 +57,7 @@ import type { RuleEvaluationContext } from "@/decision/rules/field-registry";
 import { computeDerivedContext } from "@/context/derived-context";
 import { listActiveInterestProfilesRemembered } from "@/interest-profiles/repository";
 import { scoreInterests, buildInterestContextVars } from "@/interest-profiles/scoring";
+import { buildMotivationContext, isMotivationProfile, type MotivationContext } from "@/interest-profiles/motivation";
 import {
   parseUA,
   parseClientContextCookie,
@@ -1459,6 +1460,9 @@ export async function buildDecisionContext(
   // Non-blocking — DB failure or empty profile list degrades to null scores.
   let interestScores: import("@/interest-profiles/types").InterestScore[] | null = null;
   let interestContext: import("@/interest-profiles/types").InterestContextVars | null = null;
+  // Candidate motivation profiles (motivation_*) are scored apart, see
+  // interest-profiles/motivation.ts: they must not change the primary interest.
+  let motivationContext: MotivationContext | null = null;
 
   try {
     // Build a keyword cloud from all available server-side signals.
@@ -1494,7 +1498,12 @@ export async function buildDecisionContext(
     // history, which is most first pageviews.
     if (Object.keys(cloud).length > 0) {
       const profilesResult = await listActiveInterestProfilesRemembered(tenantId ?? null);
-      const profiles = profilesResult.ok ? profilesResult.data : [];
+      const allProfiles = profilesResult.ok ? profilesResult.data : [];
+      const profiles = allProfiles.filter((p) => !isMotivationProfile(p.key));
+      const motivationProfiles = allProfiles.filter((p) => isMotivationProfile(p.key));
+      if (motivationProfiles.length > 0) {
+        motivationContext = buildMotivationContext(scoreInterests(cloud, motivationProfiles));
+      }
 
       if (profiles.length > 0) {
         const scored = scoreInterests(cloud, profiles);
@@ -1517,6 +1526,7 @@ export async function buildDecisionContext(
     derived,
     interestScores:  interestScores ?? null,
     interestContext: interestContext ?? null,
+    motivationContext,
     // CRM → behavior merged lifecycle (customer mode drives personalization).
     crmMergedState: history.journey
       ? mergeCrmWithBehavior(normalizeCrmProfile(enrichment), history.journey)
