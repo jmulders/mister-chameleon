@@ -5,8 +5,9 @@
  * vacancy in that field opens. Placed on /werken-bij/job-alert, the lighter
  * conversion of a werken-bij section next to the application form.
  *
- * Submissions are stored and the team is told, so a new vacancy can be sent
- * to the right people. Sending the alerts automatically is a later step.
+ * A submission becomes a job alert subscription (lib/job-alerts), and the
+ * daily run mails a new vacancy to the subscribers of its field. The team is
+ * told of each sign-up.
  * The field values match the fields of work of a werken-bij section; a
  * tenant with other fields overrides the options in its own copy.
  */
@@ -52,7 +53,8 @@ export const JOB_ALERT_FORM: FormDefinition = {
   ],
 
   action: {
-    storeSubmissions: true,
+    // The subscription itself is the record (lib/job-alerts/store.ts).
+    storeSubmissions: false,
     notifyBackoffice: true,
     sendConfirmation: true,
     successMessage:   "You're on the list. We'll let you know when a vacancy in your field opens.",
