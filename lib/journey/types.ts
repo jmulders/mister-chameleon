@@ -99,7 +99,8 @@ export type JourneyEventType =
   | "cta_click"
   | "form_start"
   | "form_submit"
-  | "download";
+  | "download"
+  | "content_expand";
 
 // ── Raw event row ─────────────────────────────────────────────────────────────
 

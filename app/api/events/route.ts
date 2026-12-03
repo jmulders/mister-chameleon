@@ -16,7 +16,7 @@ import { resolveConsent, isConsentGranted } from "@/lib/consent/server-consent";
 
 /** Event types that are tracked by the journey system. */
 const JOURNEY_EVENT_TYPES = new Set<string>([
-  "page_view", "cta_click", "form_start", "form_submit", "download",
+  "page_view", "cta_click", "form_start", "form_submit", "download", "content_expand",
 ]);
 
 export async function POST(request: NextRequest) {

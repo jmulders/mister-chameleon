@@ -421,6 +421,7 @@ function mapSectionToContentBlock(section: PageSectionData): ContentBlock | null
           items:   (section.items ?? []).map((i) => ({
             question: i.question,
             answer:   i.answer,
+            ...(i.keywords?.length ? { keywords: i.keywords } : {}),
           })),
         },
       };

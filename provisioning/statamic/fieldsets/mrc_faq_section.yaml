@@ -49,6 +49,12 @@ fields:
           field:
             type: textarea
             display: Answer
+        -
+          handle: keywords
+          field:
+            type: text
+            display: Keywords
+            instructions: 'Optional. Comma-separated, e.g. "ouderschapsverlof, verlof". Opening this question counts these keywords towards the visitor''s interest profiles.'
   -
     handle: faq_category
     field:

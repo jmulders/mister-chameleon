@@ -1075,7 +1075,7 @@ export class StatamicProvider implements CMSProvider {
         /** Inline section-tabs grid (replaces the legacy section_tabs nav tree).
          *  Over the HTTP API `href` is a link object and `nav_handle` a select
          *  object, so they're typed loosely and normalised at read time. */
-        section_tabs?: Array<{ label?: string; href?: unknown; nav_handle?: unknown }>;
+        section_tabs?: Array<{ label?: string; href?: unknown; nav_handle?: unknown; cta_label?: unknown; cta_href?: unknown }>;
       };
 
       let layoutGlobal: LayoutSettingsGlobal | null = null;
@@ -1133,12 +1133,17 @@ export class StatamicProvider implements CMSProvider {
             const href  = tabHref(row.href);
             if (!label || !href) return null;
             const navHandle = tabHandle(row.nav_handle);
+            // The section's own header button (3 Dec 2026), e.g. "Solliciteer".
+            const ctaLabel = typeof row.cta_label === "string" ? row.cta_label.trim() : "";
+            const ctaRaw   = tabHref(row.cta_href);
+            const ctaHref  = ctaRaw ? ((await this.client.resolveLink(ctaRaw)) ?? ctaRaw) : "";
             return {
               label,
               href:         (await this.client.resolveLink(href)) ?? href,
               openInNewTab: false,
               // nav_handle absent means "use the default main_nav".
               ...(navHandle ? { navHandle } : {}),
+              ...(ctaLabel && ctaHref ? { cta: { label: ctaLabel, href: ctaHref, openInNewTab: false } } : {}),
             };
           }),
         )).filter((t): t is import("../types").SectionTabData => t !== null);

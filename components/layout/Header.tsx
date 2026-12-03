@@ -493,6 +493,7 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
         headerCta={headerCta}
         locales={locales}
         currentLocale={locale}
+        sectionTabs={scenarioCta ? null : sectionTabs}
       />
     );
 

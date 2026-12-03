@@ -773,6 +773,18 @@ export function featureLinkHref(raw: unknown): string | undefined {
   return undefined;
 }
 
+/** "parttime, Deeltijd ,32 uur" or a list → ["parttime", "deeltijd", "32 uur"]. */
+export function parseKeywordList(raw: unknown): string[] {
+  const parts = Array.isArray(raw) ? raw : typeof raw === "string" ? raw.split(",") : [];
+  const out: string[] = [];
+  for (const p of parts) {
+    if (typeof p !== "string") continue;
+    const k = p.trim().toLowerCase();
+    if (k && !out.includes(k)) out.push(k);
+  }
+  return out.slice(0, 12);
+}
+
 export function resolveFormHandle(raw: unknown): string {
   const c = Array.isArray(raw) ? raw[0] : raw;
   if (typeof c === "string") return c.trim();
@@ -1359,10 +1371,16 @@ export function mapStatamicPageBlocksToSections(
           _type:   "faqSection",
           variant: extractString(block.variant),
           heading: typeof block.heading === "string" ? block.heading : undefined,
-          items: rawItems.map((item) => ({
-            question: typeof item.question === "string" ? item.question : "",
-            answer:   typeof item.answer   === "string" ? item.answer   : "",
-          })),
+          items: rawItems.map((item) => {
+            // Keywords of an item: what opening it says about the reader
+            // (werken bij, 3 Dec 2026). A comma-separated text field.
+            const keywords = parseKeywordList(item.keywords);
+            return {
+              question: typeof item.question === "string" ? item.question : "",
+              answer:   typeof item.answer   === "string" ? item.answer   : "",
+              ...(keywords.length ? { keywords } : {}),
+            };
+          }),
         };
         sections.push(section);
         break;

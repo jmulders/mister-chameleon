@@ -47,6 +47,7 @@ import { APPLICATION_FORM } from "@/forms/definitions/application";
 import { APPOINTMENT_FORM } from "@/forms/definitions/appointment";
 import { NEWSLETTER_FORM }  from "@/forms/definitions/newsletter";
 import { LOCATIE_TEST_FORM } from "@/forms/definitions/locatie-test";
+import { JOB_ALERT_FORM }   from "@/forms/definitions/job-alert";
 import { localizeFormDefinition } from "@/forms/definitions/dutch";
 import type { SiteLocale } from "@/lib/site-texts/locale";
 
@@ -67,6 +68,7 @@ const FORM_REGISTRY: Record<FormKey, FormDefinition> = {
   appointment: APPOINTMENT_FORM,
   newsletter:  NEWSLETTER_FORM,
   "locatie-test": LOCATIE_TEST_FORM,
+  "job-alert":    JOB_ALERT_FORM,
 };
 
 /** Translated definitions, built on first use. See getFormDefinition(). */
@@ -177,7 +179,7 @@ export function resolveFormKey(handle: string | null | undefined): FormKey | und
   //    handle with NO separator (e.g. Statamic turns "locatie_test" into the
   //    form handle "locatietest") still matches a kebab-case key ("locatie-test").
   //    Safe against false hits: the registry keys are distinct once separators
-  //    are removed (contact / application / appointment / newsletter / locatietest).
+  //    are removed (contact / application / appointment / newsletter / locatietest / jobalert).
   const norm = (s: string) => s.toLowerCase().replace(/[-_\s]+/g, "");
   const target = norm(raw);
   for (const key of Object.keys(FORM_REGISTRY) as FormKey[])

@@ -1138,6 +1138,11 @@ export interface SectionTabData {
    * E.g. "main_nav", "jobs_nav", "news_nav".
    */
   navHandle?: string;
+  /**
+   * The header button while this section is active, e.g. "Solliciteer" in a
+   * werken-bij section. When absent, the site's default header button stays.
+   */
+  cta?: HeaderCtaData;
 }
 
 /**
@@ -1492,6 +1497,11 @@ export interface FaqItemData {
    * The Sanity faqSection schema defines answer as type "text" (not Portable Text).
    */
   answer:   string;
+  /**
+   * What opening this item says about the reader, e.g. ["ouderschapsverlof"].
+   * Sent with the content_expand event and counted towards interest profiles.
+   */
+  keywords?: string[];
 }
 
 export interface FaqSectionData extends PageSectionBase {

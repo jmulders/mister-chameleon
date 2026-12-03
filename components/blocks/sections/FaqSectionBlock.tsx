@@ -38,6 +38,7 @@ import { resolveBlockVariant }      from "@/page-config/block-variants";
 import type { FaqSectionVariant }   from "@/page-config/block-variants";
 import type { FaqSectionBlockData, FaqItem } from "@/page-config";
 import { resolveSurface, type BlockSurface } from "@/lib/surface";
+import { ExpandTracker }             from "@/components/tracking/ExpandTracker";
 
 interface FaqSectionBlockProps {
   data:     FaqSectionBlockData;
@@ -90,22 +91,24 @@ export function FaqSectionBlock({ data, variant: rawVariant, surface }: FaqSecti
             )}
 
             {faqs.length > 0 && (
+              <ExpandTracker>
               <div className="grid gap-x-8 gap-y-2 sm:grid-cols-2">
                 <Accordion gap={2}>
                   {left.map((faq, index) => (
-                    <AccordionItem key={`${faq.question}-${index}`} title={faq.question}>
+                    <AccordionItem key={`${faq.question}-${index}`} title={faq.question} keywords={faq.keywords}>
                       <p className="leading-relaxed text-[var(--muted-foreground)]">{faq.answer}</p>
                     </AccordionItem>
                   ))}
                 </Accordion>
                 <Accordion gap={2}>
                   {right.map((faq, index) => (
-                    <AccordionItem key={`${faq.question}-${index + mid}`} title={faq.question}>
+                    <AccordionItem key={`${faq.question}-${index + mid}`} title={faq.question} keywords={faq.keywords}>
                       <p className="leading-relaxed text-[var(--muted-foreground)]">{faq.answer}</p>
                     </AccordionItem>
                   ))}
                 </Accordion>
               </div>
+              </ExpandTracker>
             )}
           </Stack>
         </Container>
@@ -136,13 +139,15 @@ export function FaqSectionBlock({ data, variant: rawVariant, surface }: FaqSecti
           )}
 
           {faqs.length > 0 && (
+            <ExpandTracker>
             <Accordion gap={2}>
               {faqs.map((faq, index) => (
-                <AccordionItem key={`${faq.question}-${index}`} title={faq.question}>
+                <AccordionItem key={`${faq.question}-${index}`} title={faq.question} keywords={faq.keywords}>
                   <p className="leading-relaxed text-[var(--muted-foreground)]">{faq.answer}</p>
                 </AccordionItem>
               ))}
             </Accordion>
+            </ExpandTracker>
           )}
         </Stack>
       </Container>

@@ -125,6 +125,24 @@ export const MOTIVATION_VARIANTS: readonly MotivationVariantSet[] = [
       decisionMeta: meta("Careers bewijs carrièretijger", "Kandidaten die zoeken naar groei en ontwikkeling"),
     } },
   },
+  {
+    motivation: "motivation_starter", slug: "/starters", pageTitle: "Starters",
+    hero: { key: "hero_careers_motivation_starter", label: "Careers. Drijfveer starter", content: {
+      tag: "Starters", title: "Begin je loopbaan hier",
+      subtitle: "Lees welke startersfuncties, stages en traineeships er zijn en hoe we je begeleiden in je eerste maanden.",
+      ctas: [browse, { href: "/starters", label: "Bekijk wat je als starter kunt" }],
+      decisionMeta: meta("Careers drijfveer starter", "Kandidaten aan het begin van hun loopbaan"),
+    } },
+    proof: { key: "proof_careers_motivation_starter", label: "Careers. Bewijs starter", content: {
+      tag: "Starten", title: "Zo begin je bij ons", ctas: [],
+      items: [
+        { title: "Wat kun je als starter?", text: "Op de pagina voor starters staan de startersfuncties, stages en traineeships." },
+        { title: "Wie begeleidt je?", text: "Je leest er hoe je wordt ingewerkt en wie je helpt." },
+        { title: "En daarna?", text: "En hoe je na je start verder kunt groeien." },
+      ],
+      decisionMeta: meta("Careers bewijs starter", "Kandidaten aan het begin van hun loopbaan"),
+    } },
+  },
 ];
 
 const keywordsOf = (key: string) =>
@@ -145,11 +163,12 @@ export const MOTIVATION_PAGES: BlueprintPage[] = MOTIVATION_VARIANTS.map((v) => 
 export const MOTIVATION_MIN_SHARE = 0.4;
 
 /**
- * Rules 25 to 29: after drop-off (10) and high intent (20), before job detail
+ * Rules 24 to 29: after drop-off (10) and high intent (20), before job detail
  * (30), so a clear motivation shapes the message for anyone still exploring.
+ * The five first motivations keep 25 to 29; the starter (added later) is 24.
  */
 export const MOTIVATION_RULES: Omit<StoredRule, "id">[] = MOTIVATION_VARIANTS.map((v, i) => ({
-  priority: 25 + i,
+  priority: i < 5 ? 25 + i : 24,
   label:    `Drijfveer ${v.pageTitle.toLowerCase()} → eigen kop en bewijs`,
   reason:   `De kandidaat las vooral over ${v.pageTitle.toLowerCase()}. Laat zien wat daarover te vertellen is.`,
   condition: {

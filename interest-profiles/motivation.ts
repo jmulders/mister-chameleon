@@ -25,6 +25,7 @@ export const MOTIVATION_KEYS = [
   "motivation_parttime",
   "motivation_voorwaarden",
   "motivation_carriere",
+  "motivation_starter",
 ] as const;
 
 export type MotivationKey = (typeof MOTIVATION_KEYS)[number];
@@ -35,6 +36,7 @@ export const MOTIVATION_LABELS: Record<MotivationKey, string> = {
   motivation_parttime:    "Parttimer (flexibel en dichtbij)",
   motivation_voorwaarden: "Materialist (salaris en voorwaarden)",
   motivation_carriere:    "Carrièretijger (groei en ontwikkeling)",
+  motivation_starter:     "Starter (eerste baan, stage of traineeship)",
 };
 
 export function isMotivationProfile(key: string): boolean {

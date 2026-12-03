@@ -50,6 +50,9 @@ import { LAYOUT_TEXTS } from "@/lib/site-texts/layout";
 import { SearchBar } from "./SearchBar";
 import { hasMobileMenuExtras, type MobileMenuExtras } from "./mobile-menu";
 import { ScenarioControlSwitch } from "@/components/scenario/ScenarioControlSwitch";
+import { usePathname } from "next/navigation";
+import type { SectionTabData } from "@/cms/types";
+import { sectionHeaderCta } from "@/lib/layout/active-section-tab";
 
 // ── Icons ─────────────────────────────────────────────────────────────────────
 // Inline SVGs keep the bundle lean — no icon library dependency.
@@ -192,17 +195,22 @@ const LOCALE_FLAGS: Record<string, string> = {
  */
 export function UtilityBar({
   utilityItems = [],
-  headerCta    = null,
+  headerCta:   defaultCta = null,
   locales      = [],
   currentLocale: currentLocaleCode,
+  sectionTabs,
 }: {
   utilityItems?:  NavigationItemData[];
   headerCta?:     HeaderCtaData | null;
+  /** Section tabs of a triband header: the active one may bring its own button. */
+  sectionTabs?:   SectionTabData[] | null;
   locales?:       LocaleEntry[];
   /** ISO 639-1 code of the active locale (from cookie). Defaults to locales[0]. */
   currentLocale?: string;
 }) {
   const t = LAYOUT_TEXTS[useSiteLocale()];
+  const pathname  = usePathname() ?? "";
+  const headerCta = sectionHeaderCta(sectionTabs, pathname, defaultCta);
   const [localeOpen, setLocaleOpen] = useState(false);
   const localeRef = useRef<HTMLDivElement>(null);
 
