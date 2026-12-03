@@ -409,7 +409,7 @@ export async function renderCmsPage(slug: string, sp: SearchParams, parent?: str
   //
   // In draft mode we therefore return the CMS fallback config unchanged so the
   // editor always sees exactly the slot content they set up.
-  const { pageConfig: resolvedPageConfig, tokenContext } = draftEntry !== null
+  const { pageConfig: resolvedPageConfig, tokenContext, debug: decisionDebug } = draftEntry !== null
     ? { pageConfig, tokenContext: null } satisfies SlugPageConfigResult
     : await resolveSlugPageConfig(
         request,
@@ -458,6 +458,16 @@ export async function renderCmsPage(slug: string, sp: SearchParams, parent?: str
   return (
     <main>
       <AbmKnownLeadDebugBadge tenant={tenant} hasSlots={finalPageConfig.contextSlots.length > 0} />
+      {/* The decision on this page, for the tenant's debug overlay only: which
+          rule won, with the candidate motivation and the path it saw. Read
+          with document.getElementById("mc-plan-debug"). */}
+      {decisionDebug && tenant?.debug?.showDebugOverlay === true && tenant.debug.debugLevel !== "off" && (
+        <script
+          id="mc-plan-debug"
+          type="application/json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(decisionDebug).replace(/</g, "\\u003c") }}
+        />
+      )}
       {/* A page without a hero has no h1 of its own: its title becomes the heading. */}
       {pageNeedsTitleHeading(finalPageConfig.contextSlots, finalPageConfig.contentBlocks) && page.title && (
         <PageTitleHeader title={page.title} />
