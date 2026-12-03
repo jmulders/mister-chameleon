@@ -102,7 +102,17 @@ function ContrastNote({ label, ratio }: { label: string; ratio: number | null })
   );
 }
 
-export function PresetColourExplorer({ tenantId }: { tenantId: string }) {
+/**
+ * `tenantId` (Design tab): Apply writes the preset and the custom look can be
+ * saved as a token set. `onSelect` (New Tenant onboarding, no tenant yet):
+ * Select only reports the preset; the custom look is not offered there.
+ */
+export function PresetColourExplorer({ tenantId, onSelect, selectedId = null }: {
+  tenantId?: string;
+  onSelect?: (presetId: string) => void;
+  selectedId?: string | null;
+}) {
+  const selectMode = !!onSelect;
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -172,6 +182,8 @@ export function PresetColourExplorer({ tenantId }: { tenantId: string }) {
 
   function applyPreset(id: string) {
     setStatus(null);
+    if (onSelect) { onSelect(id); return; }
+    if (!tenantId) return;
     startTransition(async () => {
       const r = await applyDesignPresetAction(tenantId, id);
       if (r.ok) { setStatus({ kind: "ok", text: "Preset applied." }); router.refresh(); }
@@ -180,7 +192,7 @@ export function PresetColourExplorer({ tenantId }: { tenantId: string }) {
   }
 
   function saveCustom() {
-    if (!chosen || !best) return;
+    if (!chosen || !best || !tenantId) return;
     const name = customName.trim() || "Custom colour look";
     const chrome = {
       ...(headerBg.on  && HEX_RE.test(headerBg.hex)  ? { headerBg:  headerBg.hex }  : {}),
@@ -220,7 +232,9 @@ export function PresetColourExplorer({ tenantId }: { tenantId: string }) {
       {open && (
         <div style={{ padding: "0 16px 16px" }}>
           <p style={{ fontSize: 12, color: "#6b7280", marginTop: 0, marginBottom: 12 }}>
-            Pick colours you like. Presets are ranked by colour similarity. If none fit, create a custom preset from your colours.
+            {selectMode
+              ? "Pick colours you like. Presets are ranked by colour similarity."
+              : "Pick colours you like. Presets are ranked by colour similarity. If none fit, create a custom preset from your colours."}
           </p>
 
           <div style={{ display: "flex", gap: 24, flexWrap: "wrap" }}>
@@ -276,8 +290,9 @@ export function PresetColourExplorer({ tenantId }: { tenantId: string }) {
                 </div>
                 <div style={{ fontSize: 10, color: "#9ca3af", marginBottom: 8 }}>{preset.category}</div>
                 <button type="button" disabled={pending} onClick={() => applyPreset(preset.id)}
+                  aria-pressed={selectMode ? selectedId === preset.id : undefined}
                   className="rounded-lg bg-indigo-600 px-3 py-1 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-60">
-                  Apply
+                  {selectMode ? (selectedId === preset.id ? "Selected" : "Select") : "Apply"}
                 </button>
               </div>
             ))}
@@ -285,8 +300,13 @@ export function PresetColourExplorer({ tenantId }: { tenantId: string }) {
         </div>
       )}
 
-      {/* Custom preset */}
-      {chosen && (
+      {/* Custom preset (needs a tenant to save the token set to) */}
+      {chosen && selectMode && (
+        <p style={{ marginTop: 14, fontSize: 12, color: "#6b7280" }}>
+          No preset close enough? Pick the nearest one now and fine-tune the colours on the tenant&apos;s Design tab after it is created.
+        </p>
+      )}
+      {chosen && !selectMode && (
         <div style={{
           marginTop: 16, borderRadius: 10, padding: 12,
           border: noGoodMatch ? "1px solid #fed7aa" : "1px solid #e5e7eb",

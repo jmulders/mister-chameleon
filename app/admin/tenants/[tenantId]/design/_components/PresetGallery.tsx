@@ -2,8 +2,13 @@
  * PresetGallery
  *
  * Grid of curated design presets (DESIGN_PRESET_GALLERY). Each card shows a
- * live mini-preview rendered from the preset's own tokens; clicking "Apply"
- * writes the preset to the tenant via applyDesignPresetAction and refreshes.
+ * live mini-preview rendered from the preset's own tokens.
+ *
+ * Two modes:
+ *   - apply (tenant Design tab): "Apply" writes the preset to the tenant via
+ *     applyDesignPresetAction and refreshes.
+ *   - select (New Tenant onboarding, no tenant yet): pass `onSelect`; "Select"
+ *     only reports the choice, which is applied when the tenant is created.
  */
 
 "use client";
@@ -16,8 +21,13 @@ import type { TenantDesignSettings } from "@/tenant/types";
 import { PalettePreview } from "./PalettePreview";
 
 interface Props {
-  tenantId: string;
-  design:   TenantDesignSettings;
+  /** Apply mode: the tenant to write the preset to. */
+  tenantId?:   string;
+  design?:     TenantDesignSettings;
+  /** Select mode: called with the chosen preset id instead of applying it. */
+  onSelect?:   (presetId: string) => void;
+  selectedId?: string | null;
+  disabled?:   boolean;
 }
 
 /** Read a grouped token with a fallback. */
@@ -79,7 +89,8 @@ function MiniPreview({ p }: { p: DesignPresetCard }) {
   );
 }
 
-export function PresetGallery({ tenantId, design }: Props) {
+export function PresetGallery({ tenantId, design, onSelect, selectedId = null, disabled = false }: Props) {
+  const selectMode = !!onSelect;
   const router = useRouter();
   const rootRef = useRef<HTMLDivElement>(null);
   const [pending, startTransition] = useTransition();
@@ -87,9 +98,11 @@ export function PresetGallery({ tenantId, design }: Props) {
   const [msg, setMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null);
 
   // Best-effort "currently applied" detection: compare the stored primary colour.
-  const activePrimary = design.tokenOverrides?.color?.primary?.toLowerCase();
+  const activePrimary = selectMode ? undefined : design?.tokenOverrides?.color?.primary?.toLowerCase();
 
   function apply(id: string) {
+    if (onSelect) { onSelect(id); return; }
+    if (!tenantId) return;
     setBusyId(id);
     setMsg(null);
     startTransition(async () => {
@@ -122,7 +135,9 @@ export function PresetGallery({ tenantId, design }: Props) {
   });
 
   const renderCard = (p: DesignPresetCard) => {
-          const isActive = !!activePrimary && p.swatch.primary.toLowerCase() === activePrimary;
+          const isActive = selectMode
+            ? selectedId === p.id
+            : !!activePrimary && p.swatch.primary.toLowerCase() === activePrimary;
           return (
             <div
               key={p.id}
@@ -145,7 +160,8 @@ export function PresetGallery({ tenantId, design }: Props) {
                   <button
                     type="button"
                     onClick={() => apply(p.id)}
-                    disabled={pending}
+                    disabled={pending || disabled}
+                    aria-pressed={selectMode ? isActive : undefined}
                     style={{
                       fontSize: 12.5, fontWeight: 600, padding: "6px 11px", borderRadius: 8, cursor: pending ? "wait" : "pointer",
                       border: "1px solid #4f46e5",
@@ -153,9 +169,11 @@ export function PresetGallery({ tenantId, design }: Props) {
                       color: isActive ? "#4f46e5" : "#fff",
                     }}
                   >
-                    {busyId === p.id ? "Working…" : isActive ? "Reapply" : "Apply"}
+                    {selectMode
+                      ? (isActive ? "Selected" : "Select")
+                      : busyId === p.id ? "Working…" : isActive ? "Reapply" : "Apply"}
                   </button>
-                  {isActive && <span style={{ fontSize: 11, color: "#16a34a", fontWeight: 600 }}>Active</span>}
+                  {isActive && !selectMode && <span style={{ fontSize: 11, color: "#16a34a", fontWeight: 600 }}>Active</span>}
                   {msg && msg.id === p.id && (
                     <span style={{ fontSize: 11, color: msg.ok ? "#16a34a" : "#b91c1c" }}>{msg.text}</span>
                   )}
@@ -168,9 +186,11 @@ export function PresetGallery({ tenantId, design }: Props) {
   // Which category holds the currently-applied preset — opened by default so the
   // operator lands on their active look; everything else starts collapsed to cut
   // the long scroll. No active match → open the first category.
-  const activeCat = activePrimary
-    ? DESIGN_PRESET_GALLERY.find((p) => p.swatch.primary.toLowerCase() === activePrimary)?.category ?? null
-    : null;
+  const activeCat = selectMode
+    ? DESIGN_PRESET_GALLERY.find((p) => p.id === selectedId)?.category ?? null
+    : activePrimary
+      ? DESIGN_PRESET_GALLERY.find((p) => p.swatch.primary.toLowerCase() === activePrimary)?.category ?? null
+      : null;
   const defaultOpenCat = activeCat ?? categories[0];
 
   function setAllOpen(open: boolean) {
@@ -214,7 +234,7 @@ export function PresetGallery({ tenantId, design }: Props) {
               <span style={{ fontSize: 13, fontWeight: 700, color: "#111827" }}>{cat}</span>
               <span style={{ fontSize: 11, color: "#9ca3af" }}>{items.length}</span>
               {cat === activeCat && (
-                <span style={{ fontSize: 10.5, color: "#16a34a", fontWeight: 600, border: "1px solid #bbf7d0", background: "#f0fdf4", borderRadius: 999, padding: "1px 7px" }}>Active look</span>
+                <span style={{ fontSize: 10.5, color: "#16a34a", fontWeight: 600, border: "1px solid #bbf7d0", background: "#f0fdf4", borderRadius: 999, padding: "1px 7px" }}>{selectMode ? "Selected" : "Active look"}</span>
               )}
             </summary>
             <div
@@ -233,7 +253,7 @@ export function PresetGallery({ tenantId, design }: Props) {
       <p style={{ fontSize: 12, color: "#9ca3af", marginTop: 12, maxWidth: "70ch" }}>
         A preset sets the entire look in one go. Colors, typography, buttons, radius, header/footer, and the
         site-wide block tokens that carry through to every content block and adaptive slot. You can then fine-tune
-        individual tokens in the Blocks, Advanced, or Typography tab.
+        individual tokens on the tenant&apos;s Customize, Typography or Block styles tab.
       </p>
     </div>
   );
