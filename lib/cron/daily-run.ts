@@ -25,6 +25,7 @@ export const DAILY_JOB_PATHS = [
   "/api/cron/rate-limit-cleanup",
   "/api/cron/ad-sync",
   "/api/cron/ad-billing",
+  "/api/cron/job-alerts",
 ] as const;
 
 export type DailyJobPath = (typeof DAILY_JOB_PATHS)[number];

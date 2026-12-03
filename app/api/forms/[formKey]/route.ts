@@ -92,6 +92,7 @@ import {
 } from "@/context/form-location-context";
 import { sendConversion }                from "@/lib/ad-sync/conversion-engine";
 import { sendAdaptiveEmail }             from "@/lib/email/send-adaptive-email";
+import { subscribeJobAlert }             from "@/lib/job-alerts/store";
 import { EMAIL_TEMPLATE_KEYS, type EmailTemplateKey } from "@/lib/email/adaptive-email";
 import { getAdaptiveBlockByKey }         from "@/lib/adaptive-blocks/adaptive-blocks-store";
 import { getActiveTenant, getTenantBySiteKey } from "@/tenant/server";
@@ -508,6 +509,12 @@ async function handlePost(
             }
           }
         })
+      : Promise.resolve(),
+
+    // 6a-job. A job alert sign-up becomes a subscription (lib/job-alerts).
+    (tenantId && resolvedKey === "job-alert")
+      ? subscribeJobAlert(tenantId, String(validation.values["email"] ?? ""), validation.values["field"])
+          .then((ok) => { if (!ok) logger.warn("[forms] Job alert subscription failed", { tenantId }); })
       : Promise.resolve(),
 
     // 6a-bis. Personalization performance — mark the visitor's profile as
