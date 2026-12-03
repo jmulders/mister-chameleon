@@ -41,6 +41,7 @@ export const ALLOWED_EVENT_TYPES = [
   "form_start",
   "form_submit",
   "download",
+  "content_expand",
 ] as const;
 
 /**
@@ -128,6 +129,20 @@ export interface CtaClickPayload {
  * Fired when a visitor scrolls past a meaningful depth threshold.
  * Typically fired at 25%, 50%, 75%, 90% of page height.
  */
+/**
+ * A reader opened a collapsed item, e.g. "Ouderschapsverlof" on a page about
+ * terms of employment. Its keywords count towards interest profiles like a
+ * page's own keywords do: what someone opens says what matters to them.
+ */
+export interface ContentExpandPayload {
+  /** Pathname of the page. */
+  page_path?:     string;
+  /** The title of the item that was opened. */
+  element_id?:    string;
+  /** The item's keywords. */
+  page_keywords?: string[];
+}
+
 export interface ScrollDepthPayload {
   /**
    * Integer percentage of page height scrolled, e.g. 50 for 50%.
@@ -219,6 +234,7 @@ export interface EventPayloadMap {
   form_start:           FormStartPayload;
   form_submit:          FormSubmitPayload;
   download:             DownloadPayload;
+  content_expand:       ContentExpandPayload;
 }
 
 // ── Tracking event (used by the client-side track() helper) ───────────────────

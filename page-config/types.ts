@@ -435,6 +435,8 @@ export interface FaqItem {
    * The frontend renders it as a plain paragraph — do not pass into PortableTextRenderer.
    */
   readonly answer:   string;
+  /** Keywords sent when a reader opens this item (content_expand). */
+  readonly keywords?: readonly string[];
 }
 
 /**

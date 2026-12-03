@@ -32,12 +32,18 @@ export interface AccordionItemProps {
   children:    React.ReactNode;
   /** Whether the item is open by default. Defaults to false. */
   defaultOpen?: boolean;
+  /**
+   * Keywords sent when a reader opens the item. Read by ExpandTracker from
+   * the data-mc-keywords attribute; without it opening is not tracked.
+   */
+  keywords?:   readonly string[];
 }
 
-export function AccordionItem({ title, children, defaultOpen }: AccordionItemProps) {
+export function AccordionItem({ title, children, defaultOpen, keywords }: AccordionItemProps) {
   return (
     <details
       open={defaultOpen}
+      data-mc-keywords={keywords?.length ? keywords.join(",") : undefined}
       className="group border"
       style={{
         backgroundColor: "var(--card-bg)",

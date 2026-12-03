@@ -33,6 +33,8 @@ export const MOTIVATION_CATALOG: readonly CatalogProfile[] = [
       { keyword: "vaste baan", weight: 2.0 }, { keyword: "vaste klanten", weight: 1.5 }, { keyword: "opgericht", weight: 1.5 },
       { keyword: "geschiedenis", weight: 1.0 }, { keyword: "financieel gezond", weight: 2.0 }, { keyword: "pensioen", weight: 1.5 },
       { keyword: "stability", weight: 2.0 },
+      // What a reader opens under terms of employment (3 Dec 2026).
+      { keyword: "contract", weight: 1.5 },
     ],
     ...careers,
   },
@@ -44,6 +46,8 @@ export const MOTIVATION_CATALOG: readonly CatalogProfile[] = [
       { keyword: "flexibel werken", weight: 2.0 }, { keyword: "32 uur", weight: 2.0 }, { keyword: "kinderopvang", weight: 2.0 },
       { keyword: "thuiswerken", weight: 1.5 }, { keyword: "hybride", weight: 1.0 }, { keyword: "reistijd", weight: 1.5 },
       { keyword: "reisafstand", weight: 1.5 }, { keyword: "part-time", weight: 2.5 },
+      // What a reader opens under terms of employment (3 Dec 2026).
+      { keyword: "ouderschapsverlof", weight: 2.5 }, { keyword: "geboorteverlof", weight: 2.5 }, { keyword: "verlof", weight: 1.5 },
     ],
     ...careers,
   },
@@ -55,6 +59,8 @@ export const MOTIVATION_CATALOG: readonly CatalogProfile[] = [
       { keyword: "secundaire arbeidsvoorwaarden", weight: 2.5 }, { keyword: "cao", weight: 1.5 }, { keyword: "bonus", weight: 2.0 },
       { keyword: "leaseauto", weight: 2.0 }, { keyword: "auto van de zaak", weight: 2.0 }, { keyword: "reiskostenvergoeding", weight: 1.5 },
       { keyword: "dertiende maand", weight: 2.0 }, { keyword: "salary", weight: 2.0 },
+      // What a reader opens under terms of employment (3 Dec 2026).
+      { keyword: "vakantiedagen", weight: 2.0 }, { keyword: "laptop", weight: 1.0 }, { keyword: "telefoon", weight: 1.0 },
     ],
     ...careers,
   },
@@ -64,8 +70,23 @@ export const MOTIVATION_CATALOG: readonly CatalogProfile[] = [
     tags: [
       { keyword: "doorgroeien", weight: 2.5 }, { keyword: "groeipad", weight: 2.5 }, { keyword: "loopbaanpad", weight: 2.0 },
       { keyword: "carrière", weight: 2.0 }, { keyword: "ontwikkeling", weight: 1.5 }, { keyword: "opleiding", weight: 1.5 },
-      { keyword: "opleidingsbudget", weight: 2.0 }, { keyword: "academy", weight: 1.5 }, { keyword: "traineeship", weight: 2.0 },
+      { keyword: "opleidingsbudget", weight: 2.0 }, { keyword: "academy", weight: 1.5 },
       { keyword: "leiderschap", weight: 2.0 }, { keyword: "career path", weight: 2.0 },
+      // What a reader opens under training and development (3 Dec 2026).
+      { keyword: "groeipaden", weight: 2.5 }, { keyword: "begeleiding", weight: 1.5 }, { keyword: "cursus", weight: 1.5 },
+    ],
+    ...careers,
+  },
+  {
+    // The sixth motivation (3 Dec 2026): someone at the start of a career.
+    // "traineeship" moved here from motivation_carriere.
+    key: "motivation_starter", name: "Starter",
+    description: "Candidate reads about starting out: starter jobs, internships, traineeships, a first job.",
+    tags: [
+      { keyword: "starter", weight: 2.5 }, { keyword: "startersfunctie", weight: 2.5 }, { keyword: "stage", weight: 2.5 },
+      { keyword: "stages", weight: 2.5 }, { keyword: "afstudeerstage", weight: 2.5 }, { keyword: "traineeship", weight: 2.5 },
+      { keyword: "trainee", weight: 2.0 }, { keyword: "eerste baan", weight: 2.5 }, { keyword: "afgestudeerd", weight: 2.0 },
+      { keyword: "junior", weight: 1.5 }, { keyword: "werkervaring", weight: 1.0 }, { keyword: "internship", weight: 2.0 },
     ],
     ...careers,
   },

@@ -32,7 +32,7 @@ describe("motivation context", () => {
     assert.equal(buildMotivationContext([{ profileKey: "candidate_explorer", rawScore: 9, normalizedScore: 1 }]), null);
   });
 
-  it("only the five motivation keys count as motivation profiles", () => {
+  it("only the six motivation keys count as motivation profiles", () => {
     assert.deepEqual(MOTIVATION_CATALOG.map((p) => p.key), [...MOTIVATION_KEYS]);
     for (const k of MOTIVATION_KEYS) assert.ok(isMotivationProfile(k));
     assert.ok(!isMotivationProfile("candidate_explorer"));
@@ -40,7 +40,7 @@ describe("motivation context", () => {
 });
 
 describe("catalog and pipeline", () => {
-  it("the platform catalog includes the five profiles, active, family careers, lowercase keywords", () => {
+  it("the platform catalog includes the six profiles, active, family careers, lowercase keywords", () => {
     for (const k of MOTIVATION_KEYS) {
       const p = INTEREST_PROFILE_CATALOG.find((x) => x.key === k);
       assert.ok(p, k);
@@ -65,10 +65,10 @@ describe("catalog and pipeline", () => {
 });
 
 describe("werken-bij blueprint", () => {
-  const rules = careersPlatformBlueprint.rules.filter((r) => r.priority >= 25 && r.priority <= 29);
+  const rules = careersPlatformBlueprint.rules.filter((r) => r.priority >= 24 && r.priority <= 29);
 
-  it("has one rule per motivation at priorities 25 to 29, guarded by the share", () => {
-    assert.equal(rules.length, 5);
+  it("has one rule per motivation at priorities 24 to 29, guarded by the share", () => {
+    assert.equal(rules.length, 6);
     for (const v of MOTIVATION_VARIANTS) {
       const r = rules.find((x) => JSON.stringify(x.condition).includes(`"${v.motivation}"`));
       assert.ok(r, v.motivation);
@@ -106,9 +106,9 @@ describe("werken-bij blueprint", () => {
   });
 });
 
-describe("migration 202", () => {
-  const sql = readFileSync("supabase/migrations/20240101000202_careers_motivation.sql", "utf8");
-  it("upserts the five profiles and inserts the ten variants exactly as in code", () => {
+describe("migration 203 (the latest for the motivations)", () => {
+  const sql = readFileSync("supabase/migrations/20240101000203_careers_motivation_starter.sql", "utf8");
+  it("upserts the six profiles and inserts the twelve variants exactly as in code", () => {
     for (const p of MOTIVATION_CATALOG) assert.ok(sql.includes(JSON.stringify(p.tags)), p.key);
     for (const v of MOTIVATION_VARIANTS) {
       for (const b of [v.hero, v.proof]) assert.ok(sql.includes(JSON.stringify(b.content)), b.key);
@@ -123,5 +123,20 @@ describe("migration 202", () => {
     assert.match(sql, /ON CONFLICT \(key\) WHERE tenant_id IS NULL/);
     assert.match(sql, /^BEGIN;/m);
     assert.match(sql, /^COMMIT;/m);
+  });
+});
+
+describe("what opening counts for", () => {
+  const kw = (key: string) => MOTIVATION_CATALOG.find((p) => p.key === key)!.tags.map((t) => t.keyword);
+  it("the topics on a terms-of-employment page each point to one motivation", () => {
+    assert.ok(kw("motivation_parttime").includes("ouderschapsverlof"));
+    assert.ok(kw("motivation_parttime").includes("geboorteverlof"));
+    assert.ok(kw("motivation_voorwaarden").includes("vakantiedagen"));
+    assert.ok(kw("motivation_carriere").includes("groeipaden"));
+    assert.ok(kw("motivation_starter").includes("stage"));
+  });
+  it("no keyword counts for two motivations", () => {
+    const all = MOTIVATION_CATALOG.flatMap((p) => p.tags.map((t) => t.keyword));
+    assert.equal(new Set(all).size, all.length, all.filter((k, i) => all.indexOf(k) !== i).join(", "));
   });
 });

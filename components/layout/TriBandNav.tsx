@@ -25,6 +25,7 @@ import { NavBar } from "./NavBar";
 import type { NavVariant, NavDensity } from "./NavBar";
 import type { NavigationItemData, SectionTabData } from "@/cms/types";
 import type { MobileMenuExtras } from "./mobile-menu";
+import { findActiveTab } from "@/lib/layout/active-section-tab";
 
 interface TriBandNavProps {
   /** The configured section tabs (same list as rendered in band 1). */
@@ -46,18 +47,6 @@ interface TriBandNavProps {
   mobileExtras?: MobileMenuExtras | null;
 }
 
-/** Determine which section tab is active for the given pathname. */
-function findActiveTab(
-  tabs: SectionTabData[],
-  pathname: string,
-): SectionTabData | undefined {
-  // Sort by descending href length so more-specific paths win over "/".
-  const sorted = [...tabs].sort((a, b) => b.href.length - a.href.length);
-  return sorted.find((tab) => {
-    if (tab.href === "/") return pathname === "/";
-    return pathname.startsWith(tab.href);
-  });
-}
 
 export function TriBandNav({
   tabs,
@@ -89,7 +78,9 @@ export function TriBandNav({
       navDensity={navDensity}
       navFamily={navFamily}
       mode={mode}
-      mobileExtras={mobileExtras}
+      mobileExtras={mobileExtras && findActiveTab(tabs, pathname)?.cta
+        ? { ...mobileExtras, cta: findActiveTab(tabs, pathname)!.cta }
+        : mobileExtras}
     />
   );
 }

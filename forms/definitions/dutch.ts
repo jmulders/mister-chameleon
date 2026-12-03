@@ -94,6 +94,32 @@ const DUTCH_FORM_COPY: Partial<Record<FormKey, FormCopy>> = {
     },
   },
 
+  "job-alert": {
+    title:       "Job alert",
+    description: "Hoor het als er een vacature in jouw vakgebied komt.",
+    fields: {
+      email: EMAIL_FIELD,
+      field: {
+        label: "Vakgebied",
+        options: {
+          all:                   "Alle vakgebieden",
+          "product-development": "Product & development",
+          "marketing-strategy":  "Marketing & strategie",
+          "customer-success":    "Klantsucces",
+        },
+      },
+      name:  { label: "Je naam", placeholder: "Jan de Vries", helpText: "Optioneel." },
+    },
+    successMessage: "Je staat op de lijst. Komt er een vacature in jouw vakgebied, dan laten we het je weten.",
+    confirmation: {
+      subject: "Je job alert staat aan",
+      body:
+        "Hallo,\n\n" +
+        "Je staat op de lijst. Komt er een vacature in jouw vakgebied, dan laten we het je weten.\n\n" +
+        "Groet,\nHet team",
+    },
+  },
+
   appointment: {
     title:       "Plan een kennismaking",
     description: "Vertel kort wie je bent. Dan nemen we contact op om een moment te plannen.",
