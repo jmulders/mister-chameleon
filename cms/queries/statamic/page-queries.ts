@@ -223,6 +223,12 @@ export interface StatamicPageEntry {
   template?:        string;
   /** Blueprint name — for context, not used in mapping */
   blueprint?:       string;
+  /**
+   * The entry's address in the page tree, without a site prefix, e.g.
+   * "/werken-bij/missie-en-waarden". Set by the REST API, absent in the
+   * file reader (the tree is a separate file there).
+   */
+  uri?:             string;
 
   /**
    * Adaptive slot defaults (new architecture).

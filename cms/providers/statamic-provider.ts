@@ -58,6 +58,7 @@
  */
 
 import fs from "fs";
+import { normalisePagePath } from "@/lib/page-path";
 import path from "path";
 import { parse as parseYaml } from "yaml";
 import type { CMSProvider } from "./cms-provider";
@@ -1552,6 +1553,9 @@ export class StatamicProvider implements CMSProvider {
         // ignored, while collection entries (blog, cases) did get them.
         ...mapStatamicSeoFields(entry as unknown as Record<string, unknown>, (v) => this.resolveAssetUrl(v) ?? undefined),
         metaKeywords,
+        // Its place in the page tree: a page under werken-bij lives at
+        // /werken-bij/<slug>, not at /<slug> (lib/page-path.ts).
+        ...(normalisePagePath(entry.uri) ? { path: normalisePagePath(entry.uri)! } : {}),
         sections,
         templateKey,
         // contextConfig intentionally omitted — Statamic uses embedded
@@ -3484,7 +3488,10 @@ export class StatamicProvider implements CMSProvider {
       if (primary !== null && site !== null && site !== primary) return [];
       const slug = typeof e.slug === "string" ? e.slug.trim() : "";
       if (!slug || e.robots_noindex === true || e.published === false) return [];
-      const path = prefix === "" && slug === "home" ? "/" : `/${prefix}${slug}`;
+      // A page lives at its place in the tree (/werken-bij/missie-en-waarden),
+      // which its slug alone does not say.
+      const treePath = prefix === "" ? normalisePagePath((e as { uri?: unknown }).uri) : null;
+      const path = prefix === "" && slug === "home" ? "/" : treePath ?? `/${prefix}${slug}`;
       const lastModified = typeof e.updated_at === "string" ? e.updated_at
         : typeof e.updated_at === "number" ? new Date(e.updated_at * 1000).toISOString()
         : undefined;

@@ -131,6 +131,8 @@ describe("homepage pipeline: database reads", () => {
       "app/(site)/layout.tsx",
       "app/(site)/page.tsx",
       "app/(site)/[slug]/page.tsx",
+      "app/(site)/[slug]/cms-page.tsx",
+      "app/(site)/[slug]/[sub]/page.tsx",
       "app/(site)/blog/[slug]/page.tsx",
       "app/(site)/cases/[slug]/page.tsx",
       "app/(site)/team/[slug]/page.tsx",

@@ -91,6 +91,17 @@ describe("StatamicProvider.listIndexablePaths", () => {
     assert.equal(paths.find((p) => p.path === "/blog/eerste-post")?.lastModified, "2026-10-01T10:00:00+02:00");
   });
 
+  it("lists a page under another page at its place in the tree", async () => {
+    const paths = await provider({
+      pages: [
+        { id: "1", slug: "werken-bij", uri: "/werken-bij" },
+        { id: "2", slug: "missie-en-waarden", uri: "/werken-bij/missie-en-waarden" },
+        { id: "3", slug: "contact" },
+      ],
+    }).listIndexablePaths();
+    assert.deepEqual(paths.map((p) => p.path), ["/werken-bij", "/werken-bij/missie-en-waarden", "/contact"]);
+  });
+
   it("leaves out noindex, unpublished and slugless entries", async () => {
     const paths = await provider({
       pages: [

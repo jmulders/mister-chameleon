@@ -2740,6 +2740,11 @@ export interface PageData {
    * from CMS-level content signals in addition to URL-pattern signals.
    */
   metaKeywords?: string[];
+  /**
+   * The page's own address in the CMS page tree, e.g. "/werken-bij/missie-en-waarden".
+   * Absent when the CMS does not say (see lib/page-path.ts).
+   */
+  path?: string;
   /** Ordered array of page section blocks */
   sections: PageSectionData[];
   /**
