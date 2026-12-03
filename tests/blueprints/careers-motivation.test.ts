@@ -113,6 +113,13 @@ describe("migration 202", () => {
     for (const v of MOTIVATION_VARIANTS) {
       for (const b of [v.hero, v.proof]) assert.ok(sql.includes(JSON.stringify(b.content)), b.key);
     }
+    // recommended_site_models is text[] (migration 074), not jsonb: a jsonb
+    // value makes the whole transaction fail on production.
+    for (const p of MOTIVATION_CATALOG) {
+      const models = `ARRAY[${p.recommendedSiteModels.map((m) => `'${m}'`).join(",")}]::text[]`;
+      assert.ok(sql.includes(models), `${p.key}: ${models}`);
+    }
+    assert.doesNotMatch(sql, /\]\$mc\$::jsonb, '[a-z]+'\)/);
     assert.match(sql, /ON CONFLICT \(key\) WHERE tenant_id IS NULL/);
     assert.match(sql, /^BEGIN;/m);
     assert.match(sql, /^COMMIT;/m);
