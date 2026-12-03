@@ -13,6 +13,9 @@ import { getTenantById }        from "@/tenant/server";
 import { DEV_TENANT_COOKIE }    from "@/tenant/dev-tenant-cookie";
 import { ALL_BLUEPRINTS }       from "@/blueprints/blueprint-registry";
 import { BlueprintsClient }     from "./_components/BlueprintsClient";
+import { WerkenBijPublishCard } from "./_components/WerkenBijPublishCard";
+import { getRequiredAdminSession, isSuperAdmin } from "@/lib/admin-auth/authorization";
+import { WERKEN_BIJ_PAGES }     from "@/cms/seed/mc-werken-bij";
 
 interface Props {
   params: Promise<{ tenantId: string }>;
@@ -23,6 +26,9 @@ export default async function BlueprintsPage({ params }: Props) {
 
   const tenantSettings = await getTenantById(tenantId);
   if (!tenantSettings) notFound();
+  const session = await getRequiredAdminSession();
+  // The werken-bij pages belong to the Mister Chameleon site (tenant "statamic").
+  const showWerkenBij = isSuperAdmin(session) && tenantId === "statamic";
 
   return (
     <div className="p-4 sm:p-8">
@@ -33,6 +39,10 @@ export default async function BlueprintsPage({ params }: Props) {
           scoring, and sequences. Existing customizations are preserved by default.
         </p>
       </div>
+
+      {showWerkenBij && (
+        <WerkenBijPublishCard tenantId={tenantId} pages={WERKEN_BIJ_PAGES.map((p) => ({ slug: p.slug, title: p.title }))} />
+      )}
 
       <BlueprintsClient
         tenantId={tenantId}

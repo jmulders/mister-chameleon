@@ -68,6 +68,21 @@ function buildPageBlocks(page: BlueprintPage): Record<string, unknown>[] {
 }
 
 /**
+ * The write client for a tenant's Statamic CMS (tenant base URL override →
+ * platform settings; the key stays server-side). Null when no base URL is set.
+ */
+export async function getStatamicWriteClient(tenant: TenantSettings): Promise<StatamicClient | null> {
+  const platform = await getPlatformStatamicSettings();
+  const platformData = platform.ok ? platform.data : undefined;
+  const baseUrl =
+    (tenant.cms as { statamicBaseUrl?: string }).statamicBaseUrl?.trim() ||
+    platformData?.baseUrl?.trim() ||
+    "";
+  if (!baseUrl) return null;
+  return new StatamicClient(baseUrl, platformData?.apiKey?.trim() || undefined);
+}
+
+/**
  * Write a blueprint's pages into the tenant's Statamic CMS.
  * Returns per-page counts; never throws.
  */
