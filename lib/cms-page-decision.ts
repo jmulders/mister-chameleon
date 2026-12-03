@@ -209,6 +209,22 @@ function planKeyForSlot(plan: ExperiencePlan, slotId: string): string | undefine
 export interface SlugPageConfigResult {
   pageConfig:   PageConfig;
   tokenContext: TokenContext | null;
+  /**
+   * What the engine decided on this page, for the tenant's debug overlay
+   * (cms-page.tsx renders it only when that is on). Absent on the fast path
+   * and on a failure.
+   */
+  debug?: SlugPageDebug;
+}
+
+/** The decision on a CMS page, small enough to show in the page. */
+export interface SlugPageDebug {
+  pathname:   string | null;
+  heroKey:    string | null;
+  reason:     string | null;
+  motivation: string | null;
+  share:      number | null;
+  isControl:  boolean;
 }
 
 /**
@@ -675,7 +691,20 @@ export async function resolveSlugPageConfig(
     // correctly in variant copy rendered by TemplateRenderer on inner pages.
     const tokenContext = buildTokenContextFromInput(input);
 
-    return { pageConfig: { ...pageConfig, contextSlots: updatedSlots }, tokenContext };
+    const decided = input as unknown as {
+      pathname?: string | null;
+      motivationContext?: { motivation?: string; share?: number } | null;
+    };
+    const debug: SlugPageDebug = {
+      pathname:   decided.pathname ?? null,
+      heroKey:    plan.heroKey ?? null,
+      reason:     plan.reason ?? null,
+      motivation: decided.motivationContext?.motivation ?? null,
+      share:      decided.motivationContext?.share ?? null,
+      isControl,
+    };
+
+    return { pageConfig: { ...pageConfig, contextSlots: updatedSlots }, tokenContext, debug };
 
   } catch (err) {
     // Always degrade gracefully — return the original CMS fallback config.
