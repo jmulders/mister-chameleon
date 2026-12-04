@@ -43,6 +43,7 @@
  */
 
 import "server-only";
+import { emailHtmlFor, PLATFORM_EMAIL_BRAND, type EmailBrand } from "@/lib/email/layout";
 
 // ─── Runtime guard ────────────────────────────────────────────────────────────
 //
@@ -86,8 +87,17 @@ export interface MailMessage {
   readonly subject:  string;
   /** Plain-text body (always required). */
   readonly text:     string;
-  /** Optional HTML body. When present, clients prefer HTML over text. */
+  /**
+   * Optional HTML body. A full document is sent as it is; a fragment, or the
+   * text when there is no HTML, is put into the shared layout (lib/email/layout.ts).
+   */
   readonly html?:    string;
+  /**
+   * Whose layout the mail gets: logo, colours and footer. A tenant's site
+   * passes its own (emailBrandForTenant); absent means Mister Chameleon's,
+   * for the platform's own mails.
+   */
+  readonly brand?:   EmailBrand | null;
   /** Optional files to attach, for example an invoice as a PDF. */
   readonly attachments?: readonly MailAttachment[];
 }
@@ -235,12 +245,14 @@ export async function sendMail(
     return { ok: true };
   }
 
+  const laidOut: MailMessage = { ...message, html: emailHtmlFor(message, message.brand ?? PLATFORM_EMAIL_BRAND) };
+
   if (transport.type === "resend") {
-    return sendViaResend(message, transport);
+    return sendViaResend(laidOut, transport);
   }
 
   if (transport.type === "smtp") {
-    return sendViaSMTP(message, transport);
+    return sendViaSMTP(laidOut, transport);
   }
 
   return { ok: false, error: `Unknown transport type: ${String((transport as MailTransportConfig).type)}` };

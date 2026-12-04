@@ -61,6 +61,7 @@ import { logger }               from "@/lib/logger";
 import { sendMail, resolveTransportConfig } from "@/forms/mail-transport";
 import type { TenantEmailTransport }        from "@/tenant/types";
 import type { PlatformEmailSettings }       from "@/platform/platform-store";
+import type { EmailBrand }                  from "@/lib/email/layout";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Types
@@ -95,6 +96,8 @@ export interface EmailDispatchConfig {
    * Falls back to env vars (RESEND_API_KEY / SMTP_HOST) when absent.
    */
   readonly platformEmailConfig?: PlatformEmailSettings | null;
+  /** The site's own look for the mail (emailBrandForTenant). */
+  readonly brand?: EmailBrand | null;
 }
 
 /**
@@ -236,7 +239,7 @@ export async function dispatchBackofficeNotification(
   const text    = buildSubmissionBody(formDef, values);
 
   return sendMail(
-    { from, to, ...(replyTo ? { replyTo } : {}), subject, text },
+    { from, to, ...(replyTo ? { replyTo } : {}), subject, text, brand: config.brand ?? null },
     resolveTransportConfig(config.tenantTransport, config.platformEmailConfig),
   );
 }
@@ -295,7 +298,7 @@ export async function dispatchSubmitterConfirmation(
     : `Thank you for your submission.\n\nWe will be in touch shortly.`;
 
   return sendMail(
-    { from, to: [to], subject, text },
+    { from, to: [to], subject, text, brand: config.brand ?? null },
     resolveTransportConfig(config.tenantTransport, config.platformEmailConfig),
   );
 }
@@ -345,7 +348,9 @@ export async function dispatchCMSEmailActions({
   fromAddress,
   tenantTransport,
   platformEmailConfig,
+  brand,
 }: {
+  brand?:               EmailBrand | null;
   actions:              readonly CMSEmailAction[];
   allVars:              Record<string, string>;
   fromAddress:          string;
@@ -396,7 +401,7 @@ export async function dispatchCMSEmailActions({
     const html   = format !== "text" ? rawBody : undefined;
 
     const result = await sendMail(
-      { from: fromAddress, to: toAddresses, replyTo, subject, text, html },
+      { from: fromAddress, to: toAddresses, replyTo, subject, text, html, brand: brand ?? null },
       transport,
     );
 

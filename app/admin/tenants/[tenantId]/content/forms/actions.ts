@@ -35,6 +35,8 @@ import { loadTenantEmailTransport }     from "@/forms/load-tenant-email-transpor
 import { getPlatformEmailSettings }     from "@/platform/platform-store";
 import { sendMail, resolveTransportConfig } from "@/forms/mail-transport";
 import { serverEnv }                    from "@/lib/env";
+import { getTenantById }                from "@/tenant/server";
+import { emailBrandForTenant }          from "@/lib/email/layout";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 
 // ── DB error classification ────────────────────────────────────────────────────
@@ -573,6 +575,8 @@ export async function sendTestEmailAction(
           "",
           "If you received this, email delivery is working correctly.",
         ].join("\n"),
+        // The tenant's own look, so the test shows what visitors will get.
+        brand: emailBrandForTenant(await getTenantById(tenantId).catch(() => null)),
       },
       transportCfg,
     );

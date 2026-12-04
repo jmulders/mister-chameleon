@@ -73,6 +73,7 @@ import {
 import type { ContactFormFields } from "@/contact/types";
 import { logger } from "@/lib/logger";
 import { getActiveTenant } from "@/tenant/server";
+import { emailBrandForTenant } from "@/lib/email/layout";
 import { getFormDefinition } from "@/forms";
 import {
   dispatchBackofficeNotification,
@@ -232,6 +233,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               overrideRecipients: effectiveOverrideRecipients,
               tenantTransport,
               platformEmailConfig,
+              brand:              emailBrandForTenant(activeTenant),
             }).then((result) => {
               if (!result.ok) {
                 logger.warn("[contact] Backoffice notification failed", { error: result.error });
@@ -245,6 +247,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               values:             emailValues,
               tenantTransport,
               platformEmailConfig,
+              brand:              emailBrandForTenant(activeTenant),
             }).then((result) => {
               if (!result.ok) {
                 logger.warn("[contact] Submitter confirmation failed", { error: result.error });
