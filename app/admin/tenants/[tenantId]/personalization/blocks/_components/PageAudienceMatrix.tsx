@@ -196,7 +196,7 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initial
         <table className="border-collapse text-xs">
           <thead>
             <tr className="align-bottom">
-              <th scope="col" className="sticky left-0 z-10 bg-white px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
+              <th scope="col" className="sticky left-0 z-[1] bg-white px-3 py-2 text-left text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
                 Page
               </th>
               {group.audiences.map((a) => (
@@ -232,7 +232,7 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initial
           <tbody>
             {group.pages.map((page) => (
               <tr key={page.id} className="border-t border-neutral-100 hover:bg-neutral-50/60">
-                <th scope="row" className="sticky left-0 z-10 bg-white px-3 py-1.5 text-left font-normal">
+                <th scope="row" className="sticky left-0 z-[1] bg-white px-3 py-1.5 text-left font-normal">
                   <div className="flex items-center justify-between gap-3">
                     <span className="whitespace-nowrap font-semibold text-neutral-800">{page.name}</span>
                     <PageChips page={page} blocksByKey={blocksByKey} onEdit={onEdit} />
