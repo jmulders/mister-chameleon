@@ -164,5 +164,7 @@ describe("the rules editor and the link back", () => {
     assert.match(page, /\/\^\[a-z0-9_\]\+\$\/\.test\(query\.audience\)/);
     const grid = read("app/admin/tenants/[tenantId]/personalization/blocks/_components/PageAudienceMatrix.tsx");
     assert.match(grid, /useState<string \| null>\(startsOpen \? initialAudience! : null\)/);
+    // Scrolls after the router's scroll to the top, not on mount.
+    assert.match(grid, /window\.setTimeout\(\(\) => sectionRef\.current\?\.scrollIntoView/);
   });
 });
