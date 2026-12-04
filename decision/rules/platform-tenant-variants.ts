@@ -23,7 +23,8 @@ export type PlatformVariantSlot = (typeof PLATFORM_VARIANT_SLOTS)[number];
 export interface TenantVariantRow {
   key:      string;
   label:    string;
-  tenantId: string;
+  /** The tenant's own row, or null for a platform block the tenant inherits (catalogue source "cms-shared"). */
+  tenantId: string | null;
 }
 
 export type TenantVariantRows = Record<PlatformVariantSlot, TenantVariantRow[]>;
@@ -75,25 +76,30 @@ export function groupTenantVariantRows(rows: ContentRow[], tenantId: string): Te
  *     tenant inherits; pass them in with the tenant's own.
  */
 export function groupAdaptiveBlockRows(
-  blocks:   { key: string; isActive?: boolean; defaultVariant?: unknown; adaptiveVariants?: readonly { variantKey?: string; label?: string }[] }[],
+  blocks:   { key: string; tenantId?: string | null; isActive?: boolean; defaultVariant?: unknown; adaptiveVariants?: readonly { variantKey?: string; label?: string }[] }[],
   tenantId: string,
 ): TenantVariantRows {
   const out: TenantVariantRows = { hero: [], proof: [], cta: [] };
   const seen: Record<PlatformVariantSlot, Set<string>> = { hero: new Set(), proof: new Set(), cta: new Set() };
-  const add = (slot: PlatformVariantSlot, key: string, label: string) => {
+  const add = (slot: PlatformVariantSlot, key: string, label: string, owner: string | null) => {
     if (seen[slot].has(key)) return;
     seen[slot].add(key);
-    out[slot].push({ key, label, tenantId });
+    out[slot].push({ key, label, tenantId: owner });
   };
-  for (const b of blocks) {
+  // A platform block (no tenant) is inherited, not the tenant's own: it is
+  // allowed in a rule, but not flagged as an unused variant of this tenant.
+  const ownerOf = (b: { tenantId?: string | null }) => (b.tenantId === undefined || b.tenantId === tenantId ? tenantId : null);
+  // The tenant's own blocks first, so a tenant row wins over the platform row of the same key.
+  const ordered = [...blocks].sort((a, b) => Number(ownerOf(b) !== null) - Number(ownerOf(a) !== null));
+  for (const b of ordered) {
     if (b.isActive === false || typeof b.key !== "string") continue;
     const slot = b.key.split("_")[0] as PlatformVariantSlot;
     if (!PLATFORM_VARIANT_SLOTS.includes(slot)) continue;
     const content = (b.defaultVariant && typeof b.defaultVariant === "object") ? b.defaultVariant as Record<string, unknown> : null;
-    add(slot, b.key, labelForVariant(b.key, content));
+    add(slot, b.key, labelForVariant(b.key, content), ownerOf(b));
   }
   // Audience keys from the variants of page sections, in any slot.
-  for (const b of blocks) {
+  for (const b of ordered) {
     if (b.isActive === false || typeof b.key !== "string") continue;
     const blockSlot = b.key.split("_")[0];
     if (!isPageOwnedSlotKey(blockSlot, b.key)) continue;
@@ -102,7 +108,7 @@ export function groupAdaptiveBlockRows(
       if (typeof key !== "string" || !key) continue;
       const slot = key.split("_")[0] as PlatformVariantSlot;
       if (!PLATFORM_VARIANT_SLOTS.includes(slot)) continue;
-      add(slot, key, v.label?.trim() || key);
+      add(slot, key, v.label?.trim() || key, ownerOf(b));
     }
   }
   for (const slot of PLATFORM_VARIANT_SLOTS) out[slot].sort((a, b) => a.key.localeCompare(b.key));

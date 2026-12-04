@@ -44,9 +44,11 @@ describe("dead-variant checks the tenant's own variants", () => {
     assert.deepEqual(dead(f), ["proof_own", "cta_own"]);
   });
 
-  it("the editor and the assistant pass only non-platform keys", () => {
+  it("the editor and the assistant pass only the tenant's own keys", () => {
+    // Not the platform's built-in keys, and not inherited shared/platform blocks
+    // (owner, 4 Dec 2026: six warnings for platform proof_careers_motivation_*).
     for (const f of ["app/dashboard/rules/_components/RulesEditor.tsx", "ai/assistant/tools.ts"]) {
-      assert.match(readFileSync(f, "utf8"), /deadVariantKeys: \{\s*hero:\s+\w+\.hero\.filter\(\(e\)\s*=> e\.source !== "platform"\)/, f);
+      assert.match(readFileSync(f, "utf8"), /deadVariantKeys: \{[\s\S]{0,200}?hero:\s+\w+\.hero\.filter\(\(e\)\s*=> e\.source === "cms-tenant"\)/, f);
     }
   });
 });

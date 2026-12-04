@@ -534,6 +534,11 @@ interface RulesEditorProps {
    * Omitted (the global dashboard editor) → no line.
    */
   audiencePages?: AudiencePagesInfo;
+  /**
+   * Scroll to this rule and outline it (from `?rule=<id>`, linked from the
+   * rules list in Pages × audiences). Unknown id → nothing happens.
+   */
+  focusRuleId?: string;
 }
 
 interface AudiencePagesInfo {
@@ -593,7 +598,7 @@ function AudiencePagesLine({ heroKey }: { heroKey: string | undefined }) {
  */
 const AttributeCatalogueContext = createContext<readonly CustomAttributeDeclaration[]>([]);
 
-export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalogue, saveAction, resetAction, planLimits, attributeCatalogue, fireStats, suggestAction, audiencePages }: RulesEditorProps) {
+export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalogue, saveAction, resetAction, planLimits, attributeCatalogue, fireStats, suggestAction, audiencePages, focusRuleId }: RulesEditorProps) {
   const attributeDecls = attributeCatalogue ?? [];
   const catalogue     = variantCatalogue ?? buildPlatformCatalogue();
   const doSaveAction  = saveAction  ?? saveRulesAction;
@@ -623,11 +628,13 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
           proof: catalogue.proof.map((e) => e.key),
           cta:   catalogue.cta.map((e)   => e.key),
         },
-        // Only the tenant's own variants are worth flagging as unused.
+        // Only the tenant's own variants are worth flagging as unused: not the
+        // platform's built-in keys, and not shared or platform blocks the tenant
+        // merely inherits (source "cms-shared").
         deadVariantKeys: {
-          hero:  catalogue.hero.filter((e)  => e.source !== "platform").map((e) => e.key),
-          proof: catalogue.proof.filter((e) => e.source !== "platform").map((e) => e.key),
-          cta:   catalogue.cta.filter((e)   => e.source !== "platform").map((e) => e.key),
+          hero:  catalogue.hero.filter((e)  => e.source === "cms-tenant").map((e) => e.key),
+          proof: catalogue.proof.filter((e) => e.source === "cms-tenant").map((e) => e.key),
+          cta:   catalogue.cta.filter((e)   => e.source === "cms-tenant").map((e) => e.key),
         },
         ...(fireStats ? { fireStats } : {}),
       },
@@ -718,6 +725,20 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
     if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
     setPendingScrollId(null);
   }, [pendingScrollId]);
+
+  // A rule asked for in the address (?rule=<id>): outline it and scroll to it,
+  // a moment after load so the page's own scroll to the top does not undo it.
+  const [focusedId, setFocusedId] = useState<string | null>(
+    focusRuleId && initialConfig.rules.some((r) => r.id === focusRuleId) ? focusRuleId : null,
+  );
+  useEffect(() => {
+    if (!focusedId) return;
+    const t = window.setTimeout(() => {
+      cardRefs.current.get(focusedId)?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 300);
+    return () => window.clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const addRule = useCallback(() => {
     const rule = newEditableRule(rules); // _editOpen: true → new rule renders expanded
@@ -1353,6 +1374,8 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
               onToggleEnabled={() => toggleEnabled(rule.id)}
               isAtLimit={isAtLimit}
               siblingRules={rules.filter((r) => r.id !== rule.id).map((r) => ({ priority: r.priority }))}
+              isFocused={focusedId === rule.id}
+              onClearFocus={() => setFocusedId(null)}
               cardRef={(el) => {
                 if (el) cardRefs.current.set(rule.id, el);
                 else    cardRefs.current.delete(rule.id);
@@ -1501,6 +1524,9 @@ interface RuleCardProps {
   /** Priorities of every OTHER rule, for the live priority collision hint. */
   siblingRules:    readonly { priority: number }[];
   cardRef?:        (el: HTMLDivElement | null) => void;
+  /** Outlined: the rule the address asked for (?rule=<id>). */
+  isFocused?:      boolean;
+  onClearFocus?:   () => void;
 }
 
 // ── Advanced-feature detection (progressive disclosure) ─────────────────────────
@@ -1548,6 +1574,8 @@ function RuleCard({
   isAtLimit,
   siblingRules,
   cardRef,
+  isFocused = false,
+  onClearFocus,
 }: RuleCardProps) {
   const isFirst        = index === 0;
   const isLast         = index === total - 1;
@@ -1567,7 +1595,13 @@ function RuleCard({
   const [advanced, setAdvanced] = useState(() => ruleUsesAdvanced(rule));
 
   return (
-    <div ref={cardRef} className={`rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden transition-opacity${isDisabled ? " opacity-60" : ""}`}>
+    <div
+      ref={cardRef}
+      onClick={isFocused ? onClearFocus : undefined}
+      className={`rounded-xl border bg-white shadow-sm overflow-hidden transition-opacity${isDisabled ? " opacity-60" : ""}${
+        isFocused ? " border-indigo-400 ring-2 ring-indigo-200" : " border-neutral-200"
+      }`}
+    >
       {/* ── Summary row ───────────────────────────────────────────────── */}
       <div className="flex items-start gap-3 px-4 py-3">
         {/* Selection checkbox · nudge down so it aligns with the first text line */}

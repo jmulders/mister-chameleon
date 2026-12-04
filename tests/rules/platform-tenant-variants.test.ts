@@ -124,6 +124,28 @@ describe("adaptive blocks as the tenant's own variants", () => {
     assert.ok(!keys.includes("hero_gone"));
   });
 
+  it("marks inherited platform blocks as shared, not the tenant's own (owner, 4 Dec 2026)", () => {
+    // Since #639 the platform's blocks are in the catalogue; as the tenant's own
+    // they showed six "Unused proof variant proof_careers_motivation_*" warnings.
+    const out = groupAdaptiveBlockRows([
+      { key: "proof_careers_motivation_starter", tenantId: null, isActive: true },
+      { key: "hero_role_bureau", tenantId: null, isActive: true, defaultVariant: { title: "Platform" } },
+      { key: "hero_role_bureau", tenantId: "statamic", isActive: true, defaultVariant: { title: "Eigen" } },
+      { key: "hero_page_werken_bij", tenantId: "statamic", isActive: true, adaptiveVariants: [{ variantKey: "hero_werkenbij_dichtbij", label: "Dichtbij" }] },
+    ], "statamic");
+    assert.equal(out.proof.find((r) => r.key === "proof_careers_motivation_starter")!.tenantId, null);
+    const bureau = out.hero.filter((r) => r.key === "hero_role_bureau");
+    assert.equal(bureau.length, 1);
+    assert.equal(bureau[0].tenantId, "statamic");
+    assert.equal(bureau[0].label, "Eigen");
+    assert.equal(out.hero.find((r) => r.key === "hero_werkenbij_dichtbij")!.tenantId, "statamic");
+  });
+
+  it("the rules editor flags only the tenant's own variants as unused", () => {
+    const editor = read("app/dashboard/rules/_components/RulesEditor.tsx");
+    assert.match(editor, /proof: catalogue\.proof\.filter\(\(e\) => e\.source === "cms-tenant"\)/);
+  });
+
   it("merges both sources without duplicates, the first source winning", () => {
     const a = { hero: [{ key: "hero_x", label: "A", tenantId: "t" }], proof: [], cta: [] };
     const b = { hero: [{ key: "hero_x", label: "B", tenantId: "t" }, { key: "hero_y", label: "Y", tenantId: "t" }], proof: [], cta: [] };

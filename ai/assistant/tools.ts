@@ -260,9 +260,9 @@ export async function runAssistantTool(name: string, input: unknown, ctx: ToolCo
         const findings = analyzeRulesConfig(configFromSnapshot(snapshot) as StoredRulesConfig, {
           variantKeys: { hero: cat.hero.map((e) => e.key), proof: cat.proof.map((e) => e.key), cta: cat.cta.map((e) => e.key) },
           deadVariantKeys: {
-            hero:  cat.hero.filter((e) => e.source !== "platform").map((e) => e.key),
-            proof: cat.proof.filter((e) => e.source !== "platform").map((e) => e.key),
-            cta:   cat.cta.filter((e) => e.source !== "platform").map((e) => e.key),
+            hero:  cat.hero.filter((e) => e.source === "cms-tenant").map((e) => e.key),
+            proof: cat.proof.filter((e) => e.source === "cms-tenant").map((e) => e.key),
+            cta:   cat.cta.filter((e) => e.source === "cms-tenant").map((e) => e.key),
           },
           fireStats:   stats,
         });
