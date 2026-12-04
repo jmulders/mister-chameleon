@@ -495,6 +495,10 @@ export function EditBlockDrawer({
     ? (block.adaptiveVariants ?? []).find((v) => v.variantKey === variant.key)
     : undefined;
   const source: AdaptiveVariantContent = existingVariant?.content ?? block.defaultVariant;
+  // What the live preview shows: the default text, or the variant being edited.
+  const previewSubject = variant
+    ? `variant for ${existingVariant?.label ?? variant.label}`
+    : "default variant";
   const layoutOptions = LAYOUT_OPTIONS[slotId] ?? [];
 
   // Read-only detection: a platform Content entry (platform_cms_content) for the
@@ -1862,7 +1866,7 @@ export function EditBlockDrawer({
                   </button>
                 )}
                 <span className="text-[10px] text-neutral-400">
-                  {isPreviewStale ? "updating…" : "default variant · tenant theme"}
+                  {isPreviewStale ? "updating…" : `${previewSubject} · tenant theme`}
                 </span>
               </div>
             </div>
@@ -1901,7 +1905,7 @@ export function EditBlockDrawer({
               )}
             </div>
             <p className="px-4 py-2 text-[10px] leading-snug text-neutral-400 border-t border-neutral-200 bg-white shrink-0">
-              Shows the default variant with this tenant&apos;s theme and any per-block design override.
+              Shows the {previewSubject} with this tenant&apos;s theme and any per-block design override.
               Interactive parts (carousel auto-advance, video playback) display their first frame.
             </p>
           </div>
