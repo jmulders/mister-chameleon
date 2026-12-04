@@ -98,6 +98,27 @@ export interface EmailDispatchConfig {
   readonly platformEmailConfig?: PlatformEmailSettings | null;
   /** The site's own look for the mail (emailBrandForTenant). */
   readonly brand?: EmailBrand | null;
+  /**
+   * Per-form subject for the backoffice notification (FormOverrideSettings
+   * customSubject). Takes `{{field}}` placeholders like the default.
+   */
+  readonly subjectOverride?: string;
+  /** Per-form "From" display name (FormOverrideSettings customSenderName). */
+  readonly senderName?: string;
+}
+
+/**
+ * The sender address with another display name: "Acme <hi@acme.test>" with
+ * "Acme Sales" becomes "Acme Sales <hi@acme.test>". The name is typed in the
+ * admin, so line breaks and the characters that end a name are removed, and a
+ * name with a comma or other special character is quoted.
+ */
+export function withSenderName(from: string, name?: string): string {
+  const clean = (name ?? "").replace(/[\r\n"<>\\]/g, " ").replace(/\s+/g, " ").trim();
+  if (!clean) return from;
+  const address = from.match(/<([^>]+)>\s*$/)?.[1] ?? from.trim();
+  const display = /[,;:@()[\]]/.test(clean) ? `"${clean}"` : clean;
+  return `${display} <${address}>`;
 }
 
 /**
@@ -233,8 +254,8 @@ export async function dispatchBackofficeNotification(
     return { ok: true };
   }
 
-  const from    = resolveFromAddress(routing.from, config.tenantTransport, config.platformEmailConfig);
-  const subject = interpolateTemplate(routing.subject, values);
+  const from    = withSenderName(resolveFromAddress(routing.from, config.tenantTransport, config.platformEmailConfig), config.senderName);
+  const subject = interpolateTemplate(config.subjectOverride || routing.subject, values);
   const replyTo = routing.replyToField ? values[routing.replyToField] : undefined;
   const text    = buildSubmissionBody(formDef, values);
 
@@ -291,7 +312,7 @@ export async function dispatchSubmitterConfirmation(
     return { ok: true };
   }
 
-  const from    = resolveFromAddress(routing.from, config.tenantTransport, config.platformEmailConfig);
+  const from    = withSenderName(resolveFromAddress(routing.from, config.tenantTransport, config.platformEmailConfig), config.senderName);
   const subject = interpolateTemplate(routing.subject, values);
   const text    = routing.body
     ? interpolateTemplate(routing.body, values)

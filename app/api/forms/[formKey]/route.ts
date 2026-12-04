@@ -70,6 +70,7 @@ import {
   dispatchBackofficeNotification,
   dispatchSubmitterConfirmation,
   dispatchCMSEmailActions,
+  withSenderName,
 }                                       from "@/forms/email";
 import { storeSubmission }              from "@/forms/storage";
 import { recordFailureSignal }          from "@/lib/observability/failure-signal-store";
@@ -488,9 +489,15 @@ async function handlePost(
   // `emailResolution.config` already merges all layers (tenant → platform → env → system)
   // so we read from it directly instead of re-implementing the fallback chain.
   const { fromName, fromEmail } = emailResolution.config;
-  const fromAddress = fromEmail
-    ? (fromName?.trim() ? `${fromName} <${fromEmail}>` : fromEmail)
-    : serverEnv.email.fromAddress ?? "noreply@example.com";
+  // Per-form subject and sender name (Forms → <form> → Email Customisation).
+  const subjectOverride = isFormOverride ? formOverride.customSubject : undefined;
+  const senderName      = isFormOverride ? formOverride.customSenderName : undefined;
+  const fromAddress = withSenderName(
+    fromEmail
+      ? (fromName?.trim() ? `${fromName} <${fromEmail}>` : fromEmail)
+      : serverEnv.email.fromAddress ?? "noreply@example.com",
+    senderName,
+  );
 
   await Promise.allSettled([
 
@@ -578,6 +585,8 @@ async function handlePost(
             tenantTransport,
             platformEmailConfig,
             brand: emailBrand,
+            subjectOverride,
+            senderName,
           }).then((result) => {
             if (!result.ok) logger.warn("[forms] Backoffice notification failed", { formKey: effectiveKey, error: result.error });
           })
@@ -588,6 +597,7 @@ async function handlePost(
             const staticSend = () => dispatchSubmitterConfirmation({
               formDef: visitorFormDef ?? formDef,
               values: validation.values, tenantTransport, platformEmailConfig, brand: emailBrand,
+              senderName,
             });
             // Adaptive confirmation: when the form type maps to an adaptive email
             // template (contact -> contact_followup, etc.) AND the tenant has
