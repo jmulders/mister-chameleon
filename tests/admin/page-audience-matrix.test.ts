@@ -82,6 +82,22 @@ describe("buildPageAudienceMatrix", () => {
     assert.equal(m.groups[0].filled, 5);
   });
 
+  it("lists the rules that pick an audience: on first, most picked first, then off", () => {
+    const withOff = { ...usage, hero_consideration: [ref("r-compare"), ref("r-compare-2"), { ...ref("r-old"), enabled: false }, ref("r-compare")] };
+    const mm = buildPageAudienceMatrix(SLOTS, blocks, withOff, fires);
+    const aud = mm.groups[0].audiences.find((a) => a.key === "hero_consideration")!;
+    assert.deepEqual(aud.rules.map((r) => [r.ruleId, r.picked, r.enabled]), [
+      ["r-compare", 3, true], ["r-compare-2", 2, true], ["r-old", 0, false],
+    ]);
+    assert.equal(aud.picked, 5);
+  });
+
+  it("keeps the default plan out of the rule list", () => {
+    const starter = m.groups[1].audiences.find((a) => a.key === "hero_careers_motivation_starter")!;
+    assert.deepEqual(starter.rules, []);
+    assert.equal(starter.inDefaultPlan, true);
+  });
+
   it("leaves the counts out when there are none", () => {
     const none = buildPageAudienceMatrix(SLOTS, blocks, usage, null);
     assert.ok(none.groups.flatMap((g) => g.audiences).every((a) => a.picked === null));
@@ -106,5 +122,11 @@ describe("the blocks page", () => {
     const client = readFileSync(new URL("../../app/admin/tenants/[tenantId]/personalization/blocks/_components/TenantBlocksClient.tsx", import.meta.url), "utf8");
     assert.match(client, /"Pages × audiences"/);
     assert.match(client, /<PageAudienceMatrix/);
+  });
+
+  it("opens the rules of an audience from its heading", () => {
+    const grid = readFileSync(new URL("../../app/admin/tenants/[tenantId]/personalization/blocks/_components/PageAudienceMatrix.tsx", import.meta.url), "utf8");
+    assert.match(grid, /setRuleAudience\(\(cur\) => \(cur === a\.key \? null : a\.key\)\)/);
+    assert.match(grid, /<AudienceRules/);
   });
 });

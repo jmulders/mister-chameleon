@@ -9,14 +9,15 @@
  * own text for that audience; a chip opens that variant in the block editor.
  * The "+" in a cell adds a variant for a section that has none for that
  * audience yet (it starts as a copy of the default text). The chips next to a
- * page name edit the text everyone else reads.
+ * page name edit the text everyone else reads. Clicking an audience's heading
+ * lists the rules that pick it, with their picks and whether they are on.
  * Built by lib/adaptive-blocks/page-audience-matrix.ts.
  */
 
 import { useMemo, useState } from "react";
 import type { AdaptiveBlockData } from "@/cms/types";
 import type { RuleUsageRef } from "@/lib/adaptive-blocks/rules-usage";
-import { buildPageAudienceMatrix, type MatrixGroup, type MatrixPage } from "@/lib/adaptive-blocks/page-audience-matrix";
+import { buildPageAudienceMatrix, type MatrixAudience, type MatrixGroup, type MatrixPage } from "@/lib/adaptive-blocks/page-audience-matrix";
 
 /** What the editor opens: a block, and the audience variant when one is meant. */
 export interface MatrixEditTarget {
@@ -76,13 +77,79 @@ function PageChips({ page, blocksByKey, onEdit }: {
   );
 }
 
-function MatrixTable({ group, index, windowDays, blocksByKey, onEdit }: {
+/** The rules that pick one audience, shown above the grid when its heading is clicked. */
+function AudienceRules({ audience, windowDays, rulesHref, panelId, onClose }: {
+  audience:   MatrixAudience;
+  windowDays: number;
+  rulesHref:  string;
+  panelId:    string;
+  onClose:    () => void;
+}) {
+  const on  = audience.rules.filter((r) => r.enabled);
+  const off = audience.rules.length - on.length;
+  return (
+    <div id={panelId} className="rounded-lg border border-indigo-100 bg-indigo-50/50 px-4 py-3 text-xs text-neutral-600">
+      <div className="flex items-start justify-between gap-3">
+        <p className="font-medium text-neutral-800">
+          {audience.label}
+          <span className="font-normal text-neutral-500">
+            {" "}is picked by {on.length} rule{on.length === 1 ? "" : "s"}
+            {off > 0 && <>, and {off} that {off === 1 ? "is" : "are"} off</>}
+            {audience.inDefaultPlan && <>, and by the default plan</>}
+            {audience.picked !== null && <> · {countFormat.format(audience.picked)}× in {windowDays} days</>}
+          </span>
+        </p>
+        <button type="button" onClick={onClose} aria-label="Close" className="shrink-0 rounded px-1 text-neutral-400 hover:bg-white hover:text-neutral-700">
+          ×
+        </button>
+      </div>
+      {audience.rules.length === 0 ? (
+        <p className="mt-1 text-neutral-500">
+          No rule picks this audience{audience.inDefaultPlan ? ": visitors no rule matched get it" : ", so its texts are never shown"}.
+        </p>
+      ) : (
+        <ul className="mt-2 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          {audience.rules.map((r) => (
+            <li key={r.ruleId} className={`flex items-center gap-2 ${r.enabled ? "" : "text-neutral-400"}`}>
+              <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${r.enabled ? "bg-indigo-400" : "bg-neutral-300"}`} />
+              <span className={`min-w-0 truncate ${r.enabled ? "font-medium text-neutral-700" : "line-through decoration-neutral-300"}`} title={r.ruleId}>
+                {r.label}
+              </span>
+              {r.enabled ? (
+                r.picked !== null && (
+                  <span className={`shrink-0 rounded px-1 text-[10px] font-semibold tabular-nums ${r.picked > 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
+                    {countFormat.format(r.picked)}×
+                  </span>
+                )
+              ) : (
+                <span className="shrink-0 rounded bg-neutral-100 px-1 text-[9px] font-semibold uppercase tracking-wide text-neutral-500 ring-1 ring-neutral-200">
+                  off
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      <a href={rulesHref} className="mt-2 inline-block font-medium text-indigo-600 hover:text-indigo-700">
+        Edit rules →
+      </a>
+    </div>
+  );
+}
+
+function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, onEdit }: {
   group:       MatrixGroup;
   index:       number;
   windowDays:  number;
   blocksByKey: Map<string, AdaptiveBlockData>;
+  rulesHref:   string;
   onEdit:      (t: MatrixEditTarget) => void;
 }) {
+  // The audience whose rules are listed above the grid; its column is highlighted.
+  const [ruleAudience, setRuleAudience] = useState<string | null>(null);
+  const shownAudience = group.audiences.find((a) => a.key === ruleAudience) ?? null;
+  const panelId = `matrix-${index}-rules`;
+  const colTint = (key: string) => (key === ruleAudience ? "bg-indigo-50/70" : "");
   // The cell whose "+" is open, as "<pageId>|<audienceKey>": it then lists the
   // sections that can still get a variant for that audience.
   const [adding, setAdding] = useState<string | null>(null);
@@ -100,7 +167,18 @@ function MatrixTable({ group, index, windowDays, blocksByKey, onEdit }: {
         <span className="text-xs text-neutral-400">
           {group.pages.length} pages × {group.audiences.length} audiences · {group.filled} of {total} filled
         </span>
+        <span className="text-[11px] text-neutral-400">Click an audience to see the rules that pick it.</span>
       </div>
+
+      {shownAudience && (
+        <AudienceRules
+          audience={shownAudience}
+          windowDays={windowDays}
+          rulesHref={rulesHref}
+          panelId={panelId}
+          onClose={() => setRuleAudience(null)}
+        />
+      )}
 
       <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
         <table className="border-collapse text-xs">
@@ -110,14 +188,20 @@ function MatrixTable({ group, index, windowDays, blocksByKey, onEdit }: {
                 Page
               </th>
               {group.audiences.map((a) => (
-                <th key={a.key} scope="col" className="border-l border-neutral-100 px-1 pb-2 pt-3 font-medium text-neutral-600">
+                <th key={a.key} scope="col" className={`border-l border-neutral-100 px-1 pb-2 pt-3 font-medium text-neutral-600 ${colTint(a.key)}`}>
                   <div className="flex flex-col items-center gap-1.5">
-                    <span
-                      title={a.key}
-                      className="max-h-40 overflow-hidden whitespace-nowrap text-[11px] [writing-mode:vertical-rl] rotate-180"
+                    <button
+                      type="button"
+                      onClick={() => setRuleAudience((cur) => (cur === a.key ? null : a.key))}
+                      aria-expanded={ruleAudience === a.key}
+                      aria-controls={ruleAudience === a.key ? panelId : undefined}
+                      title={`${a.label} (${a.key}): show the rules that pick it`}
+                      className={`max-h-40 overflow-hidden whitespace-nowrap rounded text-[11px] [writing-mode:vertical-rl] rotate-180 hover:text-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${
+                        ruleAudience === a.key ? "font-semibold text-indigo-700" : ""
+                      }`}
                     >
                       {a.label}
-                    </span>
+                    </button>
                     {a.picked !== null && (
                       <span
                         title={`Times a rule picked this audience in the last ${windowDays} days. AI picks are not counted.`}
@@ -154,7 +238,7 @@ function MatrixTable({ group, index, windowDays, blocksByKey, onEdit }: {
                     setAdding(null);
                   };
                   return (
-                    <td key={a.key} className="group/cell border-l border-neutral-100 px-1 py-1.5 text-center">
+                    <td key={a.key} className={`group/cell border-l border-neutral-100 px-1 py-1.5 text-center ${colTint(a.key)}`}>
                       <span className="inline-flex flex-col items-center gap-0.5">
                         {list.map((c) => (
                           <SlotChip
@@ -261,7 +345,7 @@ export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, 
       )}
 
       {matrix.groups.map((g, i) => (
-        <MatrixTable key={g.pages[0]?.id ?? i} group={g} index={i} windowDays={windowDays} blocksByKey={blocksByKey} onEdit={onEdit} />
+        <MatrixTable key={g.pages[0]?.id ?? i} group={g} index={i} windowDays={windowDays} blocksByKey={blocksByKey} rulesHref={`/admin/tenants/${tenantId}/rules`} onEdit={onEdit} />
       ))}
 
       {matrix.bare.length > 0 && (

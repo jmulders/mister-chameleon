@@ -11,7 +11,9 @@
  *
  * The customer pages and the careers pages speak to different audiences, so
  * they come out as separate grids instead of one wide grid that is mostly
- * empty. Pages whose sections have no variants are listed apart.
+ * empty. Pages whose sections have no variants are listed apart. Each
+ * audience carries the rules that pick it, so the grid also answers which
+ * rules bring a visitor to a text.
  *
  * Pure: no I/O.
  */
@@ -41,6 +43,16 @@ export interface MatrixPage {
   blocks: Array<{ slot: string; blockKey: string }>;
 }
 
+/** A rule that picks an audience. */
+export interface MatrixAudienceRule {
+  ruleId:  string;
+  label:   string;
+  /** Fires in the window. Null when there are no counts. */
+  picked:  number | null;
+  /** False for a rule that is switched off: it never picks the audience. */
+  enabled: boolean;
+}
+
 export interface MatrixAudience {
   /** The hero key a rule picks for this audience, e.g. "hero_role_bureau". */
   key:           string;
@@ -48,6 +60,12 @@ export interface MatrixAudience {
   /** Fires in the window of the rules that pick it. Null when there are no counts. */
   picked:        number | null;
   inDefaultPlan: boolean;
+  /**
+   * The rules that pick this audience: those that are on first, the most
+   * picked first, then those that are off. The default plan is not a rule and
+   * is told by `inDefaultPlan`.
+   */
+  rules:         MatrixAudienceRule[];
 }
 
 export interface MatrixGroup {
@@ -144,9 +162,22 @@ export function buildPageAudienceMatrix(
   };
   const audienceReach = (aud: string) => {
     const refs = ruleUsage[aud] ?? [];
+    const seen = new Set<string>();
+    const rules: MatrixAudienceRule[] = [];
+    for (const r of refs) {
+      if (r.isDefault || seen.has(r.ruleId)) continue;
+      seen.add(r.ruleId);
+      rules.push({ ruleId: r.ruleId, label: r.label, picked: fires ? fires[r.ruleId] ?? 0 : null, enabled: r.enabled !== false });
+    }
+    rules.sort((a, b) =>
+      Number(b.enabled) - Number(a.enabled)
+      || (b.picked ?? 0) - (a.picked ?? 0)
+      || a.label.localeCompare(b.label, "nl"),
+    );
     return {
-      picked:        fires ? refs.reduce((n, r) => n + (r.isDefault ? 0 : fires[r.ruleId] ?? 0), 0) : null,
+      picked:        fires ? rules.reduce((n, r) => n + (r.picked ?? 0), 0) : null,
       inDefaultPlan: refs.some((r) => r.isDefault),
+      rules,
     };
   };
 
