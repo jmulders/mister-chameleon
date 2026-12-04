@@ -394,8 +394,8 @@ export function FormOverrideClient({
         <div className="px-5 py-4 border-b border-neutral-100">
           <h2 className="text-sm font-semibold text-neutral-900">Email Customisation</h2>
           <p className="text-xs text-neutral-500 mt-0.5">
-            Optional overrides for the backoffice notification email subject and "From" display name.
-            Leave blank to use the form definition or tenant defaults.
+            The subject of the notification you receive, and the "From" name on every email this form sends
+            (your notification and the visitor's confirmation). Leave blank to use the defaults.
           </p>
         </div>
         <div className="px-5 py-4 space-y-4">
@@ -411,7 +411,7 @@ export function FormOverrideClient({
               placeholder="e.g. New contact form submission from {{name}}"
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
             />
-            <p className="text-xs text-neutral-400 mt-1">Leave blank to use the default subject from the form definition.</p>
+            <p className="text-xs text-neutral-400 mt-1">For the notification to you. Use {"{{name}}"} or another field key to fill in what the visitor typed.</p>
           </div>
           <div>
             <label className="block text-xs font-medium text-neutral-700 mb-1">
@@ -425,7 +425,7 @@ export function FormOverrideClient({
               placeholder="e.g. Acme Careers Team"
               className="w-full rounded-lg border border-neutral-300 bg-white px-3 py-2 text-xs text-neutral-800 placeholder:text-neutral-400 focus:outline-none focus:ring-2 focus:ring-indigo-500 disabled:opacity-50"
             />
-            <p className="text-xs text-neutral-400 mt-1">Overrides the "From" display name for emails sent by this form.</p>
+            <p className="text-xs text-neutral-400 mt-1">Shown as the sender of your notification and of the visitor's confirmation. The address stays the same.</p>
           </div>
         </div>
       </div>

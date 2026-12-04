@@ -234,6 +234,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               tenantTransport,
               platformEmailConfig,
               brand:              emailBrandForTenant(activeTenant),
+              ...(isFormOverride ? { subjectOverride: formOverride.customSubject, senderName: formOverride.customSenderName } : {}),
             }).then((result) => {
               if (!result.ok) {
                 logger.warn("[contact] Backoffice notification failed", { error: result.error });
@@ -248,6 +249,7 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
               tenantTransport,
               platformEmailConfig,
               brand:              emailBrandForTenant(activeTenant),
+              ...(isFormOverride ? { senderName: formOverride.customSenderName } : {}),
             }).then((result) => {
               if (!result.ok) {
                 logger.warn("[contact] Submitter confirmation failed", { error: result.error });
