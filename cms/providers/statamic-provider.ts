@@ -58,7 +58,7 @@
  */
 
 import fs from "fs";
-import { normalisePagePath } from "@/lib/page-path";
+import { normalisePagePath, vacancyPath } from "@/lib/page-path";
 import path from "path";
 import { parse as parseYaml } from "yaml";
 import type { CMSProvider } from "./cms-provider";
@@ -1769,6 +1769,8 @@ export class StatamicProvider implements CMSProvider {
         bio?:              string;
         linkedin_url?:     string;
         overview_image?:   unknown;
+        // the address in the CMS (a vacancy can live under a page)
+        uri?:              unknown;
       };
       const entry = await this.client.fetchEntryBySlug<CollEntry>(
         collectionHandle,
@@ -1873,6 +1875,7 @@ export class StatamicProvider implements CMSProvider {
         id:             entry.id ?? entrySlug,
         title:          entry.title ?? entrySlug,
         slug:           fullPath,
+        ...(collectionHandle === "vacancies" ? { path: vacancyPath(entrySlug, entry.uri) } : {}),
         metaKeywords:   normalizeMetaKeywords(entry.meta_keywords),
         ...mapStatamicSeoFields(entry as unknown as Record<string, unknown>, (v) => this.resolveAssetUrl(v) ?? undefined),
         // For Open Graph and structured data. Only a dated collection has a
@@ -2048,6 +2051,7 @@ export class StatamicProvider implements CMSProvider {
           excerpt?:              string;
           overview_image?:       Array<{ url?: string; permalink?: string } | string> | string;
           overview_image_hover?: Array<{ url?: string; permalink?: string } | string> | string;
+          uri?:                  unknown;
         };
         const today = new Date();
         today.setHours(0, 0, 0, 0);
@@ -2062,7 +2066,7 @@ export class StatamicProvider implements CMSProvider {
         items = activeEntries.map((entry): CollectionItem => ({
           id:           entry.id,
           title:        entry.title         ?? entry.slug,
-          href:         `/vacancies/${entry.slug}`,
+          href:         vacancyPath(entry.slug, entry.uri),
           excerpt:      typeof entry.excerpt       === "string" ? entry.excerpt       : undefined,
           // closing_date is used only for expiry filtering above — never displayed on the card.
           // Only the optional date field (e.g. publication date) is shown, and only when show_date
@@ -3437,7 +3441,8 @@ export class StatamicProvider implements CMSProvider {
       // A page lives at its place in the tree (/werken-bij/missie-en-waarden),
       // which its slug alone does not say.
       const treePath = prefix === "" ? normalisePagePath((e as { uri?: unknown }).uri) : null;
-      const path = prefix === "" && slug === "home" ? "/" : treePath ?? `/${prefix}${slug}`;
+      const entryPath = prefix === "vacancies/" ? vacancyPath(slug, (e as { uri?: unknown }).uri) : `/${prefix}${slug}`;
+      const path = prefix === "" && slug === "home" ? "/" : treePath ?? entryPath;
       const lastModified = typeof e.updated_at === "string" ? e.updated_at
         : typeof e.updated_at === "number" ? new Date(e.updated_at * 1000).toISOString()
         : undefined;

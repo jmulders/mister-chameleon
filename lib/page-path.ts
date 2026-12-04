@@ -51,3 +51,18 @@ export function nestedPageAllowed(
   if (path === null) return isDev;
   return path === `/${parent}/${sub}`;
 }
+
+/**
+ * Where a vacancy lives. The platform's own route is /vacancies/<slug>. A
+ * tenant can put its vacancies under a page instead, as misterchameleon.nl
+ * does since Dec 2026 (Statamic route "werken-bij/vacatures/{slug}"): the
+ * vacancy then belongs to the werken-bij section, with its menu and button.
+ * The entry's uri says which. A uri deeper than /<a>/<b> is served by
+ * app/(site)/[slug]/[sub]/[item]; anything else keeps /vacancies/<slug>, so
+ * a tenant whose CMS route is "vacancies/{slug}" sees no change.
+ */
+export function vacancyPath(slug: string, uri: unknown): string {
+  const path = normalisePagePath(uri);
+  if (path !== null && path.split("/").filter(Boolean).length === 3 && path.endsWith(`/${slug}`)) return path;
+  return `/vacancies/${slug}`;
+}
