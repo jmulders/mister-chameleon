@@ -152,7 +152,11 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initial
   const [ruleAudience, setRuleAudience] = useState<string | null>(startsOpen ? initialAudience! : null);
   const sectionRef = useRef<HTMLElement | null>(null);
   useEffect(() => {
-    if (startsOpen) sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    if (!startsOpen) return;
+    // After the router's own scroll to the top of a new page, which runs after
+    // this mount and used to undo an immediate scroll (checked live, 4 Dec 2026).
+    const t = window.setTimeout(() => sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" }), 300);
+    return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   const shownAudience = group.audiences.find((a) => a.key === ruleAudience) ?? null;
@@ -169,7 +173,7 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initial
   const more  = group.pages.length > 3 ? ` +${group.pages.length - 3}` : "";
 
   return (
-    <section ref={sectionRef} className="scroll-mt-4 space-y-2" aria-labelledby={`matrix-${index}`}>
+    <section ref={sectionRef} className="scroll-mt-16 space-y-2" aria-labelledby={`matrix-${index}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 id={`matrix-${index}`} className="text-sm font-semibold text-neutral-900">{names}{more}</h3>
         <span className="text-xs text-neutral-400">
