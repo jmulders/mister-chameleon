@@ -247,6 +247,11 @@ function BlockRow({
     }
   }
 
+  // A switched-off rule still names the block but never picks it: it is listed
+  // greyed out and left out of the count.
+  const onRules  = rules.filter((r) => r.enabled !== false);
+  const offCount = rules.length - onRules.length;
+
   const statusBadge = {
     customized: (
       <span className="inline-flex items-center rounded-full bg-brand-50 px-1.5 py-0.5 text-[10px] font-medium text-brand-700 ring-1 ring-brand-200">
@@ -327,10 +332,21 @@ function BlockRow({
           type="button"
           onClick={(e) => { e.stopPropagation(); setShowRules((v) => !v); }}
           aria-expanded={showRules}
-          title="Show the rules that use this block"
-          className="shrink-0 inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-medium text-indigo-700 ring-1 ring-indigo-200 hover:bg-indigo-100"
+          title={offCount > 0
+            ? `Show the rules that use this block. ${offCount} of them ${offCount === 1 ? "is" : "are"} switched off and never pick${offCount === 1 ? "s" : ""} it.`
+            : "Show the rules that use this block"}
+          className={`shrink-0 inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ${
+            onRules.length > 0
+              ? "bg-indigo-50 text-indigo-700 ring-indigo-200 hover:bg-indigo-100"
+              : "bg-neutral-100 text-neutral-500 ring-neutral-200 hover:bg-neutral-200"
+          }`}
         >
-          Used in {rules.length} rule{rules.length === 1 ? "" : "s"}
+          {onRules.length > 0
+            ? <>Used in {onRules.length} rule{onRules.length === 1 ? "" : "s"}</>
+            : <>Only in rules that are off</>}
+          {onRules.length > 0 && offCount > 0 && (
+            <span className="font-normal text-indigo-400">· {offCount} off</span>
+          )}
           <span aria-hidden="true">{showRules ? "▴" : "▾"}</span>
         </button>
       )}
@@ -400,16 +416,25 @@ function BlockRow({
     {showRules && rules.length > 0 && (
       <div className="rounded-md border border-indigo-100 bg-indigo-50/50 px-3 py-2 text-[11px] text-neutral-600">
         <p className="mb-1 font-medium text-neutral-700">
-          Used by {rules.length} rule{rules.length === 1 ? "" : "s"}:
+          Used by {onRules.length} rule{onRules.length === 1 ? "" : "s"}
+          {offCount > 0 && <span className="font-normal text-neutral-400">, and {offCount} that {offCount === 1 ? "is" : "are"} off</span>}:
         </p>
         <ul className="space-y-0.5">
-          {rules.map((r) => (
-            <li key={`${r.ruleId}-${r.field}`} className="flex items-center gap-1.5">
-              <span className="inline-block h-1 w-1 rounded-full bg-indigo-400 shrink-0" />
-              <span className="font-medium">{r.label}</span>
-              <span className="font-mono text-neutral-400">({r.field})</span>
-            </li>
-          ))}
+          {[...onRules, ...rules.filter((r) => r.enabled === false)].map((r) => {
+            const off = r.enabled === false;
+            return (
+              <li key={`${r.ruleId}-${r.field}`} className={`flex items-center gap-1.5 ${off ? "text-neutral-400" : ""}`}>
+                <span className={`inline-block h-1 w-1 rounded-full shrink-0 ${off ? "bg-neutral-300" : "bg-indigo-400"}`} />
+                <span className={off ? "line-through decoration-neutral-300" : "font-medium"}>{r.label}</span>
+                <span className="font-mono text-neutral-400">({r.field})</span>
+                {off && (
+                  <span className="rounded bg-neutral-100 px-1 text-[9px] font-semibold uppercase tracking-wide text-neutral-500 ring-1 ring-neutral-200">
+                    off
+                  </span>
+                )}
+              </li>
+            );
+          })}
         </ul>
         <Link href={rulesHref} className="mt-1.5 inline-block font-medium text-indigo-600 hover:text-indigo-700">
           Edit rules →
@@ -497,7 +522,8 @@ function SlotSection({
       : null;
     return { r, group, rules, reach, name: blockDisplayName(id, r.blockKey, block?.label) };
   });
-  const usedInRulesCount = rows.filter((x) => x.rules.length > 0).length;
+  // Only rules that are on count as using a block (a switched-off rule never picks it).
+  const usedInRulesCount = rows.filter((x) => x.rules.some((r) => r.enabled !== false)).length;
   const quietCount       = rows.filter((x) => x.reach?.quiet).length;
 
   // ── Within-tab search + status filter (no pagination) ───────────────────────
@@ -510,7 +536,7 @@ function SlotSection({
   const filtered = rows.filter((x) => {
     if (statusFilter !== "all" && x.r.status !== statusFilter) return false;
     if (query && !x.r.blockKey.toLowerCase().includes(query) && !(x.name ?? "").toLowerCase().includes(query)) return false;
-    if (onlyUsedInRules && x.rules.length === 0) return false;
+    if (onlyUsedInRules && !x.rules.some((r) => r.enabled !== false)) return false;
     if (onlyQuiet && !x.reach?.quiet) return false;
     return true;
   });

@@ -29,6 +29,12 @@ export interface RuleUsageRef {
   /** The plan field that referenced the block (e.g. "ctaKey", "formVariants"). */
   readonly field: string;
   readonly isDefault: boolean;
+  /**
+   * False for a rule that is switched off: it still names the block (so the
+   * delete guard keeps protecting it, the rule may be switched on again), but
+   * it never picks it. Absent or true: on.
+   */
+  readonly enabled?: boolean;
 }
 
 type BlockKeys = Pick<AdaptiveBlockData, "key" | "adaptiveVariants">;
@@ -82,7 +88,7 @@ export function findRulesUsingBlock(
   const out: RuleUsageRef[] = [];
   for (const rule of config.rules ?? []) {
     const hit = planReferences(rule.plan).find((r) => provided.has(r.key));
-    if (hit) out.push({ ruleId: rule.id, label: rule.label, field: hit.field, isDefault: false });
+    if (hit) out.push({ ruleId: rule.id, label: rule.label, field: hit.field, isDefault: false, enabled: rule.enabled !== false });
   }
   if (config.defaultPlan) {
     const hit = planReferences(config.defaultPlan).find((r) => provided.has(r.key));
@@ -107,7 +113,7 @@ export function buildRuleUsageIndex(
   };
   for (const rule of config.rules ?? []) {
     for (const r of planReferences(rule.plan)) {
-      add(r.key, { ruleId: rule.id, label: rule.label, field: r.field, isDefault: false });
+      add(r.key, { ruleId: rule.id, label: rule.label, field: r.field, isDefault: false, enabled: rule.enabled !== false });
     }
   }
   if (config.defaultPlan) {
