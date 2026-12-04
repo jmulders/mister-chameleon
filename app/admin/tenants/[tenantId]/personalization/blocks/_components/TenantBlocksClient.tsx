@@ -19,7 +19,8 @@
  * ones nothing picked.
  *
  * A second view, "Pages × audiences", lays the page sections out as a grid of
- * pages against the audiences they have their own text for (PageAudienceMatrix).
+ * pages against the audiences they have their own text for (PageAudienceMatrix),
+ * and opens the editor on one audience variant from there.
  *
  * Customize / Create open the edit drawer seeded with the platform-default
  * variant as an unsaved draft. NO tenant row is written on open: the drawer's
@@ -694,6 +695,12 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
   const router          = useRouter();
   const revalidatePath  = `/admin/tenants/${tenantId}/personalization/blocks`;
   const [editing, setEditing] = useState<AdaptiveBlockData | null>(null);
+  // Set when the editor is opened for one audience variant (from Pages × audiences).
+  const [editingVariant, setEditingVariant] = useState<{ key: string; label: string } | undefined>(undefined);
+  const openEditor = useCallback((block: AdaptiveBlockData, variant?: { key: string; label: string }) => {
+    setEditingVariant(variant);
+    setEditing(block);
+  }, []);
   const [previewing, setPreviewing] = useState<PreviewTarget | null>(null);
 
   // Per-slot selection mode (AI-assisted / rules-only / static), edited inline
@@ -817,7 +824,7 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
             ruleUsage={ruleUsage}
             ruleFires={ruleFires}
             windowDays={fireWindowDays}
-            onPreview={setPreviewing}
+            onEdit={(t) => openEditor(t.block, t.variant)}
           />
         </div>
       ) : (<>
@@ -876,8 +883,8 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
             fireWindowDays={fireWindowDays}
             modeValue={(MODE_SLOT_IDS as readonly string[]).includes(activeSpec.id) ? slotModes[activeSpec.id as ModeSlotId] : undefined}
             onModeChange={(MODE_SLOT_IDS as readonly string[]).includes(activeSpec.id) ? (patch) => patchMode(activeSpec.id as ModeSlotId, patch) : undefined}
-            onEdit={setEditing}
-            onCustomized={(block) => setEditing(block)}
+            onEdit={(block) => openEditor(block)}
+            onCustomized={(block) => openEditor(block)}
             onPreview={setPreviewing}
           />
         </div>
@@ -907,6 +914,8 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
 
       {editing && (
         <EditBlockDrawer
+          // A new block or variant starts a fresh form.
+          key={`${editing.key}|${editingVariant?.key ?? ""}`}
           block={{ ...editing, tenantId }}
           tenantId={tenantId}
           revalidatePath={revalidatePath}
@@ -914,6 +923,7 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
           effectSets={effectSets}
           customAttributes={customAttributes}
           copyVariables={copyVariables}
+          variant={editingVariant}
           onClose={() => setEditing(null)}
           onSaved={handleSaved}
         />

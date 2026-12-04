@@ -5,6 +5,13 @@
  *
  * Slide-over panel for editing an AdaptiveBlockData record.
  *
+ * With `variant` it edits one audience variant of the block instead of its
+ * default text: the form starts from that variant (or, for a new one, from a
+ * copy of the default), and Save writes it into adaptiveVariants under the
+ * variant key, leaving the default and the active switch as they are. A
+ * variant can be removed from here too. The "Pages × audiences" view opens it
+ * this way.
+ *
  * Media section supports:
  *   Image  — pick from tenant asset library or enter external URL
  *   Video  — three sources:
@@ -15,6 +22,8 @@
 
 import { useState, useTransition, useEffect, useRef, useMemo } from "react";
 import { upsertAdaptiveBlockAction }             from "@/lib/adaptive-blocks/adaptive-blocks-actions";
+import { confirmDialog }                         from "@/components/admin/DialogHost";
+import { withVariantContent, withoutVariant }     from "@/lib/adaptive-blocks/edit-variant";
 import { loadAssetsForPickerAction }             from "@/lib/assets/asset-picker-action";
 import { uploadForPickerClient }                 from "@/lib/assets/upload-for-picker-client";
 import { AssetPickerModal }                      from "@/components/admin/AssetPickerModal";
@@ -458,6 +467,12 @@ interface EditBlockDrawerProps {
   customAttributes?: readonly CustomAttributeDeclaration[];
   /** Tenant's managed copy-variable registry (falls back to the default). */
   copyVariables?: readonly CopyVariable[];
+  /**
+   * Edit the variant for this audience instead of the default text. `key` is
+   * the variant key (the hero key a rule picks, e.g. "hero_role_bureau"),
+   * `label` its readable name, used when the variant is new.
+   */
+  variant?: { key: string; label: string };
 }
 
 export function EditBlockDrawer({
@@ -470,8 +485,16 @@ export function EditBlockDrawer({
   effectSets = [],
   customAttributes = [],
   copyVariables,
+  variant,
 }: EditBlockDrawerProps) {
   const slotId        = slotFromKey(block.key);
+
+  // What the form starts from: the default text, or the audience variant being
+  // edited. A variant that does not exist yet starts as a copy of the default.
+  const existingVariant = variant
+    ? (block.adaptiveVariants ?? []).find((v) => v.variantKey === variant.key)
+    : undefined;
+  const source: AdaptiveVariantContent = existingVariant?.content ?? block.defaultVariant;
   const layoutOptions = LAYOUT_OPTIONS[slotId] ?? [];
 
   // Read-only detection: a platform Content entry (platform_cms_content) for the
@@ -502,17 +525,17 @@ export function EditBlockDrawer({
   // ── Form state: content ────────────────────────────────────────────────────
 
   const [isActive, setIsActive]    = useState(block.isActive);
-  const [title, setTitle]          = useState(block.defaultVariant.title ?? "");
-  const [subtitle, setSubtitle]    = useState(block.defaultVariant.subtitle ?? "");
-  const [tag, setTag]              = useState(block.defaultVariant.tag ?? "");
-  const [layoutVariant, setLayout] = useState(block.defaultVariant.layoutVariant ?? "");
+  const [title, setTitle]          = useState(source.title ?? "");
+  const [subtitle, setSubtitle]    = useState(source.subtitle ?? "");
+  const [tag, setTag]              = useState(source.tag ?? "");
+  const [layoutVariant, setLayout] = useState(source.layoutVariant ?? "");
   const [contentAlign, setAlign]   = useState<"left" | "center" | "right">(
-    block.defaultVariant.contentAlign ?? "left",
+    source.contentAlign ?? "left",
   );
 
   // ── Form state: media (initialise from existing media) ─────────────────────
 
-  const existingMedia = block.defaultVariant.media;
+  const existingMedia = source.media;
   const existingVid   = existingMedia?.kind === "video" ? existingMedia.video : null;
 
   const [mediaType, setMediaType] = useState<"none" | "image" | "video">(
@@ -563,7 +586,7 @@ export function EditBlockDrawer({
   // ── CTAs ───────────────────────────────────────────────────────────────────
 
   const [ctas, setCtas] = useState<CTA[]>(
-    (block.defaultVariant.ctas ?? []).map((c) => ({
+    (source.ctas ?? []).map((c) => ({
       label:   c.label   ?? "",
       href:    c.href    ?? "",
       variant: (c.variant as CTA["variant"]) ?? "primary",
@@ -574,18 +597,18 @@ export function EditBlockDrawer({
   // Block-level media side for the cta_media_split variant (mirrors the spotlight
   // token approach). Empty inherits the tenant token.
   const [ctaMediaSide, setCtaMediaSide] = useState<"" | "left" | "right">(
-    (block.defaultVariant.mediaSide as "left" | "right" | undefined) ?? "",
+    (source.mediaSide as "left" | "right" | undefined) ?? "",
   );
 
   // Registered tenant form for the cta_newsletter variant. Empty renders no form.
   const [ctaFormKey, setCtaFormKey] = useState<string>(
-    (block.defaultVariant.formKey as string | undefined) ?? "",
+    (source.formKey as string | undefined) ?? "",
   );
 
   // ── Items (proof / feature) ────────────────────────────────────────────────
 
   const [items, setItems] = useState<AdaptiveVariantItem[]>(
-    block.defaultVariant.items ?? [],
+    source.items ?? [],
   );
 
   // ── Slides (hero_carousel) ─────────────────────────────────────────────────
@@ -593,12 +616,12 @@ export function EditBlockDrawer({
   // surfaced + persisted when the hero layout is "hero_carousel".
 
   const [slides, setSlides] = useState<HeroSlideData[]>(
-    block.defaultVariant.slides ?? [],
+    source.slides ?? [],
   );
   // Carousel auto-advance toggle (default on). Visitor steps through manually
   // when off. Only persisted for the hero_carousel layout.
   const [carouselAutoplay, setCarouselAutoplay] = useState(
-    block.defaultVariant.carouselAutoplay ?? true,
+    source.carouselAutoplay ?? true,
   );
 
   // ── AI / Decision metadata ────────────────────────────────────────────────
@@ -606,7 +629,7 @@ export function EditBlockDrawer({
   // Stored as a Partial — incomplete metadata is allowed (the variant is then
   // a manual/rule-based fallback; aiReady is derived from completeness).
   const [decisionMeta, setDecisionMeta] = useState<Partial<VariantDecisionMeta>>(
-    block.defaultVariant.decisionMeta ?? {},
+    source.decisionMeta ?? {},
   );
   function setDM(patch: Partial<VariantDecisionMeta>) {
     setDecisionMeta((m) => ({ ...m, ...patch }));
@@ -615,9 +638,9 @@ export function EditBlockDrawer({
   // ── Block-level design tokens ──────────────────────────────────────────────
   // A named token set (from design.blockTokenSets) applied when this block
   // renders, plus optional inline tweaks that layer on top.
-  const [tokenSet, setTokenSet] = useState(block.defaultVariant.tokenSet ?? "");
+  const [tokenSet, setTokenSet] = useState(source.tokenSet ?? "");
   const [tokens, setTokens]     = useState<CuratedBlockTokens>(
-    block.defaultVariant.tokens ?? {},
+    source.tokens ?? {},
   );
 
   // ── Snippet render mode (D3) ───────────────────────────────────────────────
@@ -628,35 +651,35 @@ export function EditBlockDrawer({
   // scoped --mc-* custom properties the runtime already emits. Authoring only —
   // the decide-route + snippet runtime already carry these fields.
   const [renderMode, setRenderMode] = useState<"content" | "block">(
-    block.defaultVariant.renderMode ?? "content",
+    source.renderMode ?? "content",
   );
-  const [blockHtml, setBlockHtml]   = useState(block.defaultVariant.blockHtml ?? "");
+  const [blockHtml, setBlockHtml]   = useState(source.blockHtml ?? "");
 
   // ── Block-level effect ref ─────────────────────────────────────────────────
   // A named set / inline effects / disabled kill-switch for THIS block. Resolved
   // as the instance tier (wins over the block-type and tenant defaults).
   const [effectRef, setEffectRef] = useState<BlockEffectRef | undefined>(
-    block.defaultVariant.effects,
+    source.effects,
   );
   // Bumped by "Replay motion" to re-trigger the entrance on the live preview.
   const [motionReplay, setMotionReplay] = useState(0);
 
   // ── Notification settings (notification slot only) ──
-  const [notifPosition, setNotifPosition]     = useState<NotificationPosition>(block.defaultVariant.notifPosition ?? "top");
-  const [notifDismissible, setNotifDismissible] = useState<boolean>(block.defaultVariant.notifDismissible ?? true);
+  const [notifPosition, setNotifPosition]     = useState<NotificationPosition>(source.notifPosition ?? "top");
+  const [notifDismissible, setNotifDismissible] = useState<boolean>(source.notifDismissible ?? true);
   const [notifAutoDismissMs, setNotifAutoDismissMs] = useState<string>(
-    block.defaultVariant.notifAutoDismissMs !== undefined ? String(block.defaultVariant.notifAutoDismissMs) : "",
+    source.notifAutoDismissMs !== undefined ? String(source.notifAutoDismissMs) : "",
   );
-  const [notifFrequency, setNotifFrequency] = useState<NotificationFrequency>(block.defaultVariant.notifFrequency ?? "always");
-  const [notifTtl, setNotifTtl]             = useState<string>(block.defaultVariant.notifTtl !== undefined ? String(block.defaultVariant.notifTtl) : "");
-  const [notifTtlUnit, setNotifTtlUnit]     = useState<NotificationTtlUnit>(block.defaultVariant.notifTtlUnit ?? "days");
-  const [notifCampaign, setNotifCampaign]   = useState<string>(block.defaultVariant.notifCampaignId ?? "");
+  const [notifFrequency, setNotifFrequency] = useState<NotificationFrequency>(source.notifFrequency ?? "always");
+  const [notifTtl, setNotifTtl]             = useState<string>(source.notifTtl !== undefined ? String(source.notifTtl) : "");
+  const [notifTtlUnit, setNotifTtlUnit]     = useState<NotificationTtlUnit>(source.notifTtlUnit ?? "days");
+  const [notifCampaign, setNotifCampaign]   = useState<string>(source.notifCampaignId ?? "");
   // Opt-in per-block design override. Default ON only when the block already
   // carries a token set or inline tokens; otherwise the block inherits the site
   // theme and the override editor stays hidden.
   const [overrideDesign, setOverrideDesign] = useState<boolean>(
-    !!(block.defaultVariant.tokenSet ||
-      (block.defaultVariant.tokens && Object.keys(block.defaultVariant.tokens).length > 0)),
+    !!(source.tokenSet ||
+      (source.tokens && Object.keys(source.tokens).length > 0)),
   );
   function setToken(field: keyof CuratedBlockTokens, value: string) {
     setTokens((prev) => {
@@ -888,8 +911,9 @@ export function EditBlockDrawer({
       setError("Block render mode needs HTML. Add the block markup, or switch back to “Swap content”.");
       return;
     }
+    const editingVariant = variant;
     startTrans(async () => {
-      const variant = buildVariant();
+      const built = buildVariant();
 
       const savePath =
         revalidatePath ??
@@ -898,14 +922,24 @@ export function EditBlockDrawer({
           : "/admin/platform/blocks");
 
       const res = await upsertAdaptiveBlockAction(
-        {
-          id:               block.id,
-          key:              block.key,
-          tenantId:         block.tenantId ?? null,
-          isActive,
-          defaultVariant:   variant,
-          adaptiveVariants: block.adaptiveVariants,
-        },
+        editingVariant
+          ? {
+              // One audience variant: the default and the active switch stay as they are.
+              id:               block.id,
+              key:              block.key,
+              tenantId:         block.tenantId ?? null,
+              isActive:         block.isActive,
+              defaultVariant:   block.defaultVariant,
+              adaptiveVariants: withVariantContent(block.adaptiveVariants ?? [], editingVariant, built),
+            }
+          : {
+              id:               block.id,
+              key:              block.key,
+              tenantId:         block.tenantId ?? null,
+              isActive,
+              defaultVariant:   built,
+              adaptiveVariants: block.adaptiveVariants,
+            },
         savePath,
       );
 
@@ -913,6 +947,29 @@ export function EditBlockDrawer({
         setError(res.error);
         return;
       }
+      onSaved();
+    });
+  }
+
+  async function handleRemoveVariant() {
+    if (!variant || !existingVariant) return;
+    if (!(await confirmDialog(
+      `Remove the variant for "${existingVariant.label ?? variant.label}" from ${block.key}? Visitors in this audience then read the default text.`,
+      { confirmLabel: "Remove variant", danger: true }))) return;
+    setError(null);
+    startTrans(async () => {
+      const res = await upsertAdaptiveBlockAction(
+        {
+          id:               block.id,
+          key:              block.key,
+          tenantId:         block.tenantId ?? null,
+          isActive:         block.isActive,
+          defaultVariant:   block.defaultVariant,
+          adaptiveVariants: withoutVariant(block.adaptiveVariants ?? [], variant.key),
+        },
+        revalidatePath ?? (block.tenantId ? `/admin/tenants/${block.tenantId}/personalization/blocks` : "/admin/platform/blocks"),
+      );
+      if (!res.ok) { setError(res.error); return; }
       onSaved();
     });
   }
@@ -937,6 +994,16 @@ export function EditBlockDrawer({
               {block.tenantId ? `Tenant block · ${block.tenantId}` : "Platform block"}
             </p>
             <code className="text-sm font-mono font-semibold text-neutral-900">{block.key}</code>
+            {variant && (
+              <p className="mt-1 flex flex-wrap items-center gap-1.5 text-xs">
+                <span className="inline-flex items-center rounded-full bg-indigo-50 px-2 py-0.5 font-medium text-indigo-700 ring-1 ring-indigo-200">
+                  Variant for {existingVariant?.label ?? variant.label}
+                </span>
+                {!existingVariant && (
+                  <span className="text-neutral-500">New: starts as a copy of the default text.</span>
+                )}
+              </p>
+            )}
           </div>
           <button
             type="button"
@@ -966,6 +1033,8 @@ export function EditBlockDrawer({
           )}
 
           {/* ── Active toggle ────────────────────────────────────────────── */}
+          {/* Belongs to the whole block, so not shown while editing one variant. */}
+          {!variant && (
           <label className="flex items-center gap-3 cursor-pointer select-none">
             <div
               onClick={() => setIsActive((v) => !v)}
@@ -986,6 +1055,7 @@ export function EditBlockDrawer({
               {isActive ? "Shown to visitors when matched" : "Never rendered"}
             </span>
           </label>
+          )}
 
           {/* ── Content ─────────────────────────────────────────────────── */}
           <fieldset className="space-y-3">
@@ -1840,13 +1910,25 @@ export function EditBlockDrawer({
 
         {/* Footer */}
         <div className="flex items-center justify-between gap-3 border-t border-neutral-200 px-5 py-4 shrink-0">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
-          >
-            Cancel
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+            >
+              Cancel
+            </button>
+            {variant && existingVariant && (
+              <button
+                type="button"
+                onClick={handleRemoveVariant}
+                disabled={isPending}
+                className="rounded-lg border border-neutral-200 bg-white px-4 py-2 text-sm font-medium text-neutral-500 transition-colors hover:border-red-300 hover:text-red-600 disabled:opacity-40"
+              >
+                Remove variant
+              </button>
+            )}
+          </div>
           <button
             type="button"
             onClick={handleSave}
@@ -1858,7 +1940,7 @@ export function EditBlockDrawer({
                 : "bg-brand-500 hover:bg-brand-600 active:bg-brand-700",
             ].join(" ")}
           >
-            {isPending ? "Saving…" : "Save block"}
+            {isPending ? "Saving…" : variant ? "Save variant" : "Save block"}
           </button>
         </div>
 
