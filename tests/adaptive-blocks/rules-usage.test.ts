@@ -79,4 +79,14 @@ describe("buildRuleUsageIndex", () => {
     assert.equal(idx.get("form_short")?.[0].ruleId, "r2");
     assert.equal(idx.get("cta_unused"), undefined);
   });
+  it("marks a switched-off rule, and keeps it in the index (owner, 4 Dec 2026)", () => {
+    const off = config([
+      { id: "on",  label: "On",  plan: { ctaKey: "cta_meeting" } },
+      { id: "off", label: "Off", plan: { ctaKey: "cta_meeting" }, enabled: false } as never,
+    ]);
+    const refs = buildRuleUsageIndex(off).get("cta_meeting") ?? [];
+    assert.deepEqual(refs.map((r) => [r.ruleId, r.enabled]), [["on", true], ["off", false]]);
+    // The delete guard still sees it: the rule may be switched on again.
+    assert.equal(findRulesUsingBlock({ key: "cta_meeting", adaptiveVariants: [] } as never, off).length, 2);
+  });
 });

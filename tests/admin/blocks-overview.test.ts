@@ -101,6 +101,13 @@ describe("the blocks page and the store", () => {
     assert.match(page, /ruleFires=\{ruleFires\}/);
   });
 
+  it("greys out switched-off rules and leaves them out of the count", () => {
+    const client = read("app/admin/tenants/[tenantId]/personalization/blocks/_components/TenantBlocksClient.tsx");
+    assert.match(client, /const onRules  = rules\.filter\(\(r\) => r\.enabled !== false\);/);
+    assert.match(client, /Only in rules that are off/);
+    assert.match(client, /usedInRulesCount = rows\.filter\(\(x\) => x\.rules\.some\(\(r\) => r\.enabled !== false\)\)/);
+  });
+
   it("keeps a block's label when the editor saves it", () => {
     const store = read("lib/adaptive-blocks/adaptive-blocks-store.ts");
     assert.doesNotMatch(store, /label:\s+null,/);
