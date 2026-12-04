@@ -5,6 +5,8 @@
  * the email itself. The store (./store.ts) and the run (./run.ts) do the I/O.
  */
 
+import { vacancyPath } from "@/lib/page-path";
+
 /** The fields of work of a werken-bij section; "all" is every field. */
 export const JOB_ALERT_FIELDS = ["all", "product-development", "marketing-strategy", "customer-success"] as const;
 export type JobAlertField = (typeof JOB_ALERT_FIELDS)[number];
@@ -19,6 +21,8 @@ export function normaliseField(raw: unknown): JobAlertField {
 export interface AlertVacancy {
   id:        string;
   slug:      string;
+  /** Its address on the site (lib/page-path.ts vacancyPath). */
+  path:      string;
   title:     string;
   location?: string;
   /** The vacancy's field of work; null when the vacancy does not say. */
@@ -39,6 +43,7 @@ export function vacancyFromEntry(e: Record<string, unknown>): AlertVacancy | nul
   const rawField = sel(e.field_of_work);
   return {
     id, slug,
+    path:        vacancyPath(slug, e.uri),
     title:       str(e.title) ?? slug,
     location:    termTitle(e.location),
     field:       rawField && rawField !== "all" ? normaliseField(rawField) : null,

@@ -23,10 +23,13 @@ describe("job alert rules", () => {
     assert.equal(vacancyFromEntry({ id: "v2", slug: "x", field_of_work: "all" })?.field, null);
     assert.equal(vacancyFromEntry({ slug: "no-id" }), null);
     assert.equal(vacancyFromEntry({ id: "v3", slug: "y", location: [{ title: "Veenendaal", slug: "veenendaal" }] })?.location, "Veenendaal");
+    assert.equal(v?.path, "/vacancies/dev", "the platform route when the CMS gives no deeper address");
+    assert.equal(vacancyFromEntry({ id: "v4", slug: "marketingstrateeg", uri: "/werken-bij/vacatures/marketingstrateeg" })?.path,
+      "/werken-bij/vacatures/marketingstrateeg", "under the werken-bij section");
   });
 
   it("only an open vacancy counts: published, started, not closed", () => {
-    const base = { id: "v", slug: "v", title: "V", field: null, published: true };
+    const base = { id: "v", slug: "v", path: "/vacancies/v", title: "V", field: null, published: true };
     assert.equal(isVacancyOpen(base, now), true);
     assert.equal(isVacancyOpen({ ...base, published: false }, now), false);
     assert.equal(isVacancyOpen({ ...base, closingDate: "2026-06-11 22:00" }, now), false, "the old example vacancy");
@@ -44,13 +47,13 @@ describe("job alert rules", () => {
   it("the mail names the vacancy, links it and has an unsubscribe link without personal data", () => {
     const m = buildJobAlertEmail({
       siteName: "Mister Chameleon",
-      vacancy: { id: "v", slug: "dev", title: "Developer", location: "Veenendaal", field: null, published: true },
-      vacancyUrl: "https://www.misterchameleon.nl/vacancies/dev",
+      vacancy: { id: "v", slug: "dev", path: "/werken-bij/vacatures/dev", title: "Developer", location: "Veenendaal", field: null, published: true },
+      vacancyUrl: "https://www.misterchameleon.nl/werken-bij/vacatures/dev",
       unsubscribeUrl: "https://www.misterchameleon.nl/api/job-alert/unsubscribe?token=abc",
     });
     assert.equal(m.subject, "Nieuwe vacature: Developer");
     assert.match(m.text, /Developer in Veenendaal/);
-    assert.match(m.text, /vacancies\/dev/);
+    assert.match(m.text, /werken-bij\/vacatures\/dev/);
     assert.match(m.text, /unsubscribe\?token=abc/);
     assert.doesNotMatch(m.text, /@/);
   });

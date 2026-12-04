@@ -1,7 +1,9 @@
 /**
  * Vacancy detail page  —  app/vacancies/[slug]/page.tsx
  *
- * Renders a vacancy detail page by its slug.
+ * Renders a vacancy detail page by its slug. A vacancy that the CMS puts
+ * under a page (/werken-bij/vacatures/<slug>) is sent on to that address;
+ * see ../vacancy-page.tsx.
  *
  * ─── Data flow ────────────────────────────────────────────────────────────────
  *
@@ -25,75 +27,19 @@
  *   prefix that matches the provisioned page slugs and listing block hrefs.
  */
 
-import { cache }       from "react";
-import { notFound }    from "next/navigation";
 import type { Metadata } from "next";
-import { createCMSProvider }        from "@/cms";
-import { mapPageDataToPageConfig }  from "@/cms/mappers/page-config-mapper";
-import { TemplateRenderer }         from "@/components/platform/TemplateRenderer";
-import { pageNeedsTitleHeading }   from "@/lib/page-title";
-import { PageTitleHeader }         from "@/components/site/PageTitleHeader";
-import { getSiteLocale } from "@/lib/site-texts/server";
-import { PAGE_TEXTS } from "@/lib/site-texts/pages";
-import { getActiveTenant, getTenantForRender } from "@/tenant/server";
-import { ownCanonical, ownOpenGraph } from "@/lib/seo/page-metadata";
-
-// ── Types ─────────────────────────────────────────────────────────────────────
+import { renderVacancy, vacancyMetadata } from "../vacancy-page";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
 };
 
-// ── Memoised data fetch ───────────────────────────────────────────────────────
-
-const getPageData = cache(async (slug: string, tenantId: string | null) => {
-  const tenant = await getTenantForRender(tenantId ?? "");
-  return createCMSProvider(tenant?.cms, tenantId).getPageBySlug(`vacancies/${slug}`);
-});
-
-// ── Metadata ──────────────────────────────────────────────────────────────────
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const { slug }     = await params;
-  const { tenantId } = await getActiveTenant();
-  const page         = await getPageData(slug, tenantId);
-
-  if (!page) {
-    return { title: PAGE_TEXTS[await getSiteLocale()].missing.vacancy };
-  }
-
-  return {
-    title:       page.seoTitle ?? page.title,
-    description: page.seoDescription,
-    robots:      (page.robots?.noindex || page.robots?.nofollow)
-                   ? { index: !page.robots.noindex, follow: !page.robots.nofollow }
-                   : undefined,
-    // Only what the editor filled in. Without it the page keeps the layout's:
-    // its own address as canonical, and Open Graph from its title and description.
-    ...ownCanonical(page),
-    ...ownOpenGraph(page),
-  };
+  const { slug } = await params;
+  return vacancyMetadata(slug, `/vacancies/${slug}`);
 }
 
-// ── Page component ────────────────────────────────────────────────────────────
-
 export default async function VacancyDetailPage({ params }: PageProps) {
-  const { slug }     = await params;
-  const { tenantId } = await getActiveTenant();
-  const page         = await getPageData(slug, tenantId);
-
-  if (!page) {
-    notFound();
-  }
-
-  const pageConfig = mapPageDataToPageConfig(page);
-
-  return (
-    <main>
-      {pageNeedsTitleHeading(pageConfig.contextSlots, pageConfig.contentBlocks) && page.title && (
-        <PageTitleHeader title={page.title} />
-      )}
-      <TemplateRenderer pageConfig={pageConfig} />
-    </main>
-  );
+  const { slug } = await params;
+  return renderVacancy(slug, `/vacancies/${slug}`, true);
 }
