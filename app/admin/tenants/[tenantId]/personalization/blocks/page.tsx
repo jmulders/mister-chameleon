@@ -26,6 +26,8 @@ import { TenantBlocksClient }        from "./_components/TenantBlocksClient";
 
 interface Props {
   params: Promise<{ tenantId: string }>;
+  /** `?view=matrix&audience=<hero key>`: open Pages × audiences on that column (linked from the rules editor). */
+  searchParams?: Promise<{ view?: string; audience?: string }>;
 }
 
 /**
@@ -48,8 +50,11 @@ const HIGHLIGHT_SLOT = {
   knownKeys:   [] as readonly string[],
 };
 
-export default async function TenantBlocksPage({ params }: Props) {
+export default async function TenantBlocksPage({ params, searchParams }: Props) {
   const { tenantId } = await params;
+  const query = (await searchParams) ?? {};
+  const initialView = query.view === "matrix" ? "matrix" : undefined;
+  const initialAudience = typeof query.audience === "string" && /^[a-z0-9_]+$/.test(query.audience) ? query.audience : undefined;
 
   // Load both tenant-specific blocks AND platform blocks in one call
   const result = await listAdaptiveBlocksAction(tenantId, /* includePlatform */ true);
@@ -156,6 +161,8 @@ export default async function TenantBlocksPage({ params }: Props) {
         ruleUsage={ruleUsage}
         ruleFires={ruleFires}
         fireWindowDays={FIRE_WINDOW_DAYS}
+        initialView={initialView}
+        initialAudience={initialAudience}
         initialSlotModes={tenant?.adaptiveSlots ?? null}
         blockTokenSets={blockTokenSets}
         effectSets={effectSets}

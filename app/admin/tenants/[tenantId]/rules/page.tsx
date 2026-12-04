@@ -32,6 +32,10 @@ import { ExportTenantDataButton } from "./_components/ExportTenantDataButton";
 import { SeedPresetRulesButton } from "./_components/SeedPresetRulesButton";
 import { fetchVariantCatalogue }      from "@/decision/rules/fetch-variant-catalogue";
 import { getRuleFireStats }        from "@/lib/observability/rule-fire-stats";
+import { listAdaptiveBlocks }      from "@/lib/adaptive-blocks/adaptive-blocks-store";
+import { buildPageAudienceMatrix, pagesPerAudience, type AudienceCoverage } from "@/lib/adaptive-blocks/page-audience-matrix";
+import { ADAPTIVE_SLOT_REGISTRY }  from "@/decision/types";
+import type { AdaptiveBlockData }  from "@/cms/types";
 
 // ── Page ──────────────────────────────────────────────────────────────────────
 
@@ -51,10 +55,11 @@ export default async function TenantRulesPage({
   // Load this tenant's rules and variant catalogue in parallel. The diagnostic
   // panels (usage, matrix, score distribution, rule-fire) now live on the Stats
   // sub-tab (../stats).
-  const [result, variantCatalogue, fireStats] = await Promise.all([
+  const [result, variantCatalogue, fireStats, audiencePages] = await Promise.all([
     getTenantRulesAction(tenantId),
     fetchVariantCatalogue(tenantId),
     getRuleFireStats(tenantId), // config-health never-fired (fails open)
+    loadAudiencePages(tenantId),
   ]);
 
   // Bind the tenant-scoped server actions so RulesEditor can call them without
@@ -106,9 +111,33 @@ export default async function TenantRulesPage({
         attributeCatalogue={rawTenant.customAttributes}
         fireStats={fireStats}
         suggestAction={boundSuggest}
+        audiencePages={{
+          coverage:  audiencePages,
+          matrixHref: `/admin/tenants/${tenantId}/personalization/blocks?view=matrix`,
+        }}
       />
     </div>
   );
+}
+
+// ── Pages per audience ─────────────────────────────────────────────────────────
+
+/**
+ * Per hero key (the audience a rule picks), the pages that have their own text
+ * for it. Shown under each rule in the editor. Fails open: no blocks, no line.
+ */
+async function loadAudiencePages(tenantId: string): Promise<Record<string, AudienceCoverage>> {
+  try {
+    const blocks = await listAdaptiveBlocks(tenantId, true);
+    const byKey = new Map<string, AdaptiveBlockData>();
+    for (const b of blocks) if (!b.tenantId && !byKey.has(b.key)) byKey.set(b.key, b);
+    for (const b of blocks) if (b.tenantId === tenantId) byKey.set(b.key, b);
+    const active = [...byKey.values()].filter((b) => b.isActive !== false);
+    const matrix = buildPageAudienceMatrix(ADAPTIVE_SLOT_REGISTRY.map((s) => s.id), active, {}, null);
+    return pagesPerAudience(matrix);
+  } catch {
+    return {};
+  }
 }
 
 // ── Page header ────────────────────────────────────────────────────────────────

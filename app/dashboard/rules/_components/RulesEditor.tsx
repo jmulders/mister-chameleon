@@ -78,6 +78,7 @@ import type { VariantCatalogue, VariantEntry, VariantSource } from "@/decision/r
 import { SOURCE_LABELS, buildPlatformCatalogue } from "@/decision/rules/variant-catalogue";
 import { analyzeRulesConfig, type RuleFireStat } from "@/decision/rules/config-health";
 import { ConfigHealthPanel } from "./ConfigHealthPanel";
+import type { AudienceCoverage } from "@/lib/adaptive-blocks/page-audience-matrix";
 import { PRESET_PLANS }                           from "@/decision/rules/preset-plans";
 import {
   FIELD_REGISTRY,
@@ -527,6 +528,62 @@ interface RulesEditorProps {
     brief:    { audience: string; goal?: string; note?: string },
     existing: { id: string; priority: number }[],
   ) => Promise<{ ok: true; rule: StoredRule } | { ok: false; error: string }>;
+  /**
+   * Per hero key (the audience a rule picks), the pages with their own text
+   * for it, and the Pages × audiences view to link to. Shown under each rule.
+   * Omitted (the global dashboard editor) → no line.
+   */
+  audiencePages?: AudiencePagesInfo;
+}
+
+interface AudiencePagesInfo {
+  coverage:   Record<string, AudienceCoverage>;
+  /** The blocks page in the Pages × audiences view; `&audience=<key>` opens a column. */
+  matrixHref: string;
+}
+
+/** Hands the audience coverage to each RuleCard without prop-drilling. */
+const AudiencePagesContext = createContext<AudiencePagesInfo | null>(null);
+
+const SLOT_LETTER: Record<string, string> = { hero: "H", cta: "C", feature: "F", proof: "P", conversion: "Cv", notification: "N" };
+
+/**
+ * Under a rule: what its audience changes on the pages. The hero key a rule
+ * picks is the audience; a page section with a variant for it shows that
+ * variant to this visitor. Links to the Pages × audiences column.
+ */
+function AudiencePagesLine({ heroKey }: { heroKey: string | undefined }) {
+  const info = useContext(AudiencePagesContext);
+  if (!info || !heroKey) return null;
+  const cov = info.coverage[heroKey];
+  const href = `${info.matrixHref}&audience=${encodeURIComponent(heroKey)}`;
+  if (!cov || cov.pages.length === 0) {
+    return (
+      <p className="mt-1 text-[11px] text-neutral-400">
+        Same text for everyone on every page: no page section has a variant for <span className="font-mono">{heroKey}</span>.
+      </p>
+    );
+  }
+  const shown = cov.pages.slice(0, 6);
+  const more  = cov.pages.length - shown.length;
+  return (
+    <p className="mt-1 text-[11px] text-neutral-500">
+      Shows <span className="font-medium text-neutral-700">{cov.label}</span>
+      {" · "}own text on {cov.pages.length} page{cov.pages.length === 1 ? "" : "s"}:{" "}
+      {shown.map((p, i) => (
+        <span key={p.name}>
+          {i > 0 && ", "}
+          {p.name}
+          <span className="text-neutral-400" title={p.slots.join(", ")}> ({p.slots.map((sl) => SLOT_LETTER[sl] ?? sl).join("")})</span>
+        </span>
+      ))}
+      {more > 0 && <> and {more} more</>}
+      {" "}
+      <a href={href} className="font-medium text-indigo-600 hover:text-indigo-700" title="Open this audience in Pages × audiences">
+        →
+      </a>
+    </p>
+  );
 }
 
 /**
@@ -536,7 +593,7 @@ interface RulesEditorProps {
  */
 const AttributeCatalogueContext = createContext<readonly CustomAttributeDeclaration[]>([]);
 
-export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalogue, saveAction, resetAction, planLimits, attributeCatalogue, fireStats, suggestAction }: RulesEditorProps) {
+export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalogue, saveAction, resetAction, planLimits, attributeCatalogue, fireStats, suggestAction, audiencePages }: RulesEditorProps) {
   const attributeDecls = attributeCatalogue ?? [];
   const catalogue     = variantCatalogue ?? buildPlatformCatalogue();
   const doSaveAction  = saveAction  ?? saveRulesAction;
@@ -921,6 +978,7 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
   });
 
   return (
+    <AudiencePagesContext.Provider value={audiencePages ?? null}>
     <AttributeCatalogueContext.Provider value={attributeDecls}>
     {/* pb clearance so the floating save bar never covers the last rule's controls. */}
     <div className="flex flex-col gap-8 pb-28">
@@ -1383,6 +1441,7 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
       )}
     </div>
     </AttributeCatalogueContext.Provider>
+    </AudiencePagesContext.Provider>
   );
 }
 
@@ -1570,6 +1629,10 @@ function RuleCard({
           >
             {conditionLabel}
           </p>
+          {/* What the rule's audience changes on the pages (variant-setting rules only). */}
+          {!rule.tagOnly && !rule.webhookOnly && !rule.highlightOnly && (
+            <AudiencePagesLine heroKey={rule.plan?.heroKey} />
+          )}
         </div>
 
         {/* Plan badges · only show at xl+ so they don't crowd narrower viewports */}

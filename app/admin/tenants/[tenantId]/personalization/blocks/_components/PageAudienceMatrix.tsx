@@ -14,7 +14,7 @@
  * Built by lib/adaptive-blocks/page-audience-matrix.ts.
  */
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { AdaptiveBlockData } from "@/cms/types";
 import type { RuleUsageRef } from "@/lib/adaptive-blocks/rules-usage";
 import { buildPageAudienceMatrix, type MatrixAudience, type MatrixGroup, type MatrixPage } from "@/lib/adaptive-blocks/page-audience-matrix";
@@ -137,16 +137,24 @@ function AudienceRules({ audience, windowDays, rulesHref, panelId, onClose }: {
   );
 }
 
-function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, onEdit }: {
+function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initialAudience, onEdit }: {
   group:       MatrixGroup;
   index:       number;
   windowDays:  number;
   blocksByKey: Map<string, AdaptiveBlockData>;
   rulesHref:   string;
+  initialAudience?: string;
   onEdit:      (t: MatrixEditTarget) => void;
 }) {
   // The audience whose rules are listed above the grid; its column is highlighted.
-  const [ruleAudience, setRuleAudience] = useState<string | null>(null);
+  // A link from the rules editor opens one (`?audience=`), and scrolls to it.
+  const startsOpen = !!initialAudience && group.audiences.some((a) => a.key === initialAudience);
+  const [ruleAudience, setRuleAudience] = useState<string | null>(startsOpen ? initialAudience! : null);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (startsOpen) sectionRef.current?.scrollIntoView({ block: "start", behavior: "smooth" });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const shownAudience = group.audiences.find((a) => a.key === ruleAudience) ?? null;
   const panelId = `matrix-${index}-rules`;
   const colTint = (key: string) => (key === ruleAudience ? "bg-indigo-50/70" : "");
@@ -161,7 +169,7 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, onEdit 
   const more  = group.pages.length > 3 ? ` +${group.pages.length - 3}` : "";
 
   return (
-    <section className="space-y-2" aria-labelledby={`matrix-${index}`}>
+    <section ref={sectionRef} className="scroll-mt-4 space-y-2" aria-labelledby={`matrix-${index}`}>
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h3 id={`matrix-${index}`} className="text-sm font-semibold text-neutral-900">{names}{more}</h3>
         <span className="text-xs text-neutral-400">
@@ -288,13 +296,14 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, onEdit 
   );
 }
 
-export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, ruleFires, windowDays, onEdit }: {
+export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, ruleFires, windowDays, initialAudience, onEdit }: {
   tenantId:   string;
   slotOrder:  readonly string[];
   allBlocks:  readonly AdaptiveBlockData[];
   ruleUsage:  Record<string, RuleUsageRef[]>;
   ruleFires:  Record<string, number> | null;
   windowDays: number;
+  initialAudience?: string;
   onEdit:     (t: MatrixEditTarget) => void;
 }) {
   // The block each key resolves to for this tenant: its own row, else the
@@ -345,7 +354,7 @@ export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, 
       )}
 
       {matrix.groups.map((g, i) => (
-        <MatrixTable key={g.pages[0]?.id ?? i} group={g} index={i} windowDays={windowDays} blocksByKey={blocksByKey} rulesHref={`/admin/tenants/${tenantId}/rules`} onEdit={onEdit} />
+        <MatrixTable key={g.pages[0]?.id ?? i} group={g} index={i} windowDays={windowDays} blocksByKey={blocksByKey} rulesHref={`/admin/tenants/${tenantId}/rules`} initialAudience={initialAudience} onEdit={onEdit} />
       ))}
 
       {matrix.bare.length > 0 && (

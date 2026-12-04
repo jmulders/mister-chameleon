@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { buildPageAudienceMatrix, pageNameFromId } from "../../lib/adaptive-blocks/page-audience-matrix.ts";
+import { buildPageAudienceMatrix, pageNameFromId, pagesPerAudience } from "../../lib/adaptive-blocks/page-audience-matrix.ts";
 import type { RuleUsageRef } from "../../lib/adaptive-blocks/rules-usage.ts";
 
 const SLOTS = ["hero", "proof", "cta", "feature", "conversion", "notification"];
@@ -128,5 +128,41 @@ describe("the blocks page", () => {
     const grid = readFileSync(new URL("../../app/admin/tenants/[tenantId]/personalization/blocks/_components/PageAudienceMatrix.tsx", import.meta.url), "utf8");
     assert.match(grid, /setRuleAudience\(\(cur\) => \(cur === a\.key \? null : a\.key\)\)/);
     assert.match(grid, /<AudienceRules/);
+  });
+});
+
+describe("pagesPerAudience (the line under a rule in the editor)", () => {
+  const m = buildPageAudienceMatrix(SLOTS, blocks, usage, fires);
+  const cov = pagesPerAudience(m);
+
+  it("lists per audience the pages with their own text, by name, with the sections", () => {
+    assert.equal(cov.hero_role_bureau.label, "Rol Bureau");
+    assert.deepEqual(cov.hero_role_bureau.pages, [{ name: "Functies", slots: ["hero", "cta", "feature"] }]);
+    assert.deepEqual(cov.hero_role_technisch.pages.map((p) => p.name), ["Functies", "Hoe het werkt"]);
+    assert.deepEqual(cov.hero_careers_motivation_starter.pages.map((p) => p.name), ["Starters", "Werken bij"]);
+  });
+
+  it("has nothing for an audience without own text", () => {
+    assert.equal(cov.hero_returning, undefined);
+  });
+});
+
+describe("the rules editor and the link back", () => {
+  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+
+  it("shows under a variant-setting rule what its audience changes, with a link to the column", () => {
+    const editor = read("app/dashboard/rules/_components/RulesEditor.tsx");
+    assert.match(editor, /<AudiencePagesLine heroKey=\{rule\.plan\?\.heroKey\} \/>/);
+    assert.match(editor, /&audience=\$\{encodeURIComponent\(heroKey\)\}/);
+    const page = read("app/admin/tenants/[tenantId]/rules/page.tsx");
+    assert.match(page, /personalization\/blocks\?view=matrix/);
+  });
+
+  it("opens Pages × audiences on that column from the link", () => {
+    const page = read("app/admin/tenants/[tenantId]/personalization/blocks/page.tsx");
+    assert.match(page, /query\.view === "matrix"/);
+    assert.match(page, /\/\^\[a-z0-9_\]\+\$\/\.test\(query\.audience\)/);
+    const grid = read("app/admin/tenants/[tenantId]/personalization/blocks/_components/PageAudienceMatrix.tsx");
+    assert.match(grid, /useState<string \| null>\(startsOpen \? initialAudience! : null\)/);
   });
 });
