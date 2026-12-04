@@ -112,9 +112,13 @@ function AudienceRules({ audience, windowDays, rulesHref, panelId, onClose }: {
           {audience.rules.map((r) => (
             <li key={r.ruleId} className={`flex items-center gap-2 ${r.enabled ? "" : "text-neutral-400"}`}>
               <span className={`inline-block h-1.5 w-1.5 shrink-0 rounded-full ${r.enabled ? "bg-indigo-400" : "bg-neutral-300"}`} />
-              <span className={`min-w-0 truncate ${r.enabled ? "font-medium text-neutral-700" : "line-through decoration-neutral-300"}`} title={r.ruleId}>
+              <a
+                href={`${rulesHref}?rule=${encodeURIComponent(r.ruleId)}`}
+                className={`min-w-0 truncate hover:text-indigo-700 hover:underline ${r.enabled ? "font-medium text-neutral-700" : "line-through decoration-neutral-300"}`}
+                title={`Open "${r.label}" in the rules (${r.ruleId})`}
+              >
                 {r.label}
-              </span>
+              </a>
               {r.enabled ? (
                 r.picked !== null && (
                   <span className={`shrink-0 rounded px-1 text-[10px] font-semibold tabular-nums ${r.picked > 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>

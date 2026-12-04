@@ -171,3 +171,18 @@ describe("the rules editor and the link back", () => {
     assert.match(grid, /window\.setTimeout\(\(\) => sectionRef\.current\?\.scrollIntoView/);
   });
 });
+
+describe("a rule in the audience panel links to that rule", () => {
+  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+
+  it("links each rule to ?rule=<id>, and the rules page outlines and scrolls to it", () => {
+    const grid = read("app/admin/tenants/[tenantId]/personalization/blocks/_components/PageAudienceMatrix.tsx");
+    assert.match(grid, /href=\{`\$\{rulesHref\}\?rule=\$\{encodeURIComponent\(r\.ruleId\)\}`\}/);
+    const page = read("app/admin/tenants/[tenantId]/rules/page.tsx");
+    assert.match(page, /\/\^\[A-Za-z0-9_\.:-\]\{1,120\}\$\/\.test\(ruleParam\)/);
+    assert.match(page, /focusRuleId=\{focusRuleId\}/);
+    const editor = read("app/dashboard/rules/_components/RulesEditor.tsx");
+    assert.match(editor, /isFocused=\{focusedId === rule\.id\}/);
+    assert.match(editor, /cardRefs\.current\.get\(focusedId\)\?\.scrollIntoView/);
+  });
+});

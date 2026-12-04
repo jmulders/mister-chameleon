@@ -41,10 +41,15 @@ import type { AdaptiveBlockData }  from "@/cms/types";
 
 export default async function TenantRulesPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ tenantId: string }>;
+  /** `?rule=<id>`: scroll to that rule and outline it (linked from Pages × audiences). */
+  searchParams?: Promise<{ rule?: string }>;
 }) {
   const { tenantId } = await params;
+  const { rule: ruleParam } = (await searchParams) ?? {};
+  const focusRuleId = typeof ruleParam === "string" && /^[A-Za-z0-9_.:-]{1,120}$/.test(ruleParam) ? ruleParam : undefined;
 
   // Verify the tenant exists before rendering anything.
   const rawTenant = await getTenantById(tenantId);
@@ -115,6 +120,7 @@ export default async function TenantRulesPage({
           coverage:  audiencePages,
           matrixHref: `/admin/tenants/${tenantId}/personalization/blocks?view=matrix`,
         }}
+        focusRuleId={focusRuleId}
       />
     </div>
   );
