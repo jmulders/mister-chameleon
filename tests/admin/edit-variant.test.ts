@@ -59,6 +59,12 @@ describe("the editor and the grid", () => {
     assert.match(drawer, /isActive:\s+block\.isActive,\s+defaultVariant:\s+block\.defaultVariant,\s+adaptiveVariants: withVariantContent\(/);
   });
 
+  it("labels the live preview with the variant being edited", () => {
+    const drawer = read("components/admin/EditBlockDrawer.tsx");
+    assert.doesNotMatch(drawer, /"default variant · tenant theme"/);
+    assert.match(drawer, /`variant for \$\{existingVariant\?\.label \?\? variant\.label\}`/);
+  });
+
   it("opens the editor on a variant from the grid", () => {
     const client = read("app/admin/tenants/[tenantId]/personalization/blocks/_components/TenantBlocksClient.tsx");
     assert.match(client, /onEdit=\{\(t\) => openEditor\(t\.block, t\.variant\)\}/);
