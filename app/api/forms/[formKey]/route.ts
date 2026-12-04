@@ -96,6 +96,7 @@ import { subscribeJobAlert }             from "@/lib/job-alerts/store";
 import { EMAIL_TEMPLATE_KEYS, type EmailTemplateKey } from "@/lib/email/adaptive-email";
 import { getAdaptiveBlockByKey }         from "@/lib/adaptive-blocks/adaptive-blocks-store";
 import { getActiveTenant, getTenantBySiteKey } from "@/tenant/server";
+import { emailBrandForTenant, type EmailBrand } from "@/lib/email/layout";
 import { isSnippetOriginAllowed }       from "@/lib/snippet/origin-allowlist";
 import { fetchCMSFormByName, toPlatformFields } from "@/forms/cms-form";
 import { serverEnv }                    from "@/lib/env";
@@ -178,6 +179,8 @@ async function handlePost(
   //   enforce that tenant's snippet origin allowlist (opt-in). Same-origin,
   //   platform-rendered forms send no siteKey and fall back to host resolution.
   let tenantId: string | undefined;
+  // The site's look for the mails this submission sends.
+  let emailBrand: EmailBrand | null = null;
   const siteKey = request.headers.get("x-mc-site-key")?.trim();
   if (siteKey) {
     const skTenant = await getTenantBySiteKey(siteKey).catch(() => null);
@@ -190,11 +193,13 @@ async function handlePost(
         return NextResponse.json({ ok: false, error: "Origin not allowed" }, { status: 403 });
       }
       tenantId = skTenant.tenantId;
+      emailBrand = emailBrandForTenant(skTenant);
     }
   } else {
     try {
       const tenant = await getActiveTenant();
       tenantId = tenant.tenantId;
+      emailBrand = emailBrandForTenant(tenant);
     } catch {
       // Non-fatal: proceed without tenant scoping.
     }
@@ -572,6 +577,7 @@ async function handlePost(
             overrideRecipients: effectiveOverrideRecipients,
             tenantTransport,
             platformEmailConfig,
+            brand: emailBrand,
           }).then((result) => {
             if (!result.ok) logger.warn("[forms] Backoffice notification failed", { formKey: effectiveKey, error: result.error });
           })
@@ -581,7 +587,7 @@ async function handlePost(
         ? (async () => {
             const staticSend = () => dispatchSubmitterConfirmation({
               formDef: visitorFormDef ?? formDef,
-              values: validation.values, tenantTransport, platformEmailConfig,
+              values: validation.values, tenantTransport, platformEmailConfig, brand: emailBrand,
             });
             // Adaptive confirmation: when the form type maps to an adaptive email
             // template (contact -> contact_followup, etc.) AND the tenant has
@@ -620,6 +626,7 @@ async function handlePost(
             fromAddress,
             tenantTransport,
             platformEmailConfig,
+            brand: emailBrand,
           }).then((results) => {
             results.forEach((r, i) => {
               if (!r.ok) {

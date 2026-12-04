@@ -18,6 +18,7 @@ import "server-only";
 import { StatamicClient } from "@/cms/providers/statamic-client";
 import { getPlatformStatamicSettings } from "@/platform/platform-store";
 import { getTenantById } from "@/tenant/server";
+import { emailBrandForTenant } from "@/lib/email/layout";
 import { resolveEmailConfig } from "@/lib/config";
 import { sendMail, resolveTransportConfig } from "@/forms/mail-transport";
 import { serverEnv } from "@/lib/env";
@@ -106,6 +107,7 @@ export async function runJobAlerts(opts: { budgetMs?: number; maxEmails?: number
         : serverEnv.email.fromAddress ?? "noreply@example.com";
       const base = siteBase(tenant);
       const siteName = tenant.name?.trim() || fromName?.trim() || "ons";
+      const brand = emailBrandForTenant(tenant);
 
       for (const v of pending) {
         if (outOfBudget()) { result.stopped = true; break; }
@@ -120,7 +122,7 @@ export async function runJobAlerts(opts: { budgetMs?: number; maxEmails?: number
             vacancyUrl:     `${base}/vacancies/${encodeURIComponent(v.slug)}`,
             unsubscribeUrl: `${base}/api/job-alert/unsubscribe?token=${encodeURIComponent(s.token)}`,
           });
-          const res = await sendMail({ from, to: [s.email], subject: mail.subject, text: mail.text }, transport);
+          const res = await sendMail({ from, to: [s.email], subject: mail.subject, text: mail.text, brand }, transport);
           if (res.ok) { await recordSend(tenantId, v.id, s.id); result.sent++; }
           else { result.failed++; complete = false; }
         }
