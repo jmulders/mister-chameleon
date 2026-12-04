@@ -56,6 +56,7 @@ function rowToAdaptiveBlock(row: AdaptiveBlockRow): AdaptiveBlockData {
     id:               row.id,
     key:              row.key,
     tenantId:         row.tenant_id,
+    label:            row.label ?? null,
     isActive:         row.is_active,
     defaultVariant:   row.default_variant  as unknown as AdaptiveVariantContent,
     adaptiveVariants: (row.adaptive_variants ?? []) as unknown as AdaptiveVariantEntry[],
@@ -260,7 +261,10 @@ export async function upsertAdaptiveBlock(
     const row: AdaptiveBlockInsert = {
       key:               block.key,
       tenant_id:         block.tenantId ?? null,
-      label:             null,
+      // Only written when the caller knows it. An upsert updates the columns it
+      // sends, so leaving it out keeps the label a block already has (this used
+      // to send null and wiped it on every save from the editor).
+      ...(block.label !== undefined ? { label: block.label } : {}),
       is_active:         block.isActive,
       default_variant:   block.defaultVariant as unknown as Record<string, unknown>,
       adaptive_variants: block.adaptiveVariants as unknown as Record<string, unknown>[],

@@ -857,6 +857,8 @@ export interface AdaptiveBlockData {
   key:              string;
   /** Optionele tenant-scope; null/leeg = platform-breed */
   tenantId?:        string | null;
+  /** Readable name for the admin list, e.g. "Pagina Functies". Not rendered on the site. */
+  label?:           string | null;
   /** Wanneer false: component rendert niets. */
   isActive:         boolean;
   /** SEO-fallback — altijd gerenderd voor bots en bij geen match. */

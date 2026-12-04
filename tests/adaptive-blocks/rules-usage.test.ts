@@ -56,6 +56,12 @@ describe("findRulesUsingBlock", () => {
     assert.equal(refs[0].field, "formVariants");
   });
 
+  it("finds a highlight-only rule through plan.highlightKey", () => {
+    const cfg = config([{ id: "h1", label: "Highlight ICT", plan: { highlightKey: "highlight_ict" } }]);
+    const refs = findRulesUsingBlock({ key: "highlight_ict", adaptiveVariants: [] }, cfg);
+    assert.deepEqual(refs.map((r) => [r.ruleId, r.field]), [["h1", "highlightKey"]]);
+  });
+
   it("returns nothing for an unreferenced block", () => {
     assert.deepEqual(findRulesUsingBlock({ key: "cta_unused", adaptiveVariants: [] } as never, cfg), []);
   });

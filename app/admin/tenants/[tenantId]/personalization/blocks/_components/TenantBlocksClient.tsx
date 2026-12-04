@@ -12,6 +12,12 @@
  *   - "Own"                — a tenant block the platform has no key for, such
  *                            as a page's own hero_page_contact (edit button)
  *
+ * Within a slot the blocks come in two groups, each folds away: the sections
+ * that belong to one page (`hero_page_functies`), listed by page name, and the
+ * blocks a rule picks. Each row says how often the last 30 days put it in front
+ * of a visitor (lib/adaptive-blocks/block-overview.ts), and a filter shows the
+ * ones nothing picked.
+ *
  * Customize / Create open the edit drawer seeded with the platform-default
  * variant as an unsaved draft. NO tenant row is written on open: the drawer's
  * Save upserts on (key, tenant) and creates the tenant row only then. So a
@@ -31,6 +37,7 @@ import Link from "next/link";
 import { saveSlotModesAction, type SaveSlotModesInput, type SlotModeFormValue } from "../slot-modes-actions";
 import type { AdaptiveBlockData }                from "@/cms/types";
 import { resolveSlotBlocks, type BlockStatus, type ResolvedSlotBlock } from "@/lib/adaptive-blocks/resolve-slot-blocks";
+import { blockGroup, blockDisplayName, blockReach, type BlockGroup, type BlockReach } from "@/lib/adaptive-blocks/block-overview";
 import type { TenantAdaptiveSlotSettings, TenantSlotMode, CustomAttributeDeclaration, CopyVariable } from "@/tenant/types";
 
 // ── Slot selection mode ─────────────────────────────────────────────────────────
@@ -110,12 +117,54 @@ interface PreviewTarget {
 
 // ── BlockRow ──────────────────────────────────────────────────────────────────
 
+const countFormat = new Intl.NumberFormat("en-US");
+
+/** How often the window put this block in front of a visitor. Nothing when there are no counts. */
+function ReachBadge({ reach, windowDays }: { reach: BlockReach; windowDays: number }) {
+  const chip = "shrink-0 inline-flex items-center rounded-full px-1.5 py-0.5 text-[10px] font-medium ring-1";
+  const quiet = `${chip} bg-amber-50 text-amber-700 ring-amber-200`;
+  const calm  = `${chip} bg-neutral-100 text-neutral-500 ring-neutral-200`;
+  const live  = `${chip} bg-emerald-50 text-emerald-700 ring-emerald-200`;
+
+  if (reach.variantsTotal !== undefined) {
+    if (reach.variantsTotal === 0) {
+      return <span className={calm} title="This page section has no variants: every visitor reads the same">Same for everyone</span>;
+    }
+    return (
+      <span
+        className={reach.quiet ? quiet : live}
+        title={`Variants whose audience a rule picked in the last ${windowDays} days. AI picks are not counted.`}
+      >
+        {reach.variantsInUse} of {reach.variantsTotal} variants in use
+      </span>
+    );
+  }
+  if (reach.picked > 0) {
+    return (
+      <span className={live} title={`Times a rule picked this block in the last ${windowDays} days. AI picks are not counted.`}>
+        Picked {countFormat.format(reach.picked)}× · {windowDays}d
+      </span>
+    );
+  }
+  if (reach.inDefaultPlan) {
+    return <span className={calm} title="Visitors no rule matched get this block">Default plan</span>;
+  }
+  return (
+    <span className={quiet} title={`No rule picked this block in the last ${windowDays} days. AI picks are not counted.`}>
+      Not picked · {windowDays}d
+    </span>
+  );
+}
+
 function BlockRow({
   resolved,
   tenantId,
   revalidatePath,
   rules,
   rulesHref,
+  displayName,
+  reach,
+  windowDays,
   onEdit,
   onCustomized,
   onPreview,
@@ -125,6 +174,9 @@ function BlockRow({
   revalidatePath: string;
   rules:          RuleUsageRef[];
   rulesHref:      string;
+  displayName:    string | null;
+  reach:          BlockReach | null;
+  windowDays:     number;
   onEdit:         (block: AdaptiveBlockData) => void;
   onCustomized:   (block: AdaptiveBlockData) => void;
   onPreview:      (payload: PreviewTarget) => void;
@@ -241,9 +293,16 @@ function BlockRow({
       } : {})}
     >
 
-      <code className="min-w-0 flex-1 truncate text-xs font-mono font-semibold text-neutral-800">
-        {resolved.blockKey}
-      </code>
+      {displayName ? (
+        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+          <span className="truncate text-xs font-semibold text-neutral-800">{displayName}</span>
+          <code className="hidden truncate text-[10px] font-mono text-neutral-400 sm:inline">{resolved.blockKey}</code>
+        </span>
+      ) : (
+        <code className="min-w-0 flex-1 truncate text-xs font-mono font-semibold text-neutral-800">
+          {resolved.blockKey}
+        </code>
+      )}
 
       {block?.defaultVariant.title && (
         <span className="hidden sm:block max-w-[200px] truncate text-[11px] text-neutral-400">
@@ -254,6 +313,8 @@ function BlockRow({
       )}
 
       {statusBadge}
+
+      {reach && <ReachBadge reach={reach} windowDays={windowDays} />}
 
       {/* Used-in-rules badge — toggles the rule list below the row. */}
       {rules.length > 0 && (
@@ -374,6 +435,8 @@ function SlotSection({
   revalidatePath,
   allBlocks,
   ruleUsage,
+  ruleFires,
+  fireWindowDays,
   modeValue,
   onModeChange,
   onEdit,
@@ -389,6 +452,8 @@ function SlotSection({
   revalidatePath: string;
   allBlocks:      AdaptiveBlockData[];
   ruleUsage:      Record<string, RuleUsageRef[]>;
+  ruleFires:      Record<string, number> | null;
+  fireWindowDays: number;
   modeValue?:     SlotModeFormValue;
   onModeChange?:  (patch: Partial<SlotModeFormValue>) => void;
   onEdit:         (block: AdaptiveBlockData) => void;
@@ -416,19 +481,64 @@ function SlotSection({
     }
     return out;
   };
-  const usedInRulesCount = resolved.filter((r) => rulesFor(r).length > 0).length;
+  // Everything a row shows, worked out once per block.
+  const rows = resolved.map((r) => {
+    const block = r.tenantBlock ?? r.platformBlock;
+    const group = blockGroup(id, r.blockKey);
+    const rules = rulesFor(r);
+    const variantKeys = (block?.adaptiveVariants ?? []).map((v) => v?.variantKey ?? "");
+    const reach = ruleFires && r.status !== "missing"
+      ? blockReach(group, rules, variantKeys, ruleUsage, ruleFires)
+      : null;
+    return { r, group, rules, reach, name: blockDisplayName(id, r.blockKey, block?.label) };
+  });
+  const usedInRulesCount = rows.filter((x) => x.rules.length > 0).length;
+  const quietCount       = rows.filter((x) => x.reach?.quiet).length;
 
   // ── Within-tab search + status filter (no pagination) ───────────────────────
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<"all" | BlockStatus>("all");
   const [onlyUsedInRules, setOnlyUsedInRules] = useState(false);
+  const [onlyQuiet, setOnlyQuiet] = useState(false);
+  const [folded, setFolded] = useState<Record<BlockGroup, boolean>>({ page: false, rules: false });
   const query = search.trim().toLowerCase();
-  const filtered = resolved.filter((r) => {
-    if (statusFilter !== "all" && r.status !== statusFilter) return false;
-    if (query && !r.blockKey.toLowerCase().includes(query)) return false;
-    if (onlyUsedInRules && rulesFor(r).length === 0) return false;
+  const filtered = rows.filter((x) => {
+    if (statusFilter !== "all" && x.r.status !== statusFilter) return false;
+    if (query && !x.r.blockKey.toLowerCase().includes(query) && !(x.name ?? "").toLowerCase().includes(query)) return false;
+    if (onlyUsedInRules && x.rules.length === 0) return false;
+    if (onlyQuiet && !x.reach?.quiet) return false;
     return true;
   });
+
+  // Page sections by page name; the rule-picked blocks keep their order
+  // (the platform's known keys first, then the tenant's own).
+  const pageRows  = filtered.filter((x) => x.group === "page")
+    .sort((a, b) => (a.name ?? a.r.blockKey).localeCompare(b.name ?? b.r.blockKey, "nl"));
+  const ruleRows  = filtered.filter((x) => x.group === "rules");
+  const hasPageGroup = rows.some((x) => x.group === "page");
+  const groups: Array<{ group: BlockGroup; title: string; hint: string; items: typeof filtered }> = hasPageGroup
+    ? [
+        { group: "page",  title: "Page sections",   hint: "Belong to one page and stay on it. Their variants follow the audience a rule picks.", items: pageRows },
+        { group: "rules", title: "Picked by rules", hint: "A rule picks one of these for the visitor.", items: ruleRows },
+      ]
+    : [{ group: "rules", title: "", hint: "", items: ruleRows }];
+
+  const renderRow = (x: (typeof filtered)[number]) => (
+    <BlockRow
+      key={x.r.blockKey}
+      resolved={x.r}
+      tenantId={tenantId}
+      revalidatePath={revalidatePath}
+      rules={x.rules}
+      rulesHref={rulesHref}
+      displayName={x.name}
+      reach={x.reach}
+      windowDays={fireWindowDays}
+      onEdit={onEdit}
+      onCustomized={onCustomized}
+      onPreview={onPreview}
+    />
+  );
 
   const slotColors: Record<string, string> = {
     hero:         "bg-brand-50 text-brand-700 ring-brand-200",
@@ -464,7 +574,7 @@ function SlotSection({
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search block key…"
+          placeholder="Search name or key…"
           aria-label={`Search ${label} block keys`}
           className="min-w-0 flex-1 rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-sm text-neutral-900 outline-none focus:border-brand-500 focus:ring-2 focus:ring-brand-200"
         />
@@ -495,21 +605,51 @@ function SlotSection({
           />
           Used in rules ({usedInRulesCount})
         </label>
+        {ruleFires && (
+          <label
+            className={`inline-flex items-center gap-1.5 rounded-md border px-2 py-1.5 text-xs font-medium transition-colors ${
+              onlyQuiet ? "border-amber-300 bg-amber-50 text-amber-700" : "border-neutral-200 bg-white text-neutral-600"
+            } ${quietCount === 0 && !onlyQuiet ? "cursor-not-allowed opacity-50" : "cursor-pointer"}`}
+            title={`Show only blocks nothing picked in the last ${fireWindowDays} days, and page sections none of whose variants was picked`}
+          >
+            <input
+              type="checkbox"
+              checked={onlyQuiet}
+              disabled={quietCount === 0 && !onlyQuiet}
+              onChange={(e) => setOnlyQuiet(e.target.checked)}
+              className="rounded border-neutral-300 text-amber-600 focus:ring-amber-500"
+            />
+            Not picked in {fireWindowDays} days ({quietCount})
+          </label>
+        )}
       </div>
 
-      <div data-tour="blocks-list" className="space-y-2">
-        {filtered.map((r) => (
-          <BlockRow
-            key={r.blockKey}
-            resolved={r}
-            tenantId={tenantId}
-            revalidatePath={revalidatePath}
-            rules={rulesFor(r)}
-            rulesHref={rulesHref}
-            onEdit={onEdit}
-            onCustomized={onCustomized}
-            onPreview={onPreview}
-          />
+      <div data-tour="blocks-list" className="space-y-5">
+        {groups.map((g) => g.title ? (
+          <div key={g.group} className="space-y-2">
+            <button
+              type="button"
+              onClick={() => setFolded((f) => ({ ...f, [g.group]: !f[g.group] }))}
+              aria-expanded={!folded[g.group]}
+              aria-controls={`blocks-group-${id}-${g.group}`}
+              className="flex w-full items-baseline gap-2 text-left"
+            >
+              <span aria-hidden="true" className="w-3 text-[10px] text-neutral-400">{folded[g.group] ? "▸" : "▾"}</span>
+              <span className="text-xs font-semibold uppercase tracking-wider text-neutral-600">{g.title}</span>
+              <span className="text-xs text-neutral-400">{g.items.length}</span>
+              <span className="hidden truncate text-[11px] text-neutral-400 md:inline">{g.hint}</span>
+            </button>
+            {!folded[g.group] && (
+              <div id={`blocks-group-${id}-${g.group}`} className="space-y-2">
+                {g.items.map(renderRow)}
+                {g.items.length === 0 && filtered.length > 0 && (
+                  <p className="px-3 py-2 text-[11px] text-neutral-400">None in this group match.</p>
+                )}
+              </div>
+            )}
+          </div>
+        ) : (
+          <div key={g.group} className="space-y-2">{g.items.map(renderRow)}</div>
         ))}
         {filtered.length === 0 && (
           <p className="rounded-md border border-dashed border-neutral-200 px-3 py-6 text-center text-xs text-neutral-400">
@@ -536,6 +676,9 @@ interface TenantBlocksClientProps {
   slots:      readonly SlotSpec[];
   allBlocks:  AdaptiveBlockData[];
   ruleUsage:  Record<string, RuleUsageRef[]>;
+  /** Rule id → fires in the last `fireWindowDays` days; null when there are no counters. */
+  ruleFires?: Record<string, number> | null;
+  fireWindowDays?: number;
   initialSlotModes: TenantAdaptiveSlotSettings | null;
   blockTokenSets?: readonly BlockTokenSet[];
   effectSets?: readonly EffectSet[];
@@ -543,7 +686,7 @@ interface TenantBlocksClientProps {
   copyVariables?: readonly CopyVariable[];
 }
 
-export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, initialSlotModes, blockTokenSets = [], effectSets = [], customAttributes = [], copyVariables }: TenantBlocksClientProps) {
+export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, ruleFires = null, fireWindowDays = 30, initialSlotModes, blockTokenSets = [], effectSets = [], customAttributes = [], copyVariables }: TenantBlocksClientProps) {
   const router          = useRouter();
   const revalidatePath  = `/admin/tenants/${tenantId}/personalization/blocks`;
   const [editing, setEditing] = useState<AdaptiveBlockData | null>(null);
@@ -678,6 +821,8 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, init
             revalidatePath={revalidatePath}
             allBlocks={allBlocks}
             ruleUsage={ruleUsage}
+            ruleFires={ruleFires}
+            fireWindowDays={fireWindowDays}
             modeValue={(MODE_SLOT_IDS as readonly string[]).includes(activeSpec.id) ? slotModes[activeSpec.id as ModeSlotId] : undefined}
             onModeChange={(MODE_SLOT_IDS as readonly string[]).includes(activeSpec.id) ? (patch) => patchMode(activeSpec.id as ModeSlotId, patch) : undefined}
             onEdit={setEditing}
