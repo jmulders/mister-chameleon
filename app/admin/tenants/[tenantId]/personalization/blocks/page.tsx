@@ -20,6 +20,7 @@ import { tenantHasBlocksWithPrefix } from "@/lib/adaptive-blocks/resolve-slot-bl
 import { loadTenantRulesConfig }     from "@/decision/rules/load-tenant-rules";
 import { getTenantById }             from "@/tenant/server";
 import { listDesignEffectSets }      from "@/lib/design-effect-sets/effect-sets-store";
+import { getRuleFireStats }          from "@/lib/observability/rule-fire-store";
 import { getFormDefinition, isFormKey } from "@/forms";
 import { TenantBlocksClient }        from "./_components/TenantBlocksClient";
 
@@ -35,6 +36,9 @@ interface Props {
  * (Content › Forms), which also owns fields, email routing, storage, Turnstile.
  */
 const FORM_SLOT_KEYS = ["contact", "application", "appointment"] as const;
+
+/** The window the "picked N×" counts cover. */
+const FIRE_WINDOW_DAYS = 30;
 
 const HIGHLIGHT_SLOT = {
   id:          "highlight",
@@ -67,6 +71,15 @@ export default async function TenantBlocksPage({ params }: Props) {
   const ruleUsage: Record<string, RuleUsageRef[]> = Object.fromEntries(
     buildRuleUsageIndex(rulesConfig),
   );
+
+  // How often each rule fired in the last 30 days, so a block can show how
+  // often it was picked. No counters at all (a failed read, or no traffic yet)
+  // gives null: the list then leaves the counts out rather than call every
+  // block unused.
+  const fireStats = await getRuleFireStats(tenantId, FIRE_WINDOW_DAYS);
+  const ruleFires: Record<string, number> | null = fireStats.total > 0
+    ? Object.fromEntries(fireStats.byRule.map((r) => [r.ruleId, r.count]))
+    : null;
 
   // Forms overview: each form type + how many variants it has authored.
   const formRows = await Promise.all(
@@ -141,6 +154,8 @@ export default async function TenantBlocksPage({ params }: Props) {
         ]}
         allBlocks={allBlocks}
         ruleUsage={ruleUsage}
+        ruleFires={ruleFires}
+        fireWindowDays={FIRE_WINDOW_DAYS}
         initialSlotModes={tenant?.adaptiveSlots ?? null}
         blockTokenSets={blockTokenSets}
         effectSets={effectSets}

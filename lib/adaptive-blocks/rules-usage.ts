@@ -9,7 +9,7 @@
  * variant key a rule plan references) plus any finer `adaptiveVariants[].variantKey`
  * (referenced by plan.formVariants / plan.emailVariants). A rule "uses" a block
  * when its plan references any of those keys through a slot field
- * (heroKey/proofKey/ctaKey/featureKey/conversionKey/notificationKey) or a
+ * (heroKey/proofKey/ctaKey/featureKey/conversionKey/notificationKey/highlightKey) or a
  * form/email variant map. The default plan counts too — orphaning it also breaks
  * rendering.
  *
@@ -43,8 +43,12 @@ export function blockVariantKeys(block: BlockKeys): Set<string> {
   return keys;
 }
 
-// The plan field per slot: slot id "cta" -> "ctaKey", etc.
-const SLOT_PLAN_FIELDS = ADAPTIVE_SLOT_REGISTRY.map((s) => `${s.id}Key` as keyof StoredPlan);
+// The plan field per slot: slot id "cta" -> "ctaKey", etc. Plus the highlight a
+// highlight-only rule picks (plan.highlightKey), which is not a registry slot.
+const SLOT_PLAN_FIELDS = [
+  ...ADAPTIVE_SLOT_REGISTRY.map((s) => `${s.id}Key` as keyof StoredPlan),
+  "highlightKey" as keyof StoredPlan,
+];
 
 /** Flatten the variant keys a plan references, each tagged with the field it came from. */
 function planReferences(plan: StoredPlan): Array<{ field: string; key: string }> {
