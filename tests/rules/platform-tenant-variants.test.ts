@@ -99,6 +99,31 @@ describe("adaptive blocks as the tenant's own variants", () => {
     assert.deepEqual(out.proof, []);
   });
 
+  it("takes the audience keys inside page sections, once (owner, 4 Dec 2026)", () => {
+    // werkenbij.dichtbij picks hero_werkenbij_dichtbij, which exists only as a
+    // variant of the werken-bij heroes. Without it the editor showed the seed.
+    const out = groupAdaptiveBlockRows([
+      { key: "hero_page_werken_bij", isActive: true, adaptiveVariants: [
+        { variantKey: "hero_werkenbij_dichtbij", label: "Locatie Dichtbij" },
+        { variantKey: "hero_role_bureau", label: "Rol Bureau" },
+      ] },
+      { key: "hero_page_vacatures", isActive: true, adaptiveVariants: [{ variantKey: "hero_werkenbij_dichtbij", label: "Locatie Dichtbij" }] },
+      { key: "hero_role_bureau", isActive: true, defaultVariant: { title: "Al je klanten" } },
+      // Not a page section: its variants are not audiences.
+      { key: "hero_default", isActive: true, adaptiveVariants: [{ variantKey: "hero_secret", label: "x" }] },
+      // Inactive page section: left out.
+      { key: "cta_page_old", isActive: false, adaptiveVariants: [{ variantKey: "hero_gone", label: "x" }] },
+    ], "statamic");
+    const keys = out.hero.map((r) => r.key);
+    assert.ok(keys.includes("hero_werkenbij_dichtbij"));
+    assert.equal(keys.filter((k) => k === "hero_werkenbij_dichtbij").length, 1);
+    assert.equal(keys.filter((k) => k === "hero_role_bureau").length, 1);
+    assert.equal(out.hero.find((r) => r.key === "hero_role_bureau")!.label, "Al je klanten");
+    assert.equal(out.hero.find((r) => r.key === "hero_werkenbij_dichtbij")!.label, "Locatie Dichtbij");
+    assert.ok(!keys.includes("hero_secret"));
+    assert.ok(!keys.includes("hero_gone"));
+  });
+
   it("merges both sources without duplicates, the first source winning", () => {
     const a = { hero: [{ key: "hero_x", label: "A", tenantId: "t" }], proof: [], cta: [] };
     const b = { hero: [{ key: "hero_x", label: "B", tenantId: "t" }, { key: "hero_y", label: "Y", tenantId: "t" }], proof: [], cta: [] };
@@ -107,7 +132,8 @@ describe("adaptive blocks as the tenant's own variants", () => {
 
   it("the catalogue loads both", () => {
     const src = read("decision/rules/platform-tenant-variants.ts");
-    assert.match(src, /listAdaptiveBlocks\(tenantId, false\)/);
+    // With the platform's blocks too: the tenant inherits them (owner, 4 Dec 2026).
+    assert.match(src, /listAdaptiveBlocks\(tenantId, true\)/);
     assert.match(read("decision/rules/fetch-variant-catalogue.ts"), /fetchTenantOwnVariants\(tenantId \?\? null\)/);
   });
 });
