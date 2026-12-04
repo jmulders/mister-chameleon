@@ -710,6 +710,10 @@ interface TenantBlocksClientProps {
   /** Rule id → fires in the last `fireWindowDays` days; null when there are no counters. */
   ruleFires?: Record<string, number> | null;
   fireWindowDays?: number;
+  /** Open on this view (from `?view=matrix`), over the remembered one. */
+  initialView?: "matrix";
+  /** In Pages × audiences, open this audience's rules (from `?audience=`). */
+  initialAudience?: string;
   initialSlotModes: TenantAdaptiveSlotSettings | null;
   blockTokenSets?: readonly BlockTokenSet[];
   effectSets?: readonly EffectSet[];
@@ -717,7 +721,7 @@ interface TenantBlocksClientProps {
   copyVariables?: readonly CopyVariable[];
 }
 
-export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, ruleFires = null, fireWindowDays = 30, initialSlotModes, blockTokenSets = [], effectSets = [], customAttributes = [], copyVariables }: TenantBlocksClientProps) {
+export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, ruleFires = null, fireWindowDays = 30, initialView, initialAudience, initialSlotModes, blockTokenSets = [], effectSets = [], customAttributes = [], copyVariables }: TenantBlocksClientProps) {
   const router          = useRouter();
   const revalidatePath  = `/admin/tenants/${tenantId}/personalization/blocks`;
   const [editing, setEditing] = useState<AdaptiveBlockData | null>(null);
@@ -779,8 +783,9 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
 
   // ── View: the slot tabs, or the grid of pages against audiences ─────────────
   const VIEW_KEY = `mc-blocks-view-${tenantId}`;
-  const [view, setView] = useState<"slots" | "matrix">("slots");
+  const [view, setView] = useState<"slots" | "matrix">(initialView ?? "slots");
   useEffect(() => {
+    if (initialView) return; // the link says which view
     try {
       if (window.localStorage.getItem(VIEW_KEY) === "matrix") setView("matrix");
     } catch { /* ignore */ }
@@ -850,6 +855,7 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
             ruleUsage={ruleUsage}
             ruleFires={ruleFires}
             windowDays={fireWindowDays}
+            initialAudience={initialAudience}
             onEdit={(t) => openEditor(t.block, t.variant)}
           />
         </div>

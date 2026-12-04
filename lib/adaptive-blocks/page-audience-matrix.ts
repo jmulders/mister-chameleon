@@ -223,3 +223,36 @@ export function buildPageAudienceMatrix(
   const bare = [...pages.values()].filter((p) => !withVariants.includes(p.id)).sort(byName);
   return { groups, bare };
 }
+
+/** A page with its own text for one audience, and in which sections. */
+export interface AudiencePage {
+  name:  string;
+  slots: string[];
+}
+
+/** Where one audience has its own text. */
+export interface AudienceCoverage {
+  /** The audience's readable name, e.g. "Rol Bureau". */
+  label: string;
+  pages: AudiencePage[];
+}
+
+/**
+ * Per audience key, the pages that have their own text for it (by page name),
+ * with the sections that do. The rules editor shows this under a rule: the
+ * hero key a rule picks is the audience, so this is what the rule changes on
+ * the pages beyond the blocks it picks itself.
+ */
+export function pagesPerAudience(matrix: PageAudienceMatrix): Record<string, AudienceCoverage> {
+  const out: Record<string, AudienceCoverage> = {};
+  for (const group of matrix.groups) {
+    for (const a of group.audiences) out[a.key] ??= { label: a.label, pages: [] };
+    for (const page of group.pages) {
+      for (const [aud, cells] of Object.entries(group.cells[page.id] ?? {})) {
+        out[aud].pages.push({ name: page.name, slots: cells.map((c) => c.slot) });
+      }
+    }
+  }
+  for (const c of Object.values(out)) c.pages.sort((a, b) => a.name.localeCompare(b.name, "nl"));
+  return out;
+}
