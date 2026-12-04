@@ -94,6 +94,7 @@ import {
 } from "../mappers/statamic";
 import { isContextSlotBlockType } from "../mappers/statamic/context-slot-block";
 import { StatamicClient, createStatamicClient } from "./statamic-client";
+import { mapStatamicNavItem } from "./statamic-nav-item";
 import { logger } from "@/lib/logger";
 import { adaptiveItemToProofItem, adaptiveItemToFeatureItem, adaptiveCtasToButtons } from "@/lib/blocks/adaptive-item-to-block";
 import { adaptiveVariantToConversionData, adaptiveVariantToNotificationData } from "@/lib/blocks/adaptive-variant-to-overlay";
@@ -1180,23 +1181,15 @@ export class StatamicProvider implements CMSProvider {
           ),
         ];
         if (uniqueHandles.length > 0) {
-          // Helper: map a raw nav tree item to NavigationItemData.
-          const mapNavItemSimple = (item: import("./statamic-client").StatamicNavTreeItem): import("../types").NavigationItemData => ({
-            id:            item.id,
-            label:         item.title,
-            href:          item.url,
-            openInNewTab:  false,
-            headerVariant: item.header_variant ?? null,
-            ...(item.children && item.children.length > 0
-              ? { children: item.children.map(mapNavItemSimple) }
-              : {}),
-          });
+          // Section menus get the same rich mapping as the main menu, so their
+          // dropdowns can show card images, descriptions and a CTA card.
+          const sectionCmsBaseUrl = process.env.STATAMIC_API_URL ?? "";
           type NavEntry = [string, import("../types").NavigationItemData[]];
           const results: NavEntry[] = await Promise.all(
             uniqueHandles.map(async (handle): Promise<NavEntry> => {
               try {
                 const tree = await this.client.fetchNavTree(handle);
-                return [handle, tree.map(mapNavItemSimple)];
+                return [handle, tree.map((i) => mapStatamicNavItem(i, sectionCmsBaseUrl))];
               } catch {
                 return [handle, []];
               }
@@ -1218,63 +1211,11 @@ export class StatamicProvider implements CMSProvider {
       try {
         const navTree = await this.client.fetchNavTree("main_nav");
         if (navTree.length > 0) {
-          // Recursive mapper so nested children (sub-pages, mega-menu items)
-          // are preserved in the NavigationItemData tree.  Without this, all
-          // nav components (NavFlyout, NavMega, NavMegaRich) render a flat row
-          // of plain links with no dropdown panels.
-          type NavItemData = {
-            id: string; label: string; href: string;
-            openInNewTab: boolean; headerVariant: string | null;
-            description?: string;
-            imageUrl?: string;
-            imageUrlHover?: string;
-            megaShowImage?: boolean;
-            megaShowDescription?: boolean;
-            dropdownStyle?: "mega" | "simple";
-            megaCta?: import("../types").MegaMenuCtaData;
-            children?: NavItemData[];
-          };
-          // Assets are served at {cmsBaseUrl}/assets/{filename} in Statamic.
-          const cmsBaseUrl = (process.env.STATAMIC_API_URL ?? "").replace(/\/$/, "");
-          // The file reader yields a bare filename; the REST API yields an
-          // absolute permalink or a root-relative "/assets/..." path. Resolve all
-          // three to an absolute URL.
-          const assetUrl = (f: string): string =>
-            /^https?:\/\//.test(f) ? f
-              : f.startsWith("/")  ? `${cmsBaseUrl}${f}`
-              : `${cmsBaseUrl}/assets/${f}`;
-          const mapNavItem = (item: import("./statamic-client").StatamicNavTreeItem): NavItemData => ({
-            id:            item.id,
-            label:         item.title,
-            href:          item.url,
-            openInNewTab:  false,
-            headerVariant: item.header_variant ?? null,
-            ...(item.excerpt    ? { description: item.excerpt }                                    : {}),
-            ...(item.imageFile      ? { imageUrl: assetUrl(item.imageFile) }           : {}),
-            ...(item.imageFileHover ? { imageUrlHover: assetUrl(item.imageFileHover) } : {}),
-            ...(item.showMegaImage !== undefined       ? { megaShowImage: item.showMegaImage }             : {}),
-            ...(item.showMegaDescription !== undefined ? { megaShowDescription: item.showMegaDescription } : {}),
-            ...(item.dropdownStyle ? { dropdownStyle: item.dropdownStyle } : {}),
-            ...(item.megaCta
-              ? { megaCta: {
-                  position: item.megaCta.position,
-                  heading:  item.megaCta.heading,
-                  href:     item.megaCta.url,
-                  ...(item.megaCta.text  ? { text: item.megaCta.text }      : {}),
-                  ...(item.megaCta.label ? { ctaLabel: item.megaCta.label } : {}),
-                  ...(item.megaCta.newTab ? { openInNewTab: true }          : {}),
-                  ...(item.megaCta.imageFile
-                    ? { imageUrl: /^https?:\/\//.test(item.megaCta.imageFile)
-                        ? item.megaCta.imageFile
-                        : `${cmsBaseUrl}/assets/${item.megaCta.imageFile}` }
-                    : {}),
-                } }
-              : {}),
-            ...(item.children && item.children.length > 0
-              ? { children: item.children.map(mapNavItem) }
-              : {}),
-          });
-          mainNavigation = navTree.map(mapNavItem);
+          // Recursive mapper (mapStatamicNavItem) so nested children (sub-pages,
+          // mega-menu items) are preserved. Without them, all nav components
+          // (NavFlyout, NavMega, NavMegaRich) render a flat row of plain links.
+          const cmsBaseUrl = process.env.STATAMIC_API_URL ?? "";
+          mainNavigation = navTree.map((i) => mapStatamicNavItem(i, cmsBaseUrl));
         }
       } catch {
         // Non-fatal — nav tree may not be populated yet; grid fallback is used.
