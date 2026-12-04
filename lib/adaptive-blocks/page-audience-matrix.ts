@@ -1,0 +1,194 @@
+/**
+ * Pages against audiences: which page section has its own text for which
+ * audience.
+ *
+ * A page's own blocks (`hero_page_functies`, `feature_page_functies`,
+ * `cta_page_functies`) file their variants under the hero key a rule picks for
+ * an audience (`hero_role_bureau`). Reading those blocks one at a time hides
+ * the picture; this lays them out as one grid per set of pages that share
+ * audiences: a row per page, a column per audience, and in each cell the
+ * sections of that page with a variant for that audience.
+ *
+ * The customer pages and the careers pages speak to different audiences, so
+ * they come out as separate grids instead of one wide grid that is mostly
+ * empty. Pages whose sections have no variants are listed apart.
+ *
+ * Pure: no I/O.
+ */
+
+import { isPageOwnedSlotKey } from "@/lib/page-hero-key";
+import type { AdaptiveVariantEntry } from "@/cms/types";
+import type { RuleUsageRef } from "./rules-usage";
+
+interface MatrixBlock {
+  key:               string;
+  label?:            string | null;
+  adaptiveVariants?: readonly AdaptiveVariantEntry[];
+}
+
+/** One page section with a variant for one audience. */
+export interface MatrixCell {
+  slot:     string;
+  blockKey: string;
+  variant:  AdaptiveVariantEntry;
+}
+
+export interface MatrixPage {
+  /** The part of the key after `<slot>_page_`, e.g. "hoe_het_werkt". */
+  id:     string;
+  name:   string;
+  /** The page's own sections, in slot order. */
+  blocks: Array<{ slot: string; blockKey: string }>;
+}
+
+export interface MatrixAudience {
+  /** The hero key a rule picks for this audience, e.g. "hero_role_bureau". */
+  key:           string;
+  label:         string;
+  /** Fires in the window of the rules that pick it. Null when there are no counts. */
+  picked:        number | null;
+  inDefaultPlan: boolean;
+}
+
+export interface MatrixGroup {
+  pages:     MatrixPage[];
+  audiences: MatrixAudience[];
+  /** cells[pageId][audienceKey] → the sections with a variant, in slot order. */
+  cells:     Record<string, Record<string, MatrixCell[]>>;
+  /** Filled cells of all cells. */
+  filled:    number;
+}
+
+export interface PageAudienceMatrix {
+  groups: MatrixGroup[];
+  /** Pages with their own sections but no variant in any of them. */
+  bare:   MatrixPage[];
+}
+
+/** "hoe_het_werkt" → "Hoe het werkt". */
+export function pageNameFromId(id: string): string {
+  const words = id.replace(/_+/g, " ").trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : id;
+}
+
+/** The first word of a label groups audiences: "Rol", "Fase", "Drijfveer". */
+function family(label: string): string {
+  return label.trim().split(/\s+/)[0]?.toLowerCase() ?? "";
+}
+
+export function buildPageAudienceMatrix(
+  slotOrder: readonly string[],
+  blocks:    readonly MatrixBlock[],
+  ruleUsage: Readonly<Record<string, readonly RuleUsageRef[]>>,
+  fires:     Readonly<Record<string, number>> | null,
+): PageAudienceMatrix {
+  const slotRank = new Map(slotOrder.map((s, i) => [s, i]));
+
+  // ── Pages and their sections ───────────────────────────────────────────────
+  const pages = new Map<string, MatrixPage>();
+  const cells: Record<string, Record<string, MatrixCell[]>> = {};
+  const labels = new Map<string, Map<string, number>>(); // audience → label → uses
+
+  for (const block of blocks) {
+    const slot = slotOrder.find((s) => isPageOwnedSlotKey(s, block.key));
+    if (!slot) continue;
+    const id = block.key.slice(`${slot}_page_`.length);
+    if (!id) continue;
+
+    const page = pages.get(id) ?? { id, name: pageNameFromId(id), blocks: [] };
+    page.blocks.push({ slot, blockKey: block.key });
+    pages.set(id, page);
+
+    for (const variant of block.adaptiveVariants ?? []) {
+      const aud = variant?.variantKey;
+      if (!aud) continue;
+      const row = (cells[id] ??= {});
+      (row[aud] ??= []).push({ slot, blockKey: block.key, variant });
+      const label = variant.label?.trim();
+      if (label) {
+        const counts = labels.get(aud) ?? new Map<string, number>();
+        counts.set(label, (counts.get(label) ?? 0) + 1);
+        labels.set(aud, counts);
+      }
+    }
+  }
+
+  const bySlot = (a: { slot: string }, b: { slot: string }) =>
+    (slotRank.get(a.slot) ?? 99) - (slotRank.get(b.slot) ?? 99);
+  for (const page of pages.values()) page.blocks.sort(bySlot);
+  for (const row of Object.values(cells)) for (const list of Object.values(row)) list.sort(bySlot);
+
+  // ── Pages that share an audience belong to one grid (union-find) ───────────
+  const parent = new Map<string, string>();
+  const find = (x: string): string => {
+    let root = x;
+    while (parent.get(root) !== root) root = parent.get(root)!;
+    parent.set(x, root);
+    return root;
+  };
+  const withVariants = [...pages.keys()].filter((id) => Object.keys(cells[id] ?? {}).length > 0);
+  for (const id of withVariants) parent.set(id, id);
+  const firstPageOf = new Map<string, string>();
+  for (const id of withVariants) {
+    for (const aud of Object.keys(cells[id])) {
+      const other = firstPageOf.get(aud);
+      if (other === undefined) firstPageOf.set(aud, id);
+      else parent.set(find(id), find(other));
+    }
+  }
+
+  const audienceLabel = (aud: string): string => {
+    const counts = labels.get(aud);
+    if (!counts) return aud;
+    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0][0];
+  };
+  const audienceReach = (aud: string) => {
+    const refs = ruleUsage[aud] ?? [];
+    return {
+      picked:        fires ? refs.reduce((n, r) => n + (r.isDefault ? 0 : fires[r.ruleId] ?? 0), 0) : null,
+      inDefaultPlan: refs.some((r) => r.isDefault),
+    };
+  };
+
+  const byName = (a: MatrixPage, b: MatrixPage) => a.name.localeCompare(b.name, "nl");
+  const members = new Map<string, string[]>();
+  for (const id of withVariants) {
+    const root = find(id);
+    members.set(root, [...(members.get(root) ?? []), id]);
+  }
+
+  const groups: MatrixGroup[] = [...members.values()].map((ids) => {
+    const groupPages = ids.map((id) => pages.get(id)!).sort(byName);
+    const groupCells: Record<string, Record<string, MatrixCell[]>> = {};
+    const useCount = new Map<string, number>();
+    for (const id of ids) {
+      groupCells[id] = cells[id];
+      for (const aud of Object.keys(cells[id])) useCount.set(aud, (useCount.get(aud) ?? 0) + 1);
+    }
+
+    // Audiences side by side per family (all the "Rol" ones, then all the
+    // "Fase" ones), the family used most first, within it the audience used most.
+    const audiences = [...useCount.keys()].map((key) => ({ key, label: audienceLabel(key), ...audienceReach(key) }));
+    const familyUse = new Map<string, number>();
+    for (const a of audiences) familyUse.set(family(a.label), (familyUse.get(family(a.label)) ?? 0) + useCount.get(a.key)!);
+    audiences.sort((a, b) =>
+      (familyUse.get(family(b.label))! - familyUse.get(family(a.label))!)
+      || family(a.label).localeCompare(family(b.label))
+      || (useCount.get(b.key)! - useCount.get(a.key)!)
+      || a.label.localeCompare(b.label, "nl"),
+    );
+
+    return {
+      pages:  groupPages,
+      audiences,
+      cells:  groupCells,
+      filled: [...useCount.values()].reduce((n, c) => n + c, 0),
+    };
+  });
+
+  // The biggest grid first.
+  groups.sort((a, b) => b.pages.length * b.audiences.length - a.pages.length * a.audiences.length);
+
+  const bare = [...pages.values()].filter((p) => !withVariants.includes(p.id)).sort(byName);
+  return { groups, bare };
+}

@@ -18,6 +18,9 @@
  * of a visitor (lib/adaptive-blocks/block-overview.ts), and a filter shows the
  * ones nothing picked.
  *
+ * A second view, "Pages × audiences", lays the page sections out as a grid of
+ * pages against the audiences they have their own text for (PageAudienceMatrix).
+ *
  * Customize / Create open the edit drawer seeded with the platform-default
  * variant as an unsaved draft. NO tenant row is written on open: the drawer's
  * Save upserts on (key, tenant) and creates the tenant row only then. So a
@@ -38,6 +41,7 @@ import { saveSlotModesAction, type SaveSlotModesInput, type SlotModeFormValue } 
 import type { AdaptiveBlockData }                from "@/cms/types";
 import { resolveSlotBlocks, type BlockStatus, type ResolvedSlotBlock } from "@/lib/adaptive-blocks/resolve-slot-blocks";
 import { blockGroup, blockDisplayName, blockReach, type BlockGroup, type BlockReach } from "@/lib/adaptive-blocks/block-overview";
+import { PageAudienceMatrix } from "./PageAudienceMatrix";
 import type { TenantAdaptiveSlotSettings, TenantSlotMode, CustomAttributeDeclaration, CopyVariable } from "@/tenant/types";
 
 // ── Slot selection mode ─────────────────────────────────────────────────────────
@@ -740,6 +744,21 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
     try { window.localStorage.setItem(STORAGE_KEY, id); } catch { /* ignore */ }
   }, [STORAGE_KEY]);
 
+  // ── View: the slot tabs, or the grid of pages against audiences ─────────────
+  const VIEW_KEY = `mc-blocks-view-${tenantId}`;
+  const [view, setView] = useState<"slots" | "matrix">("slots");
+  useEffect(() => {
+    try {
+      if (window.localStorage.getItem(VIEW_KEY) === "matrix") setView("matrix");
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const selectView = useCallback((next: "slots" | "matrix") => {
+    setView(next);
+    try { window.localStorage.setItem(VIEW_KEY, next); } catch { /* ignore */ }
+  }, [VIEW_KEY]);
+  const slotOrder = useMemo(() => slots.map((s) => s.id), [slots]);
+
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   function onTabKeyDown(e: ReactKeyboardEvent<HTMLButtonElement>, idx: number) {
     let next = idx;
@@ -770,6 +789,38 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
 
   return (
     <>
+      {/* ── View switch ───────────────────────────────────────────────────── */}
+      <div className="mb-4 flex">
+        <div role="group" aria-label="View" className="inline-flex rounded-lg border border-neutral-200 bg-neutral-50 p-0.5 text-xs font-medium">
+          {([["slots", "By slot"], ["matrix", "Pages × audiences"]] as const).map(([value, text]) => (
+            <button
+              key={value}
+              type="button"
+              aria-pressed={view === value}
+              onClick={() => selectView(value)}
+              className={`rounded-md px-3 py-1.5 transition-colors ${
+                view === value ? "bg-white text-neutral-900 shadow-sm ring-1 ring-neutral-200" : "text-neutral-500 hover:text-neutral-800"
+              }`}
+            >
+              {text}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {view === "matrix" ? (
+        <div className="mt-5">
+          <PageAudienceMatrix
+            tenantId={tenantId}
+            slotOrder={slotOrder}
+            allBlocks={allBlocks}
+            ruleUsage={ruleUsage}
+            ruleFires={ruleFires}
+            windowDays={fireWindowDays}
+            onPreview={setPreviewing}
+          />
+        </div>
+      ) : (<>
       {/* ── Slot tabs ─────────────────────────────────────────────────────── */}
       <div role="tablist" aria-label="Block slots" data-tour="blocks-slots" className="flex flex-wrap gap-1 border-b border-neutral-200">
         {slots.map((slot, idx) => {
@@ -831,6 +882,7 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
           />
         </div>
       )}
+      </>)}
 
       {/* Slot-mode save bar — appears once a mode changes */}
       {(modesDirty || modeStatus !== "idle") && (
