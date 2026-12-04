@@ -13,6 +13,7 @@ import "server-only";
 import { getDb }  from "@/data/db";
 import { logger } from "@/lib/logger";
 import { listAdaptiveBlocks } from "@/lib/adaptive-blocks/adaptive-blocks-store";
+import { isPageOwnedSlotKey } from "@/lib/page-hero-key";
 
 /** The slot types the rule plan can point at by key. */
 export const PLATFORM_VARIANT_SLOTS = ["hero", "proof", "cta"] as const;
@@ -62,18 +63,47 @@ export function groupTenantVariantRows(rows: ContentRow[], tenantId: string): Te
  * (hero_company_recognised, hero_plaats_veenendaal, hero_after_hours); without
  * them in the catalogue the editor rejected the whole saved config and showed
  * the seed instead.
+ *
+ * Two more kinds of key count, for the same reason (owner, 4 Dec 2026: the
+ * editor showed the seed again because werken-bij rules point at them):
+ *
+ *   - an audience key that exists only inside page sections. A page's own
+ *     block files its variants under the hero key a rule picks for an audience
+ *     (lib/page-hero-key.ts), and that key need not be a block of its own:
+ *     `hero_werkenbij_dichtbij` is only a variant of the werken-bij heroes.
+ *   - the platform's adaptive blocks (`hero_careers_motivation_*`), which every
+ *     tenant inherits; pass them in with the tenant's own.
  */
 export function groupAdaptiveBlockRows(
-  blocks:   { key: string; isActive?: boolean; defaultVariant?: unknown }[],
+  blocks:   { key: string; isActive?: boolean; defaultVariant?: unknown; adaptiveVariants?: readonly { variantKey?: string; label?: string }[] }[],
   tenantId: string,
 ): TenantVariantRows {
   const out: TenantVariantRows = { hero: [], proof: [], cta: [] };
+  const seen: Record<PlatformVariantSlot, Set<string>> = { hero: new Set(), proof: new Set(), cta: new Set() };
+  const add = (slot: PlatformVariantSlot, key: string, label: string) => {
+    if (seen[slot].has(key)) return;
+    seen[slot].add(key);
+    out[slot].push({ key, label, tenantId });
+  };
   for (const b of blocks) {
     if (b.isActive === false || typeof b.key !== "string") continue;
     const slot = b.key.split("_")[0] as PlatformVariantSlot;
     if (!PLATFORM_VARIANT_SLOTS.includes(slot)) continue;
     const content = (b.defaultVariant && typeof b.defaultVariant === "object") ? b.defaultVariant as Record<string, unknown> : null;
-    out[slot].push({ key: b.key, label: labelForVariant(b.key, content), tenantId });
+    add(slot, b.key, labelForVariant(b.key, content));
+  }
+  // Audience keys from the variants of page sections, in any slot.
+  for (const b of blocks) {
+    if (b.isActive === false || typeof b.key !== "string") continue;
+    const blockSlot = b.key.split("_")[0];
+    if (!isPageOwnedSlotKey(blockSlot, b.key)) continue;
+    for (const v of b.adaptiveVariants ?? []) {
+      const key = v?.variantKey;
+      if (typeof key !== "string" || !key) continue;
+      const slot = key.split("_")[0] as PlatformVariantSlot;
+      if (!PLATFORM_VARIANT_SLOTS.includes(slot)) continue;
+      add(slot, key, v.label?.trim() || key);
+    }
   }
   for (const slot of PLATFORM_VARIANT_SLOTS) out[slot].sort((a, b) => a.key.localeCompare(b.key));
   return out;
@@ -100,7 +130,8 @@ export async function fetchTenantOwnVariants(tenantId: string | null): Promise<T
   if (!tenantId) return { hero: [], proof: [], cta: [] };
   const [pcc, blocks] = await Promise.all([
     fetchPlatformTenantVariants(tenantId),
-    listAdaptiveBlocks(tenantId, false).catch(() => []),
+    // With the platform's blocks: the tenant inherits them, and its rules may name them.
+    listAdaptiveBlocks(tenantId, true).catch(() => []),
   ]);
   return mergeTenantVariantRows(pcc, groupAdaptiveBlockRows(blocks, tenantId));
 }
