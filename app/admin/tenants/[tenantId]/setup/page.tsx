@@ -23,6 +23,7 @@ import { isVercelConfigured, getVercelRecommendedCname } from "@/lib/vercel-doma
 import { TenantSetupFlow, type SetupFlowDomain } from "@/components/admin/TenantSetupFlow";
 import { DEMO_DOMAIN_SUFFIX, provisioningSlug } from "@/lib/provisioning/cms-provisioner";
 import { getPackageDefinition } from "@/tenant/packages";
+import { dnsPointsAtVercel } from "@/lib/dns-points-at-vercel";
 import Link                      from "next/link";
 import { getPlatformSanitySettings, getPlatformForgeSettings, forgeFlags } from "@/platform/platform-store";
 import { TenantReadinessChecklist } from "@/components/admin/TenantReadinessChecklist";
@@ -90,8 +91,13 @@ export default async function TenantSetupPage({
   const flowDomain: SetupFlowDomain | null = domainRow
     ? { id: domainRow.id, hostname: domainRow.hostname, status: domainRow.status }
     : null;
+  // DNS is done when the DNS says so, not when the domain row says "active":
+  // the rollout writes the row as active before any record exists.
+  const dnsPoints = showDeployPanel && flowDomain
+    ? (await dnsPointsAtVercel(flowDomain.hostname)).points
+    : false;
   let cnameTarget: string | null = null;
-  if (showDeployPanel && flowDomain && flowDomain.status !== "active" && isVercelConfigured()) {
+  if (showDeployPanel && flowDomain && !dnsPoints && isVercelConfigured()) {
     const lookup = await getVercelRecommendedCname(flowDomain.hostname).catch(() => null);
     cnameTarget = lookup && lookup.ok ? lookup.cname : null;
   }
@@ -120,6 +126,7 @@ export default async function TenantSetupPage({
           statamicBaseUrl={tenant.cms?.statamicBaseUrl ?? null}
           siteInitializedAt={tenant.siteInitializedAt ?? null}
           domain={flowDomain}
+          dnsPoints={dnsPoints}
           expectedHost={flowDomain?.hostname ?? expectedHost}
           cnameTarget={cnameTarget}
         >
