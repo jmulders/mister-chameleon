@@ -21,6 +21,7 @@ import { getTenantById }    from "@/tenant/server";
 import { listDomainsForTenant } from "@/tenant/domain-store";
 import { isVercelConfigured, getVercelRecommendedCname, loadVercelCredentials } from "@/lib/vercel-domains";
 import { TenantSetupFlow, type SetupFlowDomain } from "@/components/admin/TenantSetupFlow";
+import { QuickSiteInit } from "@/components/admin/QuickSiteInit";
 import { DEMO_DOMAIN_SUFFIX, provisioningSlug } from "@/lib/provisioning/cms-provisioner";
 import { getPackageDefinition } from "@/tenant/packages";
 import { dnsPointsAtVercel } from "@/lib/dns-points-at-vercel";
@@ -131,7 +132,16 @@ export default async function TenantSetupPage({
           expectedHost={flowDomain?.hostname ?? expectedHost}
           cnameTarget={cnameTarget}
         >
-          <CreateSitePanel tenantId={tenantId} siteInitializedAt={tenant.siteInitializedAt} />
+          <QuickSiteInit tenantId={tenantId} />
+          <details className="group mt-4 rounded-lg border border-neutral-200 bg-white">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-600">
+              <span aria-hidden="true" className="text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+              Choose the pages and modules yourself
+            </summary>
+            <div className="border-t border-neutral-100 p-3">
+              <CreateSitePanel tenantId={tenantId} siteInitializedAt={tenant.siteInitializedAt} />
+            </div>
+          </details>
         </TenantSetupFlow>
       )}
 
