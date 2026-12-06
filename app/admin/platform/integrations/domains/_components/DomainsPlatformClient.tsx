@@ -194,6 +194,14 @@ export function DomainsPlatformClient({
             placeholder="e.g. team_abc123"
             hint="Your Vercel team ID (from the Vercel dashboard → Settings → General). Leave blank for personal accounts."
           />
+          {teamId.trim() !== "" && !/^team_[A-Za-z0-9]+$/.test(teamId.trim()) && (
+            <p className="-mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {teamId.trim().startsWith("prj_")
+                ? "This is a project id (prj_…), not a team id. Vercel refuses requests with it. "
+                : "A Vercel team id starts with team_. "}
+              Replace it with the Team ID from Vercel → your team → Settings → General, or leave it empty for a personal account. Until then it is not sent.
+            </p>
+          )}
           <SecretField
             label="API token"
             value={apiToken}

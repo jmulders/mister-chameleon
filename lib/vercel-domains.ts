@@ -114,6 +114,21 @@ function getProjectId(): string | undefined {
   return process.env.VERCEL_PROJECT_ID || undefined;
 }
 
+/**
+ * A Vercel team id starts with "team_". Anything else is not sent as a team:
+ * a project id ("prj_…") had ended up in the stored Team ID field (owner,
+ * 6 Dec 2026), and Vercel refuses a request with a wrong team. Personal
+ * accounts have no team at all.
+ */
+export function isVercelTeamId(value: string | null | undefined): value is string {
+  return typeof value === "string" && /^team_[A-Za-z0-9]+$/.test(value.trim());
+}
+
+/** The team id to send, or undefined when the value is not a team id. */
+function teamOrNone(value: string | null | undefined): string | undefined {
+  return isVercelTeamId(value) ? value.trim() : undefined;
+}
+
 /** One way to call the API: a token and the team it belongs to. */
 export interface VercelCredentials {
   token:   string;
@@ -142,8 +157,8 @@ export function buildCredentialCandidates(
   const push = (c: VercelCredentials) => {
     if (!list.some((x) => x.token === c.token && (x.teamId ?? "") === (c.teamId ?? ""))) list.push(c);
   };
-  if (stored?.apiToken) push({ token: stored.apiToken, teamId: stored.teamId || env.teamId || undefined, source: "settings" });
-  if (env.token) push({ token: env.token, teamId: env.teamId || undefined, source: "env" });
+  if (stored?.apiToken) push({ token: stored.apiToken, teamId: teamOrNone(stored.teamId) ?? teamOrNone(env.teamId), source: "settings" });
+  if (env.token) push({ token: env.token, teamId: teamOrNone(env.teamId), source: "env" });
   return list;
 }
 
@@ -231,7 +246,14 @@ export async function testVercelConnection(): Promise<
     const body = await r.resp.json().catch(() => ({})) as Record<string, unknown>;
     if (!r.resp.ok) {
       const err = body.error as Record<string, unknown> | undefined;
-      return { ok: false, error: `${(err?.message as string | undefined) ?? `Vercel API error ${r.resp.status}`} (tried ${r.source === "env" ? "every token, last the env token" : "the stored token"})` };
+      const ignored = [
+        process.env.VERCEL_TEAM_ID && !isVercelTeamId(process.env.VERCEL_TEAM_ID) ? "VERCEL_TEAM_ID in the env" : null,
+      ].filter(Boolean);
+      return {
+        ok: false,
+        error: `${(err?.message as string | undefined) ?? `Vercel API error ${r.resp.status}`} (tried ${r.source === "env" ? "every token, last the env token" : "the stored token"})`
+          + (ignored.length ? `. Not sent as a team because it does not start with "team_": ${ignored.join(", ")}.` : ""),
+      };
     }
     return { ok: true, source: r.source, projectName: String(body.name ?? projectId) };
   } catch (err) {
