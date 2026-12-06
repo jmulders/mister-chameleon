@@ -23,6 +23,7 @@ import { listDesignEffectSets }      from "@/lib/design-effect-sets/effect-sets-
 import { getRuleFireStats }          from "@/lib/observability/rule-fire-store";
 import { getFormDefinition, isFormKey } from "@/forms";
 import { TenantBlocksClient }        from "./_components/TenantBlocksClient";
+import { ImportBundlePanel }         from "./_components/ImportBundlePanel";
 
 interface Props {
   params: Promise<{ tenantId: string }>;
@@ -119,6 +120,9 @@ export default async function TenantBlocksPage({ params, searchParams }: Props) 
           Generate variant
         </Link>
       </div>
+
+      {/* Set up a tenant from a JSON bundle instead of SQL */}
+      <ImportBundlePanel tenantId={tenantId} />
 
       {/* Error */}
       {!result.ok && (
