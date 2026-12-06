@@ -42,6 +42,12 @@ interface Props {
   domain:            SetupFlowDomain | null;
   /** The DNS of the domain points at the platform (checked by the page, not the row status). */
   dnsPoints:         boolean;
+  /**
+   * After Initialize site: the page slugs it should have written, those the
+   * CMS does not serve, and whether the CMS could be read at all. Null before
+   * the site is initialized.
+   */
+  pageCheck?:        { expected: string[]; missing: string[]; reachable: boolean } | null;
   /** The host the tenant's domain will have, also before step 2 made the row. */
   expectedHost:      string;
   /** The CNAME target Vercel recommends for the domain, when known. */
@@ -112,7 +118,7 @@ function Copyable({ value }: { value: string }) {
 }
 
 export function TenantSetupFlow({
-  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, domain, dnsPoints, expectedHost, cnameTarget, children,
+  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, domain, dnsPoints, pageCheck = null, expectedHost, cnameTarget, children,
 }: Props) {
   const router = useRouter();
   const [rollout, setRollout] = useState<RolloutResult | null>(null);
@@ -123,7 +129,10 @@ export function TenantSetupFlow({
   const envReady  = Boolean(statamicBaseUrl) || rollout?.status === "ready";
   // Only what the DNS says counts: the rollout marks the domain row active at once.
   const dnsReady  = dnsPoints || dns?.verified === true;
-  const siteReady = Boolean(siteInitializedAt);
+  // Done only when the chosen pages are in the CMS. When the CMS cannot be read
+  // the run counts, with a note; when pages are missing it does not.
+  const pagesMissing = pageCheck?.reachable ? pageCheck.missing : [];
+  const siteReady = Boolean(siteInitializedAt) && pagesMissing.length === 0;
 
   const host       = domain?.hostname ?? expectedHost;
   const dnsName    = rollout?.dnsHost ?? host.replace(/\.misterchameleon\.nl$/, "");
@@ -270,9 +279,17 @@ export function TenantSetupFlow({
           n={4}
           title="Initialize the site"
           state={state(siteReady, envReady)}
-          summary={siteReady
-            ? "Pages, modules and adaptive blocks are in place. You can run it again below."
-            : "Pick the kind of site and whether pages start empty. Can already be done while DNS is on its way."}
+          summary={pagesMissing.length > 0
+            ? <span className="text-amber-700">
+                Initialize site ran, but {pagesMissing.length} of {pageCheck?.expected.length ?? pagesMissing.length} pages are not in Statamic: {pagesMissing.join(", ")}. Run it again below.
+              </span>
+            : siteReady
+              ? (pageCheck && !pageCheck.reachable
+                  ? "Initialize site ran. Statamic could not be read just now to check the pages."
+                  : pageCheck
+                    ? `All ${pageCheck.expected.length} pages are in Statamic. You can run it again below.`
+                    : "Pages, modules and adaptive blocks are in place. You can run it again below.")
+              : "Pick the kind of site and whether pages start empty. Can already be done while DNS is on its way."}
         >
           {children}
         </StepCard>
