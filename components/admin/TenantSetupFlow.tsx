@@ -23,7 +23,7 @@
 import { useState, useTransition, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { rolloutTenantSiteAction, type RolloutResult } from "@/app/admin/tenants/[tenantId]/actions";
-import { checkDomainAction } from "@/app/admin/tenants/[tenantId]/domain-actions";
+import { checkDomainDnsAction } from "@/app/admin/tenants/[tenantId]/domain-actions";
 
 export interface SetupFlowDomain {
   id:       number;
@@ -39,6 +39,8 @@ interface Props {
   siteInitializedAt: string | null;
   /** The tenant's demo/primary domain row, once step 2 has made it. */
   domain:            SetupFlowDomain | null;
+  /** The DNS of the domain points at the platform (checked by the page, not the row status). */
+  dnsPoints:         boolean;
   /** The host the tenant's domain will have, also before step 2 made the row. */
   expectedHost:      string;
   /** The CNAME target Vercel recommends for the domain, when known. */
@@ -99,21 +101,24 @@ function Copyable({ value }: { value: string }) {
 }
 
 export function TenantSetupFlow({
-  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, domain, expectedHost, cnameTarget, children,
+  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, domain, dnsPoints, expectedHost, cnameTarget, children,
 }: Props) {
   const router = useRouter();
   const [rollout, setRollout] = useState<RolloutResult | null>(null);
   const [rolling, startRollout] = useTransition();
-  const [dns, setDns] = useState<{ verified: boolean; error?: string } | null>(null);
+  const [dns, setDns] = useState<{ verified: boolean; found?: string[]; error?: string } | null>(null);
   const [checking, startCheck] = useTransition();
 
   const envReady  = Boolean(statamicBaseUrl) || rollout?.status === "ready";
-  const dnsReady  = domain?.status === "active" || dns?.verified === true;
+  // Only what the DNS says counts: the rollout marks the domain row active at once.
+  const dnsReady  = dnsPoints || dns?.verified === true;
   const siteReady = Boolean(siteInitializedAt);
 
   const host       = domain?.hostname ?? expectedHost;
   const dnsName    = rollout?.dnsHost ?? host.replace(/\.misterchameleon\.nl$/, "");
-  const dnsValue   = rollout?.dnsCnameValue ?? cnameTarget;
+  // The legacy target always works when Vercel gives no project-specific one.
+  const dnsValue   = rollout?.dnsCnameValue ?? cnameTarget ?? "cname.vercel-dns.com";
+  const vercelRefused = (rollout?.warnings ?? []).some((w) => /Vercel domain add failed/i.test(w));
   const cpUrl      = rollout?.cpUrl ?? (statamicBaseUrl ? `${statamicBaseUrl.replace(/\/$/, "")}/cp` : null);
   const publicUrl  = `https://${host}`;
 
@@ -132,9 +137,9 @@ export function TenantSetupFlow({
     if (!domain) return;
     setDns(null);
     startCheck(async () => {
-      const r = await checkDomainAction(domain.id, tenantId);
-      setDns(r.ok ? { verified: r.verified } : { verified: false, error: r.error });
-      if (r.ok && r.verified) router.refresh();
+      const r = await checkDomainDnsAction(tenantId, domain.hostname);
+      setDns(r.ok ? { verified: r.points, found: r.found } : { verified: false, error: r.error });
+      if (r.ok && r.points) router.refresh();
     });
   }
 
@@ -220,8 +225,16 @@ export function TenantSetupFlow({
                 <span className="text-neutral-500">Type</span><span className="font-mono text-neutral-800">CNAME</span>
                 <span className="text-neutral-500">Name</span><span><Copyable value={dnsName} /></span>
                 <span className="text-neutral-500">Points to</span>
-                <span>{dnsValue ? <Copyable value={dnsValue} /> : <span className="text-neutral-500">shown here after step 2</span>}</span>
+                <span><Copyable value={dnsValue} /></span>
               </div>
+              <p className="max-w-xl text-[11px] text-neutral-500">
+                The domain also has to be on the platform&apos;s Vercel project (Settings → Domains). Step 2 adds it when the Vercel token allows it.
+              </p>
+              {vercelRefused && (
+                <p className="max-w-xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  Vercel refused to add <span className="font-mono">{host}</span> (not authorized). Add it to the Vercel project yourself, or give the platform&apos;s Vercel token access to domains.
+                </p>
+              )}
               <div className="flex flex-wrap items-center gap-3">
                 <button
                   type="button"
@@ -231,7 +244,11 @@ export function TenantSetupFlow({
                 >
                   {checking ? "Checking…" : "Check DNS"}
                 </button>
-                {dns && !dns.verified && !dns.error && <span className="text-xs text-amber-700">Not there yet. A new record can take a few minutes up to an hour.</span>}
+                {dns && !dns.verified && !dns.error && (
+                  <span className="text-xs text-amber-700">
+                    Not there yet{dns.found && dns.found.length > 0 ? <> (it points to {dns.found.join(", ")})</> : null}. A new record can take a few minutes up to an hour.
+                  </span>
+                )}
                 {dns?.error && <span className="text-xs text-red-700">{dns.error}</span>}
               </div>
             </div>

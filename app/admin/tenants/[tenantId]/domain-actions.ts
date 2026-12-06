@@ -44,6 +44,7 @@ import {
 }                                        from "@/lib/vercel-domains";
 import type { TenantDomainRow }          from "@/data/types";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
+import { dnsPointsAtVercel }             from "@/lib/dns-points-at-vercel";
 
 // ── Result types ─────────────────────────────────────────────────────────────
 
@@ -373,4 +374,27 @@ export async function listDomainsAction(
     const message = err instanceof Error ? err.message : String(err);
     return { ok: false, error: `Failed to load domains: ${message}` };
   }
+}
+
+/**
+ * Does one of this tenant's domains actually point at the platform? Asks the
+ * DNS itself (a CNAME to Vercel's DNS, or an A record in Vercel's range), so it
+ * works also when the Vercel API is not available, and it does not trust the
+ * tenant_domains status, which the rollout sets to "active" straight away.
+ * Used by the DNS step of the guided setup.
+ */
+export async function checkDomainDnsAction(
+  tenantId: string,
+  hostname: string,
+): Promise<{ ok: true; points: boolean; found: string[] } | { ok: false; error: string }> {
+  await requireTenantAction(tenantId);
+  const host = hostname?.trim().toLowerCase();
+  if (!tenantId?.trim() || !host) return { ok: false, error: "tenantId and hostname are required." };
+  const domains = await listDomainsForTenant(tenantId);
+  if (!domains.some((d) => d.hostname === host)) {
+    return { ok: false, error: `"${host}" is not a domain of tenant "${tenantId}".` };
+  }
+  const result = await dnsPointsAtVercel(host);
+  if (result.points) revalidatePath(`/admin/tenants/${tenantId}/setup`);
+  return { ok: true, ...result };
 }
