@@ -31,6 +31,7 @@ import {
 } from "@/decision/rules/stored-rule";
 import { loadTenantRulesConfig, tenantRulesConfigKey, tenantRulesCacheTag } from "@/decision/rules/load-tenant-rules";
 import { generatePresetRulesConfig, mergePresetRules } from "@/decision/rules/generate-preset-rules";
+import { writeTenantRulesConfig } from "@/decision/rules/write-tenant-rules";
 import { getDb } from "@/data/db";
 import { fetchVariantCatalogue } from "@/decision/rules/fetch-variant-catalogue";
 import { buildTenantExport } from "@/lib/tenant-export/build-tenant-export";
@@ -185,50 +186,13 @@ export async function saveTenantRulesAction(
     };
   }
 
-  // Preserve rulesEnabled from the existing DB config when the incoming config
-  // doesn't include it (e.g. when the RulesEditor saves without knowing about
-  // the global toggle — which is managed separately via GlobalRulesToggle).
-  const incoming = config as StoredRulesConfig;
-  let preservedRulesEnabled: boolean | undefined = incoming.rulesEnabled;
-
-  if (preservedRulesEnabled === undefined) {
-    const existing = await loadTenantRulesConfig(tenantId, undefined, { allowUnknownVariantKeys: true });
-    if (existing?.rulesEnabled !== undefined) {
-      preservedRulesEnabled = existing.rulesEnabled;
-    }
-  }
-
-  // Stamp updatedAt server-side.
-  const toWrite: StoredRulesConfig = {
-    ...incoming,
-    ...(preservedRulesEnabled !== undefined ? { rulesEnabled: preservedRulesEnabled } : {}),
-    updatedAt: new Date().toISOString(),
-  };
-
-  const key = tenantRulesKey(tenantId);
-
-  // TS2769: the hand-authored Database type resolves the Insert row to `never`;
-  // same suppression used in app/dashboard/rules/actions.ts for the same table.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const { error } = await (getDb() as any)
-    .from("rules_config")
-    .upsert(
-      {
-        key,
-        config:     toWrite as unknown as Record<string, unknown>,
-        updated_at: toWrite.updatedAt,
-      },
-      { onConflict: "key" },
-    ) as { error: { message: string } | null };
-
-  if (error) {
-    const message = (error as { message: string }).message;
-    console.error(`[tenant-rules-actions] Failed to write rules for "${tenantId}":`, message);
-    return { ok: false, error: `Failed to save rules: ${message}` };
-  }
+  // Preserves rulesEnabled when the incoming config leaves it out (the
+  // RulesEditor saves without knowing about the GlobalRulesToggle), stamps
+  // updatedAt and expires the rules cache. Shared with the bundle import.
+  const written = await writeTenantRulesConfig(tenantId, config as StoredRulesConfig);
+  if (!written.ok) return { ok: false, error: written.error };
 
   revalidatePath(`/admin/tenants/${tenantId}/rules`);
-  revalidateTag(tenantRulesCacheTag(tenantId), {});
   return { ok: true };
 }
 
