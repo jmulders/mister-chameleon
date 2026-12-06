@@ -1312,6 +1312,10 @@ export class StatamicClient {
 
     if (this.apiKey) {
       headers["Authorization"] = `Bearer ${this.apiKey}`;
+      // The same token again in the header the template's write route also
+      // accepts: some web servers drop Authorization before PHP sees it, and
+      // the write then failed with a 401 that looked like a wrong token.
+      headers["X-MC-Write-Token"] = this.apiKey;
     }
 
     const response = await fetch(url, {
@@ -1328,13 +1332,32 @@ export class StatamicClient {
       throw new Error(
         `Statamic API error writing entry "${slug}" to "${collection}": ` +
           `HTTP ${response.status} ${response.statusText}` +
-          (body ? ` — ${body.slice(0, 200)}` : ""),
+          (body ? ` — ${body.slice(0, 200)}` : "") +
+          writeFailureHint(response.status, Boolean(this.apiKey)),
       );
     }
 
     const result = (await response.json()) as { data: { id: string; slug: string } };
     return { id: result.data.id, slug: result.data.slug };
   }
+}
+
+/**
+ * What a failed write most likely means, for the operator reading the error.
+ * The write route answers 401 for a wrong or missing token and 503 when the CMS
+ * has no token configured at all (see lib/statamic/cms-write-ready.ts).
+ */
+export function writeFailureHint(status: number, sentToken: boolean): string {
+  if (status === 401) {
+    return sentToken
+      ? ". The CMS rejected the write token: its MISTER_CHAMELEON_CMS_WRITE_TOKEN differs from the "
+        + "Statamic API key in Platform → CMS settings. Set the environment up again so both match."
+      : ". No write token was sent: set the Statamic API key in Platform → CMS settings.";
+  }
+  if (status === 503) {
+    return ". The CMS has no write token configured, or is still deploying.";
+  }
+  return "";
 }
 
 // ── Factory ───────────────────────────────────────────────────────────────
