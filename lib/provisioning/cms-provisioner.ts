@@ -1053,14 +1053,60 @@ export function buildContentOverlayCommands(opts: {
     // that would otherwise have succeeded over HTTPS.
     `if [ -n "\${STATAMIC_GIT_SSH_KEY:-}" ]; then git remote set-url origin ${sshUrl}; fi || true`,
 
-    `git fetch origin --prune || true`,
+    // Full history when the build cloned shallow: the selective overlay below
+    // needs the commit cms-content was based on. On a full clone --unshallow
+    // fails and the plain fetch runs instead.
+    `git fetch origin --prune --unshallow 2>/dev/null || git fetch origin --prune || true`,
 
-    // One checkout per path, each independent: a path that does not exist yet
-    // (or a cms-content branch that has never been pushed) must not stop the
-    // others. This is also what makes the very first deploy safe.
+    // Selective overlay: only what the CP itself changed.
+    ...buildSelectiveOverlayCommands(branch),
+
+    // Fallback, one checkout per path, each independent: a path that does not
+    // exist yet (or a cms-content branch that has never been pushed) must not
+    // stop the others. This is also what makes the very first deploy safe.
+    // Skipped when the selective overlay ran.
     ...CMS_CONTENT_PATHS.map(
-      (p) => `git checkout origin/${branch} -- ${p} 2>/dev/null || true`,
+      (p) => `[ -f "${SELECTIVE_MARKER}" ] || git checkout origin/${branch} -- ${p} 2>/dev/null || true`,
     ),
+  ];
+}
+
+/** Set inside .git (never committed) when the selective overlay ran. */
+const SELECTIVE_MARKER = "$(git rev-parse --git-dir)/mc-overlay-selective";
+
+/**
+ * Restore only the files the CP changed, not its whole snapshot.
+ *
+ * The CP commits on top of the commit the container was deployed from and
+ * force-pushes that to cms-content. So cms-content also holds every file the CP
+ * never touched, as it was at the last save. Checking out whole paths from it
+ * put that old state back over anything merged to main since: on the Frissel
+ * demo (6 Dec 2026) one CP save on the template's content made every later
+ * content commit to main lose to the template.
+ *
+ * Here the base is the commit cms-content and the deployed tree share
+ * (`git merge-base`). Only files the CP changed or deleted since that base come
+ * from cms-content; everything else stays as main has it. A file changed on
+ * both sides keeps the CP's version, so an editor's work is never lost.
+ *
+ * Without a common base (no cms-content yet, unrelated or shallow history) the
+ * marker is not set and the per-path fallback restores whole paths, as before.
+ *
+ * POSIX sh, no bash-isms: the build runner's shell is not known. Paths come one
+ * per line with core.quotePath off, so only a name with a newline, tab, quote
+ * or backslash in it would be skipped, and none of Statamic's are.
+ */
+export function buildSelectiveOverlayCommands(branch: string = DEFAULT_CONTENT_BRANCH): string[] {
+  const ref   = `origin/${branch}`;
+  const paths = CMS_CONTENT_PATHS.join(" ");
+  const diff  = (filter: string) =>
+    `git -c core.quotePath=false diff --no-renames --name-only --diff-filter=${filter} "$base" ${ref} -- ${paths}`;
+  return [
+    `rm -f "${SELECTIVE_MARKER}" || true`,
+    `if base=$(git merge-base HEAD ${ref} 2>/dev/null); then `
+      + `${diff("d")} | while IFS= read -r f; do git checkout ${ref} -- "$f" || true; done; `
+      + `${diff("D")} | while IFS= read -r f; do git rm -q --ignore-unmatch -- "$f" || true; done; `
+      + `touch "${SELECTIVE_MARKER}"; fi || true`,
   ];
 }
 
