@@ -105,7 +105,7 @@ import { THEME_SESSION_COOKIE }            from "@/lib/theme-session";
 import { isThemePresetKey }                from "@/design-system/theme/presets";
 import type { ThemePresetKey }             from "@/design-system/theme/presets";
 import { buildTenantStagedEnrichers }      from "@/lib/enrichment/tenant-staged-enrichers";
-import { buildHomepagePageConfig }         from "@/page-config/assemblers/homepage";
+import { buildHomepagePageConfig, homepageOwnedSlotKeys } from "@/page-config/assemblers/homepage";
 import {
   getCmsCacheStats,
   CMS_CACHE_ENABLED,
@@ -860,11 +860,23 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
   }
 
   // ── Experience composition ────────────────────────────────────────────────
+  //
+  // Core slots the home page fills from its own block: the plan's key names a
+  // variant of that block there, so the composer must not fall back for want
+  // of a standalone block under that key.
+  const ownedSlotKeys = homepageOwnedSlotKeys(filterSectionsByTenant(homePage?.sections ?? [], tenant));
   const composed = await composeHomepageExperience(
     input,
     effectiveDecisionProvider,
     cmsProvider,
     cmsFallbackKeys,
+    {
+      pageOwnedKeys: {
+        hero:  ownedSlotKeys.get("hero"),
+        proof: ownedSlotKeys.get("proof"),
+        cta:   ownedSlotKeys.get("cta"),
+      },
+    },
   );
 
   // Substitute {context variables} in the descriptive copy against the visitor's

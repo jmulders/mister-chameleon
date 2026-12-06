@@ -261,6 +261,12 @@ export async function composeHomepageExperience(
     fieldFillAdapter?: FieldFillAdapter | null;
     /** Unified AI governance policies — Phase 3. */
     aiPolicies?:       TenantAiPolicies | null;
+    /**
+     * Core slots the CMS page fills from its own block, with that block's key
+     * (from homepageOwnedSlotKeys). A plan key without a standalone block does
+     * not trigger the fallback for these slots. See Step 2b.
+     */
+    pageOwnedKeys?:    Partial<Record<"hero" | "proof" | "cta", string>>;
   },
 ): Promise<ComposedHomepageExperience> {
   const startedAt = Date.now();
@@ -297,7 +303,7 @@ export async function composeHomepageExperience(
   // Extended slots (feature, conversion) are fetched concurrently alongside
   // core slots — but their results do NOT trigger the fallback cascade.
   // If a key is absent from the plan, the fetch is skipped (null short-circuit).
-  const [hero, proof, cta, feature, conversion, notification, highlight] = await Promise.all([
+  const [planHero, planProof, planCta, feature, conversion, notification, highlight] = await Promise.all([
     cmsProvider.getHeroVariant(plan.heroKey),
     cmsProvider.getProofVariant(plan.proofKey),
     cmsProvider.getCTAVariant(plan.ctaKey),
@@ -308,6 +314,26 @@ export async function composeHomepageExperience(
     // The highlight renders like a feature block, from its own key.
     plan.highlightKey    ? cmsProvider.getFeatureVariant(plan.highlightKey)         : Promise.resolve(null),
   ]);
+
+  // ── Step 2b: Slots the page fills from its own block ─────────────────────
+  //
+  // A home page may fill a core slot from its own block (`hero_page_home`)
+  // that files a variant per audience under the plan's key. The plan's key
+  // (`hero_spoed`) then names a variant, not a standalone block, and finding
+  // no such block is no reason to drop the whole plan: that served every
+  // audience the default hero and lost the rule's notification (Frissel demo,
+  // 6 Dec 2026). The renderer fetches these slots itself with the plan's key
+  // as the preferred variant; here the page's own block only stands in, so the
+  // experience is complete.
+  const owned = options?.pageOwnedKeys ?? {};
+  const [ownHero, ownProof, ownCta] = await Promise.all([
+    !isNonNull(planHero)  && owned.hero  ? cmsProvider.getHeroVariant(owned.hero)   : Promise.resolve(null),
+    !isNonNull(planProof) && owned.proof ? cmsProvider.getProofVariant(owned.proof) : Promise.resolve(null),
+    !isNonNull(planCta)   && owned.cta   ? cmsProvider.getCTAVariant(owned.cta)     : Promise.resolve(null),
+  ]);
+  const hero  = planHero  ?? ownHero;
+  const proof = planProof ?? ownProof;
+  const cta   = planCta   ?? ownCta;
 
   // ── Step 3: Validate core slots; fall back if any is missing ─────────────
   //
