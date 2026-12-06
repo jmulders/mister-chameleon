@@ -361,6 +361,14 @@ Hier maak en beheer je je regels. Bij elk paginabezoek loopt het platform de reg
 - Met "Export tenant data" je regels, varianten en bezoekersprofielen downloaden.
 - "Config health" lezen. Dat meldt onder meer dubbele prioriteiten en regels die nooit aan de beurt komen.
 
+Een goede volgorde voor je prioriteiten:
+
+1. Regels die maar op één pagina gelden, bijvoorbeeld kandidaten op werken bij met een voorwaarde op "pathname". Een kenmerk van een eerder bezoek, zoals de zoekterm waarmee iemand binnenkwam, blijft aan de sessie hangen. Staat die doelgroepregel hoger, dan wint hij ook op die ene pagina, terwijl die pagina geen variant voor die doelgroep heeft.
+2. De doelgroepregels: zoekterm, binnenkomstpagina, bedrijf.
+3. Regels op tijd, zoals "buiten kantooruren". Zo houdt een bekende doelgroep 's avonds zijn eigen variant.
+
+Wil je zelf zien wat een doelgroep krijgt? Geef in de cookiebalk toestemming voor "Personalization", anders zie je altijd de standaardpagina. Open elke doelgroeplink in een nieuw privévenster, omdat de zoekterm van je eerste bezoek blijft hangen.
+
 Er zijn drie bijzondere soorten regels. Een "Tag-only" regel legt alleen iets vast over de bezoeker en laat lagere regels hun werk doen. Een "Webhook-only" regel stuurt een melding naar een ander systeem en kiest geen variant. Een "Highlight" regel kiest los van de winnende regel een blok voor het Highlight-slot.
 
 **Let op**

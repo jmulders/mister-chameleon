@@ -141,10 +141,21 @@ the IaC. So the provisioner now emits those steps as build commands:
 composer install …
 git config --global --add safe.directory …
 install $STATAMIC_GIT_SSH_KEY, switch the remote to SSH
-git fetch origin --prune
-git checkout origin/cms-content -- <each content path>
+git fetch origin --prune (--unshallow first, for a shallow clone)
+restore from cms-content only the files the CP changed since it last branched off main
+  (fallback without a common commit: git checkout origin/cms-content -- <each content path>)
 php artisan mc:ensure-super-user
 ```
+
+**Only what the CP changed comes back.** `cms-content` is the CP's commit on top
+of the commit it was deployed from, so it also holds every file the CP never
+touched, as it was at the last save. Restoring whole paths put that old state
+back over everything merged to main since: on the Frissel demo one CP save on
+the template's content made every later content commit lose. The build now
+takes `git merge-base HEAD origin/cms-content` and restores only the files the
+CP changed or deleted since then. A file changed on both sides keeps the CP's
+version. See `buildSelectiveOverlayCommands` and its test, which runs the real
+commands against real repositories.
 
 The paths are content-only and mirror `config/statamic/git.php` exactly:
 `content`, `users`, `resources/forms`, `resources/users`,
@@ -161,6 +172,48 @@ the build commands they were configured with by hand — this does not rewrite
 already-applied infrastructure. It only changes what a *new* rollout gets. To
 give an existing tenant the same thing, either re-apply its infra or paste the
 block from its own DEPLOY.md.
+
+## After the rollout: real content live, without surprises
+
+What the Frissel demo (6 Dec 2026) ran into, and what to do now.
+
+1. **Content through the repo.** Commit pages, globals and assets to `main` of
+   the tenant's CMS repo. A merge goes live only after a deployment in Ploi
+   Cloud, unless the app deploys on push. The build keeps main's newer files
+   (see above), so there is no need to touch `cms-content` any more.
+2. **After a CMS deploy, refresh the cache.** The platform is not told about a
+   deploy and keeps the old content through three cache layers for up to some
+   twenty minutes. Admin → tenant → Content → Status → **Refresh CMS cache**
+   clears the shared layers at once; every server is current within five
+   minutes.
+3. **Blocks and rules without SQL.** Admin → tenant → Personalization → Blocks
+   → **Import blocks and rules (JSON)**. Check first: it reports structure
+   errors and warns about a rule whose hero, proof, cta or notification key has
+   no block or variant to show. Import replaces the tenant's rules as a whole.
+4. **A page that fills a slot from its own block** (`hero_page_home`,
+   `cta_page_werken_bij`, …) keeps that block; the rule's hero key only names
+   the audience, and the block files a variant under that same key
+   (`hero_spoed`). No standalone `hero_spoed` block is needed, on the home page
+   either.
+5. **Language.** A new rollout gets the template's languages (Dutch), so dates
+   and platform texts are Dutch. A tenant created before that needs its
+   `languages` set (one default language) or it renders as an English site.
+6. **A changed asset needs a new file name.** The CMS serves assets with a
+   one-year immutable cache header. A visitor who saw `logo.svg` keeps the old
+   one for a year; publish the new version as `logo-v2.svg` and point to that.
+7. **Seeing the variants yourself.** Rules only run with personalisation
+   consent: choose *Personalization* in the cookie settings. The search term of
+   the first visit sticks to the session, so open each audience link in a new
+   private window. After a rules change the first request may still be served
+   the old rules while the cache refreshes; reload once.
+8. **Rule order.** The first matching rule wins. Put rules that only apply on
+   one page (a `pathname` condition, like the werken-bij candidates) before the
+   audience rules, because an audience signal from an earlier page view (a
+   sticky search term) would otherwise win on that page too, and the page may
+   have no variant for that audience. Time-based rules (`isWorkHours`) go last,
+   so a known audience keeps its own variant in the evening.
+9. **The header cart** shows only for a tenant with site type `shop` or the
+   `cart_checkout` module, or once the visitor's cart holds something.
 
 ## The password is shown once
 
