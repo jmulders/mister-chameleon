@@ -64,3 +64,11 @@ describe("copy buttons", () => {
     assert.doesNotMatch(flow, /navigator\.clipboard/);
   });
 });
+
+describe("one run at a time (owner, 6 Dec 2026: pages created three times)", () => {
+  it("ignores a second click while a run is going", () => {
+    const quick = read("components/admin/QuickSiteInit.tsx");
+    assert.match(quick, /if \(running\.current\) return;\s+running\.current = true;/);
+    assert.match(quick, /\} finally \{\s+running\.current = false;/);
+  });
+});

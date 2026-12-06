@@ -13,7 +13,7 @@
  * passes no theme. The full wizard stays available below it on the page.
  */
 
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { createSiteAction, checkCmsWriteReadyAction } from "@/app/admin/tenants/[tenantId]/actions";
 import type { CreateSiteResult, StarterContentMode } from "@/app/admin/tenants/[tenantId]/types";
@@ -27,38 +27,49 @@ export function QuickSiteInit({ tenantId, cmsReady = true }: { tenantId: string;
   const [result, setResult] = useState<CreateSiteResult | null>(null);
   const [notReady, setNotReady] = useState<string | null>(null);
   const [pending, start] = useTransition();
+  // One run at a time, also on a quick double click before the button is
+  // disabled: concurrent runs each created the same new page (frissel, 6 Dec
+  // 2026: about, news and jobs three times). The CMS write route now locks per
+  // entry too; this keeps a second run from starting at all.
+  const running = useRef(false);
 
   function run() {
+    if (running.current) return;
+    running.current = true;
     setResult(null);
     setNotReady(null);
     const plan = quickPlan(kind, withCareers);
     start(async () => {
-      // Ask the CMS first: right after a deploy it answers a 503 page for every
-      // page, and the run would write nothing.
-      const ready = await checkCmsWriteReadyAction(tenantId);
-      if (!ready.ok || ready.state !== "ready") {
-        setNotReady(!ready.ok
-          ? ready.error
-          : ready.state === "no-token"
-            ? "Statamic cannot take pages yet: its write token is missing. Use Run again in step 2."
-            : "Statamic is still starting up after a deploy. Try again in a minute.");
-        return;
+      try {
+        // Ask the CMS first: right after a deploy it answers a 503 page for every
+        // page, and the run would write nothing.
+        const ready = await checkCmsWriteReadyAction(tenantId);
+        if (!ready.ok || ready.state !== "ready") {
+          setNotReady(!ready.ok
+            ? ready.error
+            : ready.state === "no-token"
+              ? "Statamic cannot take pages yet: its write token is missing. Use Run again in step 2."
+              : "Statamic is still starting up after a deploy. Try again in a minute.");
+          return;
+        }
+        const res = await createSiteAction(
+          tenantId,
+          plan.siteType,
+          plan.pages,
+          true,          // pages get their block structure
+          content,
+          false,         // no showcase page
+          undefined,     // keep the design chosen at onboarding
+          plan.blueprint,
+          undefined,
+          undefined,
+          plan.modules,
+        );
+        setResult(res);
+        if (res.ok) router.refresh();
+      } finally {
+        running.current = false;
       }
-      const res = await createSiteAction(
-        tenantId,
-        plan.siteType,
-        plan.pages,
-        true,          // pages get their block structure
-        content,
-        false,         // no showcase page
-        undefined,     // keep the design chosen at onboarding
-        plan.blueprint,
-        undefined,
-        undefined,
-        plan.modules,
-      );
-      setResult(res);
-      if (res.ok) router.refresh();
     });
   }
 
