@@ -419,8 +419,27 @@ export async function TemplateRenderer({ pageConfig, contextData, tokenContext, 
   // No-engine path: contextData is absent; fetch from CMS using variantKeys.
   //                 When cmsProvider is supplied (e.g. draft preview), it is
   //                 used in place of the default createCMSProvider() factory.
-  const effectiveContextData: ContextSlotData = contextData
+  let effectiveContextData: ContextSlotData = contextData
     ?? await fetchContextDataFromSlots(pageConfig.contextSlots, cmsProvider);
+
+  // A section the page owns (`hero_page_home`, `feature_page_home`, …) comes
+  // from its own block, in the variant for this visitor's audience, also on the
+  // engine path. The engine pre-fetched what the rules picked for the slot;
+  // for an owned slot that content is replaced by the block's, and an owned
+  // slot with nothing to show stays empty. See page-config/assemblers/homepage.ts.
+  if (contextData) {
+    const ownSlots = pageConfig.pageItems.flatMap((item) =>
+      item.kind === "slot" && isPageOwnedSlotKey(item.slot.slotId, item.slot.variantKey)
+        ? [item.slot]
+        : [],
+    );
+    if (ownSlots.length > 0) {
+      const own  = await fetchContextDataFromSlots(ownSlots, cmsProvider);
+      const next = { ...contextData } as Record<string, unknown>;
+      for (const slot of ownSlots) next[slot.slotId] = (own as Record<string, unknown>)[slot.slotId];
+      effectiveContextData = next as ContextSlotData;
+    }
+  }
 
   // Site language for the fixed words (aria-labels, fallbacks) of the blocks
   // that are plain components and take it as a prop.

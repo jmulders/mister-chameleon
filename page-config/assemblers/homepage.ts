@@ -56,6 +56,11 @@ import type {
 }                                       from "@/page-config";
 import { MARKETING_PAGE_TEMPLATE }      from "@/page-config/templates";
 import { mapSectionsToContentBlocks }   from "@/cms/mappers";
+import {
+  isPageOwnedSlotKey,
+  resolveHeroSlotKeys,
+  resolvePageOwnedSlotKeys,
+}                                       from "@/lib/page-hero-key";
 
 // ── Public API ────────────────────────────────────────────────────────────────
 
@@ -129,9 +134,36 @@ export function buildHomepagePageConfig(
   // `layoutVariant={undefined}`) silently overwrites the value in the
   // mapHeroBlockData/mapProofBlockData/mapCTABlockData spread — causing the
   // component to always resolve to its family default layout (hero_default).
+  // ── 0. Sections the home page owns ─────────────────────────────────────────
+  //
+  // A CMS home page may name its own block in a slot (`hero_page_home`,
+  // `feature_page_home`, …), exactly as an inner page does. Such a slot keeps
+  // its own block instead of the one the rule engine picked for the slot; the
+  // engine's hero key only names the audience, which picks the block's variant.
+  // The renderer fetches these slots itself (see TemplateRenderer), so the
+  // pre-fetched experience content is not used for them.
+  const ownSlots = new Map<string, ResolvedContextSlot>();
+  for (const section of filteredSections) {
+    if (section?._type !== "contextSlot" || section.enabled === false) continue;
+    const key = section.variantKey;
+    if (!key || !isPageOwnedSlotKey(section.slotId, key)) continue;
+    const slotId = section.slotId as ContextSlotId;
+    const keys = slotId === "hero"
+      ? resolveHeroSlotKeys(key, undefined, experience.plan.heroKey)
+      : resolvePageOwnedSlotKeys(key, experience.plan.heroKey);
+    const spec = MARKETING_PAGE_TEMPLATE.contextSlots.find((s) => s.slotId === slotId);
+    ownSlots.set(slotId, {
+      slotId,
+      position: spec?.position ?? "before-content",
+      ...keys,
+    });
+  }
+
   const contextSlots: ResolvedContextSlot[] = MARKETING_PAGE_TEMPLATE.contextSlots.map(
     (spec): ResolvedContextSlot => {
       const slotId = spec.slotId as ContextSlotId;
+      const own = ownSlots.get(slotId);
+      if (own) return own;
 
       // Extended slots (conversion, notification) are not gated by
       // enabledContextBlocks — they render whenever the experience resolved
@@ -200,7 +232,7 @@ export function buildHomepagePageConfig(
         // in slotMap, so fall back to a minimal resolved slot. The renderer
         // skips any slot whose contextData entry is empty, so pushing it is safe.
         const slot =
-          slotMap.get(section.slotId) ?? {
+          ownSlots.get(section.slotId) ?? slotMap.get(section.slotId) ?? {
             slotId:     section.slotId as ContextSlotId,
             position:   "before-content" as const,
             variantKey: resolveVariantKey(experience, section.slotId),
