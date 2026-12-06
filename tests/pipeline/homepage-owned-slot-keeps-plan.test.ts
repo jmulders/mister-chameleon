@@ -13,8 +13,8 @@ import assert           from "node:assert/strict";
 import { composeHomepageExperience } from "@/experience/compose-experience";
 import { homepageOwnedSlotKeys }     from "@/page-config/assemblers/homepage";
 import type { CMSProvider }          from "@/cms";
-import type { ExperiencePlan }        from "@/decision/types";
-import type { DecisionProvider }      from "@/decision/providers/decision-provider";
+import type { ExperiencePlan }       from "@/decision/types";
+import type { DecisionProvider }     from "@/decision/providers/decision-provider";
 import type { PageSectionData }      from "@/cms/types";
 import { buildInput, buildJourney }  from "../personalization/_fixtures";
 
