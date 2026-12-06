@@ -989,6 +989,27 @@ export const CMS_CONTENT_PATHS = [
   "public/assets",
 ] as const;
 
+/**
+ * The languages of a tenant on the Statamic template: Dutch only, as the
+ * template's resources/sites.yaml has it (nl is the default site, en-gb and de
+ * are staged but hidden). Written into a new tenant's settings so the platform
+ * renders it as a Dutch site; without it the tenant fell back to English dates
+ * and texts (Frissel demo, 6 Dec 2026). A tenant that already has languages
+ * keeps them.
+ */
+export const TEMPLATE_DEFAULT_LANGUAGES = [
+  { code: "nl", locale: "nl_NL", name: "Nederlands", isDefault: true, enabled: true },
+] as const;
+
+/** The tenant's own languages, or the template's when it has none. */
+export function languagesOrTemplateDefault<T extends { languages?: readonly unknown[] }>(
+  tenant: T,
+): NonNullable<T["languages"]> | typeof TEMPLATE_DEFAULT_LANGUAGES {
+  return tenant.languages && tenant.languages.length > 0
+    ? tenant.languages as NonNullable<T["languages"]>
+    : TEMPLATE_DEFAULT_LANGUAGES;
+}
+
 /** Branch the CP pushes its content snapshot to; also git.php's default. */
 export const DEFAULT_CONTENT_BRANCH = "cms-content";
 

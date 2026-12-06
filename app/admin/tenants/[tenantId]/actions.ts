@@ -3021,7 +3021,7 @@ export async function finalizeTenantProvisioningAction(
     const tenant = await getTenantById(tenantId);
     if (!tenant) return { ok: false, error: `Tenant '${tenantId}' not found.` };
 
-    const { bareHost, provisioningSlug, updateRepoSitesYaml } = await import("@/lib/provisioning/cms-provisioner");
+    const { bareHost, provisioningSlug, updateRepoSitesYaml, languagesOrTemplateDefault } = await import("@/lib/provisioning/cms-provisioner");
     const { addDomain } = await import("@/tenant/domain-store");
     const { getPlatformGithubSettings, githubFlags, resolveGithubToken } = await import("@/platform/platform-store");
     const { isVercelConfigured, addVercelDomain, loadVercelCredentials } = await import("@/lib/vercel-domains");
@@ -3041,6 +3041,7 @@ export async function finalizeTenantProvisioningAction(
     const next: TenantSettings = {
       ...tenant,
       cms: { ...tenant.cms, statamicBaseUrl: baseUrl } as TenantCmsSettings,
+      languages: languagesOrTemplateDefault(tenant),
     };
     const saved = await saveTenant(next);
     steps.push({ label: "Set statamicBaseUrl", ok: saved.ok, note: saved.ok ? baseUrl : (saved.error ?? "failed") });
@@ -3489,7 +3490,7 @@ export async function provisionTenantSiteAction(
       generateRepoFromTemplate, seedNeutralContentIntoRepo, buildStatamicInfraYaml,
       applyPloiInfrastructure, pollPloiApplicationHost, ensureRepoDeployKey,
       demoNaming, generateDemoPassword, buildDemoSecrets, provisioningSlug,
-      buildContentOverlayCommands, buildIndexRefreshCommands,
+      buildContentOverlayCommands, buildIndexRefreshCommands, languagesOrTemplateDefault,
     } = await import("@/lib/provisioning/cms-provisioner");
     const {
       getPlatformGithubSettings, githubFlags, resolveGithubToken,
@@ -3681,9 +3682,12 @@ export async function provisionTenantSiteAction(
 
     // ── 7. Point the tenant at its CMS ────────────────────────────────────────
     const cmsBaseUrl = `https://${ploiHost}`;
+    // The template's languages too, so the site renders in Dutch (see
+    // TEMPLATE_DEFAULT_LANGUAGES); a tenant with its own languages keeps them.
     const savedTenant = await saveTenant({
       ...tenant,
       cms: { ...tenant.cms, statamicBaseUrl: cmsBaseUrl } as TenantCmsSettings,
+      languages: languagesOrTemplateDefault(tenant),
     });
     steps.push({ label: "statamicBaseUrl", ok: savedTenant.ok, note: savedTenant.ok ? cmsBaseUrl : (savedTenant.error ?? "failed") });
 
