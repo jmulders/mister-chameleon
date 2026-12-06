@@ -147,6 +147,43 @@ export async function generateRepoFromTemplate(
   };
 }
 
+// ── Seed site settings: the tenant's name instead of the placeholder ────────────
+
+/** The seed's site settings global, in any locale. */
+const SITE_SETTINGS_PATH = /^content\/globals\/[^/]+\/site_settings\.yaml$/;
+
+/** The placeholder brands of the template's seeds. */
+const PLACEHOLDER_BRANDS = ["Your brand", "Acme"];
+
+/**
+ * Put the tenant's name into a seed's site_settings.yaml.
+ *
+ * The template's seeds carry a placeholder brand ("Your brand" in seed/,
+ * "Acme" in demo-seed/), so a new tenant went live under that name until
+ * someone edited it by hand (Frissel demo, 6 Dec 2026). site_name, logo_alt and
+ * logo_dark_alt get the name; in the copyright line only the placeholder is
+ * replaced, so "© {year}" stays. Line based on purpose: the file is flat YAML,
+ * and a YAML round trip would rewrite every other line.
+ */
+export function withSiteName(yaml: string, siteName: string): string {
+  const name = siteName.trim();
+  if (!name) return yaml;
+  const quoted = `'${name.replace(/'/g, "''")}'`;
+  return yaml
+    .split("\n")
+    .map((line) => {
+      const key = /^(site_name|logo_alt|logo_dark_alt):/.exec(line)?.[1];
+      if (key) return `${key}: ${quoted}`;
+      if (/^footer_bottom_copyright:/.test(line)) {
+        let out = line;
+        for (const brand of PLACEHOLDER_BRANDS) out = out.split(brand).join(name.replace(/'/g, "''"));
+        return out;
+      }
+      return line;
+    })
+    .join("\n");
+}
+
 // ── Fase 1b: seed neutral content into a freshly-generated repo ──────────────────
 
 export interface SeedRepoInput {
@@ -165,6 +202,12 @@ export interface SeedRepoInput {
    * Defaults to "seed" so existing callers keep their behaviour.
    */
   seedRoot?: SeedRoot;
+  /**
+   * The tenant's name, written into the seed's site settings in place of the
+   * template's placeholder brand ("Your brand", "Acme"). Left out: the seed
+   * goes in as it is.
+   */
+  siteName?: string;
   /**
    * Pause between tree-read attempts, ms (default 2500). Exists so tests can
    * exercise the retry path without sleeping through it; production callers
@@ -329,8 +372,12 @@ export async function seedNeutralContentIntoRepo(input: SeedRepoInput): Promise<
       // 1 MB ceiling, so a larger seed asset still copies.
       const blobRes = await fetch(`${api}/git/blobs/${file.sha}`, { headers, cache: "no-store" });
       if (!blobRes.ok) continue;
-      const contentB64 = ((await blobRes.json() as { content?: string }).content ?? "").replace(/\s+/g, "");
+      let contentB64 = ((await blobRes.json() as { content?: string }).content ?? "").replace(/\s+/g, "");
       if (!contentB64) continue;
+      if (input.siteName && SITE_SETTINGS_PATH.test(file.dest)) {
+        const yaml = Buffer.from(contentB64, "base64").toString("utf8");
+        contentB64 = Buffer.from(withSiteName(yaml, input.siteName), "utf8").toString("base64");
+      }
 
       const existingSha = shaByPath.get(file.dest);
       const putRes = await fetch(`${api}/contents/${file.dest}`, {
