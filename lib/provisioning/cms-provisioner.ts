@@ -903,6 +903,13 @@ export interface DemoSecretsInput {
    *  STATAMIC_SITE_URL, which the build's sites.yaml rewrite uses so API
    *  permalinks point at the demo host instead of a stale template base. */
   siteUrl?:    string;
+  /**
+   * The platform's Statamic API key. Set as MISTER_CHAMELEON_CMS_WRITE_TOKEN,
+   * which the template's write route (POST /api/collections/{col}/entries)
+   * requires: without it every write answers 503 "Write route not configured",
+   * and Initialize site created no page at all (owner, 6 Dec 2026, frissel).
+   */
+  cmsWriteToken?: string;
 }
 
 /**
@@ -921,7 +928,7 @@ export interface DemoSecretsInput {
  *   thing from where the CP lives.
  */
 export function buildDemoSecrets(input: DemoSecretsInput): PloiSecret[] {
-  const { platformUrl, appUrl, appKey, siteKey, tenantId, cpEmail, cpPassword, gitSshKey, siteUrl } = input;
+  const { platformUrl, appUrl, appKey, siteKey, tenantId, cpEmail, cpPassword, gitSshKey, siteUrl, cmsWriteToken } = input;
   return [
     { key: "APP_ENV",   value: "production" },
     { key: "APP_DEBUG", value: "false" },
@@ -954,6 +961,9 @@ export function buildDemoSecrets(input: DemoSecretsInput): PloiSecret[] {
     // Public site URL — the build's sites.yaml rewrite reads this so the CMS API
     // emits permalinks on the demo host, not the template's stale base.
     ...(siteUrl ? [{ key: "STATAMIC_SITE_URL", value: siteUrl }] : []),
+    // The platform writes pages with its Statamic API key; the write route
+    // compares it to this. Absent, Initialize site cannot write a page.
+    ...(cmsWriteToken ? [{ key: "MISTER_CHAMELEON_CMS_WRITE_TOKEN", value: cmsWriteToken }] : []),
   ];
 }
 

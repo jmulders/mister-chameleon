@@ -112,11 +112,30 @@ export function QuickSiteInit({ tenantId }: { tenantId: string }) {
       {result && !result.ok && (
         <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{result.error}</p>
       )}
-      {result?.ok && (
-        <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
-          The site is set up. Edit the pages in Statamic, or open the site in step 5.
-        </p>
-      )}
+      {result?.ok && (() => {
+        // A page that could not be written is a warning in the report, not a
+        // failure: say so instead of "set up" (owner, 6 Dec 2026: no page was
+        // written on frissel while this said the site was set up).
+        const cms = result.report.cmsContent;
+        const pages = cms.pagesCreated ?? 0;
+        const problems = cms.status === "error" || cms.status === "warn"
+          ? [...(cms.message ? [cms.message] : []), ...result.warnings.filter((w) => !cms.message || !w.includes(cms.message))]
+          : result.warnings;
+        if (pages === 0 || cms.status === "error") {
+          return (
+            <div className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+              <p className="font-medium">No page was written to the CMS.</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-4">{problems.slice(0, 6).map((w, i) => <li key={i}>{w}</li>)}</ul>
+            </div>
+          );
+        }
+        return (
+          <div className={`rounded-md border px-3 py-2 text-xs ${problems.length ? "border-amber-200 bg-amber-50 text-amber-800" : "border-emerald-200 bg-emerald-50 text-emerald-800"}`}>
+            <p>{pages} page{pages === 1 ? "" : "s"} set up. Edit them in Statamic, or open the site in step 5.</p>
+            {problems.length > 0 && <ul className="mt-1 list-disc space-y-0.5 pl-4">{problems.slice(0, 6).map((w, i) => <li key={i}>{w}</li>)}</ul>}
+          </div>
+        );
+      })()}
     </div>
   );
 }
