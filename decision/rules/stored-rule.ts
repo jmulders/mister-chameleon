@@ -1894,15 +1894,21 @@ function applyOperator(
     case "less_than_or_equal":
       return typeof actual === "number" && typeof expected === "number" && actual <= expected;
 
+    // contains / not_contains ignore case. A search term or campaign name
+    // arrives as the visitor or the advertiser typed it ("Storing koelcel",
+    // "storing koelcel"), and a rule author means the word, not its spelling.
+    // Case-sensitive matching made every rule list each word twice (Frissel
+    // demo, 6 Dec 2026) and silently missed a third spelling.
     case "contains":
-      return typeof actual === "string" && typeof expected === "string" && actual.includes(expected);
+      return typeof actual === "string" && typeof expected === "string" &&
+        actual.toLowerCase().includes(expected.toLowerCase());
 
     case "not_contains":
       // A missing value contains nothing, so not_contains is true (consistent
       // with not_equals / not_in / not_exists on a missing value).
       if (typeof expected !== "string") return false;
       if (actual === null || actual === undefined) return true;
-      return typeof actual === "string" && !actual.includes(expected);
+      return typeof actual === "string" && !actual.toLowerCase().includes(expected.toLowerCase());
 
     case "exists":
       return actual !== null && actual !== undefined;
