@@ -3585,6 +3585,16 @@ export async function provisionTenantSiteAction(
     const cpPassword  = generateDemoPassword();
     const platformUrl = ploi.platformApiUrl || "https://www.misterchameleon.nl";
 
+    // The platform writes pages (Initialize site, Sync CMS) with its Statamic
+    // API key; the CMS's write route only accepts that same value.
+    const { getPlatformStatamicSettings } = await import("@/platform/platform-store");
+    const statamicSettings = await getPlatformStatamicSettings().catch(() => null);
+    const cmsWriteToken = statamicSettings?.ok ? (statamicSettings.data.apiKey?.trim() || undefined) : undefined;
+    if (!cmsWriteToken) {
+      warnings.push("No Statamic API key in Platform → CMS settings: Initialize site and Sync CMS cannot write pages to this CMS until one is set and the environment is set up again.");
+    }
+    steps.push({ label: "CMS write token", ok: Boolean(cmsWriteToken), note: cmsWriteToken ? "set from the platform's Statamic API key" : "missing" });
+
     // Ploi Cloud never runs deploy.sh, so the content overlay that makes CP edits
     // survive a redeploy has to live in the build commands — followed by the
     // super-user, which is idempotent and has to run every deploy because the
@@ -3621,6 +3631,7 @@ export async function provisionTenantSiteAction(
         cpPassword,
         siteUrl:    `https://${naming.demoHost}`,
         ...(key.privateKey ? { gitSshKey: key.privateKey } : {}),
+        ...(cmsWriteToken ? { cmsWriteToken } : {}),
       }),
     });
 
@@ -3700,6 +3711,7 @@ export async function provisionTenantSiteAction(
         cpPassword,
         siteUrl:    `https://${naming.demoHost}`,
         ...(key.privateKey ? { gitSshKey: key.privateKey } : {}),
+        ...(cmsWriteToken ? { cmsWriteToken } : {}),
       }),
     });
     const reapplied = await applyPloiInfrastructure({ token: ploiTok, yaml: correctedYaml, autoDeploy: true });
