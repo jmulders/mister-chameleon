@@ -19,7 +19,7 @@
 import { notFound }         from "next/navigation";
 import { getTenantById }    from "@/tenant/server";
 import { listDomainsForTenant } from "@/tenant/domain-store";
-import { isVercelConfigured, getVercelRecommendedCname } from "@/lib/vercel-domains";
+import { isVercelConfigured, getVercelRecommendedCname, loadVercelCredentials } from "@/lib/vercel-domains";
 import { TenantSetupFlow, type SetupFlowDomain } from "@/components/admin/TenantSetupFlow";
 import { DEMO_DOMAIN_SUFFIX, provisioningSlug } from "@/lib/provisioning/cms-provisioner";
 import { getPackageDefinition } from "@/tenant/packages";
@@ -61,6 +61,7 @@ export default async function TenantSetupPage({
   ]);
 
   if (!tenant) notFound();
+  await loadVercelCredentials();
 
   // A platform-level write token is available when either the DB platform
   // settings or the env var fallbacks have a token.  The panel uses this to

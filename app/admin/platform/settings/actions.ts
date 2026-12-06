@@ -291,6 +291,23 @@ export async function savePlatformVercelAction(input: {
 
   if (!result.ok) return result;
 
+  // The domain helpers remember the credentials for a minute: use the new ones now.
+  const { forgetVercelCredentials } = await import("@/lib/vercel-domains");
+  forgetVercelCredentials();
+
   revalidatePath("/admin/platform/settings");
   return { ok: true };
+}
+
+/**
+ * Try the Vercel credentials against the project (Integrations → Domains):
+ * the stored token first, then the env token. Says which one works, or what
+ * Vercel answered. Never returns a token.
+ */
+export async function testVercelConnectionAction(): Promise<
+  { ok: true; source: "settings" | "env"; projectName: string } | { ok: false; error: string }
+> {
+  await requireSuperAdminAction();
+  const { testVercelConnection } = await import("@/lib/vercel-domains");
+  return testVercelConnection();
 }

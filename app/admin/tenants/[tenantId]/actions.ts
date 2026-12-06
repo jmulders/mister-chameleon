@@ -3024,7 +3024,8 @@ export async function finalizeTenantProvisioningAction(
     const { bareHost, provisioningSlug, updateRepoSitesYaml } = await import("@/lib/provisioning/cms-provisioner");
     const { addDomain } = await import("@/tenant/domain-store");
     const { getPlatformGithubSettings, githubFlags, resolveGithubToken } = await import("@/platform/platform-store");
-    const { isVercelConfigured, addVercelDomain } = await import("@/lib/vercel-domains");
+    const { isVercelConfigured, addVercelDomain, loadVercelCredentials } = await import("@/lib/vercel-domains");
+    await loadVercelCredentials();
 
     const host = bareHost(input.ploiHost);
     const apex = bareHost(input.domain).replace(/^www\./i, "");
@@ -3733,8 +3734,9 @@ export async function provisionTenantSiteAction(
     // Strato has no wildcard, so each demo needs its own subdomain. Register the
     // host on Vercel automatically and resolve the single CNAME the operator must
     // set at the DNS provider. Fail-open: a Vercel hiccup never breaks the rollout.
-    const { isVercelConfigured, addVercelDomain, getVercelRecommendedCname } =
+    const { isVercelConfigured, addVercelDomain, getVercelRecommendedCname, loadVercelCredentials } =
       await import("@/lib/vercel-domains");
+    await loadVercelCredentials();
     const { resolveDemoDnsStep } = await import("@/lib/provisioning/demo-dns");
     const dns = await resolveDemoDnsStep(naming.demoHost, naming.slug, {
       isVercelConfigured, addVercelDomain, getVercelRecommendedCname,
