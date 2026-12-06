@@ -15,7 +15,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { savePlatformVercelAction } from "@/app/admin/platform/settings/actions";
+import { savePlatformVercelAction, testVercelConnectionAction } from "@/app/admin/platform/settings/actions";
 import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 
 // ── Shared primitives ──────────────────────────────────────────────────────────
@@ -127,6 +127,13 @@ export function DomainsPlatformClient({
   const [updatedAt, setUpdatedAt] = useState<string | null>(initialUpdatedAt);
   const [saveState, setSaveState] = useState<SaveState>({ mode: "idle" });
   const [isPending, startTransition] = useTransition();
+  const [test, setTest] = useState<Awaited<ReturnType<typeof testVercelConnectionAction>> | null>(null);
+  const [testing, startTest] = useTransition();
+
+  function handleTest() {
+    setTest(null);
+    startTest(async () => setTest(await testVercelConnectionAction()));
+  }
 
   const formatted = formatDate(updatedAt);
 
@@ -205,6 +212,20 @@ export function DomainsPlatformClient({
           >
             {isPending ? "Saving…" : "Save settings"}
           </button>
+          <button
+            type="button"
+            onClick={handleTest}
+            disabled={testing || isPending}
+            className="rounded-lg border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            {testing ? "Testing…" : "Test connection"}
+          </button>
+          {test?.ok && (
+            <span className="text-xs text-green-700">
+              ✓ Works with the {test.source === "settings" ? "token saved here" : "env token"} (project {test.projectName})
+            </span>
+          )}
+          {test && !test.ok && <span className="text-xs text-red-700">{test.error}</span>}
 
           {saveState.mode === "success" && (
             <span className="flex items-center gap-1.5 text-xs text-green-700">

@@ -7,8 +7,17 @@
  *
  * ─── Activation ──────────────────────────────────────────────────────────────
  *
- *   Requires both VERCEL_API_TOKEN and VERCEL_PROJECT_ID to be set.
- *   VERCEL_TEAM_ID is additionally required for team-scoped tokens.
+ *   Requires VERCEL_PROJECT_ID and a token. The token comes from two places,
+ *   tried in this order:
+ *
+ *     1. Platform → Integrations → Domains (platform_settings "vercel":
+ *        apiToken + teamId). These were stored but never used before
+ *        (owner, 6 Dec 2026: the rollout's domain step said "Not authorized"
+ *        while a working token sat in the settings).
+ *     2. The env: VERCEL_API_TOKEN (or VERCEL_TOKEN) + VERCEL_TEAM_ID.
+ *
+ *   A request that Vercel refuses with 401/403 is tried again with the next
+ *   token, so a stale stored token never breaks what the env token can do.
  *
  *   When either required variable is absent, `isVercelConfigured()` returns
  *   false and every helper returns a safe "unconfigured" result without
@@ -95,8 +104,8 @@ export type VercelCnameLookupResult = VercelCnameResult       | VercelErrorResul
 
 // ── Internal helpers ──────────────────────────────────────────────────────────
 
-/** Returns the Vercel API bearer token. Tries both common env var names. */
-function getToken(): string | undefined {
+/** The env token. Tries both common env var names. */
+function envToken(): string | undefined {
   return process.env.VERCEL_API_TOKEN || process.env.VERCEL_TOKEN || undefined;
 }
 
@@ -105,27 +114,129 @@ function getProjectId(): string | undefined {
   return process.env.VERCEL_PROJECT_ID || undefined;
 }
 
-/** Returns the team ID query param fragment, or empty string when absent. */
-function teamParam(): string {
-  const teamId = process.env.VERCEL_TEAM_ID;
-  return teamId ? `?teamId=${encodeURIComponent(teamId)}` : "";
+/** One way to call the API: a token and the team it belongs to. */
+export interface VercelCredentials {
+  token:   string;
+  teamId?: string;
+  source:  "settings" | "env";
+}
+
+let credentialCache: { at: number; list: VercelCredentials[] } | null = null;
+const CREDENTIAL_TTL_MS = 60_000;
+
+/** Forget the remembered credentials, e.g. after the settings were saved. */
+export function forgetVercelCredentials(): void {
+  credentialCache = null;
+}
+
+/**
+ * The tokens to try, stored settings first, then the env. Deduplicated, so the
+ * same token and team is never tried twice. Never throws: a failed settings
+ * read just leaves the env token.
+ */
+export function buildCredentialCandidates(
+  stored: { apiToken?: string | null; teamId?: string | null } | null,
+  env:    { token?: string; teamId?: string },
+): VercelCredentials[] {
+  const list: VercelCredentials[] = [];
+  const push = (c: VercelCredentials) => {
+    if (!list.some((x) => x.token === c.token && (x.teamId ?? "") === (c.teamId ?? ""))) list.push(c);
+  };
+  if (stored?.apiToken) push({ token: stored.apiToken, teamId: stored.teamId || env.teamId || undefined, source: "settings" });
+  if (env.token) push({ token: env.token, teamId: env.teamId || undefined, source: "env" });
+  return list;
+}
+
+async function credentialCandidates(): Promise<VercelCredentials[]> {
+  if (credentialCache && Date.now() - credentialCache.at < CREDENTIAL_TTL_MS) return credentialCache.list;
+  let stored: { apiToken?: string | null; teamId?: string | null } | null = null;
+  try {
+    const { getPlatformVercelSettings } = await import("@/platform/platform-store");
+    const r = await getPlatformVercelSettings();
+    if (r.ok) stored = r.data;
+  } catch { /* settings unavailable: the env token still works */ }
+  const list = buildCredentialCandidates(stored, { token: envToken(), teamId: process.env.VERCEL_TEAM_ID });
+  credentialCache = { at: Date.now(), list };
+  return list;
 }
 
 /** Appends teamId as a query param to an existing URL (which may already have params). */
-function withTeam(url: string): string {
-  const teamId = process.env.VERCEL_TEAM_ID;
+function withTeamId(url: string, teamId: string | undefined): string {
   if (!teamId) return url;
   const sep = url.includes("?") ? "&" : "?";
   return `${url}${sep}teamId=${encodeURIComponent(teamId)}`;
 }
 
+/**
+ * Call the Vercel API with the first token that Vercel accepts: a 401 or 403
+ * moves on to the next token. Returns the last response, and which token it
+ * came from, or null when there is no token at all.
+ */
+async function vercelRequest(
+  url: string,
+  init: { method: string; body?: string },
+): Promise<{ resp: Response; source: VercelCredentials["source"] } | null> {
+  const candidates = await credentialCandidates();
+  let last: { resp: Response; source: VercelCredentials["source"] } | null = null;
+  for (const c of candidates) {
+    const resp = await fetch(withTeamId(url, c.teamId), {
+      method:  init.method,
+      headers: {
+        Authorization: `Bearer ${c.token}`,
+        ...(init.body !== undefined ? { "Content-Type": "application/json" } : {}),
+      },
+      ...(init.body !== undefined ? { body: init.body } : {}),
+    });
+    last = { resp, source: c.source };
+    if (resp.status !== 401 && resp.status !== 403) return last;
+  }
+  return last;
+}
+
 // ── Public API ────────────────────────────────────────────────────────────────
 
 /**
- * Returns true when both VERCEL_API_TOKEN and VERCEL_PROJECT_ID are present.
+ * True when there is a project id and a token: the env token, or a stored
+ * token remembered from an earlier call (see loadVercelCredentials).
  */
 export function isVercelConfigured(): boolean {
-  return !!(getToken() && getProjectId());
+  const hasStored = Boolean(credentialCache?.list.some((c) => c.source === "settings"));
+  return !!(getProjectId() && (envToken() || hasStored));
+}
+
+/**
+ * Read the stored settings now, so isVercelConfigured() also knows about a
+ * token that only exists in Platform → Integrations → Domains. Call before
+ * isVercelConfigured() in a request that may run before any Vercel call.
+ */
+export async function loadVercelCredentials(): Promise<void> {
+  await credentialCandidates();
+}
+
+/**
+ * Try the credentials against the project, for the Domains settings page:
+ * which token works, and if none does, what Vercel said.
+ */
+export async function testVercelConnection(): Promise<
+  | { ok: true; source: VercelCredentials["source"]; projectName: string }
+  | { ok: false; error: string }
+> {
+  forgetVercelCredentials();
+  const projectId = getProjectId();
+  if (!projectId) return { ok: false, error: "VERCEL_PROJECT_ID is not set." };
+  if ((await credentialCandidates()).length === 0) return { ok: false, error: "No Vercel token: not in the settings and not in the env." };
+  try {
+    const r = await vercelRequest(`https://api.vercel.com/v9/projects/${encodeURIComponent(projectId)}`, { method: "GET" });
+    if (!r) return { ok: false, error: "No Vercel token." };
+    const body = await r.resp.json().catch(() => ({})) as Record<string, unknown>;
+    if (!r.resp.ok) {
+      const err = body.error as Record<string, unknown> | undefined;
+      return { ok: false, error: `${(err?.message as string | undefined) ?? `Vercel API error ${r.resp.status}`} (tried ${r.source === "env" ? "every token, last the env token" : "the stored token"})` };
+    }
+    return { ok: true, source: r.source, projectName: String(body.name ?? projectId) };
+  } catch (err) {
+    return { ok: false, error: `Vercel API request failed: ${err instanceof Error ? err.message : String(err)}` };
+  }
 }
 
 /**
@@ -146,23 +257,18 @@ export function isVercelConfigured(): boolean {
 export async function addVercelDomain(
   hostname: string,
 ): Promise<VercelDomainResult> {
-  const token     = getToken();
   const projectId = getProjectId();
-
-  if (!token || !projectId) {
+  if (!projectId) {
     return { ok: false, error: "Vercel integration not configured" };
   }
 
   try {
-    const url  = withTeam(`https://api.vercel.com/v10/projects/${projectId}/domains`);
-    const resp = await fetch(url, {
-      method:  "POST",
-      headers: {
-        Authorization:  `Bearer ${token}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({ name: hostname }),
+    const r = await vercelRequest(`https://api.vercel.com/v10/projects/${projectId}/domains`, {
+      method: "POST",
+      body:   JSON.stringify({ name: hostname }),
     });
+    if (!r) return { ok: false, error: "Vercel integration not configured" };
+    const resp = r.resp;
 
     const body = await resp.json() as Record<string, unknown>;
 
@@ -213,21 +319,18 @@ export async function addVercelDomain(
 export async function checkVercelDomain(
   hostname: string,
 ): Promise<VercelCheckResult> {
-  const token     = getToken();
   const projectId = getProjectId();
-
-  if (!token || !projectId) {
+  if (!projectId) {
     return { ok: false, error: "Vercel integration not configured" };
   }
 
   try {
-    const url  = withTeam(
+    const r = await vercelRequest(
       `https://api.vercel.com/v9/projects/${projectId}/domains/${encodeURIComponent(hostname)}`,
+      { method: "GET" },
     );
-    const resp = await fetch(url, {
-      method:  "GET",
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    if (!r) return { ok: false, error: "Vercel integration not configured" };
+    const resp = r.resp;
 
     if (!resp.ok) {
       const body    = await resp.json().catch(() => ({})) as Record<string, unknown>;
@@ -267,17 +370,13 @@ export async function checkVercelDomain(
 export async function getVercelRecommendedCname(
   hostname: string,
 ): Promise<VercelCnameLookupResult> {
-  const token = getToken();
-  if (!token) return { ok: false, error: "Vercel integration not configured" };
-
   try {
-    const url  = withTeam(
+    const r = await vercelRequest(
       `https://api.vercel.com/v6/domains/${encodeURIComponent(hostname)}/config`,
+      { method: "GET" },
     );
-    const resp = await fetch(url, {
-      method:  "GET",
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    if (!r) return { ok: false, error: "Vercel integration not configured" };
+    const resp = r.resp;
 
     if (!resp.ok) {
       const body    = await resp.json().catch(() => ({})) as Record<string, unknown>;
@@ -307,22 +406,20 @@ export async function getVercelRecommendedCname(
 export async function removeVercelDomain(
   hostname: string,
 ): Promise<{ ok: true } | VercelErrorResult> {
-  const token     = getToken();
   const projectId = getProjectId();
-
-  if (!token || !projectId) {
+  if (!projectId) {
     // Not configured — nothing to clean up on Vercel's side.
     return { ok: true };
   }
 
   try {
-    const url  = withTeam(
+    const r = await vercelRequest(
       `https://api.vercel.com/v9/projects/${projectId}/domains/${encodeURIComponent(hostname)}`,
+      { method: "DELETE" },
     );
-    const resp = await fetch(url, {
-      method:  "DELETE",
-      headers: { Authorization: `Bearer ${token}` },
-    });
+    // Not configured — nothing to clean up on Vercel's side.
+    if (!r) return { ok: true };
+    const resp = r.resp;
 
     if (!resp.ok) {
       const body    = await resp.json().catch(() => ({})) as Record<string, unknown>;

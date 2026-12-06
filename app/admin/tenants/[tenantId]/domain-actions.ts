@@ -38,6 +38,7 @@ import {
 }                                        from "@/tenant/domain-store";
 import {
   isVercelConfigured,
+  loadVercelCredentials,
   addVercelDomain,
   removeVercelDomain,
   checkVercelDomain,
@@ -167,6 +168,7 @@ export async function addDomainAction(
   let vercelVerification: Array<{ type: string; domain: string; value: string; reason: string }> = [];
   let domainStatus:       "pending" | "active" = "active";
 
+  await loadVercelCredentials();
   if (isVercelConfigured()) {
     const vercelResult = await addVercelDomain(hostname);
 
@@ -236,6 +238,7 @@ export async function removeDomainAction(
   }
 
   // ── Vercel cleanup (non-fatal) ────────────────────────────────────────────
+  await loadVercelCredentials();
   if (isVercelConfigured()) {
     const vercelResult = await removeVercelDomain(row.hostname);
     if (!vercelResult.ok) {
@@ -306,6 +309,7 @@ export async function checkDomainAction(
     return { ok: false, error: `Domain "${id}" not found for tenant "${tenantId}".` };
   }
 
+  await loadVercelCredentials();
   if (!isVercelConfigured()) {
     // Not using Vercel — domain is already active by default; nothing to check.
     return {
