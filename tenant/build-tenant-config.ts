@@ -50,6 +50,24 @@
 import { MISTER_CHAMELEON_TENANT } from "./mister-chameleon-config";
 import { THEME_PRESETS, isThemePresetKey } from "@/design-system/theme/presets";
 import type { TenantConfig, TenantSettings } from "./types";
+import { isSupportedLocale } from "@/lib/locale-shared";
+
+/**
+ * The site language of a tenant that lives only in the database: the code of
+ * its default language ("nl", "en-gb", "de" → "nl", "en", "de").
+ *
+ * Only the static registry carried a defaultLocale, so every tenant created in
+ * the admin rendered as an English site: English dates, English platform texts
+ * and the English CMS site, even with Dutch content (Frissel demo, 6 Dec 2026).
+ * Undefined when the tenant has no languages, which leaves the platform default.
+ */
+export function defaultLocaleFromLanguages(
+  languages: TenantSettings["languages"],
+): string | undefined {
+  const entry = (languages ?? []).find((l) => l.isDefault) ?? (languages ?? [])[0];
+  const code  = entry?.code?.toLowerCase().split(/[-_]/)[0] ?? "";
+  return isSupportedLocale(code) ? code : undefined;
+}
 
 /**
  * Synthesises a minimal TenantConfig from a TenantSettings record.
@@ -72,6 +90,7 @@ export function buildTenantConfigFromSettings(settings: TenantSettings): TenantC
   // cast is safe.  Unknown values are tolerated by createCMSProvider() which
   // falls back to the env-based priority order.
   const cmsProvider = (settings.cms?.provider as TenantConfig["cmsProvider"]) ?? "mock";
+  const defaultLocale = defaultLocaleFromLanguages(settings.languages);
 
   return {
     tenantId:          settings.tenantId,
@@ -79,6 +98,7 @@ export function buildTenantConfigFromSettings(settings: TenantSettings): TenantC
     canonicalHostname: settings.primaryDomain ?? `${settings.tenantId}.localhost:3000`,
     cmsProvider,
     decisionProvider:  "rules",
+    ...(defaultLocale ? { defaultLocale } : {}),
     features: {
       diagnosticsBar: process.env.NODE_ENV === "development",
       contactForm:    true,

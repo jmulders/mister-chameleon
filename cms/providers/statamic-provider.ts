@@ -2091,7 +2091,14 @@ export class StatamicProvider implements CMSProvider {
           overview_image?:       Array<{ url?: string; permalink?: string } | string> | string;
           overview_image_hover?: Array<{ url?: string; permalink?: string } | string> | string;
         };
-        const entries = await this.client.fetchAll<CaseEntry>("case_studies", fetchLimit);
+        // Newest first, like the blog: the API returns case_studies in its own
+        // order (by title on an undated collection), so a "recent projects"
+        // listing showed an old case before a new one (Frissel demo). All of
+        // them come in first, so the newest can be picked; the limit is applied
+        // below.
+        const entries = newestEntriesFirst(
+          await this.client.fetchAll<CaseEntry>("case_studies", Math.max(fetchLimit, 100)),
+        );
         items = entries.map((entry): CollectionItem => ({
           id:             entry.id,
           title:          entry.title    ?? entry.slug,
