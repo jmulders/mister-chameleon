@@ -281,6 +281,15 @@ export async function savePlatformVercelAction(input: {
 
   const err = validateLength("teamId", teamId);
   if (err) return { ok: false, error: err };
+  // A Vercel team id starts with "team_" (a project id, "prj_…", was saved here once).
+  if (teamId && !/^team_[A-Za-z0-9]+$/.test(teamId)) {
+    return {
+      ok: false,
+      error: teamId.startsWith("prj_")
+        ? "That is a project id (prj_…). The Team ID starts with team_: Vercel → your team → Settings → General. Leave it empty for a personal account."
+        : "A Vercel Team ID starts with team_ (Vercel → your team → Settings → General). Leave it empty for a personal account.",
+    };
+  }
 
   if (apiToken !== undefined) {
     const err2 = validateLength("apiToken", apiToken);
