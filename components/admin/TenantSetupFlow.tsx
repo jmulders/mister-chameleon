@@ -20,7 +20,8 @@
  * Everything else on the Setup page sits below it, folded away.
  */
 
-import { useState, useTransition, type ReactNode } from "react";
+import { useRef, useState, useTransition, type ReactNode } from "react";
+import { copyText, selectText } from "@/lib/client/copy-text";
 import { useRouter } from "next/navigation";
 import { rolloutTenantSiteAction, type RolloutResult } from "@/app/admin/tenants/[tenantId]/actions";
 import { checkDomainDnsAction } from "@/app/admin/tenants/[tenantId]/domain-actions";
@@ -85,17 +86,27 @@ function StepCard({ n, title, state, summary, children }: {
 }
 
 function Copyable({ value }: { value: string }) {
-  const [copied, setCopied] = useState(false);
+  const [state, setState] = useState<"idle" | "copied" | "failed">("idle");
+  const codeRef = useRef<HTMLElement | null>(null);
+  async function copy() {
+    const ok = await copyText(value);
+    if (!ok) selectText(codeRef.current); // copying refused: select it for Cmd+C
+    setState(ok ? "copied" : "failed");
+    setTimeout(() => setState("idle"), ok ? 1500 : 4000);
+  }
   return (
     <span className="inline-flex items-center gap-2">
-      <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs text-neutral-800">{value}</code>
-      <button
-        type="button"
-        onClick={() => { void navigator.clipboard?.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }}
-        className="text-[11px] font-medium text-indigo-600 hover:text-indigo-700"
+      <code
+        ref={codeRef}
+        onClick={() => selectText(codeRef.current)}
+        className="cursor-text select-all rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs text-neutral-800"
       >
-        {copied ? "Copied" : "Copy"}
+        {value}
+      </code>
+      <button type="button" onClick={() => { void copy(); }} className="text-[11px] font-medium text-indigo-600 hover:text-indigo-700">
+        {state === "copied" ? "Copied" : "Copy"}
       </button>
+      {state === "failed" && <span className="text-[11px] text-amber-700">Selected: press ⌘C</span>}
     </span>
   );
 }
@@ -261,7 +272,7 @@ export function TenantSetupFlow({
           state={state(siteReady, envReady)}
           summary={siteReady
             ? "Pages, modules and adaptive blocks are in place. You can run it again below."
-            : "Choose a starter, the pages, the modules and how much starter content. Can already be done while DNS is on its way."}
+            : "Pick the kind of site and whether pages start empty. Can already be done while DNS is on its way."}
         >
           {children}
         </StepCard>

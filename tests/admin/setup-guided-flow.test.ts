@@ -28,7 +28,12 @@ describe("the Setup page", () => {
 
   it("puts the guided route first on a Statamic tenant, with the wizard inside it", () => {
     assert.match(page, /\{showDeployPanel && \(\s*<TenantSetupFlow/);
-    assert.match(page, /<CreateSitePanel tenantId=\{tenantId\} siteInitializedAt=\{tenant\.siteInitializedAt\} \/>\s*<\/TenantSetupFlow>/);
+    // Step 4: the quick choice, with the full wizard folded below it (6 Dec 2026).
+    const flowStart = page.indexOf("<TenantSetupFlow");
+    const flowEnd   = page.indexOf("</TenantSetupFlow>");
+    const inside    = page.slice(flowStart, flowEnd);
+    assert.match(inside, /<QuickSiteInit tenantId=\{tenantId\} \/>/);
+    assert.match(inside, /<CreateSitePanel tenantId=\{tenantId\} siteInitializedAt=\{tenant\.siteInitializedAt\} \/>/);
   });
 
   it("folds everything else away and drops the old repo + Ploi button", () => {

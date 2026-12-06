@@ -1,0 +1,122 @@
+"use client";
+
+/**
+ * QuickSiteInit — step 4 of the guided setup in one choice and one button.
+ *
+ * The full Initialize site wizard asks for a starter, a page list, modules and
+ * a content mode across four sections (owner, 6 Dec 2026: "die is vrij
+ * uitgebreid ook. Kan dat makkelijker?"). This asks two things: what kind of
+ * site, and whether pages start empty or with example text. Pages and modules
+ * follow from the kind of site, as the wizard would pre-select them.
+ *
+ * It keeps the design chosen at onboarding: unlike a starter in the wizard, it
+ * passes no theme. The full wizard stays available below it on the page.
+ */
+
+import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import { createSiteAction } from "@/app/admin/tenants/[tenantId]/actions";
+import type { CreateSiteResult, StarterContentMode } from "@/app/admin/tenants/[tenantId]/types";
+import { QUICK_KINDS, quickPlan, type QuickKind } from "@/lib/site-builder/quick-plan";
+
+export function QuickSiteInit({ tenantId }: { tenantId: string }) {
+  const router = useRouter();
+  const [kind, setKind] = useState<QuickKind>("company");
+  const [withCareers, setWithCareers] = useState(true);
+  const [content, setContent] = useState<StarterContentMode>("none");
+  const [result, setResult] = useState<CreateSiteResult | null>(null);
+  const [pending, start] = useTransition();
+
+  function run() {
+    setResult(null);
+    const plan = quickPlan(kind, withCareers);
+    start(async () => {
+      const res = await createSiteAction(
+        tenantId,
+        plan.siteType,
+        plan.pages,
+        true,          // pages get their block structure
+        content,
+        false,         // no showcase page
+        undefined,     // keep the design chosen at onboarding
+        plan.blueprint,
+        undefined,
+        undefined,
+        plan.modules,
+      );
+      setResult(res);
+      if (res.ok) router.refresh();
+    });
+  }
+
+  const option = (active: boolean) =>
+    `flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-2.5 text-left transition-colors ${
+      active ? "border-indigo-400 bg-indigo-50/60" : "border-neutral-200 bg-white hover:border-neutral-300"
+    }`;
+
+  return (
+    <div className="space-y-4">
+      <fieldset className="space-y-2">
+        <legend className="mb-1 text-xs font-semibold text-neutral-700">What kind of site?</legend>
+        <div className="grid gap-2 sm:grid-cols-3">
+          {(Object.keys(QUICK_KINDS) as QuickKind[]).map((k) => (
+            <label key={k} className={option(kind === k)}>
+              <input type="radio" name="quick-kind" className="mt-0.5" checked={kind === k} onChange={() => setKind(k)} />
+              <span>
+                <span className="block text-sm font-medium text-neutral-900">{QUICK_KINDS[k].label}</span>
+                <span className="block text-[11px] text-neutral-500">{QUICK_KINDS[k].description}</span>
+              </span>
+            </label>
+          ))}
+        </div>
+        {kind === "company" && (
+          <label className="mt-1 inline-flex items-center gap-2 text-xs text-neutral-700">
+            <input type="checkbox" checked={withCareers} onChange={(e) => setWithCareers(e.target.checked)} />
+            Also a careers section with vacancies
+          </label>
+        )}
+      </fieldset>
+
+      <fieldset className="space-y-2">
+        <legend className="mb-1 text-xs font-semibold text-neutral-700">Starter text</legend>
+        <div className="grid gap-2 sm:grid-cols-2">
+          <label className={option(content === "none")}>
+            <input type="radio" name="quick-content" className="mt-0.5" checked={content === "none"} onChange={() => setContent("none")} />
+            <span>
+              <span className="block text-sm font-medium text-neutral-900">Empty blocks</span>
+              <span className="block text-[11px] text-neutral-500">The page structure without text. You write everything.</span>
+            </span>
+          </label>
+          <label className={option(content === "fill")}>
+            <input type="radio" name="quick-content" className="mt-0.5" checked={content === "fill"} onChange={() => setContent("fill")} />
+            <span>
+              <span className="block text-sm font-medium text-neutral-900">Example text</span>
+              <span className="block text-[11px] text-neutral-500">Placeholder copy to replace. Existing pages are left alone.</span>
+            </span>
+          </label>
+        </div>
+      </fieldset>
+
+      <div className="flex flex-wrap items-center gap-3">
+        <button
+          type="button"
+          onClick={run}
+          disabled={pending}
+          className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+        >
+          {pending ? "Setting up the site…" : "Initialize site"}
+        </button>
+        <span className="text-[11px] text-neutral-400">Keeps the design you chose.</span>
+      </div>
+
+      {result && !result.ok && (
+        <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{result.error}</p>
+      )}
+      {result?.ok && (
+        <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs text-emerald-800">
+          The site is set up. Edit the pages in Statamic, or open the site in step 5.
+        </p>
+      )}
+    </div>
+  );
+}
