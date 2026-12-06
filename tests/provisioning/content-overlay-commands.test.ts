@@ -30,6 +30,9 @@ import {
 const overlay = (over: Partial<Parameters<typeof buildContentOverlayCommands>[0]> = {}) =>
   buildContentOverlayCommands({ repoOwner: "acme", repoName: "cms-tenant", ...over });
 
+/** The per-path fallback checkouts (run only when the selective overlay did not). */
+const fallback = () => overlay().filter((c) => c.startsWith("[ -f ") && c.includes("git checkout origin/"));
+
 /**
  * `yaml` is installed transitively rather than declared as a dependency, so the
  * parser-backed assertion SKIPS rather than fails if a lockfile change removes
@@ -69,12 +72,16 @@ describe("buildContentOverlayCommands", () => {
     // These have to match config/statamic/git.php's `paths` in the template. A
     // path in one and not the other is content that is either saved and never
     // restored, or restored and never saved.
-    const checkouts = overlay().filter((c) => c.startsWith("git checkout origin/"));
+    // The per-path fallback restores whole paths; the selective overlay diffs
+    // exactly the same list.
+    const checkouts = fallback();
     assert.equal(checkouts.length, CMS_CONTENT_PATHS.length);
     assert.deepEqual(
       checkouts.map((c) => c.split(" -- ")[1]!.split(" ")[0]),
       [...CMS_CONTENT_PATHS],
     );
+    const selective = overlay().find((c) => c.includes("git merge-base"))!;
+    assert.ok(selective.includes(`-- ${CMS_CONTENT_PATHS.join(" ")} |`));
   });
 
   it("does NOT restore platform-managed code", () => {
@@ -87,7 +94,8 @@ describe("buildContentOverlayCommands", () => {
   });
 
   it("checks out one path per command, so one failure cannot take the rest", () => {
-    for (const c of overlay().filter((c) => c.startsWith("git checkout"))) {
+    assert.equal(fallback().length, CMS_CONTENT_PATHS.length);
+    for (const c of fallback()) {
       assert.equal((c.match(/ -- /g) ?? []).length, 1);
     }
   });
