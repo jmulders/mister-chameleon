@@ -92,6 +92,27 @@ export interface HomepagePageMeta {
 }
 
 /**
+ * The slots a CMS home page fills from its own block, with that block's key.
+ *
+ * A contextSlot section whose key is page-owned (`hero_page_home`,
+ * `feature_page_home`, …) keeps its own block; see section 0 below. The
+ * pipeline reads the same map before composing the experience, so the composer
+ * knows those slots do not need a standalone block for the plan's key.
+ */
+export function homepageOwnedSlotKeys(
+  sections: readonly PageSectionData[],
+): Map<string, string> {
+  const owned = new Map<string, string>();
+  for (const section of sections) {
+    if (section?._type !== "contextSlot" || section.enabled === false) continue;
+    const key = section.variantKey;
+    if (!key || !isPageOwnedSlotKey(section.slotId, key)) continue;
+    owned.set(section.slotId, key);
+  }
+  return owned;
+}
+
+/**
  * Assemble a HomepagePageBundle from the resolved homepage data.
  *
  * Called after the decision engine and CMS fetches complete, before the
@@ -143,11 +164,8 @@ export function buildHomepagePageConfig(
   // The renderer fetches these slots itself (see TemplateRenderer), so the
   // pre-fetched experience content is not used for them.
   const ownSlots = new Map<string, ResolvedContextSlot>();
-  for (const section of filteredSections) {
-    if (section?._type !== "contextSlot" || section.enabled === false) continue;
-    const key = section.variantKey;
-    if (!key || !isPageOwnedSlotKey(section.slotId, key)) continue;
-    const slotId = section.slotId as ContextSlotId;
+  for (const [rawSlotId, key] of homepageOwnedSlotKeys(filteredSections)) {
+    const slotId = rawSlotId as ContextSlotId;
     const keys = slotId === "hero"
       ? resolveHeroSlotKeys(key, undefined, experience.plan.heroKey)
       : resolvePageOwnedSlotKeys(key, experience.plan.heroKey);
