@@ -25,6 +25,8 @@ import { QuickSiteInit } from "@/components/admin/QuickSiteInit";
 import { DEMO_DOMAIN_SUFFIX, provisioningSlug } from "@/lib/provisioning/cms-provisioner";
 import { getPackageDefinition } from "@/tenant/packages";
 import { dnsPointsAtVercel } from "@/lib/dns-points-at-vercel";
+import { expectedPageSlugs, missingPageSlugs } from "@/lib/site-builder/expected-pages";
+import { listStatamicPageSlugs } from "@/lib/statamic/list-page-slugs";
 import Link                      from "next/link";
 import { getPlatformSanitySettings, getPlatformForgeSettings, forgeFlags } from "@/platform/platform-store";
 import { TenantReadinessChecklist } from "@/components/admin/TenantReadinessChecklist";
@@ -103,6 +105,18 @@ export default async function TenantSetupPage({
     const lookup = await getVercelRecommendedCname(flowDomain.hostname).catch(() => null);
     cnameTarget = lookup && lookup.ok ? lookup.cname : null;
   }
+  // Step 4 is done when the chosen pages are really in the CMS, not merely when
+  // Initialize site has run: it ran on frissel while the CMS refused every write.
+  let pageCheck: { expected: string[]; missing: string[]; reachable: boolean } | null = null;
+  const cmsBase = tenant.cms?.statamicBaseUrl ?? null;
+  if (showDeployPanel && cmsBase && tenant.siteInitializedAt) {
+    const expected = expectedPageSlugs(tenant.selectedTemplates ?? [], tenant.siteType ?? "corporate");
+    const present  = await listStatamicPageSlugs(cmsBase);
+    pageCheck = present === null
+      ? { expected, missing: [], reachable: false }
+      : { expected, missing: missingPageSlugs(expected, present), reachable: true };
+  }
+
   let packageLabel: string = tenant.packageKey;
   try { packageLabel = getPackageDefinition(tenant.packageKey).displayName; } catch { /* keep the key */ }
 
@@ -129,6 +143,7 @@ export default async function TenantSetupPage({
           siteInitializedAt={tenant.siteInitializedAt ?? null}
           domain={flowDomain}
           dnsPoints={dnsPoints}
+          pageCheck={pageCheck}
           expectedHost={flowDomain?.hostname ?? expectedHost}
           cnameTarget={cnameTarget}
         >
