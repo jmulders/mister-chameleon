@@ -38,7 +38,6 @@ import { TenantDomainsPanel }       from "@/components/admin/TenantDomainsPanel"
 import { StatamicDeployPanel }      from "@/components/admin/StatamicDeployPanel";
 import { TenantCmsDeployCard }      from "@/components/admin/TenantCmsDeployCard";
 import { StatamicSetupGuide }       from "@/components/admin/StatamicSetupGuide";
-import { TenantFinalizeCard }         from "@/components/admin/TenantFinalizeCard";
 import { TenantAvatarCard }            from "./_components/TenantAvatarCard";
 import { parseAvatarConfig }           from "@/components/admin/avatar-util";
 import type { TenantSettings } from "@/tenant/server";
@@ -170,10 +169,12 @@ export default async function TenantSetupPage({
       {/* Everything else, folded away on a Statamic tenant */}
       <OtherSettings folded={showDeployPanel}>
 
-      {/* 1 — Readiness checklist */}
-      <div data-tour="setup-readiness">
-        <TenantReadinessChecklist tenant={tenant} className="mb-8" />
-      </div>
+      {/* 1 — Readiness checklist (the guided route shows this on a Statamic tenant) */}
+      {!showDeployPanel && (
+        <div data-tour="setup-readiness">
+          <TenantReadinessChecklist tenant={tenant} className="mb-8" />
+        </div>
+      )}
 
       {/* 1b — Workspace avatar (self-service) */}
       <div className="mb-8">
@@ -200,10 +201,12 @@ export default async function TenantSetupPage({
         <span className="shrink-0 text-sm font-medium text-indigo-600">Open Design →</span>
       </Link>
 
-      {/* 3 — Site-builder infrastructure gates */}
-      <div data-tour="setup-site-builder">
-        <SiteBuilderReadiness tenant={tenant} className="mb-8 mt-8" />
-      </div>
+      {/* 3 — Site-builder infrastructure gates (in the route on a Statamic tenant) */}
+      {!showDeployPanel && (
+        <div data-tour="setup-site-builder">
+          <SiteBuilderReadiness tenant={tenant} className="mb-8 mt-8" />
+        </div>
+      )}
 
       {/* 4 — CMS credentials */}
       <CmsCredentialsPanel
@@ -214,24 +217,22 @@ export default async function TenantSetupPage({
         statamicBaseUrl={tenant.cms?.statamicBaseUrl ?? null}
       />
 
-      {/* 5 — Finalize: wire statamicBaseUrl + domain + sites.yaml */}
+      {/* 5 — Manual Statamic setup, folded: step 2 of the route does it all */}
       {showDeployPanel && (
-        <TenantFinalizeCard
-          tenantId={tenantId}
-          currentBaseUrl={tenant.cms?.statamicBaseUrl ?? undefined}
-        />
+        <details className="group mb-8 rounded-lg border border-neutral-200 bg-white">
+          <summary className="flex cursor-pointer list-none items-center gap-2 px-4 py-3 text-sm font-medium text-neutral-700">
+            <span aria-hidden="true" className="text-xs text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+            Manual setup (fallback)
+            <span className="text-xs font-normal text-neutral-500">Only when Statamic is set up by hand</span>
+          </summary>
+          <div className="border-t border-neutral-100 p-4">
+            <StatamicSetupGuide tenantId={tenantId} siteKey={tenant.snippet?.siteKey} />
+          </div>
+        </details>
       )}
 
-      {/* 5 — Statamic instance setup guide (only for Statamic tenants) */}
-      {showDeployPanel && (
-        <StatamicSetupGuide
-          tenantId={tenantId}
-          siteKey={tenant.snippet?.siteKey}
-        />
-      )}
-
-      {/* 5a — Forge: deploy a fresh Statamic site (only for Statamic tenants) */}
-      {showDeployPanel && (
+      {/* 5a — Forge: deploy a fresh Statamic site (only when Forge is set up) */}
+      {showDeployPanel && forgeIsConfigured && (
         <StatamicDeployPanel
           tenantId={tenantId}
           existingBaseUrl={tenant.cms?.statamicBaseUrl ?? undefined}
