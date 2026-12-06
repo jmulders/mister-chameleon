@@ -15,22 +15,35 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { createSiteAction } from "@/app/admin/tenants/[tenantId]/actions";
+import { createSiteAction, checkCmsWriteReadyAction } from "@/app/admin/tenants/[tenantId]/actions";
 import type { CreateSiteResult, StarterContentMode } from "@/app/admin/tenants/[tenantId]/types";
 import { QUICK_KINDS, quickPlan, type QuickKind } from "@/lib/site-builder/quick-plan";
 
-export function QuickSiteInit({ tenantId }: { tenantId: string }) {
+export function QuickSiteInit({ tenantId, cmsReady = true }: { tenantId: string; cmsReady?: boolean }) {
   const router = useRouter();
   const [kind, setKind] = useState<QuickKind>("company");
   const [withCareers, setWithCareers] = useState(true);
   const [content, setContent] = useState<StarterContentMode>("none");
   const [result, setResult] = useState<CreateSiteResult | null>(null);
+  const [notReady, setNotReady] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
   function run() {
     setResult(null);
+    setNotReady(null);
     const plan = quickPlan(kind, withCareers);
     start(async () => {
+      // Ask the CMS first: right after a deploy it answers a 503 page for every
+      // page, and the run would write nothing.
+      const ready = await checkCmsWriteReadyAction(tenantId);
+      if (!ready.ok || ready.state !== "ready") {
+        setNotReady(!ready.ok
+          ? ready.error
+          : ready.state === "no-token"
+            ? "Statamic cannot take pages yet: its write token is missing. Use Run again in step 2."
+            : "Statamic is still starting up after a deploy. Try again in a minute.");
+        return;
+      }
       const res = await createSiteAction(
         tenantId,
         plan.siteType,
@@ -101,13 +114,19 @@ export function QuickSiteInit({ tenantId }: { tenantId: string }) {
         <button
           type="button"
           onClick={run}
-          disabled={pending}
+          disabled={pending || !cmsReady}
           className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
         >
           {pending ? "Setting up the site…" : "Initialize site"}
         </button>
-        <span className="text-[11px] text-neutral-400">Keeps the design you chose.</span>
+        <span className="text-[11px] text-neutral-400">
+          {cmsReady ? "Keeps the design you chose." : "Waits until Statamic can take pages (step 2)."}
+        </span>
       </div>
+
+      {notReady && (
+        <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{notReady}</p>
+      )}
 
       {result && !result.ok && (
         <p className="rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{result.error}</p>

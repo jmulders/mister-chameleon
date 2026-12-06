@@ -48,6 +48,8 @@ interface Props {
    * the site is initialized.
    */
   pageCheck?:        { expected: string[]; missing: string[]; reachable: boolean } | null;
+  /** Whether the CMS can take pages now (write route probe); null before step 2. */
+  cmsWrite?:         "ready" | "no-token" | "down" | null;
   /** The host the tenant's domain will have, also before step 2 made the row. */
   expectedHost:      string;
   /** The CNAME target Vercel recommends for the domain, when known. */
@@ -118,7 +120,7 @@ function Copyable({ value }: { value: string }) {
 }
 
 export function TenantSetupFlow({
-  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, domain, dnsPoints, pageCheck = null, expectedHost, cnameTarget, children,
+  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, domain, dnsPoints, pageCheck = null, cmsWrite = null, expectedHost, cnameTarget, children,
 }: Props) {
   const router = useRouter();
   const [rollout, setRollout] = useState<RolloutResult | null>(null);
@@ -126,7 +128,11 @@ export function TenantSetupFlow({
   const [dns, setDns] = useState<{ verified: boolean; found?: string[]; error?: string } | null>(null);
   const [checking, startCheck] = useTransition();
 
-  const envReady  = Boolean(statamicBaseUrl) || rollout?.status === "ready";
+  // The environment exists once it has an address; it is READY once the CMS can
+  // take pages. Right after a (re)deploy it answers a 503 page for a while.
+  const envExists = Boolean(statamicBaseUrl) || rollout?.status === "ready";
+  const cmsReady  = cmsWrite === null ? envExists : cmsWrite === "ready";
+  const envReady  = envExists && cmsReady;
   // Only what the DNS says counts: the rollout marks the domain row active at once.
   const dnsReady  = dnsPoints || dns?.verified === true;
   // Done only when the chosen pages are in the CMS. When the CMS cannot be read
@@ -184,20 +190,33 @@ export function TenantSetupFlow({
           state={state(envReady, true)}
           summary={envReady
             ? <>Running at <a href={statamicBaseUrl ?? rollout?.cpUrl ?? "#"} className="text-indigo-600 hover:underline">{(statamicBaseUrl ?? "").replace(/^https?:\/\//, "") || "its Ploi host"}</a>.</>
-            : "Creates the site's own repo with the Mister Chameleon add-on, its app on Ploi Cloud, and connects both to this tenant. Takes a few minutes."}
+            : envExists && cmsWrite === "down"
+              ? <span className="text-amber-700">Statamic is starting up. After a deploy this takes a few minutes. Check again shortly.</span>
+              : envExists && cmsWrite === "no-token"
+                ? <span className="text-amber-700">Statamic runs, but cannot take pages yet: its write token is missing. Run again sets it.</span>
+                : "Creates the site's own repo with the Mister Chameleon add-on, its app on Ploi Cloud, and connects both to this tenant. Takes a few minutes."}
         >
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
               onClick={runRollout}
               disabled={rolling}
-              className={envReady
+              className={envExists
                 ? "rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
                 : "rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"}
             >
-              {rolling ? "Setting up… (a few minutes)" : envReady ? "Run again" : rollout?.status === "host-pending" ? "Check again" : "Set up the environment"}
+              {rolling ? "Setting up… (a few minutes)" : envExists ? "Run again" : rollout?.status === "host-pending" ? "Check again" : "Set up the environment"}
             </button>
-            {envReady && !rolling && <span className="text-[11px] text-neutral-400">Reuses the repo and the app. Gives a new CP password.</span>}
+            {envExists && !envReady && cmsWrite === "down" && !rolling && (
+              <button
+                type="button"
+                onClick={() => router.refresh()}
+                className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+              >
+                Check again
+              </button>
+            )}
+            {envExists && !rolling && <span className="text-[11px] text-neutral-400">Reuses the repo and the app. Gives a new CP password.</span>}
           </div>
 
           {rollout && !rollout.ok && (
@@ -234,7 +253,7 @@ export function TenantSetupFlow({
         <StepCard
           n={3}
           title="DNS"
-          state={state(dnsReady, envReady)}
+          state={state(dnsReady, envExists)}
           summary={dnsReady
             ? <><a href={publicUrl} className="text-indigo-600 hover:underline">{host}</a> points at the platform.</>
             : <>Set one record at your DNS provider (Strato) so <span className="font-mono">{host}</span> reaches the site.</>}
