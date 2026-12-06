@@ -63,6 +63,7 @@ import { NavBar, UtilityBar } from "./NavBar";
 import { HeaderShell } from "./HeaderShell";
 import { resolvedChromeIsDark, type ResolvedChrome } from "./chrome-bg";
 import { CartIconButton } from "./CartIconButton";
+import { tenantHasShop } from "@/lib/cart/tenant-has-shop";
 import { SearchBar } from "./SearchBar";
 import { SectionTabs } from "./SectionTabs";
 import { TriBandNav } from "./TriBandNav";
@@ -206,6 +207,8 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
   // site identity / navigation data further below.  We fetch early so the
   // headerVariant fallback is available before Layer 2 overrides it.
   const tenantSettings = await getTenantByIdCached(activeTenant.tenantId);
+  // Only a tenant that sells always shows the cart icon (lib/cart/tenant-has-shop.ts).
+  const showCart = tenantHasShop(tenantSettings);
   const settings = await getTenantSiteSettings(activeTenant.tenantId, tenantSettings, locale);
 
   // Layer 1.5 — CMS-level layout override (fallback between family default and
@@ -612,7 +615,7 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
             <div className="relative w-full flex items-center justify-center">
               {BrandLink}
               <div className="absolute right-0">
-                <CartIconButton />
+                <CartIconButton alwaysShow={showCart} />
               </div>
             </div>
             {/* Nav — centred below brand */}
@@ -651,7 +654,7 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
 
             {/* CTA button + cart icon — right */}
             <div className="flex items-center gap-2 shrink-0">
-              <CartIconButton />
+              <CartIconButton alwaysShow={showCart} />
               {ctaItem && (
                 <a
                   href={ctaItem.href}
@@ -686,7 +689,7 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
           {/* ── Navigation ────────────────────────────────────────────────── */}
           <div className="flex items-center gap-2">
             <NavBar items={mainNavigation} navVariant={navVariant} navDensity={navDensity} navFamily={familyKey ?? null} />
-            <CartIconButton />
+            <CartIconButton alwaysShow={showCart} />
           </div>
 
         </div>

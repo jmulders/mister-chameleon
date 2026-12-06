@@ -6,7 +6,8 @@
  * Sticky header cart icon — shows a badge with the number of items in the cart.
  * Reads from CartContext (localStorage-backed) and navigates to /cart on click.
  *
- * Hidden when the cart is empty (badge not shown, icon still visible).
+ * Shown always on a tenant that sells (`alwaysShow`, see lib/cart/tenant-has-shop.ts);
+ * elsewhere only once the cart holds something. The badge shows the count.
  * Renders null when CartProvider is not in the tree (e.g. admin layout).
  */
 
@@ -15,7 +16,7 @@ import { useCartSafe } from "@/lib/cart/cart-context";
 import { useSiteLocale } from "@/components/site/SiteLocale";
 import { LAYOUT_TEXTS } from "@/lib/site-texts/layout";
 
-export function CartIconButton() {
+export function CartIconButton({ alwaysShow = false }: { alwaysShow?: boolean } = {}) {
   const cart = useCartSafe();
   const t    = LAYOUT_TEXTS[useSiteLocale()];
 
@@ -23,6 +24,10 @@ export function CartIconButton() {
   if (!cart) return null;
 
   const count = cart.itemCount;
+
+  // A tenant that does not sell gets no cart in its header, unless the visitor
+  // somehow has items in it: a filled cart is never hidden.
+  if (!alwaysShow && count === 0) return null;
 
   return (
     <Link
