@@ -141,7 +141,7 @@ function sectionIcon(status: SiteInitStatus): string {
   switch (status) {
     case "ok":      return "✓";
     case "warn":    return "⚠";
-    case "skipped": return "—";
+    case "skipped": return "○";
     case "error":   return "✗";
   }
 }
@@ -358,7 +358,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
             <p className="mt-0.5 text-xs text-amber-700">
               Re-running re-applies design system and integration defaults.  By default,{" "}
               <strong className="font-semibold text-amber-800">existing CMS content is preserved</strong>{" "}
-              — only missing pages will be created.  To reset content already in the CMS,
+              Only missing pages will be created.  To reset content already in the CMS,
               choose <em>Overwrite existing</em> in Step 4 below.  API keys, token overrides,
               and primary domain are never affected.
             </p>
@@ -369,7 +369,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
         <div className="mb-5">
           <div className="mb-2 flex items-baseline justify-between gap-2">
             <p className="text-xs font-medium text-neutral-600">
-              1 — Choose a starter
+              1. Choose a starter
             </p>
             {/* Manual mode toggle */}
             <button
@@ -526,7 +526,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
               {/* No starter — explain what happens */}
               {!selectedStarter && (
                 <p className="mt-1.5 text-[10px] text-neutral-400">
-                  No starter selected — pick one above, or switch to <button type="button" onClick={() => setManualMode(true)} className="underline hover:text-neutral-600">manual configuration</button>.
+                  No starter selected. Pick one above, or switch to <button type="button" onClick={() => setManualMode(true)} className="underline hover:text-neutral-600">manual configuration</button>.
                 </p>
               )}
             </div>
@@ -548,7 +548,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
             </span>
             <span className="mt-0.5 block text-[11px] leading-snug text-neutral-500">
               Ignore the starter/site-type filter and list <strong>every</strong> page
-              and functionality across all starters — then use “Select all” to load the
+              and functionality across all starters, then use “Select all” to load the
               full set in one go.
             </span>
           </span>
@@ -558,7 +558,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
         <div className="mb-5">
           <div className="mb-2 flex items-baseline justify-between">
             <p className="text-xs font-medium text-neutral-600">
-              2 — Select pages to include
+              2. Select pages to include
             </p>
             <div className="flex items-baseline gap-3">
               <button
@@ -585,7 +585,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
                   Core pages
                 </p>
                 <span className="text-[10px] text-neutral-300">
-                  — foundation pages every site should have
+                  Foundation pages every site should have
                 </span>
               </div>
               <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -610,7 +610,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
                     Extended pages
                   </p>
                   <span className="text-[10px] text-neutral-300">
-                    — optional additions for this site type
+                    Optional additions for this site type
                   </span>
                 </div>
                 <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
@@ -634,7 +634,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
         <div className="mb-5">
           <div className="mb-2 flex items-baseline justify-between">
             <p className="text-xs font-medium text-neutral-600">
-              3 — Functionality modules
+              3. Functionality modules
             </p>
             <button
               type="button"
@@ -707,7 +707,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
           </div>
           {selectedModules.size > 0 && (
             <p className="mt-1.5 text-[10px] text-neutral-400">
-              {selectedModules.size} module{selectedModules.size !== 1 ? "s" : ""} selected —{" "}
+              {selectedModules.size} module{selectedModules.size !== 1 ? "s" : ""} selected:{" "}
               {[...selectedModules].join(", ")}
             </p>
           )}
@@ -716,7 +716,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
         {/* ── Step 4: Starter content options ────────────────────────────── */}
         <div className="mb-5">
           <p className="mb-2 text-xs font-medium text-neutral-600">
-            4 — Starter content
+            4. Starter content
           </p>
           <p className="mb-2 text-[11px] text-neutral-400">
             By default, pages are set up with layouts and placeholder copy ready to edit in the CMS.
@@ -768,7 +768,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
                   Adds a private{" "}
                   <code className="text-[10px] bg-neutral-100 px-1 rounded">/components</code>{" "}
                   page to the CMS that shows every available block type with example content.
-                  Handy for editors to explore what's available — never published to the live site.
+                  Handy for editors to explore what's available. Never published to the live site.
                 </p>
               </div>
             </label>
@@ -791,13 +791,13 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
                       {
                         value:       "none"      as StarterContentMode,
                         label:       "Add layouts only, leave content blank",
-                        description: "Set up the page structure with empty blocks — no placeholder text. Choose this if your editors prefer to write everything from scratch.",
+                        description: "Set up the page structure with empty blocks, no placeholder text. Choose this if your editors prefer to write everything from scratch.",
                         warning:     false,
                       },
                       {
                         value:       "overwrite" as StarterContentMode,
                         label:       "Replace all content",
-                        description: "Rebuild every page from scratch using fresh starter copy — even pages editors have already worked on. Use with care: this permanently replaces any content currently in the CMS.",
+                        description: "Rebuild every page from scratch using fresh starter copy, even pages editors have already worked on. Use with care: this permanently replaces any content currently in the CMS.",
                         warning:     true,
                       },
                     ] satisfies Array<{ value: StarterContentMode; label: string; description: string; warning: boolean }>
@@ -874,7 +874,7 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
           ) : selectedTemplates.length === 0 ? (
             "Select at least one page to continue"
           ) : (
-            `Initialize site — ${selectedTemplates.length} page${selectedTemplates.length !== 1 ? "s" : ""}${includeDefaultBlocks ? "" : ", empty"}`
+            `Initialize site: ${selectedTemplates.length} page${selectedTemplates.length !== 1 ? "s" : ""}${includeDefaultBlocks ? "" : ", empty"}`
           )}
         </button>
 
@@ -1038,7 +1038,7 @@ function TemplateCard({ entry, isChecked, isPending, onToggle, selectedType }: T
                 // block
                 return (
                   <div key={idx} className="flex items-center gap-1">
-                    <span className="shrink-0 text-[8px] text-neutral-300">—</span>
+                    <span className="shrink-0 text-[8px] text-neutral-300">·</span>
                     <span className="text-[9px] text-neutral-600 leading-none">{item.label}</span>
                     {item.variant && (
                       <span className="text-[8px] text-neutral-300 leading-none">
