@@ -1,0 +1,68 @@
+/**
+ * Setting up a new site follows one route (owner, 6 Dec 2026: "de volgorde
+ * waarin je een site aanmaakt en deployed voelt niet als logisch").
+ */
+
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+
+const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+
+describe("the rollout for an existing tenant", () => {
+  const actions = read("app/admin/tenants/[tenantId]/actions.ts");
+
+  it("has an action that rolls out for this tenant, starting from the neutral starter", () => {
+    assert.match(actions, /export async function rolloutTenantSiteAction\(\s*tenantId: string,/);
+    assert.match(actions, /provisionTenantSiteAction\("", \{ tenantId, mode: opts\?\.mode \?\? "vanilla" \}\)/);
+  });
+
+  it("never creates a tenant when given an id", () => {
+    assert.match(actions, /const tenantId = existingId \|\| provisioningSlug\(trimmed\);/);
+    assert.match(actions, /\} else if \(existingId\) \{\s*return \{ ok: false, error: `Tenant "\$\{existingId\}" not found\.` \};/);
+  });
+});
+
+describe("the Setup page", () => {
+  const page = read("app/admin/tenants/[tenantId]/setup/page.tsx");
+
+  it("puts the guided route first on a Statamic tenant, with the wizard inside it", () => {
+    assert.match(page, /\{showDeployPanel && \(\s*<TenantSetupFlow/);
+    assert.match(page, /<CreateSitePanel tenantId=\{tenantId\} siteInitializedAt=\{tenant\.siteInitializedAt\} \/>\s*<\/TenantSetupFlow>/);
+  });
+
+  it("folds everything else away and drops the old repo + Ploi button", () => {
+    assert.match(page, /<OtherSettings folded=\{showDeployPanel\}>/);
+    assert.doesNotMatch(page, /TenantProvisionCard/);
+  });
+});
+
+describe("the route", () => {
+  const flow = read("components/admin/TenantSetupFlow.tsx");
+
+  it("has the five steps in order", () => {
+    const titles = ["Tenant created", "Statamic environment", "DNS", "Initialize the site", "Open the site"];
+    const at = titles.map((t) => flow.indexOf(`title="${t}"`));
+    assert.ok(at.every((i) => i > 0), "every step is there");
+    assert.deepEqual([...at].sort((a, b) => a - b), at, "in this order");
+  });
+
+  it("opens DNS and the wizard only once the environment is ready", () => {
+    assert.match(flow, /title="DNS"\s+state=\{state\(dnsReady, envReady\)\}/);
+    assert.match(flow, /title="Initialize the site"\s+state=\{state\(siteReady, envReady\)\}/);
+  });
+});
+
+describe("onboarding", () => {
+  const form = read("app/admin/onboarding/OnboardingForm.tsx");
+
+  it("offers only the design presets, not the older themes", () => {
+    assert.doesNotMatch(form, /Other starting themes/);
+    assert.doesNotMatch(form, /The older curated themes and the platform defaults/);
+  });
+
+  it("sends a new Statamic tenant on to the route", () => {
+    assert.match(form, /isStatamic \? `\/admin\/tenants\/\$\{tenantId\}\/setup`/);
+    assert.match(form, /"Set up the site →"/);
+  });
+});

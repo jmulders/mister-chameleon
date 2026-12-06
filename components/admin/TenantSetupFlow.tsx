@@ -1,0 +1,266 @@
+"use client";
+
+/**
+ * TenantSetupFlow — the guided route on a Statamic tenant's Setup page.
+ *
+ * Setting up a new site used to mean finding your way through fifteen cards in
+ * no particular order, with three ways to stand up Statamic and two places to
+ * set a domain (owner, 6 Dec 2026). This is the one route, in the order the
+ * work has to happen, each step showing whether it is done and the next one
+ * only opening when the step before it is:
+ *
+ *   1. Tenant created        name, package, theme and CMS (from onboarding)
+ *   2. Statamic environment  one button: repo, deploy key, Ploi app, wait for
+ *                            the host, wire the CMS, APP_URL, the demo domain
+ *                            (rolloutTenantSiteAction, safe to run again)
+ *   3. DNS                   the one CNAME at the DNS provider, and a check
+ *   4. Initialize the site   the existing wizard (passed in as children)
+ *   5. Open the site         the public site and the Statamic CP
+ *
+ * Everything else on the Setup page sits below it, folded away.
+ */
+
+import { useState, useTransition, type ReactNode } from "react";
+import { useRouter } from "next/navigation";
+import { rolloutTenantSiteAction, type RolloutResult } from "@/app/admin/tenants/[tenantId]/actions";
+import { checkDomainAction } from "@/app/admin/tenants/[tenantId]/domain-actions";
+
+export interface SetupFlowDomain {
+  id:       number;
+  hostname: string;
+  status:   string;
+}
+
+interface Props {
+  tenantId:          string;
+  tenantName:        string;
+  packageLabel:      string;
+  statamicBaseUrl:   string | null;
+  siteInitializedAt: string | null;
+  /** The tenant's demo/primary domain row, once step 2 has made it. */
+  domain:            SetupFlowDomain | null;
+  /** The host the tenant's domain will have, also before step 2 made the row. */
+  expectedHost:      string;
+  /** The CNAME target Vercel recommends for the domain, when known. */
+  cnameTarget:       string | null;
+  /** The Initialize site wizard. */
+  children:          ReactNode;
+}
+
+type StepState = "done" | "current" | "locked";
+
+function StepCard({ n, title, state, summary, children }: {
+  n:        number;
+  title:    string;
+  state:    StepState;
+  summary?: ReactNode;
+  children?: ReactNode;
+}) {
+  const badge = state === "done"
+    ? <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-medium text-emerald-700 ring-1 ring-emerald-200">Done</span>
+    : state === "current"
+      ? <span className="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700 ring-1 ring-indigo-200">Next</span>
+      : <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-500 ring-1 ring-neutral-200">Waiting</span>;
+  return (
+    <li className={`rounded-xl border bg-white ${state === "current" ? "border-indigo-300 shadow-sm" : "border-neutral-200"} ${state === "locked" ? "opacity-60" : ""}`}>
+      <div className="flex items-start gap-3 px-5 py-4">
+        <span className={`flex size-7 shrink-0 items-center justify-center rounded-full text-xs font-semibold ${
+          state === "done" ? "bg-emerald-500 text-white" : state === "current" ? "bg-indigo-600 text-white" : "bg-neutral-200 text-neutral-600"
+        }`}>
+          {state === "done" ? "✓" : n}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <h3 className="text-sm font-semibold text-neutral-900">{title}</h3>
+            {badge}
+          </div>
+          {summary && <div className="mt-1 text-xs text-neutral-500">{summary}</div>}
+          {state !== "locked" && children && <div className="mt-3">{children}</div>}
+        </div>
+      </div>
+    </li>
+  );
+}
+
+function Copyable({ value }: { value: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <span className="inline-flex items-center gap-2">
+      <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-xs text-neutral-800">{value}</code>
+      <button
+        type="button"
+        onClick={() => { void navigator.clipboard?.writeText(value).then(() => { setCopied(true); setTimeout(() => setCopied(false), 1500); }); }}
+        className="text-[11px] font-medium text-indigo-600 hover:text-indigo-700"
+      >
+        {copied ? "Copied" : "Copy"}
+      </button>
+    </span>
+  );
+}
+
+export function TenantSetupFlow({
+  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, domain, expectedHost, cnameTarget, children,
+}: Props) {
+  const router = useRouter();
+  const [rollout, setRollout] = useState<RolloutResult | null>(null);
+  const [rolling, startRollout] = useTransition();
+  const [dns, setDns] = useState<{ verified: boolean; error?: string } | null>(null);
+  const [checking, startCheck] = useTransition();
+
+  const envReady  = Boolean(statamicBaseUrl) || rollout?.status === "ready";
+  const dnsReady  = domain?.status === "active" || dns?.verified === true;
+  const siteReady = Boolean(siteInitializedAt);
+
+  const host       = domain?.hostname ?? expectedHost;
+  const dnsName    = rollout?.dnsHost ?? host.replace(/\.misterchameleon\.nl$/, "");
+  const dnsValue   = rollout?.dnsCnameValue ?? cnameTarget;
+  const cpUrl      = rollout?.cpUrl ?? (statamicBaseUrl ? `${statamicBaseUrl.replace(/\/$/, "")}/cp` : null);
+  const publicUrl  = `https://${host}`;
+
+  const state = (done: boolean, open: boolean): StepState => (done ? "done" : open ? "current" : "locked");
+
+  function runRollout() {
+    setRollout(null);
+    startRollout(async () => {
+      const r = await rolloutTenantSiteAction(tenantId);
+      setRollout(r);
+      router.refresh();
+    });
+  }
+
+  function runDnsCheck() {
+    if (!domain) return;
+    setDns(null);
+    startCheck(async () => {
+      const r = await checkDomainAction(domain.id, tenantId);
+      setDns(r.ok ? { verified: r.verified } : { verified: false, error: r.error });
+      if (r.ok && r.verified) router.refresh();
+    });
+  }
+
+  return (
+    <section aria-labelledby="setup-flow-h" className="mb-10">
+      <div className="mb-4">
+        <h2 id="setup-flow-h" className="text-base font-semibold text-neutral-900">Set up the site</h2>
+        <p className="mt-0.5 text-sm text-neutral-500">Five steps, in this order. Each one opens when the one before it is done.</p>
+      </div>
+
+      <ol className="space-y-3">
+        <StepCard
+          n={1}
+          title="Tenant created"
+          state="done"
+          summary={<><span className="font-medium text-neutral-700">{tenantName}</span> · {packageLabel} · Statamic</>}
+        />
+
+        <StepCard
+          n={2}
+          title="Statamic environment"
+          state={state(envReady, true)}
+          summary={envReady
+            ? <>Running at <a href={statamicBaseUrl ?? rollout?.cpUrl ?? "#"} className="text-indigo-600 hover:underline">{(statamicBaseUrl ?? "").replace(/^https?:\/\//, "") || "its Ploi host"}</a>.</>
+            : "Creates the site's own repo with the Mister Chameleon add-on, its app on Ploi Cloud, and connects both to this tenant. Takes a few minutes."}
+        >
+          <div className="flex flex-wrap items-center gap-3">
+            <button
+              type="button"
+              onClick={runRollout}
+              disabled={rolling}
+              className={envReady
+                ? "rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"
+                : "rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"}
+            >
+              {rolling ? "Setting up… (a few minutes)" : envReady ? "Run again" : rollout?.status === "host-pending" ? "Check again" : "Set up the environment"}
+            </button>
+            {envReady && !rolling && <span className="text-[11px] text-neutral-400">Reuses the repo and the app. Gives a new CP password.</span>}
+          </div>
+
+          {rollout && !rollout.ok && (
+            <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{rollout.error}</p>
+          )}
+          {rollout?.status === "host-pending" && (
+            <p className="mt-3 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              Ploi is still giving the app its address. Wait a minute and press Check again: what is already built is reused.
+            </p>
+          )}
+          {rollout?.ok && rollout.cpPassword && (
+            <div className="mt-3 space-y-1 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
+              <p className="font-medium text-neutral-800">Statamic login. The password is shown only now.</p>
+              {cpUrl && <p>CP: <a href={cpUrl} className="text-indigo-600 hover:underline">{cpUrl}</a></p>}
+              {rollout.cpEmail && <p>Email: <Copyable value={rollout.cpEmail} /></p>}
+              <p>Password: <Copyable value={rollout.cpPassword} /></p>
+            </div>
+          )}
+          {rollout?.steps && rollout.steps.length > 0 && (
+            <details className="mt-3 text-xs text-neutral-500">
+              <summary className="cursor-pointer select-none font-medium text-neutral-600">What was done ({rollout.steps.length} steps)</summary>
+              <ul className="mt-2 space-y-0.5">
+                {rollout.steps.map((s, i) => (
+                  <li key={i}><span className={s.ok ? "text-emerald-600" : "text-amber-600"}>{s.ok ? "✓" : "!"}</span> {s.label}: <span className="text-neutral-400">{s.note}</span></li>
+                ))}
+              </ul>
+              {rollout.warnings && rollout.warnings.length > 0 && (
+                <ul className="mt-2 space-y-0.5 text-amber-700">{rollout.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
+              )}
+            </details>
+          )}
+        </StepCard>
+
+        <StepCard
+          n={3}
+          title="DNS"
+          state={state(dnsReady, envReady)}
+          summary={dnsReady
+            ? <><a href={publicUrl} className="text-indigo-600 hover:underline">{host}</a> points at the platform.</>
+            : <>Set one record at your DNS provider (Strato) so <span className="font-mono">{host}</span> reaches the site.</>}
+        >
+          {!dnsReady && (
+            <div className="space-y-3">
+              <div className="grid max-w-xl grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs">
+                <span className="text-neutral-500">Type</span><span className="font-mono text-neutral-800">CNAME</span>
+                <span className="text-neutral-500">Name</span><span><Copyable value={dnsName} /></span>
+                <span className="text-neutral-500">Points to</span>
+                <span>{dnsValue ? <Copyable value={dnsValue} /> : <span className="text-neutral-500">shown here after step 2</span>}</span>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="button"
+                  onClick={runDnsCheck}
+                  disabled={checking || !domain}
+                  className="rounded-md bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  {checking ? "Checking…" : "Check DNS"}
+                </button>
+                {dns && !dns.verified && !dns.error && <span className="text-xs text-amber-700">Not there yet. A new record can take a few minutes up to an hour.</span>}
+                {dns?.error && <span className="text-xs text-red-700">{dns.error}</span>}
+              </div>
+            </div>
+          )}
+        </StepCard>
+
+        <StepCard
+          n={4}
+          title="Initialize the site"
+          state={state(siteReady, envReady)}
+          summary={siteReady
+            ? "Pages, modules and adaptive blocks are in place. You can run it again below."
+            : "Choose a starter, the pages, the modules and how much starter content. Can already be done while DNS is on its way."}
+        >
+          {children}
+        </StepCard>
+
+        <StepCard
+          n={5}
+          title="Open the site"
+          state={state(envReady && dnsReady && siteReady, envReady && siteReady)}
+          summary="Check the site, and edit its content in Statamic."
+        >
+          <div className="flex flex-wrap gap-3 text-sm">
+            <a href={publicUrl} target="_blank" rel="noreferrer" className="rounded-md bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700">Open {host}</a>
+            {cpUrl && <a href={cpUrl} target="_blank" rel="noreferrer" className="rounded-md border border-neutral-300 bg-white px-4 py-2 font-medium text-neutral-700 hover:bg-neutral-50">Open Statamic</a>}
+          </div>
+        </StepCard>
+      </ol>
+    </section>
+  );
+}
