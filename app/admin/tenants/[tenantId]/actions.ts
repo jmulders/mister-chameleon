@@ -3808,3 +3808,20 @@ export const provisionDemoTenantAction = provisionTenantSiteAction;
 
 /** @deprecated Renamed to RolloutResult. */
 export type DemoRolloutResult = RolloutResult;
+
+/**
+ * Can this tenant's Statamic take pages right now? Probes the write route
+ * without a token (nothing is written): "ready", "no-token" or "down". The
+ * quick Initialize site asks first, so it does not run into a CMS that is still
+ * redeploying (owner, 6 Dec 2026: every page hit Ploi's 503 page on frissel).
+ */
+export async function checkCmsWriteReadyAction(
+  tenantId: string,
+): Promise<{ ok: true; state: "ready" | "no-token" | "down" } | { ok: false; error: string }> {
+  await requireTenantAction(tenantId);
+  const tenant = await getTenantById(tenantId);
+  const base = tenant?.cms?.statamicBaseUrl?.trim();
+  if (!tenant || !base) return { ok: false, error: "This tenant has no Statamic environment yet." };
+  const { probeCmsWrite } = await import("@/lib/statamic/cms-write-ready");
+  return { ok: true, state: await probeCmsWrite(base) };
+}

@@ -48,7 +48,7 @@ describe("the quick choice in the route", () => {
 
   it("comes first in step 4, with the full wizard folded below it", () => {
     const page = read("app/admin/tenants/[tenantId]/setup/page.tsx");
-    const quick = page.indexOf("<QuickSiteInit tenantId={tenantId} />");
+    const quick = page.indexOf("<QuickSiteInit tenantId={tenantId}");
     const wizard = page.indexOf("Choose the pages and modules yourself");
     assert.ok(quick > 0 && wizard > quick);
   });

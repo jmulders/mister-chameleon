@@ -27,6 +27,7 @@ import { getPackageDefinition } from "@/tenant/packages";
 import { dnsPointsAtVercel } from "@/lib/dns-points-at-vercel";
 import { expectedPageSlugs, missingPageSlugs } from "@/lib/site-builder/expected-pages";
 import { listStatamicPageSlugs } from "@/lib/statamic/list-page-slugs";
+import { probeCmsWrite, type CmsWriteState } from "@/lib/statamic/cms-write-ready";
 import Link                      from "next/link";
 import { getPlatformSanitySettings, getPlatformForgeSettings, forgeFlags } from "@/platform/platform-store";
 import { TenantReadinessChecklist } from "@/components/admin/TenantReadinessChecklist";
@@ -105,6 +106,11 @@ export default async function TenantSetupPage({
     const lookup = await getVercelRecommendedCname(flowDomain.hostname).catch(() => null);
     cnameTarget = lookup && lookup.ok ? lookup.cname : null;
   }
+  // Step 2 is done when the CMS can take pages, not when it merely has an
+  // address: right after a redeploy it answers Ploi's 503 page for a while.
+  const cmsWrite: CmsWriteState | null =
+    showDeployPanel && tenant.cms?.statamicBaseUrl ? await probeCmsWrite(tenant.cms.statamicBaseUrl) : null;
+
   // Step 4 is done when the chosen pages are really in the CMS, not merely when
   // Initialize site has run: it ran on frissel while the CMS refused every write.
   let pageCheck: { expected: string[]; missing: string[]; reachable: boolean } | null = null;
@@ -144,10 +150,11 @@ export default async function TenantSetupPage({
           domain={flowDomain}
           dnsPoints={dnsPoints}
           pageCheck={pageCheck}
+          cmsWrite={cmsWrite}
           expectedHost={flowDomain?.hostname ?? expectedHost}
           cnameTarget={cnameTarget}
         >
-          <QuickSiteInit tenantId={tenantId} />
+          <QuickSiteInit tenantId={tenantId} cmsReady={cmsWrite === "ready"} />
           <details className="group mt-4 rounded-lg border border-neutral-200 bg-white">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-600">
               <span aria-hidden="true" className="text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>

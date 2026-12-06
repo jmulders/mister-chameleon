@@ -32,7 +32,7 @@ describe("the Setup page", () => {
     const flowStart = page.indexOf("<TenantSetupFlow");
     const flowEnd   = page.indexOf("</TenantSetupFlow>");
     const inside    = page.slice(flowStart, flowEnd);
-    assert.match(inside, /<QuickSiteInit tenantId=\{tenantId\} \/>/);
+    assert.match(inside, /<QuickSiteInit tenantId=\{tenantId\}/);
     assert.match(inside, /<CreateSitePanel tenantId=\{tenantId\} siteInitializedAt=\{tenant\.siteInitializedAt\} \/>/);
   });
 
@@ -53,7 +53,8 @@ describe("the route", () => {
   });
 
   it("opens DNS and the wizard only once the environment is ready", () => {
-    assert.match(flow, /title="DNS"\s+state=\{state\(dnsReady, envReady\)\}/);
+    // DNS only needs the environment to exist; the wizard needs a CMS that can take pages.
+    assert.match(flow, /title="DNS"\s+state=\{state\(dnsReady, envExists\)\}/);
     assert.match(flow, /title="Initialize the site"\s+state=\{state\(siteReady, envReady\)\}/);
   });
 });
