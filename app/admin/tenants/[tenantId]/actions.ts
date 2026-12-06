@@ -2899,6 +2899,7 @@ export async function provisionTenantCmsAction(
         owner: gh.repoOwner,
         name:  repoName,
         branch: "main",
+        ...(tenant?.name ? { siteName: tenant.name } : {}),
       });
       logger.info("[provision] neutral content seed", { tenantId, repo: repoName, ...seedResult });
     }
@@ -3568,6 +3569,7 @@ export async function provisionTenantSiteAction(
     if (!repo.alreadyExisted) {
       const seeded = await seedNeutralContentIntoRepo({
         token: ghTok, owner: gh.repoOwner, name: naming.repoName, branch: "main", seedRoot,
+        siteName: trimmed,
       });
       steps.push({ label: contentLabel, ok: seeded.ok, note: seeded.message });
       if (!seeded.ok) warnings.push(`Content seed: ${seeded.message}`);
