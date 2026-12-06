@@ -34,6 +34,7 @@ import { JsonLd } from "@/components/site/JsonLd";
 import type { Metadata }                   from "next";
 import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { createCMSProvider }               from "@/cms";
+import { resolvePageConfigItems }          from "@/cms/collection-resolver";
 import { LOCALE_COOKIE, isSupportedLocale, DEFAULT_LOCALE } from "@/lib/locale";
 
 // ── Rendering mode ────────────────────────────────────────────────────────────
@@ -202,6 +203,18 @@ async function HomeBody({ params }: { params: Record<string, string | string[] |
   // (source, device, visitType, …) come from the request context.
   const tokenContext = buildTokenContextFromInput(input);
 
+  // ── Collection blocks ─────────────────────────────────────────────────────
+  //
+  // A listing, news list or related-content block arrives from the mapper
+  // with no items; the collection resolver fills them, exactly as an inner
+  // page does (app/(site)/[slug]/cms-page.tsx). Without it a "recent
+  // projects" listing on the home page rendered nothing. A home without such
+  // blocks gets its config back unchanged.
+  const finalPageConfig = await resolvePageConfigItems(
+    createCMSProvider(tenant?.cms, tenantConfig.tenantId),
+    pageConfig,
+  );
+
   // ── Render ────────────────────────────────────────────────────────────────
   return (
     <main
@@ -212,7 +225,7 @@ async function HomeBody({ params }: { params: Record<string, string | string[] |
       data-debug-exp-bucket={appliedExperiment ? String(appliedExperiment.bucket) : "none"}
     >
       {/* Slot-based renderer: hero + proof → content blocks → CTA */}
-      <TemplateRenderer pageConfig={pageConfig} contextData={contextData} tokenContext={tokenContext} />
+      <TemplateRenderer pageConfig={finalPageConfig} contextData={contextData} tokenContext={tokenContext} />
     </main>
   );
 }
