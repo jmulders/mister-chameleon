@@ -14,17 +14,14 @@ const explorer = readFileSync("app/admin/tenants/[tenantId]/design/_components/P
 test("onboarding renders the Design tab's gallery and colour finder in select mode, first", () => {
   assert.match(onboarding, /<PresetColourExplorer onSelect=\{selectGalleryPreset\} selectedId=\{form\.galleryPresetId\} \/>/);
   assert.match(onboarding, /<PresetGallery onSelect=\{selectGalleryPreset\} selectedId=\{form\.galleryPresetId\}/);
-  const presets = onboarding.indexOf("<PresetGallery");
-  const older = onboarding.indexOf("Other starting themes");
-  assert.ok(presets > 0 && older > presets, "presets come before the older themes");
   assert.doesNotMatch(onboarding, /GALLERY_GROUPS/);
 });
 
-test("the older curated themes and platform defaults are folded away, not removed", () => {
-  const details = onboarding.slice(onboarding.indexOf("<details"), onboarding.indexOf("</details>"));
-  assert.match(details, /Other starting themes/);
-  assert.match(details, /catalogGroups\.map/);
-  assert.match(details, /Platform defaults/);
+test("the older curated themes and platform defaults are gone (owner, 6 Dec 2026)", () => {
+  // They were folded away on 3 Dec; the owner asked to remove them.
+  assert.doesNotMatch(onboarding, /Other starting themes/);
+  assert.doesNotMatch(onboarding, /catalogGroups/);
+  assert.doesNotMatch(onboarding, /Platform defaults/);
 });
 
 test("the gallery selects instead of applying when onSelect is given", () => {

@@ -3467,7 +3467,17 @@ export interface RolloutResult {
  */
 export async function provisionTenantSiteAction(
   name: string,
-  opts?: { mode?: RolloutMode; hostPollAttempts?: number; hostPollIntervalMs?: number },
+  opts?: {
+    mode?: RolloutMode;
+    hostPollAttempts?: number;
+    hostPollIntervalMs?: number;
+    /**
+     * Roll out for this EXISTING tenant instead of deriving one from `name`.
+     * The tenant is never created here; an unknown id is an error. Used by the
+     * guided setup on a tenant's Setup page (rolloutTenantSiteAction).
+     */
+    tenantId?: string;
+  },
 ): Promise<RolloutResult> {
   await requireSuperAdminAction();
 
@@ -3487,9 +3497,10 @@ export async function provisionTenantSiteAction(
     const { addDomain } = await import("@/tenant/domain-store");
 
     const trimmed = name.trim();
-    if (!trimmed) return { ok: false, error: "Give the demo a name." };
+    const existingId = opts?.tenantId?.trim();
+    if (!existingId && !trimmed) return { ok: false, error: "Give the demo a name." };
 
-    const tenantId = provisioningSlug(trimmed);
+    const tenantId = existingId || provisioningSlug(trimmed);
     const steps:    { label: string; ok: boolean; note: string }[] = [];
     const warnings: string[] = [];
 
@@ -3513,7 +3524,9 @@ export async function provisionTenantSiteAction(
     // createTenant() generates the siteKey itself, so nothing is hand-rolled here.
     let tenant = await getTenantById(tenantId);
     if (tenant) {
-      steps.push({ label: "Tenant", ok: true, note: `${tenantId} already existed — reused` });
+      steps.push({ label: "Tenant", ok: true, note: `${tenantId} already existed, reused` });
+    } else if (existingId) {
+      return { ok: false, error: `Tenant "${existingId}" not found.` };
     } else {
       const { createTenantFromOnboardingAction } = await import("@/app/admin/tenants/actions");
       const created = await createTenantFromOnboardingAction({
@@ -3751,6 +3764,25 @@ export async function provisionTenantSiteAction(
     rethrowNextInternal(err);
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/**
+ * The guided setup's one button (Setup page, step 2): roll out the Statamic
+ * environment for a tenant that already exists, e.g. one just made through
+ * onboarding. Same steps as provisionTenantSiteAction, and safe to run again:
+ * the repo and the Ploi app are found by their names and reused, content is
+ * only seeded into a repo made just now, and a run while Ploi has not yet
+ * given a host simply picks up where the last one stopped.
+ *
+ * Starts from the neutral starter ("vanilla") unless asked otherwise: the
+ * tenant's own site is built on top of it.
+ */
+export async function rolloutTenantSiteAction(
+  tenantId: string,
+  opts?: { mode?: RolloutMode },
+): Promise<RolloutResult> {
+  await requireSuperAdminAction();
+  return provisionTenantSiteAction("", { tenantId, mode: opts?.mode ?? "vanilla" });
 }
 
 /**

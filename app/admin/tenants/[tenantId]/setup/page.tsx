@@ -19,7 +19,10 @@
 import { notFound }         from "next/navigation";
 import { getTenantById }    from "@/tenant/server";
 import { listDomainsForTenant } from "@/tenant/domain-store";
-import { isVercelConfigured }   from "@/lib/vercel-domains";
+import { isVercelConfigured, getVercelRecommendedCname } from "@/lib/vercel-domains";
+import { TenantSetupFlow, type SetupFlowDomain } from "@/components/admin/TenantSetupFlow";
+import { DEMO_DOMAIN_SUFFIX, provisioningSlug } from "@/lib/provisioning/cms-provisioner";
+import { getPackageDefinition } from "@/tenant/packages";
 import Link                      from "next/link";
 import { getPlatformSanitySettings, getPlatformForgeSettings, forgeFlags } from "@/platform/platform-store";
 import { TenantReadinessChecklist } from "@/components/admin/TenantReadinessChecklist";
@@ -30,7 +33,6 @@ import { TenantDomainsPanel }       from "@/components/admin/TenantDomainsPanel"
 import { StatamicDeployPanel }      from "@/components/admin/StatamicDeployPanel";
 import { TenantCmsDeployCard }      from "@/components/admin/TenantCmsDeployCard";
 import { StatamicSetupGuide }       from "@/components/admin/StatamicSetupGuide";
-import { TenantProvisionCard }       from "@/components/admin/TenantProvisionCard";
 import { TenantFinalizeCard }         from "@/components/admin/TenantFinalizeCard";
 import { TenantAvatarCard }            from "./_components/TenantAvatarCard";
 import { parseAvatarConfig }           from "@/components/admin/avatar-util";
@@ -77,6 +79,25 @@ export default async function TenantSetupPage({
   const forgeDefaultServerId = forgeData ? forgeFlags(forgeData).defaultServerId : null;
   const showDeployPanel      = tenant.cms?.provider === "statamic";
 
+  // ── The guided route (Statamic tenants) ───────────────────────────────────
+  // The tenant's own demo host (what step 2 of the route maps), its domain row
+  // once it exists, and the CNAME Vercel wants for it while DNS is pending.
+  const expectedHost = `${provisioningSlug(tenantId)}.${DEMO_DOMAIN_SUFFIX}`;
+  const domainRow =
+    initialDomains.find((d) => d.hostname === expectedHost) ??
+    initialDomains.find((d) => d.is_primary) ??
+    null;
+  const flowDomain: SetupFlowDomain | null = domainRow
+    ? { id: domainRow.id, hostname: domainRow.hostname, status: domainRow.status }
+    : null;
+  let cnameTarget: string | null = null;
+  if (showDeployPanel && flowDomain && flowDomain.status !== "active" && isVercelConfigured()) {
+    const lookup = await getVercelRecommendedCname(flowDomain.hostname).catch(() => null);
+    cnameTarget = lookup && lookup.ok ? lookup.cname : null;
+  }
+  let packageLabel: string = tenant.packageKey;
+  try { packageLabel = getPackageDefinition(tenant.packageKey).displayName; } catch { /* keep the key */ }
+
   return (
     <div className="p-4 sm:p-8">
 
@@ -84,10 +105,30 @@ export default async function TenantSetupPage({
       <div className="mb-6">
         <h1 className="text-xl font-semibold text-neutral-900">Setup</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Complete the steps below to choose a theme, connect your CMS,
-          initialise the site, and configure your custom domains.
+          {showDeployPanel
+            ? "Follow the steps to get the site running. Everything else is under Other settings."
+            : "Complete the steps below to choose a theme, connect your CMS, initialise the site, and configure your custom domains."}
         </p>
       </div>
+
+      {/* The guided route: one order, one button per step (Statamic tenants) */}
+      {showDeployPanel && (
+        <TenantSetupFlow
+          tenantId={tenantId}
+          tenantName={tenant.name ?? tenantId}
+          packageLabel={packageLabel}
+          statamicBaseUrl={tenant.cms?.statamicBaseUrl ?? null}
+          siteInitializedAt={tenant.siteInitializedAt ?? null}
+          domain={flowDomain}
+          expectedHost={flowDomain?.hostname ?? expectedHost}
+          cnameTarget={cnameTarget}
+        >
+          <CreateSitePanel tenantId={tenantId} siteInitializedAt={tenant.siteInitializedAt} />
+        </TenantSetupFlow>
+      )}
+
+      {/* Everything else, folded away on a Statamic tenant */}
+      <OtherSettings folded={showDeployPanel}>
 
       {/* 1 — Readiness checklist */}
       <div data-tour="setup-readiness">
@@ -133,9 +174,6 @@ export default async function TenantSetupPage({
         statamicBaseUrl={tenant.cms?.statamicBaseUrl ?? null}
       />
 
-      {/* 5 — One-click automated provisioning (repo + Ploi app) */}
-      {showDeployPanel && <TenantProvisionCard tenantId={tenantId} />}
-
       {/* 5 — Finalize: wire statamicBaseUrl + domain + sites.yaml */}
       {showDeployPanel && (
         <TenantFinalizeCard
@@ -170,13 +208,15 @@ export default async function TenantSetupPage({
         />
       )}
 
-      {/* 5b — Provisioning / site initialisation */}
-      <div data-tour="setup-create-site">
-        <CreateSitePanel
-          tenantId={tenantId}
-          siteInitializedAt={tenant.siteInitializedAt}
-        />
-      </div>
+      {/* 5b — Provisioning / site initialisation (in the route on a Statamic tenant) */}
+      {!showDeployPanel && (
+        <div data-tour="setup-create-site">
+          <CreateSitePanel
+            tenantId={tenantId}
+            siteInitializedAt={tenant.siteInitializedAt}
+          />
+        </div>
+      )}
 
       {/* 6 — Custom domains */}
       <div data-tour="setup-domains">
@@ -187,6 +227,22 @@ export default async function TenantSetupPage({
         />
       </div>
 
+      </OtherSettings>
     </div>
+  );
+}
+
+/** On a Statamic tenant the cards below the guided route fold away; elsewhere they show as before. */
+function OtherSettings({ folded, children }: { folded: boolean; children: React.ReactNode }) {
+  if (!folded) return <>{children}</>;
+  return (
+    <details className="group rounded-xl border border-neutral-200 bg-white">
+      <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-semibold text-neutral-800">
+        <span aria-hidden="true" className="text-xs text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+        Other settings
+        <span className="text-xs font-normal text-neutral-500">Avatar, design, CMS keys, manual setup, redeploy and extra domains</span>
+      </summary>
+      <div className="border-t border-neutral-100 px-5 py-5">{children}</div>
+    </details>
   );
 }
