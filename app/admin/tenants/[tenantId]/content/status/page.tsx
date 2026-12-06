@@ -7,7 +7,8 @@
  *   • CMS connection — configured provider and provisioning state
  *   • Block summary   — most-used content block types across all pages
  *
- * Read-only server component — no interactivity needed.
+ * A server component. Its one interactive part is the "Refresh CMS cache"
+ * button, for after a CMS deploy (see cache-actions.ts).
  * For full page editing go to the Pages tab.
  * For CMS provisioning go to the Overview tab.
  */
@@ -23,6 +24,7 @@ import { Card, CardContent } from "@/components/ui/Card";
 import { Text }    from "@/components/primitives/Text";
 import type { EditablePage } from "@/page-store";
 import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
+import { RefreshCmsCacheButton } from "./RefreshCmsCacheButton";
 
 // ── Template display helpers ──────────────────────────────────────────────────
 
@@ -162,13 +164,16 @@ export default async function TenantContentStatusPage({
             <code className="font-mono text-xs">{tenantId}</code>
           </Text>
         </div>
-        <Link
-          href={`/admin/tenants/${tenantId}/content/pages`}
-          data-tour="content-status-manage"
-          className="inline-flex h-8 items-center rounded-md bg-brand-500 px-3 text-xs font-medium text-white hover:bg-brand-600 transition-colors"
-        >
-          Manage pages →
-        </Link>
+        <div className="flex items-start gap-2">
+          <RefreshCmsCacheButton tenantId={tenantId} />
+          <Link
+            href={`/admin/tenants/${tenantId}/content/pages`}
+            data-tour="content-status-manage"
+            className="inline-flex h-8 items-center rounded-md bg-brand-500 px-3 text-xs font-medium text-white hover:bg-brand-600 transition-colors"
+          >
+            Manage pages →
+          </Link>
+        </div>
       </div>
 
       {/* Summary stats */}

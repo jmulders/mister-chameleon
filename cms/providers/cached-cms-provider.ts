@@ -110,6 +110,9 @@ function isStarterNav(settings: SiteSettingsData | null | undefined): boolean {
   return labels.includes("landing") && labels.includes("components");
 }
 
+/** Tag of the shared site-settings data cache (see getSiteSettings). */
+export const SITE_SETTINGS_CACHE_TAG = "site-settings";
+
 // ── Decorator ─────────────────────────────────────────────────────────────────
 
 /**
@@ -253,7 +256,7 @@ export class CachedCMSProvider implements CMSProvider {
       // v3), so a deploy bypasses the stale cross-deploy Data Cache entry
       // immediately instead of waiting out `revalidate`.
       ["site-settings-complete-v3", this.tenantId ?? "_", locale],
-      { revalidate: 120, tags: ["site-settings"] },
+      { revalidate: 120, tags: [SITE_SETTINGS_CACHE_TAG] },
     );
 
     try {
