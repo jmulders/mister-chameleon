@@ -81,7 +81,7 @@ function GalleryPanel({
         className="overflow-hidden rounded-xl aspect-square"
         style={{ borderRadius: "var(--card-radius)" }}
       >
-        <img
+        <img loading="lazy" decoding="async"
           src={hero.url}
           alt={hero.alt || title}
           className="w-full h-full object-cover"
@@ -98,7 +98,7 @@ function GalleryPanel({
                 borderColor:  "var(--card-border)",
               }}
             >
-              <img
+              <img loading="lazy" decoding="async"
                 src={img.url}
                 alt={img.alt || t.productImageN(title, i + 2)}
                 className="w-full h-full object-cover"

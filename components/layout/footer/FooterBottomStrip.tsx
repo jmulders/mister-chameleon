@@ -115,7 +115,7 @@ export function FooterBottomStrip({ data, socialLinks, year, locale = "en" }: Fo
                   aria-label={partnerLogoAlt ?? t.partner}
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={partnerLogoUrl}
                     alt={partnerLogoAlt ?? ""}
                     className="h-5 w-auto object-contain"
@@ -123,7 +123,7 @@ export function FooterBottomStrip({ data, socialLinks, year, locale = "en" }: Fo
                 </Link>
               ) : (
                 /* eslint-disable-next-line @next/next/no-img-element */
-                <img
+                <img loading="lazy" decoding="async"
                   src={partnerLogoUrl}
                   alt={partnerLogoAlt ?? ""}
                   className="h-5 w-auto object-contain opacity-60"

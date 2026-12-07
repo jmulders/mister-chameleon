@@ -60,7 +60,7 @@ function TeamMemberCard({ member }: { member: TeamMember }) {
     >
       {member.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <img loading="lazy" decoding="async"
           src={member.imageUrl}
           alt={member.name}
           className="h-16 w-16 rounded-full object-cover"
@@ -167,7 +167,7 @@ export function AboutBlock({ data, variant: rawVariant, surface }: AboutBlockPro
             {imageUrl && (
               <div className="w-full flex-shrink-0 lg:w-1/2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <img loading="lazy" decoding="async"
                   src={imageUrl}
                   alt={imageAlt ?? heading ?? ""}
                   className="w-full rounded-xl object-cover shadow-md"
@@ -208,7 +208,7 @@ export function AboutBlock({ data, variant: rawVariant, surface }: AboutBlockPro
             {imageUrl && (
               <div className="w-full overflow-hidden rounded-xl shadow-md">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <img loading="lazy" decoding="async"
                   src={imageUrl}
                   alt={imageAlt ?? heading ?? ""}
                   className="w-full object-cover"
@@ -261,7 +261,7 @@ export function AboutBlock({ data, variant: rawVariant, surface }: AboutBlockPro
             {imageUrl && (
               <div className="w-full flex-shrink-0 lg:w-1/2">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
+                <img loading="lazy" decoding="async"
                   src={imageUrl}
                   alt={imageAlt ?? heading ?? ""}
                   className="w-full rounded-xl object-cover shadow-md"
@@ -323,7 +323,7 @@ export function AboutBlock({ data, variant: rawVariant, surface }: AboutBlockPro
 
           {imageUrl && (
             // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <img loading="lazy" decoding="async"
               src={imageUrl}
               alt={imageAlt ?? heading ?? ""}
               className="w-full rounded-xl object-cover shadow-sm"

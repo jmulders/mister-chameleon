@@ -394,7 +394,7 @@ export function CtaSectionBlock({ data, variant: rawVariant }: CtaSectionBlockPr
             <BlockMediaView media={media} />
           </div>
         ) : imageUrl ? (
-          <img
+          <img loading="lazy" decoding="async"
             src={imageUrl}
             alt={imageAlt ?? ""}
             aria-hidden={!imageAlt || undefined}

@@ -100,7 +100,7 @@ function ProductCard({
           className="overflow-hidden rounded-md"
           style={{ borderRadius: "var(--card-radius)" }}
         >
-          <img
+          <img loading="lazy" decoding="async"
             src={product.imageUrl}
             alt={product.imageAlt ?? product.title}
             className="w-full h-40 object-cover"
@@ -178,7 +178,7 @@ function ProductListRow({
       }}
     >
       {product.imageUrl && (
-        <img
+        <img loading="lazy" decoding="async"
           src={product.imageUrl}
           alt={product.imageAlt ?? product.title}
           className="w-20 h-20 object-cover rounded-md shrink-0"

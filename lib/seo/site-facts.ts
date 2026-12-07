@@ -11,6 +11,7 @@ import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { getTenantSiteSettings } from "@/cms/providers/tenant-site-settings";
 import { getSiteLanguage } from "@/lib/site-texts/server";
 import { requestOrigin } from "@/lib/seo/site-identity";
+import type { BusinessFacts } from "@/lib/seo/structured-data";
 
 export interface SiteFacts {
   /** Null when the request carries no usable host. Structured data needs absolute addresses, so nothing is written then. */
@@ -18,17 +19,26 @@ export interface SiteFacts {
   siteName: string;
   /** The logo as the header shows it, or null. May be root-relative. */
   logoUrl:  string | null;
+  /** The business as the site settings describe it, for the structured data on every page. */
+  business: BusinessFacts;
 }
 
 export const getSiteFacts = cache(async (): Promise<SiteFacts> => {
   const [tenant, origin] = await Promise.all([getActiveTenant(), headers().then(requestOrigin)]);
   const siteName = tenant.name || tenant.theme.meta.name;
-  // The logo is nice to have. A CMS that does not answer must not cost the page.
-  const logoUrl = await (async () => {
-    const settings = await getTenantForRender(tenant.tenantId);
-    if (settings?.branding?.logo?.url) return settings.branding.logo.url;
-    const site = await getTenantSiteSettings(tenant.tenantId, settings, await getSiteLanguage());
-    return site?.logo?.url ?? null;
-  })().catch(() => null);
-  return { origin, siteName, logoUrl };
+  // The site settings are nice to have. A CMS that does not answer must not cost the page.
+  const settings = await getTenantForRender(tenant.tenantId).catch(() => null);
+  const site = await getTenantSiteSettings(tenant.tenantId, settings, await getSiteLanguage()).catch(() => null);
+  const logoUrl = settings?.branding?.logo?.url ?? site?.logo?.url ?? null;
+  const business: BusinessFacts = {
+    siteName,
+    logoUrl,
+    businessType: site?.businessType ?? null,
+    telephone:    site?.contactPhone ?? null,
+    email:        site?.contactEmail ?? null,
+    address:      site?.address ?? null,
+    openingHours: site?.openingHours ?? null,
+    socials:      (site?.socialLinks ?? []).filter((l) => (l as { enabled?: boolean }).enabled !== false).map((l) => l.url),
+  };
+  return { origin, siteName, logoUrl, business };
 });

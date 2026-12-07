@@ -174,10 +174,11 @@ describe("structured data", () => {
 });
 
 describe("structured data: where it stands", () => {
-  it("homepage: the site and the organisation", () => {
+  it("homepage: the site; the business itself stands on every page (layout)", () => {
     const home = readFileSync("app/(site)/page.tsx", "utf8");
     assert.match(home, /websiteJsonLd\(siteName, origin\)/);
-    assert.match(home, /organizationJsonLd\(siteName, origin, logoUrl\)/);
+    assert.doesNotMatch(home, /organizationJsonLd\(/);
+    assert.match(readFileSync("app/(site)/layout.tsx", "utf8"), /<SiteStructuredData \/>/);
   });
 
   it("team page: the person, only when the CMS names one", () => {

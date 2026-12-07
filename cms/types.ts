@@ -1221,6 +1221,14 @@ export interface LocaleEntry {
 /**
  * Physical address data displayed in the footer (contact block).
  */
+export interface OpeningHoursRow {
+  days:   string[];
+  /** "09:00" */
+  opens:  string;
+  /** "17:30" */
+  closes: string;
+}
+
 export interface AddressData {
   /** Street name and number, e.g. "Molenweg 10" */
   street?: string;
@@ -1274,6 +1282,14 @@ export interface SiteSettingsData {
   address?:        AddressData | null;
   /** Social media profile links; disabled entries (enabled: false) are filtered out by components. */
   socialLinks?:    SocialLinkData[];
+  /**
+   * The schema.org type of the business (e.g. "LocalBusiness", "HVACBusiness",
+   * "Dentist"), for the structured data on every page. Empty: worked out from
+   * the address (lib/seo/structured-data.ts businessJsonLd).
+   */
+  businessType?:   string | null;
+  /** Opening hours, for the structured data. Days as schema.org day names ("Monday"). */
+  openingHours?:   OpeningHoursRow[] | null;
   /**
    * CMS-specified base theme preset key.
    * When set, this becomes the tenant's default theme — overriding the
@@ -2713,6 +2729,22 @@ export interface CmsPageContextConfig {
  * Sections carry a `_type` discriminator so the rendering layer can switch
  * on type and render the appropriate section component.
  */
+export interface JobFacts {
+  /** As the CMS stores it, e.g. "Fulltime" or "Parttime, 24 uur". */
+  employmentType?: string;
+  /** Place of work as the CMS stores it, e.g. "Utrecht" or "Midden-Nederland". */
+  location?:       string;
+  educationLevel?: string;
+  /** "YYYY-MM-DD" */
+  closingDate?:    string;
+  salaryMin?:      number;
+  salaryMax?:      number;
+  /** schema.org unitText: "HOUR" | "DAY" | "WEEK" | "MONTH" | "YEAR" */
+  salaryPeriod?:   string;
+  /** The vacancy text as HTML: the excerpt and the text blocks of the page. */
+  descriptionHtml: string;
+}
+
 export interface PageData {
   /** Sanity _id */
   id: string;
@@ -2784,4 +2816,9 @@ export interface PageData {
    * sees — that is always the decision engine's responsibility.
    */
   contextConfig?: CmsPageContextConfig;
+  /**
+   * A vacancy's facts for the JobPosting structured data (vacancies only).
+   * Only what the CMS holds; nothing is invented.
+   */
+  job?: JobFacts;
 }

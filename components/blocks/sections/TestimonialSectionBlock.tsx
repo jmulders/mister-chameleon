@@ -177,7 +177,7 @@ export function TestimonialSectionBlock({
                       />
                     ) : (
                       // eslint-disable-next-line @next/next/no-img-element
-                      <img
+                      <img loading="lazy" decoding="async"
                         src={featured.avatar}
                         alt={featured.author}
                         width={128}
@@ -478,7 +478,7 @@ export function TestimonialSectionBlock({
                         />
                       ) : (
                         // eslint-disable-next-line @next/next/no-img-element
-                        <img
+                        <img loading="lazy" decoding="async"
                           src={testimonial.avatar}
                           alt={testimonial.author}
                           width={40}

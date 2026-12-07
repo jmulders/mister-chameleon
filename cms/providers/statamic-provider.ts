@@ -107,6 +107,7 @@ import { articleHeaderFor } from "./article-header";
 import { beforeClosingCall, relatedSectionFor } from "./article-related";
 import { tagsWithThemes } from "./listing-themes";
 import { inTeamOrder } from "./team-order";
+import { vacancyJobFacts, mapOpeningHours, selectValue } from "./structured-facts";
 
 // ── Direct file reader (bypasses StatamicClient for local dev reliability) ────
 //
@@ -812,6 +813,9 @@ export class StatamicProvider implements CMSProvider {
         contact_phone?: string;
         // Social media grid (platform + url + enabled)
         social_media?: SocialMediaRow[];
+        // Structured data: the schema.org type and the opening hours
+        business_type?: unknown;
+        opening_hours?: unknown;
         // Top bar
         top_bar_show_search?:            boolean;
         top_bar_search_href?:            string;
@@ -1301,6 +1305,8 @@ export class StatamicProvider implements CMSProvider {
         contactPhone:     siteGlobal.contact_phone ?? null,
         address:          address ?? undefined,
         socialLinks,
+        businessType:     selectValue(siteGlobal.business_type) ?? null,
+        openingHours:     mapOpeningHours(siteGlobal.opening_hours),
         locales:          await mapSiteLocales(),
         themePreset:      siteGlobal.theme_preset ?? null,
         topBar,
@@ -1771,6 +1777,14 @@ export class StatamicProvider implements CMSProvider {
         overview_image?:   unknown;
         // the address in the CMS (a vacancy can live under a page)
         uri?:              unknown;
+        // vacancy facts (JobPosting structured data)
+        employment_type?:  unknown;
+        location?:         unknown;
+        education_level?:  unknown;
+        closing_date?:     unknown;
+        salary_min?:       unknown;
+        salary_max?:       unknown;
+        salary_period?:    unknown;
       };
       const entry = await this.client.fetchEntryBySlug<CollEntry>(
         collectionHandle,
@@ -1876,6 +1890,7 @@ export class StatamicProvider implements CMSProvider {
         title:          entry.title ?? entrySlug,
         slug:           fullPath,
         ...(collectionHandle === "vacancies" ? { path: vacancyPath(entrySlug, entry.uri) } : {}),
+        ...(collectionHandle === "vacancies" ? { job: vacancyJobFacts(entry as unknown as Record<string, unknown>) } : {}),
         metaKeywords:   normalizeMetaKeywords(entry.meta_keywords),
         ...mapStatamicSeoFields(entry as unknown as Record<string, unknown>, (v) => this.resolveAssetUrl(v) ?? undefined),
         // For Open Graph and structured data. Only a dated collection has a
