@@ -14,6 +14,7 @@ import { blockTokensFromOverrides } from "@/design-system/theme/preset-to-block-
 import type { TenantDesignSettings, TenantTokenOverrides } from "@/tenant/types";
 import type { CuratedBlockTokens } from "@/design-system/theme/block-token-set";
 import type { DesignTokenUploadInput } from "@/tenant/design-token-validator";
+import { keptBrandLayer } from "@/lib/brand/brand-layer";
 
 /**
  * Merge a validated token upload's grouped fields into a base overrides object.
@@ -86,7 +87,8 @@ export function buildCompleteLookDesign(
     selectedStyleFamily: undefined,
     // Decoration belongs to the preset that brought it. A new look starts
     // without; the gallery apply puts it back when its preset carries one.
-    brandLayer: undefined,
+    // An operator's own choice (soft shapes) stays.
+    brandLayer: keptBrandLayer(currentDesign),
     // Site-wide block tokens derived from the overrides (the complete look).
     defaultTokens: Object.keys(derived).length > 0 ? derived : undefined,
   };

@@ -39,6 +39,7 @@ import { useSearchParams }         from "next/navigation";
 import { PresetGallery }        from "./PresetGallery";
 import { PresetBuilder }        from "./PresetBuilder";
 import { LayoutVariantEditor }  from "./LayoutVariantEditor";
+import { DecorationPicker }     from "./DecorationPicker";
 import { BlockTokenSetsEditor } from "./BlockTokenSetsEditor";
 import { SiteDesignTokensEditor } from "./SiteDesignTokensEditor";
 import { DesignTokenSetsLibrary } from "./DesignTokenSetsLibrary";
@@ -631,6 +632,14 @@ export function DesignPageClient({
           description="Choose the structural shape of the header and footer. Separate from color tokens. Color overrides live in the Customize tab."
         />
         <LayoutVariantEditor tenantId={tenantId} design={design} />
+
+        <div className="mt-8 border-t border-neutral-200 pt-8">
+          <TabSectionHeader
+            title="Decoration"
+            description="Shapes on top of the look. Soft shapes use the site's own colours, so they suit any look and stay when the look changes."
+          />
+          <DecorationPicker tenantId={tenantId} brandLayer={design.brandLayer} />
+        </div>
 
         <div data-tour="design-layout-logos" className="mt-8 border-t border-neutral-200 pt-8">
           <TabSectionHeader

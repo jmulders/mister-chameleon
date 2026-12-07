@@ -56,6 +56,7 @@ import type {
 } from "./types";
 import type { SiteIntakeData } from "@/site/types";
 import { requireSuperAdminAction, requireTenantAction } from "@/lib/admin-auth/action-guard";
+import { keptBrandLayer } from "@/lib/brand/brand-layer";
 
 // ── API key preservation ───────────────────────────────────────────────────────
 //
@@ -574,7 +575,8 @@ export async function importDesignPresetAction(
       typographyOverrideEnabled: true,
       selectedStyleFamily:       undefined,
       // An imported look replaces the preset, and with it the preset's decoration.
-      brandLayer:                undefined,
+      // An operator's own choice (soft shapes) stays.
+      brandLayer:                keptBrandLayer(current.design),
     };
 
     const saveResult = await saveTenant({ ...current, design: updatedDesign });
@@ -1506,7 +1508,7 @@ export async function saveVisualTokensAction(
     tokenOverrides: fields.clearTokenOverrides ? undefined : finalOverrides,
     // A curated Style that replaces the preset tokens takes the preset's
     // decoration with it.
-    ...(fields.clearTokenOverrides ? { brandLayer: undefined } : {}),
+    ...(fields.clearTokenOverrides ? { brandLayer: keptBrandLayer(current.design) } : {}),
   };
 
   const updated: TenantSettings = { ...current, design: updatedDesign };
