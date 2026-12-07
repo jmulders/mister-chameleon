@@ -883,6 +883,10 @@ export interface ListingItem {
   readonly tags?:          readonly string[];
   /** Flexible key-value pairs for type-specific metadata */
   readonly meta?:          readonly { readonly label: string; readonly value: string }[];
+  /** Short facts shown as chips (a vacancy: "Fulltime", "€ 3.100 tot € 4.200"). Not filter tags. */
+  readonly facts?:         readonly string[];
+  /** What the card links to, for a button at its foot ("Bekijk de vacature"). Absent = no button. */
+  readonly linkKind?:      "vacancy" | "case";
 }
 
 /**

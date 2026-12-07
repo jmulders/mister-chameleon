@@ -107,7 +107,7 @@ import { articleHeaderFor } from "./article-header";
 import { beforeClosingCall, relatedSectionFor } from "./article-related";
 import { tagsWithThemes } from "./listing-themes";
 import { inTeamOrder } from "./team-order";
-import { vacancyJobFacts, mapOpeningHours, selectValue } from "./structured-facts";
+import { vacancyJobFacts, vacancyCardFacts, mapOpeningHours, selectValue } from "./structured-facts";
 
 // ── Direct file reader (bypasses StatamicClient for local dev reliability) ────
 //
@@ -2061,7 +2061,7 @@ export class StatamicProvider implements CMSProvider {
           date?:                 string;
           closing_date?:         string;
           show_date?:            boolean;
-          location?:             string;
+          location?:             unknown;
           contract_type?:        string;
           excerpt?:              string;
           overview_image?:       Array<{ url?: string; permalink?: string } | string> | string;
@@ -2078,7 +2078,12 @@ export class StatamicProvider implements CMSProvider {
           const closing = new Date(closingStr);
           return isNaN(closing.getTime()) || closing >= today;
         });
-        items = activeEntries.map((entry): CollectionItem => ({
+        items = activeEntries.map((entry): CollectionItem => {
+          // location and employment_type are terms fields (an array via the
+          // API), so read them the way the JobPosting does.
+          const job = vacancyJobFacts(entry as unknown as Record<string, unknown>);
+          const facts = vacancyCardFacts(job);
+          return {
           id:           entry.id,
           title:        entry.title         ?? entry.slug,
           href:         vacancyPath(entry.slug, entry.uri),
@@ -2090,8 +2095,11 @@ export class StatamicProvider implements CMSProvider {
           showDate:     entry.show_date === true,
           imageUrl:     this.resolveAssetUrl(entry.overview_image)       ?? undefined,
           hoverImageUrl:this.resolveAssetUrl(entry.overview_image_hover) ?? undefined,
-          category:     typeof entry.location === "string" ? entry.location : undefined,
-        }));
+          category:     job.location,
+          ...(facts.length ? { facts } : {}),
+          linkKind:     "vacancy",
+          };
+        });
       } catch {
         return [];
       }
@@ -2124,6 +2132,7 @@ export class StatamicProvider implements CMSProvider {
           imageUrl:        this.resolveAssetUrl(entry.overview_image)       ?? undefined,
           hoverImageUrl:   this.resolveAssetUrl(entry.overview_image_hover) ?? undefined,
           category:        typeof entry.client_name === "string" ? entry.client_name : undefined,
+          linkKind:        "case",
         }));
       } catch {
         return [];

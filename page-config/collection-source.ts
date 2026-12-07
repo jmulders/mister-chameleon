@@ -210,6 +210,10 @@ export interface CollectionItem {
   readonly imageAlt?:      string;
   readonly category?:      string;
   readonly tags?:          readonly string[];
+  /** Short facts shown as chips on a card (see ListingItem.facts). */
+  readonly facts?:         readonly string[];
+  /** What the card links to, for a button at its foot (see ListingItem.linkKind). */
+  readonly linkKind?:      "vacancy" | "case";
 }
 
 // ─────────────────────────────────────────────────────────────────────────────

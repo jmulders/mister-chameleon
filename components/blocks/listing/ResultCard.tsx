@@ -190,7 +190,9 @@ function GridCard({ item, HeadingTag, locale }: InnerCardProps) {
         border:          "1px solid var(--card-border)",
         borderRadius:    "var(--card-radius)",
         overflow:        "hidden",
-        alignSelf:       "start",
+        // With a button at the foot the cards in a row share one height, so
+        // the buttons line up.
+        alignSelf:       item.linkKind ? "stretch" : "start",
         transition:      `box-shadow var(--transition-base), transform var(--transition-base)`,
       }}
       onMouseEnter={(e) => {
@@ -315,10 +317,75 @@ function GridCard({ item, HeadingTag, locale }: InnerCardProps) {
           </p>
         )}
 
+        <FactChips facts={item.facts} />
+
         {/* Date / meta / tags */}
         <MetaRow date={item.showDate !== false ? item.date : undefined} meta={item.meta} tags={item.tags} locale={locale} />
+
+        {item.linkKind && <div style={{ marginTop: "auto", paddingTop: "0.5rem" }}><CardButton item={item} locale={locale} /></div>}
       </div>
     </article>
+  );
+}
+
+// ── Facts and the card button ─────────────────────────────────────────────────
+
+/** Short facts as chips (a vacancy: "Fulltime", "€ 3.100 tot € 4.200"). */
+function FactChips({ facts }: { facts?: readonly string[] }) {
+  if (!facts?.length) return null;
+  return (
+    <div style={{ display: "flex", flexWrap: "wrap", gap: "0.375rem" }}>
+      {facts.map((f) => (
+        <span
+          key={f}
+          style={{
+            fontSize:        "0.75rem",
+            fontWeight:      500,
+            color:           "var(--text)",
+            backgroundColor: "var(--bg-subtle)",
+            border:          "1px solid var(--card-border)",
+            borderRadius:    "2rem",
+            padding:         "0.1875rem 0.625rem",
+          }}
+        >
+          {f}
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/**
+ * A button at the foot of the card, for items whose detail page is the point
+ * (a vacancy, a case). Without a link kind the card has no button: the title
+ * links already.
+ */
+function CardButton({ item, locale }: { item: ListingItem; locale: SiteLocale }) {
+  if (!item.linkKind) return null;
+  const t = BLOCK_TEXTS[locale];
+  const label = item.linkKind === "vacancy" ? t.viewVacancy : t.viewCase;
+  return (
+    <a
+      href={item.href}
+      aria-label={`${label}: ${item.title}`}
+      data-part="card-button"
+      style={{
+        marginTop:       "auto",
+        alignSelf:       "flex-start",
+        display:         "inline-flex",
+        alignItems:      "center",
+        gap:             "0.375rem",
+        fontSize:        "0.875rem",
+        fontWeight:      600,
+        color:           "var(--btn-text, #ffffff)",
+        backgroundColor: "var(--btn-bg, var(--primary))",
+        borderRadius:    "var(--radius-interactive, 0.5rem)",
+        padding:         "0.5rem 0.875rem",
+        textDecoration:  "none",
+      }}
+    >
+      {label} <span aria-hidden>→</span>
+    </a>
   );
 }
 
@@ -457,7 +524,9 @@ function RowCard({ item, HeadingTag, locale }: InnerCardProps) {
         )}
 
         {/* Date / meta */}
+        <FactChips facts={item.facts} />
         <MetaRow date={item.showDate !== false ? item.date : undefined} meta={item.meta} locale={locale} />
+        {item.linkKind && <div style={{ paddingTop: "0.25rem" }}><CardButton item={item} locale={locale} /></div>}
       </div>
     </article>
   );
