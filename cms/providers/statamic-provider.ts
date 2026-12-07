@@ -3569,6 +3569,14 @@ export class StatamicProvider implements CMSProvider {
     }
     if (!raw) return null;
     if (!raw.startsWith("/") && !raw.startsWith("http")) raw = `/assets/${raw}`;
+    // A root-relative path goes to the platform's /assets rewrite, which points
+    // at ONE CMS (the platform default). Another tenant's images then 404ed:
+    // frissel's case cards. Prefix this tenant's own CMS origin; empty in
+    // file-based mode, where assets are served same-origin.
+    if (raw.startsWith("/")) {
+      const origin = (this.client as { assetBaseUrl?: string }).assetBaseUrl ?? "";
+      if (origin) raw = `${origin}${raw}`;
+    }
     return raw;
   }
 
