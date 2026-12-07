@@ -159,7 +159,6 @@ const nextConfig = {
       // serve AVIF/WebP is a major payload + LCP win.  Add new tenant CMS hosts
       // here as they go live.
       { protocol: "https", hostname: "cms.misterchameleon.nl", pathname: "/assets/**" },
-      { protocol: "https", hostname: "cms.steunles.nl",        pathname: "/assets/**" },
       // ── Cloudflare R2 ───────────────────────────────────────────────────────
       //
       // Allow next/image to serve assets from the configured R2 public URL.

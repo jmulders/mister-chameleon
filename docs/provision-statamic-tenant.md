@@ -41,7 +41,7 @@ Configure the tokens once in **Admin → Platform → Integrations → Provision
    the A (apex `76.76.21.21`) + CNAME (`www` → `cname.vercel-dns-0.com`) records
    the Finalize card printed (Vercel's panel is authoritative; add any TXT it asks).
 6. **Ploi** → set `APP_URL`, `MC_PREVIEW_FRONTEND_URL` and `STATAMIC_SITE_URL`
-   (all = the tenant's public frontend, e.g. `https://www.steunles.nl`) on the
+   (all = the tenant's public frontend, e.g. `https://www.example.nl`) on the
    app, add the `sed` line to **Init container commands** (see § 2) →
    **redeploy the Ploi app**.
 7. **Vercel** → add this tenant's CP origin to `STATAMIC_CP_ORIGIN`
@@ -89,8 +89,8 @@ New Ploi app from the `mister-chameleon-cms` repo. Set these **env vars**
 | `STATAMIC_PRO_ENABLED` | `true` |
 | `MISTER_CHAMELEON_API_URL` | the platform: `https://www.misterchameleon.nl` (serves the manifest) |
 | `MISTER_CHAMELEON_TENANT_KEY` | the tenant siteKey from step 1 |
-| `MC_PREVIEW_FRONTEND_URL` | the tenant's **public frontend**, e.g. `https://www.steunles.nl` (Live Preview iframes this host) |
-| `STATAMIC_SITE_URL` | the tenant's **public frontend**, e.g. `https://www.steunles.nl` — rewrites `resources/sites.yaml` so permalinks / "Visit URL" / `og:url` point at this tenant (see § 2) |
+| `MC_PREVIEW_FRONTEND_URL` | the tenant's **public frontend**, e.g. `https://www.example.nl` (Live Preview iframes this host) |
+| `STATAMIC_SITE_URL` | the tenant's **public frontend**, e.g. `https://www.example.nl` — rewrites `resources/sites.yaml` so permalinks / "Visit URL" / `og:url` point at this tenant (see § 2) |
 
 **Build / deploy commands (Ploi Cloud).** Ploi Cloud does **not** run the repo's
 `deploy.sh` — it uses the UI fields. `mc:sync` is intentionally gone (the
@@ -170,7 +170,7 @@ the draft POST from it. Two mechanisms, one self-maintaining, one not:
   host, **no trailing slash**:
 
   ```
-  STATAMIC_CP_ORIGIN=https://cms.misterchameleon.nl https://cms.steunles.nl
+  STATAMIC_CP_ORIGIN=https://cms.misterchameleon.nl https://cms.example.nl
   ```
 
   Generate the exact value (so you never hand-assemble it) with:

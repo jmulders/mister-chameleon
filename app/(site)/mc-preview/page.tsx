@@ -66,7 +66,7 @@ export default async function McPreviewPage({ searchParams }: PageProps) {
     ({ tenantId } = await getActiveTenant());
     // Resolve the CMS base PER TENANT. Order matters and is multi-tenant-safe:
     //   1. Static tenant registry — synchronous, always present, and each tenant
-    //      pins its own `cms.statamicBaseUrl` (cms.misterchameleon.nl / cms.steunles.nl).
+    //      pins its own `cms.statamicBaseUrl` (cms.misterchameleon.nl / cms.example.nl).
     //   2. DB tenant settings — fallback for DB-only tenants.
     //   3. STATAMIC_API_URL env — LAST resort only. It is shared across every
     //      tenant on this deployment, so it must never be the primary source —

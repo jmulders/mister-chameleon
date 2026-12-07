@@ -437,7 +437,7 @@ export async function Header({ variant: rawVariant, resolvedChrome }: HeaderProp
   //      `dangerouslyAllowSVG` flag is on, so an SVG logo uploaded in the CMS
   //      globals would break (400). SVGs are vector — nothing to optimize.
   //   2. Multi-tenant — logo URLs are now ABSOLUTE to the tenant's own CMS host
-  //      (e.g. https://cms.steunles.nl/assets/…), because the frontend's
+  //      (e.g. https://cms.example.nl/assets/…), because the frontend's
   //      `/assets` proxy only targets a single build-time host. next/image would
   //      reject those cross-origin hosts unless each is added to remotePatterns;
   //      a plain <img> has no such restriction. The footer logo already does this.

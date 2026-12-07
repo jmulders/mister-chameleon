@@ -11,7 +11,6 @@
  */
 export const OPTIMIZABLE_IMAGE_HOSTS: readonly string[] = [
   "cms.misterchameleon.nl",
-  "cms.steunles.nl",
 ];
 
 /**
