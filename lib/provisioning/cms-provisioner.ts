@@ -924,6 +924,29 @@ export function demoNaming(tenantId: string, templateRepo: string): DemoNaming {
 }
 
 /**
+ * Why rolling out again would hit something this button did not build, or null
+ * when it is safe.
+ *
+ * The rollout finds its repo and Ploi app BY NAME (demoNaming). A tenant whose
+ * CMS already runs somewhere else (the Mister Chameleon site itself: tenant
+ * `statamic`, CMS at cms.misterchameleon.nl) would get a fresh template repo,
+ * and the Ploi app called mc-cms-<slug> (for `statamic`, the live CMS app)
+ * would be pointed at it. Ploi gives an app a host that starts with its name,
+ * so a CMS URL that does not is not this button's environment.
+ */
+export function rolloutReuseConflict(input: {
+  appName:          string;
+  statamicBaseUrl?: string | null;
+}): string | null {
+  const raw = input.statamicBaseUrl?.trim();
+  if (!raw) return null;
+  const host = bareHost(raw);
+  if (!host || host.startsWith(`${input.appName}-`)) return null;
+  return `This tenant's CMS runs at ${host}, not on the Ploi app ${input.appName} this button builds. ` +
+    `Running it would create a new repo from the template and point ${input.appName} at it. Refused.`;
+}
+
+/**
  * A password an operator can read out loud once and paste — no ambiguous
  * characters, and enough entropy that a public demo CP is not guessable
  * (4 groups × 5 chars from a 31-char alphabet ≈ 99 bits).
