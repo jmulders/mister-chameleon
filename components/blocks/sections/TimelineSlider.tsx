@@ -105,7 +105,7 @@ function SliderMedia({ mediaType, mediaUrl, posterUrl, autoPlay, loop, alt }: Sl
   if (mediaType === "image") {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <img loading="lazy" decoding="async"
         src={mediaUrl}
         alt={alt ?? ""}
         style={{

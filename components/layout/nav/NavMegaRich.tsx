@@ -373,7 +373,7 @@ function MegaMediaItem({
     ) : displayUrl ? (
       /* Image / GIF — swap src on hover when hoverAssetUrl is set */
       // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <img loading="lazy" decoding="async"
         src={displayUrl}
         alt={item.alt ?? ""}
         className={cn(
@@ -581,7 +581,7 @@ function MegaCta({ cta }: { cta: MegaMenuCtaData }) {
       >
         {cta.imageUrl && (
           // eslint-disable-next-line @next/next/no-img-element
-          <img
+          <img loading="lazy" decoding="async"
             src={cta.imageUrl}
             alt={cta.imageAlt ?? ""}
             className="h-14 w-20 shrink-0 rounded-md object-cover"
@@ -610,7 +610,7 @@ function MegaCta({ cta }: { cta: MegaMenuCtaData }) {
       {cta.imageUrl && (
         <div className="relative aspect-[16/9] w-full overflow-hidden bg-[var(--bg-subtle,#f1f5f9)]">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img
+          <img loading="lazy" decoding="async"
             src={cta.imageUrl}
             alt={cta.imageAlt ?? ""}
             className="h-full w-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
@@ -1024,7 +1024,7 @@ function LegacyChildrenPanel({
               {showImages && child.imageUrl && (
                 <div className="relative aspect-video w-full rounded-md overflow-hidden mb-1 bg-[var(--bg-subtle,#f1f5f9)]">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={child.imageUrl}
                     alt=""
                     className="w-full h-full object-cover transition-transform duration-200 group-hover:scale-[1.03]"
@@ -1032,7 +1032,7 @@ function LegacyChildrenPanel({
                   {/* Hover image (overview_image_hover) — cross-fades in on hover. */}
                   {child.imageUrlHover && (
                     // eslint-disable-next-line @next/next/no-img-element
-                    <img
+                    <img loading="lazy" decoding="async"
                       src={child.imageUrlHover}
                       alt=""
                       aria-hidden

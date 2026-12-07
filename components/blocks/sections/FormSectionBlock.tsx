@@ -269,7 +269,7 @@ export function FormSectionBlock({ data, variant: rawVariant }: FormSectionBlock
           ) : cp.photoUrl ? (
             // Legacy photoUrl: keep the round avatar.
             // eslint-disable-next-line @next/next/no-img-element
-            <img src={cp.photoUrl} alt="" className="h-24 w-24 rounded-full object-cover" />
+            <img loading="lazy" decoding="async" src={cp.photoUrl} alt="" className="h-24 w-24 rounded-full object-cover" />
           ) : null}
           {cp.name && (
             <div style={{ color: "var(--text)", fontFamily: "var(--font-heading)", fontWeight: "var(--font-heading-weight)", fontSize: "1.25rem" }}>

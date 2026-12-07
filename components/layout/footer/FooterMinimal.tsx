@@ -69,7 +69,7 @@ export function FooterMinimal({
           >
             {logoUrl ? (
               /* eslint-disable-next-line @next/next/no-img-element */
-              <img
+              <img loading="lazy" decoding="async"
                 src={logoUrl}
                 alt={logoAlt}
                 className="h-6 w-auto object-contain opacity-75"

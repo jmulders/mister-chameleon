@@ -186,7 +186,7 @@ function CardLayout({
     >
       {result.image && (
         <div style={{ aspectRatio: "16/9", overflow: "hidden" }}>
-          <img
+          <img loading="lazy" decoding="async"
             src={result.image.src}
             alt={result.image.alt ?? result.title}
             style={{ width: "100%", height: "100%", objectFit: "cover" }}
@@ -247,7 +247,7 @@ function RowLayout({
     >
       {result.image && (
         <div style={{ flexShrink: 0, width: 72, height: 72, borderRadius: "var(--radius-sm, 0.375rem)", overflow: "hidden" }}>
-          <img
+          <img loading="lazy" decoding="async"
             src={result.image.src}
             alt={result.image.alt ?? result.title}
             style={{ width: "100%", height: "100%", objectFit: "cover" }}

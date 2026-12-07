@@ -84,7 +84,7 @@ function MemberCard({ member }: { member: TeamMemberItem }) {
       {/* Avatar */}
       {imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <img loading="lazy" decoding="async"
           src={imageUrl}
           alt={name}
           className="h-20 w-20 rounded-full object-cover"
@@ -185,7 +185,7 @@ function MemberRow({ member }: { member: TeamMemberItem }) {
       {/* Avatar */}
       {imageUrl ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img
+        <img loading="lazy" decoding="async"
           src={imageUrl}
           alt={name}
           className="h-10 w-10 flex-shrink-0 rounded-full object-cover"

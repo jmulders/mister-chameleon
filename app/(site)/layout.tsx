@@ -73,6 +73,7 @@ import { BlockEffectRuntime } from "@/components/platform/BlockEffectRuntime";
 import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { getRequestThemeDecision } from "@/lib/theme/request-theme";
 import type { ResolvedChrome } from "@/components/layout/chrome-bg";
+import { SiteStructuredData } from "@/components/site/SiteStructuredData";
 
 export default async function SiteLayout({
   children,
@@ -172,6 +173,7 @@ export default async function SiteLayout({
       "white sections between dark sections" issue on dark-theme sites.
     */
     <div data-site="">
+      <SiteStructuredData />
       {/*
         __mc_tenant__ — inline JSON script element read by getTenantId() in
         client-side tracking helpers (PageTracker, TrackedCTAButton, etc.).

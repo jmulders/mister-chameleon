@@ -50,7 +50,7 @@ export function QuoteBlock({ data, variant }: QuoteBlockProps) {
               <footer className="mt-4 flex items-center gap-3">
                 {data.avatarUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={data.avatarUrl}
                     alt={data.attribution ?? ""}
                     className="h-8 w-8 rounded-full object-cover"
@@ -102,7 +102,7 @@ export function QuoteBlock({ data, variant }: QuoteBlockProps) {
               <footer className="mt-6 flex items-center gap-4">
                 {data.avatarUrl && (
                   // eslint-disable-next-line @next/next/no-img-element
-                  <img
+                  <img loading="lazy" decoding="async"
                     src={data.avatarUrl}
                     alt={data.attribution ?? ""}
                     className="h-12 w-12 rounded-full object-cover flex-shrink-0"

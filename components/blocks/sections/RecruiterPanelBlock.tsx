@@ -55,7 +55,7 @@ function Avatar({ src, name, size = "md" }: { src?: string; name: string; size?:
   if (src) {
     return (
       // eslint-disable-next-line @next/next/no-img-element
-      <img
+      <img loading="lazy" decoding="async"
         src={src}
         alt={name}
         className={`${dim} rounded-full object-cover shrink-0`}

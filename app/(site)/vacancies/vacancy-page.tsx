@@ -23,6 +23,9 @@ import { getSiteLocale } from "@/lib/site-texts/server";
 import { PAGE_TEXTS } from "@/lib/site-texts/pages";
 import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { ownCanonical, ownOpenGraph } from "@/lib/seo/page-metadata";
+import { getSiteFacts } from "@/lib/seo/site-facts";
+import { jobPostingJsonLd } from "@/lib/seo/structured-data";
+import { JsonLd } from "@/components/site/JsonLd";
 
 const getVacancy = cache(async (slug: string, tenantId: string | null) => {
   const tenant = await getTenantForRender(tenantId ?? "");
@@ -73,9 +76,27 @@ export async function renderVacancy(slug: string, at: string, redirectToOwn: boo
   }
 
   const pageConfig = mapPageDataToPageConfig(page);
+  // JobPosting, so Google for Jobs can show the vacancy.
+  const { origin, business } = await getSiteFacts();
+  const jobJson = origin && page.job
+    ? jobPostingJsonLd({
+        title:           page.title,
+        path:            page.path ?? at,
+        descriptionHtml: page.job.descriptionHtml,
+        datePosted:      page.publishedAt ?? null,
+        validThrough:    page.job.closingDate ?? null,
+        employmentType:  page.job.employmentType,
+        location:        page.job.location,
+        salaryMin:       page.job.salaryMin,
+        salaryMax:       page.job.salaryMax,
+        salaryPeriod:    page.job.salaryPeriod,
+        business,
+      }, origin)
+    : null;
 
   return (
     <main>
+      {jobJson && <JsonLd json={jobJson} />}
       {pageNeedsTitleHeading(pageConfig.contextSlots, pageConfig.contentBlocks) && page.title && (
         <PageTitleHeader title={page.title} />
       )}

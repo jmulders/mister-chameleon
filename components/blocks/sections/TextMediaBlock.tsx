@@ -95,7 +95,7 @@ function MediaElement({
   // When the editor sets a mediaBgType, we set the background directly on the
   // wrapper div rather than using an absolutely-positioned child layer.
   //
-  // The simpler approach is more reliable: an <img> element's transparent pixels
+  // The simpler approach is more reliable: an <img loading="lazy" decoding="async"> element's transparent pixels
   // naturally show through to the parent element's own CSS background — no
   // z-index stacking context juggling required. The absolutely-positioned bgLayer
   // approach was fragile because `position: relative` without an explicit z-index
