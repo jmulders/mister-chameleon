@@ -125,7 +125,8 @@ export function ProofBlock({ title, items, layoutVariant: rawLayout }: ProofBloc
   // ── proof_quotes ─────────────────────────────────────────────────────────────
   //
   // Grid of short testimonial-style quote cards.  Items use .title as the
-  // quote text and .text as the attribution (name / company).
+  // quote text and .text as the attribution (name / company). A picture on the
+  // item shows as a round portrait beside the attribution.
 
   if (layout === "proof_quotes") {
     return (
@@ -173,26 +174,20 @@ export function ProofBlock({ title, items, layoutVariant: rawLayout }: ProofBloc
                         anyway but obscures intent.  --proof-quote-color is the
                         per-tenant override escape hatch. */}
                     <span
-                      className="text-2xl leading-none select-none"
+                      className="text-4xl leading-none select-none"
                       style={{ color: "var(--proof-quote-color, var(--primary))" }}
                       aria-hidden="true"
                     >
                       &ldquo;
                     </span>
                     <Text
-                      variant="body-sm"
-                      color="muted"
-                      className="italic leading-relaxed flex-1"
+                      variant="body"
+                      color="default"
+                      className="leading-relaxed flex-1"
                     >
                       {item.title}
                     </Text>
-                    <Text
-                      variant="caption"
-                      color="subtle"
-                      style={{ fontWeight: "var(--font-subheading-weight)" }}
-                    >
-                      {item.text}
-                    </Text>
+                    <QuoteAttribution item={item} />
                   </Stack>
                 ))}
               </Grid>
@@ -320,5 +315,36 @@ export function ProofBlock({ title, items, layoutVariant: rawLayout }: ProofBloc
         </Stack>
       </Container>
     </Section>
+  );
+}
+
+/**
+ * Who said it, under a quote card: a round portrait when the item has a
+ * picture, then the name or role. Without a picture only the name, as before.
+ */
+function QuoteAttribution({ item }: { item: ProofItem }) {
+  const picture = stillPicture(item.media);
+  const name = (
+    <Text variant="caption" color="subtle" style={{ fontWeight: "var(--font-subheading-weight)" }}>
+      {item.text}
+    </Text>
+  );
+  if (!picture) return name;
+  return (
+    <div className="flex items-center gap-3">
+      {/* eslint-disable-next-line @next/next/no-img-element -- tenant asset on any host; next/image not guaranteed to allow it */}
+      <img
+        data-part="proof-quote-avatar"
+        src={picture.url}
+        alt={picture.alt}
+        loading="lazy"
+        decoding="async"
+        width={48}
+        height={48}
+        className="size-12 shrink-0 rounded-full object-cover"
+        style={{ border: "2px solid var(--proof-card-bg, var(--card-bg))", boxShadow: "0 0 0 1px var(--proof-card-border, var(--card-border))" }}
+      />
+      {name}
+    </div>
   );
 }
