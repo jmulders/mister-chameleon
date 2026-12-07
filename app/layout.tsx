@@ -5,6 +5,8 @@ import { shareImageEntry } from "@/lib/seo/share-image";
 import "./globals.css";
 // Brand layer for Mister Chameleon's own site; every rule is scoped to html[data-brand].
 import "./brand/mister-chameleon.css";
+// Soft shapes in the tenant's own colours, for any tenant (Design › Layout).
+import "./brand/soft-shapes.css";
 
 import { cookies, headers }      from "next/headers";
 import { getActiveTenant, getTenantForRender } from "@/tenant/server";

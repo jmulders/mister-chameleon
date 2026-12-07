@@ -571,6 +571,7 @@ export function HeroBlock({
        * the content is minimal; it grows freely beyond 70vh for taller content.
        */
       <section
+        data-part="hero"
         className="relative flex flex-col justify-center overflow-hidden"
         style={{
           minHeight: "clamp(420px, 70vh, 820px)",
@@ -670,6 +671,7 @@ export function HeroBlock({
   if (layout === "hero_split") {
     return (
       <Section
+        part="hero"
         spacing="xl"
         style={{ background: "var(--hero-bg)" }}
         className="relative overflow-hidden"
@@ -817,6 +819,7 @@ export function HeroBlock({
   if (layout === "hero_proof") {
     return (
       <Section
+        part="hero"
         spacing="xl"
         style={{ background: "var(--hero-bg)" }}
         className="relative overflow-hidden"
@@ -923,6 +926,7 @@ export function HeroBlock({
   if (layout === "hero_minimal_dark") {
     return (
       <Section
+        part="hero"
         spacing="xl"
         style={{ background: "var(--hero-dark-bg, #0a0a0f)" }}
         className="relative overflow-hidden"
@@ -1008,6 +1012,7 @@ export function HeroBlock({
   if (layout === "hero_split_clean") {
     return (
       <Section
+        part="hero"
         spacing="xl"
         style={{ background: "var(--hero-light-bg, #ffffff)" }}
         className="relative overflow-hidden"
@@ -1114,6 +1119,7 @@ export function HeroBlock({
   if (layout === "hero_dark_split") {
     return (
       <Section
+        part="hero"
         spacing="xl"
         style={{ background: "var(--hero-bg)" }}
         className="relative overflow-hidden"
@@ -1224,6 +1230,7 @@ export function HeroBlock({
   if (layout === "hero_editorial") {
     return (
       <Section
+        part="hero"
         spacing="xl"
         style={{ background: "var(--bg, #ffffff)" }}
         className="relative overflow-hidden"
@@ -1315,6 +1322,7 @@ export function HeroBlock({
 
     return (
       <section
+        data-part="hero"
         className="relative overflow-hidden"
         style={{
           background:    "var(--hero-bg)",
@@ -1466,6 +1474,7 @@ export function HeroBlock({
      * layout.tsx inline <style> — zero className changes needed here.
      */
     <Section
+      part="hero"
       spacing="xl"
       style={{ background: "var(--hero-bg)" }}
       className="relative overflow-hidden"

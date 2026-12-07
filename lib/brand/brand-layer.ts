@@ -17,7 +17,22 @@ import type { TenantDesignSettings } from "@/tenant/types";
 
 export type BrandLayer = NonNullable<TenantDesignSettings["brandLayer"]>;
 
-const KNOWN_LAYERS: readonly BrandLayer[] = ["mister-chameleon"];
+const KNOWN_LAYERS: readonly BrandLayer[] = ["mister-chameleon", "soft-shapes"];
+
+/**
+ * Layers the operator picks in Design › Layout rather than through a preset.
+ * They draw in the tenant's own theme colours, so they suit any look: they
+ * count whatever the theme is, and building a new look keeps them.
+ */
+export const OPERATOR_LAYERS: readonly BrandLayer[] = ["soft-shapes"];
+
+/** The layer a newly built look keeps: an operator's choice, never a preset's. */
+export function keptBrandLayer(
+  design: Pick<TenantDesignSettings, "brandLayer"> | null | undefined,
+): BrandLayer | undefined {
+  const layer = design?.brandLayer;
+  return layer && OPERATOR_LAYERS.includes(layer) ? layer : undefined;
+}
 
 function knownLayer(value: unknown): BrandLayer | null {
   return KNOWN_LAYERS.includes(value as BrandLayer) ? (value as BrandLayer) : null;
@@ -45,6 +60,8 @@ export function brandLayerFor(
 ): BrandLayer | null {
   const fromRule = knownLayer(contextualCard?.brandLayer);
   if (fromRule) return fromRule;
+  const kept = keptBrandLayer(design);
+  if (kept) return kept;
   if (!design || design.theme !== "custom") return null;
   return knownLayer(design.brandLayer);
 }

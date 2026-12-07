@@ -2322,8 +2322,12 @@ export interface TenantDesignSettings {
    * sets this to "mister-chameleon", which switches on the flat circles of
    * app/brand/mister-chameleon.css. Set by applying a preset that carries a
    * brand layer, cleared by applying any other look (lib/brand/brand-layer.ts).
+   *
+   * "soft-shapes" is the general one: soft circles in the tenant's OWN colours
+   * (app/brand/soft-shapes.css). The operator switches it on in Design ›
+   * Layout, for any look, and it stays when the look changes.
    */
-  readonly brandLayer?: "mister-chameleon";
+  readonly brandLayer?: "mister-chameleon" | "soft-shapes";
   /**
    * Header structural variant override.
    *
