@@ -12,7 +12,9 @@ import { getTenantById }        from "@/tenant/server";
 import { getPackageDefinition } from "@/tenant";
 import { DEV_TENANT_COOKIE }    from "@/tenant/dev-tenant-cookie";
 import { Badge }                from "@/components/ui/Badge";
-import { TenantStatusPanel }    from "@/components/admin/TenantStatusPanel";
+import { TenantStatusPanel, type TenantPersonalizationSummary } from "@/components/admin/TenantStatusPanel";
+import { listAdaptiveBlocks }   from "@/lib/adaptive-blocks/adaptive-blocks-store";
+import { loadTenantRulesConfig } from "@/decision/rules/load-tenant-rules";
 import { TenantReadinessChecklist } from "@/components/admin/TenantReadinessChecklist";
 import { AdvertiserOverview }      from "./_components/AdvertiserOverview";
 import { fetchAdsOverviewAction }  from "./ads/actions";
@@ -40,6 +42,27 @@ const PACKAGE_DISPLAY: Record<PackageKey, string> = {
 function isTenantActive(tenant: TenantSettings): boolean {
   const pkg = getPackageDefinition(tenant.packageKey);
   return !!(tenant.features?.analytics && pkg.allowedFeatures?.analytics);
+}
+
+/**
+ * Blocks and rules for the "At a glance" Personalization row. Both reads
+ * return empty on failure, so a database hiccup shows "0 blocks" rather than
+ * breaking the overview.
+ */
+async function readPersonalizationSummary(tenantId: string): Promise<TenantPersonalizationSummary> {
+  const [blocks, rules] = await Promise.all([
+    listAdaptiveBlocks(tenantId, false),
+    // Lenient read, as on the runtime path: rules may point at CMS variants the
+    // platform catalogue does not know, and a strict read would drop them all.
+    loadTenantRulesConfig(tenantId, undefined, { allowUnknownVariantKeys: true }),
+  ]);
+  return {
+    blockCount:     blocks.length,
+    totalRules:     rules?.rules.length ?? 0,
+    activeRules:    rules?.rules.filter((r) => r.enabled !== false).length ?? 0,
+    rulesEnabled:   rules?.rulesEnabled !== false,
+    hasRulesConfig: rules !== null,
+  };
 }
 
 function avatarColor(id: string): string {
@@ -144,6 +167,7 @@ export default async function AdminTenantOverviewPage({
   const isActiveDevTenant = devActiveTenantId === tenantId;
 
   const base = `/admin/tenants/${tenantId}`;
+  const personalization = await readPersonalizationSummary(tenantId);
 
   return (
     <div className="flex flex-col min-h-full bg-neutral-50">
@@ -341,9 +365,9 @@ export default async function AdminTenantOverviewPage({
         {/* Config snapshot */}
         <section data-tour="overview-snapshot">
           <h2 className="mb-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-            Configuration snapshot
+            At a glance
           </h2>
-          <TenantStatusPanel tenant={tenant} />
+          <TenantStatusPanel tenant={tenant} personalization={personalization} />
         </section>
 
       </div>
