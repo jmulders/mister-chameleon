@@ -1,7 +1,7 @@
 /**
  * Admin: the operator's choice of decoration (design.brandLayer).
  *
- * "soft-shapes" draws soft circles in the tenant's own colours on heroes,
+ * "soft-shapes" draws soft rounded tiles in the tenant's own colours on heroes,
  * step numbers and feature icons (app/brand/soft-shapes.css). It is not a
  * preset: it suits any look and stays when the look changes. A preset that
  * carries its own shapes (Mister Chameleon) is left alone here.

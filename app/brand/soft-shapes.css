@@ -1,5 +1,5 @@
 /*
- * Brand layer "soft-shapes": soft circles in the tenant's OWN colours.
+ * Brand layer "soft-shapes": soft rounded tiles in the tenant's OWN colours.
  *
  * Unlike app/brand/mister-chameleon.css this is not one company's house
  * style. Every colour comes from the theme (--primary and friends), so it
@@ -11,11 +11,12 @@
  * for every tenant; without this file they do nothing.
  */
 
-/* ── 1. Heroes and page banners: two circles behind the content ──────────────
+/* ── 1. Heroes and page banners: two soft tiles behind the content ───────────
  *
- * A large soft disc top right and a ring bottom left, both in the primary
- * colour at low strength, so text keeps its contrast. They sit under the
- * content (z-index 0; the hero's own content is positioned above it).
+ * Rounded squares, turned a little: a filled one with a soft gradient top
+ * right and an outlined one bottom left, in the primary colour at low
+ * strength. Deliberately no circles and no dots: those are the Mister
+ * Chameleon house style (app/brand/mister-chameleon.css).
  */
 [data-brand="soft-shapes"] [data-part="hero"] {
   isolation: isolate;
@@ -25,26 +26,28 @@
   content: "";
   position: absolute;
   z-index: 0;
-  border-radius: 9999px;
+  border-radius: 28%;
   pointer-events: none;
 }
 [data-brand="soft-shapes"] [data-part="hero"]::before {
-  width: clamp(260px, 36vw, 560px);
+  width: clamp(220px, 30vw, 460px);
   aspect-ratio: 1;
-  right: max(-140px, -10vw);
-  top: max(-200px, -16vw);
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--primary) 55%, transparent), transparent);
-  opacity: 0.55;
+  right: max(-120px, -8vw);
+  top: max(-160px, -12vw);
+  transform: rotate(18deg);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--primary) 60%, transparent), transparent 75%);
+  opacity: 0.5;
 }
 [data-brand="soft-shapes"] [data-part="hero"]::after {
-  width: clamp(140px, 18vw, 280px);
+  width: clamp(120px, 15vw, 220px);
   aspect-ratio: 1;
-  left: max(-90px, -6vw);
-  bottom: max(-120px, -8vw);
-  border: clamp(14px, 1.6vw, 26px) solid color-mix(in srgb, var(--primary) 45%, transparent);
-  opacity: 0.6;
+  left: max(-70px, -5vw);
+  bottom: max(-90px, -6vw);
+  transform: rotate(-12deg);
+  border: clamp(10px, 1.2vw, 18px) solid color-mix(in srgb, var(--primary) 45%, transparent);
+  opacity: 0.55;
 }
-/* The hero's content (text, buttons, a media panel) stays above the circles.
+/* The hero's content (text, buttons, a media panel) stays above the shapes.
    Only children in the normal flow are lifted; positioned ones keep their place. */
 [data-brand="soft-shapes"] [data-part="hero"] > :not(.absolute):not(.fixed):not(.sticky) {
   position: relative;
@@ -53,46 +56,32 @@
 [data-brand="soft-shapes"] [data-part="hero"] > .absolute:not(.inset-0) {
   z-index: 1;
 }
-/* A full-bleed layer (photo, video, tint, glow) stays at the bottom, under the circles. */
+/* A full-bleed layer (photo, video, tint, glow) stays at the bottom, under the shapes. */
 [data-brand="soft-shapes"] [data-part="hero"] > .absolute.inset-0 {
   z-index: -1;
 }
 
-/* ── 2. Step numbers: a solid circle with a soft halo ────────────────────── */
+/* ── 2. Step numbers: a solid rounded tile ───────────────────────────────── */
 [data-brand="soft-shapes"] [data-part="step-number"] {
   background: var(--primary) !important;
   color: var(--primary-text, #fff) !important;
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--primary) 16%, transparent);
+  border-radius: 30% !important;
+  transform: rotate(-6deg);
 }
 
-/* ── 3. Feature icons: a small dot at the shoulder ──────────────────────────
- *
- * The tile turns into a round disc in a light tint of the primary colour, with
- * a small solid circle at its top right corner.
- */
+/* ── 3. Feature icons: a rounded tile with a soft gradient ───────────────── */
 [data-brand="soft-shapes"] [data-part="feature-icon"] {
-  position: relative;
-  overflow: visible;
-  border-radius: 9999px !important;
-  background: color-mix(in srgb, var(--primary) 14%, transparent) !important;
+  border-radius: 30% !important;
+  background: linear-gradient(135deg,
+      color-mix(in srgb, var(--primary) 22%, transparent),
+      color-mix(in srgb, var(--primary) 6%, transparent)) !important;
   color: var(--primary) !important;
 }
-[data-brand="soft-shapes"] [data-part="feature-icon"]::after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  right: -4px;
-  top: -4px;
-  border-radius: 9999px;
-  background: var(--primary);
-  box-shadow: 0 0 0 3px var(--card-bg, #fff);
-  pointer-events: none;
-}
-
 @media (prefers-reduced-motion: no-preference) {
-  [data-brand="soft-shapes"] [data-part="feature-card"]:hover [data-part="feature-icon"]::after {
-    transform: scale(1.4);
+  [data-brand="soft-shapes"] [data-part="feature-icon"] {
     transition: transform 160ms ease;
+  }
+  [data-brand="soft-shapes"] [data-part="feature-card"]:hover [data-part="feature-icon"] {
+    transform: rotate(-6deg);
   }
 }

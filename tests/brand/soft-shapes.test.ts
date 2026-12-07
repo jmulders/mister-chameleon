@@ -53,3 +53,11 @@ describe("app/brand/soft-shapes.css", () => {
     assert.ok((hero.match(/part="hero"/g) ?? []).length >= 9);
   });
 });
+
+describe("soft-shapes stays clear of the Mister Chameleon house style", () => {
+  const css = readFileSync("app/brand/soft-shapes.css", "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  it("draws no circles or dots", () => {
+    assert.doesNotMatch(css, /border-radius:\s*9999px/);
+    assert.doesNotMatch(css, /radial-gradient/);
+  });
+});

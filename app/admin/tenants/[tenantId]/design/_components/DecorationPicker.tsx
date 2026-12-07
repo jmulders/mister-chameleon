@@ -2,7 +2,7 @@
 
 /**
  * Design › Layout: the operator's choice of decoration. "Soft shapes" puts soft
- * circles in the site's own colours on the heroes, step numbers and feature
+ * rounded tiles in the site's own colours on the heroes, step numbers and feature
  * icons (app/brand/soft-shapes.css).
  */
 
@@ -12,7 +12,7 @@ import { saveDecorationAction, type DecorationChoice } from "../brand-layer-acti
 
 const OPTIONS: { value: DecorationChoice; label: string; hint: string }[] = [
   { value: "none",        label: "None",        hint: "Clean blocks, no shapes." },
-  { value: "soft-shapes", label: "Soft shapes", hint: "Soft circles in the site's own colours on heroes, step numbers and feature icons." },
+  { value: "soft-shapes", label: "Soft shapes", hint: "Soft rounded tiles in the site's own colours on heroes, step numbers and feature icons." },
 ];
 
 export function DecorationPicker({ tenantId, brandLayer }: { tenantId: string; brandLayer?: string }) {
