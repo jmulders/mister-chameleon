@@ -84,6 +84,7 @@ import type {
   MegaMenuCtaData,
 } from "@/cms/types";
 import { useMenuState } from "./useMenuState";
+import { prefersSimpleDropdown } from "./dropdown-style";
 import { useSiteLocale } from "@/components/site/SiteLocale";
 import { LAYOUT_TEXTS } from "@/lib/site-texts/layout";
 
@@ -896,8 +897,9 @@ function RichMegaItem({ item, density, megaStyle }: RichMegaItemProps) {
             className="absolute left-0 top-full z-40 h-1 w-full"
           />
 
-          {item.dropdownStyle === "simple" ? (
-            // Per-item "simple" style — a compact dropdown list, not a mega panel.
+          {prefersSimpleDropdown(item) ? (
+            // A compact dropdown list: chosen per item ("simple"), or because the
+            // children have no description or image to fill feature columns.
             <SimpleDropdownPanel item={item} s={s} />
           ) : hasMegaMenu && item.megaMenu ? (
             // Rich column mega menu
@@ -1050,9 +1052,11 @@ function LegacyChildrenPanel({
               <span
                 aria-hidden="true"
                 className={cn(
-                  "mt-1 text-xs font-semibold",
-                  "text-[var(--text-brand)]",
-                  "group-hover:underline transition-colors duration-100",
+                  // The panel's own text colour: the brand colour vanished on a
+                  // brand-coloured panel (frissel).
+                  "mt-1 text-xs font-semibold opacity-75",
+                  "text-[var(--nav-dropdown-text,var(--text))]",
+                  "group-hover:underline group-hover:opacity-100 transition-opacity duration-100",
                 )}
               >
                 Ontdekken ›

@@ -304,7 +304,7 @@ export const DESIGN_PRESET_GALLERY: readonly DesignPresetCard[] = [
   ...PRIDE_MIDNIGHT_PRESET_CARDS,
   // TeamNL Oranje — official Holland Orange (Occasion & Themed).
   ...TEAMNL_PRESET_CARDS,
-  // Mister Chameleon's own house style (House style).
+  // Mister Chameleon's own house style (category "Signature").
   ...MISTER_CHAMELEON_PRESET_CARDS,
 ];
 

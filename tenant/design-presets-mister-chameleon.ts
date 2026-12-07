@@ -48,7 +48,7 @@ export const MISTER_CHAMELEON_PRESET_CARDS: readonly DesignPresetCard[] = [
     name: "Mister Chameleon",
     description:
       "Mister Chameleon's own house style, after the logo manual, the leaflets and the folder. White pages, black text, headings in bold capitals and the purple of the logo. Comes with the flat circles.",
-    category: "House style",
+    category: "Signature",
     baseTheme: "custom",
     brandLayer: "mister-chameleon",
     swatch: { primary: PURPLE, background: "#ffffff", foreground: BLACK, accent: MAGENTA },
@@ -103,7 +103,7 @@ export const MISTER_CHAMELEON_PRESET_CARDS: readonly DesignPresetCard[] = [
     name: "Zwart-wit",
     description:
       "The Mister Chameleon house style in ink only, dark. Black pages, white text, white buttons with black text, headings in bold capitals. No colour except a form's green and red.",
-    category: "House style",
+    category: "Signature",
     baseTheme: "custom",
     swatch: { primary: "#ffffff", background: BLACK, foreground: "#ffffff", accent: "#2b272c" },
     tokenOverrides: {
@@ -157,7 +157,7 @@ export const MISTER_CHAMELEON_PRESET_CARDS: readonly DesignPresetCard[] = [
     name: "Wit-zwart",
     description:
       "The Mister Chameleon house style in ink only, light. White pages, black text, black buttons with white text, headings in bold capitals. No colour except a form's green and red.",
-    category: "House style",
+    category: "Signature",
     baseTheme: "custom",
     swatch: { primary: BLACK, background: "#ffffff", foreground: BLACK, accent: "#f2f1f2" },
     tokenOverrides: {
