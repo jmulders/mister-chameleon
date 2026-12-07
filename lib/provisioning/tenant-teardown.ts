@@ -12,6 +12,10 @@ import "server-only";
  *
  * The table list is verified against `information_schema` (every public table
  * with a `tenant_id` column). It is used by `deleteTenantAction`.
+ *
+ * Two more things key on a tenant without a `tenant_id` column: `rules_config`
+ * (by key) and `tenant_host_resolution_cache` (by host, the tenant id inside the
+ * stored settings). Both are swept below.
  */
 
 /**
@@ -39,6 +43,9 @@ export const TENANT_SCOPED_TABLES: readonly string[] = [
   "admin_user_tenants",
   "agency_branding",
   "ai_decision_logs",
+  "assistant_actions",
+  "assistant_conversations",
+  "assistant_messages",
   "audience_segments",
   "behavior_scoring_rules",
   "behavior_sequence_patterns",
@@ -55,14 +62,19 @@ export const TENANT_SCOPED_TABLES: readonly string[] = [
   "experiments",
   "form_submissions",
   "interest_profiles",
+  "job_alert_sends",
+  "job_alert_subscriptions",
+  "job_alert_vacancies",
   "lead_suppressions",
   "navigation",
   "pages",
+  "partner_tenants",
   "personalization_sessions",
   "plan_experiments",
   "platform_cms_content",
   "rule_fire_daily",
   "served_variants",
+  "session_cap_notices",
   "session_credit_balances",
   "session_credit_ledger",
   "session_enrichment_cache",
@@ -93,6 +105,31 @@ export const TENANT_SCOPED_TABLES: readonly string[] = [
   "wallet_webhook_events",
   "webhook_deliveries",
 ];
+
+/**
+ * Tables with a `tenant_id` column that a delete deliberately KEEPS: billing
+ * records. Invoices and payments fall under the Dutch fiscal retention duty
+ * (seven years), so they outlive the tenant. Every `tenant_id` table must be in
+ * TENANT_SCOPED_TABLES or here; tests/provisioning/tenant-teardown.test.ts reads
+ * the migrations and fails on a table that is in neither.
+ */
+export const TENANT_RETAINED_TABLES: readonly string[] = [
+  "billing_details",
+  "invoices",
+  "mollie_customers",
+  "mollie_payments",
+  "mollie_renewals",
+];
+
+/**
+ * The durable host → tenant cache (tenant/host-resolution-cache-store.ts). Keyed
+ * by host, with the tenant's settings as the value. A row left behind kept a
+ * deleted tenant's host resolving to that tenant: the resolver reads it before
+ * falling back, so the host served the deleted tenant, pointing at a CMS that
+ * no longer exists (the demo tenant, 7 Dec 2026).
+ */
+export const HOST_CACHE_TABLE = "tenant_host_resolution_cache";
+export const HOST_CACHE_TENANT_COLUMN = "settings->>tenantId";
 
 /**
  * `rules_config` is a shared key-value table with NO `tenant_id` column: each
@@ -138,8 +175,8 @@ export interface TeardownDb {
 
 /**
  * Delete every tenant-scoped row for `tenantId`: all {@link TENANT_SCOPED_TABLES}
- * by `tenant_id`, plus the tenant's {@link rulesConfigKeysForTenant} in
- * `rules_config`. Does NOT delete `tenant_settings` — the caller does that last so
+ * by `tenant_id`, the tenant's {@link rulesConfigKeysForTenant} in
+ * `rules_config`, and its rows in the host cache. Does NOT delete `tenant_settings` — the caller does that last so
  * the billing cascade fires after the scoped data is gone.
  *
  * Best-effort: a per-table failure (including a table that does not exist in this
@@ -170,6 +207,14 @@ export async function deleteTenantScopedData(
     if (error) failures.push(`rules_config: ${error.message}`);
   } catch (err) {
     failures.push(`rules_config: ${err instanceof Error ? err.message : String(err)}`);
+  }
+
+  // Host cache: every host whose stored settings belong to this tenant.
+  try {
+    const { error } = await db.from(HOST_CACHE_TABLE).delete().eq(HOST_CACHE_TENANT_COLUMN, tenantId);
+    if (error) failures.push(`${HOST_CACHE_TABLE}: ${error.message}`);
+  } catch (err) {
+    failures.push(`${HOST_CACHE_TABLE}: ${err instanceof Error ? err.message : String(err)}`);
   }
 
   return { failures };
