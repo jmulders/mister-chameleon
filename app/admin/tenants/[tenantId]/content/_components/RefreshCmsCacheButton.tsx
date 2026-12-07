@@ -8,7 +8,7 @@
  */
 
 import { useState, useTransition } from "react";
-import { refreshTenantCmsCacheAction } from "./cache-actions";
+import { refreshTenantCmsCacheAction } from "../cache-actions";
 
 export function RefreshCmsCacheButton({ tenantId }: { tenantId: string }) {
   const [isPending, startTransition] = useTransition();

@@ -12,6 +12,8 @@
  *   • Missing required pages warning (homepage, about, contact not yet provisioned)
  *   • Link to Content Status for full inventory stats
  *   • "Sync CMS" panel — recreates missing CMS docs without touching tenant settings
+ *   • "Refresh CMS cache" button, for after a CMS deploy (see cache-actions.ts).
+ *     Here and not on Content Status, which external-CMS tenants cannot open.
  *
  * ─── What this page does NOT do ───────────────────────────────────────────────
  *
@@ -31,6 +33,7 @@ import { createCMSProvider } from "@/cms/providers/create-cms-provider";
 import { CmsCredentialsPanel }  from "@/components/admin/CmsCredentialsPanel";
 import { CmsProvisioningPanel } from "@/components/admin/CmsProvisioningPanel";
 import { TenantCmsSeedPanel }      from "./_components/TenantCmsSeedPanel";
+import { RefreshCmsCacheButton }   from "./_components/RefreshCmsCacheButton";
 import { PlatformVariantsClient }   from "./_components/PlatformVariantsClient";
 import { listPlatformVariantsAction } from "./actions";
 import { getPlatformStoryblokSettings, storyblokFlags, getPlatformStatamicSettings } from "@/platform/platform-store";
@@ -244,7 +247,7 @@ export default async function TenantContentPage({
             <code className="font-mono text-xs">{tenantId}</code>
           </p>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-start gap-2 shrink-0">
           {cmsLink && (
             <a
               href={cmsLink.href}
@@ -262,6 +265,7 @@ export default async function TenantContentPage({
           >
             Sync CMS ↓
           </a>
+          <RefreshCmsCacheButton tenantId={tenantId} />
         </div>
       </div>
 
