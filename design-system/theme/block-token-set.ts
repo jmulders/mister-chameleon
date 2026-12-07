@@ -341,13 +341,57 @@ export interface BlockTokenRef {
  * Merge a named set (looked up by key) with inline per-block tweaks. Inline
  * wins. Returns the effective curated tokens, or undefined when empty.
  */
+/**
+ * Token sets every tenant has, so a CMS block can name one (the CMS offers
+ * these keys in its "Design token set" field) without the tenant defining it
+ * first. They follow the tenant's own theme through CSS variables, so they
+ * suit any preset. A tenant set with the same key wins.
+ *
+ * No value refers to the variable it sets (a custom property that refers to
+ * itself is invalid), so the light ones name white directly.
+ */
+export const BUILTIN_BLOCK_TOKEN_SETS: readonly BlockTokenSet[] = [
+  {
+    id: "builtin-dark-section", key: "dark-section", name: "Dark section",
+    description: "A band in the theme's dark hero colour, with light text and cards.",
+    tokens: {
+      background: "var(--hero-bg)", bgSubtle: "var(--hero-bg)",
+      text: "#ffffff", textMuted: "rgba(255,255,255,0.78)", textSubtle: "rgba(255,255,255,0.62)",
+      textBrand: "color-mix(in srgb, var(--primary) 35%, #ffffff)",
+      cardBg: "rgba(255,255,255,0.06)", cardBorder: "rgba(255,255,255,0.14)",
+      featureGridBg: "var(--hero-bg)", featureGridCardBg: "rgba(255,255,255,0.06)",
+      featureGridCardBorder: "rgba(255,255,255,0.14)", featureGridIconBg: "rgba(255,255,255,0.12)",
+    },
+  },
+  {
+    id: "builtin-soft-cards", key: "soft-cards", name: "Soft cards",
+    description: "A light tint of the primary colour, with white cards.",
+    tokens: {
+      background: "color-mix(in srgb, var(--primary) 6%, #ffffff)",
+      bgSubtle: "color-mix(in srgb, var(--primary) 6%, #ffffff)",
+      cardBg: "#ffffff",
+      featureGridBg: "color-mix(in srgb, var(--primary) 6%, #ffffff)", featureGridCardBg: "#ffffff",
+    },
+  },
+  {
+    id: "builtin-brand-cta", key: "brand-cta", name: "Brand CTA",
+    description: "A band in the primary colour, with light text.",
+    tokens: {
+      background: "var(--primary)", bgSubtle: "var(--primary)",
+      text: "#ffffff", textMuted: "rgba(255,255,255,0.85)", textSubtle: "rgba(255,255,255,0.7)",
+      textBrand: "#ffffff", cardBg: "rgba(255,255,255,0.08)", cardBorder: "rgba(255,255,255,0.18)",
+    },
+  },
+];
+
 export function resolveBlockTokens(
   ref: BlockTokenRef | null | undefined,
   sets: readonly BlockTokenSet[] | null | undefined,
 ): CuratedBlockTokens | undefined {
   if (!ref) return undefined;
-  const named =
-    ref.tokenSet && sets ? sets.find((s) => s.key === ref.tokenSet)?.tokens : undefined;
+  const named = ref.tokenSet
+    ? (sets?.find((s) => s.key === ref.tokenSet) ?? BUILTIN_BLOCK_TOKEN_SETS.find((s) => s.key === ref.tokenSet))?.tokens
+    : undefined;
   const merged: CuratedBlockTokens = { ...(named ?? {}), ...(ref.tokens ?? {}) };
   return Object.keys(merged).length > 0 ? merged : undefined;
 }

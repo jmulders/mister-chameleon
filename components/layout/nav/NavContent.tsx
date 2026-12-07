@@ -115,7 +115,7 @@ function ContentItem({ item, density }: ContentItemProps) {
   // --nav-link-weight fallback.  This preserves bold-marketing's pill-nav aesthetic
   // when no typography override is configured.
   const navLinkStyle: React.CSSProperties = {
-    fontSize:      "var(--nav-link-size, 0.875rem)",
+    fontSize:      "var(--nav-link-size, 0.9375rem)",
     fontWeight:    "var(--nav-link-weight, 600)",
     letterSpacing: "var(--nav-link-tracking, normal)",
   };

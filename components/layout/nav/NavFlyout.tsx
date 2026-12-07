@@ -100,7 +100,7 @@ function FlyoutItem({ item, density }: FlyoutItemProps) {
   // (the var doesn't exist), the fallback value applies.  When an admin sets
   // the var, it overrides the fallback for all nav items of all variants.
   const navLinkStyle: React.CSSProperties = {
-    fontSize:      "var(--nav-link-size, 0.875rem)",
+    fontSize:      "var(--nav-link-size, 0.9375rem)",
     fontWeight:    "var(--nav-link-weight, 500)",
     letterSpacing: "var(--nav-link-tracking, normal)",
   };

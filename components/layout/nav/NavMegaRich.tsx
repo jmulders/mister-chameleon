@@ -811,7 +811,7 @@ function RichMegaItem({ item, density, megaStyle }: RichMegaItemProps) {
   const linkPy = density === "compact" ? "py-2" : "py-2.5";
 
   const navLinkStyle: React.CSSProperties = {
-    fontSize:      "var(--nav-link-size, 0.875rem)",
+    fontSize:      "var(--nav-link-size, 0.9375rem)",
     fontWeight:    "var(--nav-link-weight, 500)",
     letterSpacing: "var(--nav-link-tracking, normal)",
   };

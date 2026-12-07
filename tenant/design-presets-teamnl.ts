@@ -65,7 +65,7 @@ export const TEAMNL_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -91,7 +91,7 @@ export const TEAMNL_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#16202e",
         "footerFg": "#ffedd6",
         "footerBorder": "#ff9b00",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"

@@ -62,7 +62,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -88,7 +88,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#111111",
         "footerFg": "#f2f2f2",
         "footerBorder": "#e2231a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -152,7 +152,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -178,7 +178,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0d1830",
         "footerFg": "#e2ebff",
         "footerBorder": "#1a44e0",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -242,7 +242,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -268,7 +268,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0a2b29",
         "footerFg": "#ddf4f2",
         "footerBorder": "#00b3a4",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -332,7 +332,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -358,7 +358,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#08130d",
         "footerFg": "#eaf3ec",
         "footerBorder": "#14a06a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -422,7 +422,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -448,7 +448,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#14172e",
         "footerFg": "#ffe6ee",
         "footerBorder": "#ff1e73",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -512,7 +512,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -538,7 +538,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#101208",
         "footerFg": "#f0f2e6",
         "footerBorder": "#a3d400",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -602,7 +602,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -628,7 +628,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#12081f",
         "footerFg": "#f0e9ff",
         "footerBorder": "#7c1fd6",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -692,7 +692,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -718,7 +718,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#160c28",
         "footerFg": "#ece7ff",
         "footerBorder": "#6d28d9",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -782,7 +782,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -808,7 +808,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a2f1a",
         "footerFg": "#ede2c8",
         "footerBorder": "#c2a24a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -872,7 +872,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -898,7 +898,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0f1218",
         "footerFg": "#eef2f7",
         "footerBorder": "#8fa3b8",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -963,7 +963,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -989,7 +989,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2e1f14",
         "footerFg": "#eaddc9",
         "footerBorder": "#b87333",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1053,7 +1053,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1079,7 +1079,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#121418",
         "footerFg": "#eef0f2",
         "footerBorder": "#c9a24b",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1143,7 +1143,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1169,7 +1169,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#241a1a",
         "footerFg": "#f0ddd7",
         "footerBorder": "#b76e79",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1234,7 +1234,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1260,7 +1260,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#1c2126",
         "footerFg": "#e5e8ec",
         "footerBorder": "#6b7280",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1324,7 +1324,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1350,7 +1350,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0e1633",
         "footerFg": "#eef2f9",
         "footerBorder": "#21468b",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1414,7 +1414,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1440,7 +1440,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#24080f",
         "footerFg": "#ffe0e8",
         "footerBorder": "#d81e40",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1502,7 +1502,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "width": "1px"
       },
       "spacing": {
-        "sectionPadding": "clamp(60px,9vw,140px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "74rem",
         "align": "center"
       },
@@ -1520,7 +1520,7 @@ export const STATEMENT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#16130B",
         "footerFg": "#FBE38A",
         "footerBorder": "#9B2583",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "700",
         "navLinkTracking": "0",
         "navTransform": "none"

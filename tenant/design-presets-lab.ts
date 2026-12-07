@@ -64,7 +64,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -90,7 +90,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3b3730",
         "footerFg": "#e0d9cc",
         "footerBorder": "#9c978c",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -154,7 +154,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -180,7 +180,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3c352c",
         "footerFg": "#e7d9cc",
         "footerBorder": "#8f7f6a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -244,7 +244,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -270,7 +270,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2f2c27",
         "footerFg": "#e4dac7",
         "footerBorder": "#847f74",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -334,7 +334,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -360,7 +360,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a362e",
         "footerFg": "#e6e0d2",
         "footerBorder": "#8f8877",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -424,7 +424,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -450,7 +450,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3c362b",
         "footerFg": "#e9dfca",
         "footerBorder": "#8a7c62",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -514,7 +514,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -540,7 +540,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a352d",
         "footerFg": "#e4dccb",
         "footerBorder": "#8a7d68",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -604,7 +604,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -630,7 +630,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2a2723",
         "footerFg": "#e2dccd",
         "footerBorder": "#8a8378",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -694,7 +694,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -720,7 +720,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2a1523",
         "footerFg": "#e9dee6",
         "footerBorder": "#5a2a4d",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -784,7 +784,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -810,7 +810,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a2820",
         "footerFg": "#ece0cd",
         "footerBorder": "#c05a2a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -874,7 +874,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -900,7 +900,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3f2a22",
         "footerFg": "#e9dec9",
         "footerBorder": "#a8593f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -964,7 +964,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -990,7 +990,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3f2a22",
         "footerFg": "#e4dac7",
         "footerBorder": "#a8593f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1054,7 +1054,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1080,7 +1080,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a3524",
         "footerFg": "#e8dcc2",
         "footerBorder": "#9a8f6b",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1144,7 +1144,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1170,7 +1170,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#40302a",
         "footerFg": "#ebdfc7",
         "footerBorder": "#c0897c",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1234,7 +1234,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1260,7 +1260,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a2a2d",
         "footerFg": "#eadde3",
         "footerBorder": "#b06b74",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1324,7 +1324,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1350,7 +1350,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#40291f",
         "footerFg": "#ecdfc6",
         "footerBorder": "#c4623f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1414,7 +1414,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1440,7 +1440,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#40291f",
         "footerFg": "#efe1cd",
         "footerBorder": "#c4623f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1504,7 +1504,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1530,7 +1530,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#41352d",
         "footerFg": "#e6dbcb",
         "footerBorder": "#bd8074",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1594,7 +1594,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1620,7 +1620,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#322913",
         "footerFg": "#ece2c7",
         "footerBorder": "#a9781a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1684,7 +1684,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1710,7 +1710,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2c1417",
         "footerFg": "#eaded2",
         "footerBorder": "#6e2230",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1774,7 +1774,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1800,7 +1800,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#241320",
         "footerFg": "#e8dde5",
         "footerBorder": "#4a2540",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1864,7 +1864,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1890,7 +1890,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#22201a",
         "footerFg": "#e9ddc0",
         "footerBorder": "#a67f34",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1954,7 +1954,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1980,7 +1980,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#33301f",
         "footerFg": "#e8ddc2",
         "footerBorder": "#b3893a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2044,7 +2044,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2070,7 +2070,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#4a352f",
         "footerFg": "#e7d9cc",
         "footerBorder": "#c0897c",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2134,7 +2134,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2160,7 +2160,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#432f28",
         "footerFg": "#e8dcc7",
         "footerBorder": "#c0897c",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2224,7 +2224,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2250,7 +2250,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a271f",
         "footerFg": "#ebdfcd",
         "footerBorder": "#b45a3a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2314,7 +2314,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2340,7 +2340,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#20302f",
         "footerFg": "#e8ddc9",
         "footerBorder": "#4c6b6e",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2404,7 +2404,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2430,7 +2430,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#122a1f",
         "footerFg": "#e6e4d3",
         "footerBorder": "#1f5138",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2494,7 +2494,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2520,7 +2520,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#282a22",
         "footerFg": "#e4dac7",
         "footerBorder": "#545142",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2584,7 +2584,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2610,7 +2610,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2f2c21",
         "footerFg": "#e3dbc9",
         "footerBorder": "#8a815f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2674,7 +2674,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2700,7 +2700,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2b3033",
         "footerFg": "#e9decb",
         "footerBorder": "#6f7a80",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2764,7 +2764,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2790,7 +2790,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#111827",
         "footerFg": "#e8e2d0",
         "footerBorder": "#1c2a4a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2854,7 +2854,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2880,7 +2880,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2b2a1c",
         "footerFg": "#e6e3cf",
         "footerBorder": "#6f6a3a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2944,7 +2944,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2970,7 +2970,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0d2b33",
         "footerFg": "#e3ecec",
         "footerBorder": "#16667a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3034,7 +3034,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3060,7 +3060,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2a2c24",
         "footerFg": "#e2dbc6",
         "footerBorder": "#545142",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3124,7 +3124,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3150,7 +3150,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0d2233",
         "footerFg": "#e6dcc6",
         "footerBorder": "#12324a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3214,7 +3214,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3240,7 +3240,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#283026",
         "footerFg": "#e4e6d9",
         "footerBorder": "#6b7d64",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3304,7 +3304,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3330,7 +3330,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#26302f",
         "footerFg": "#dfe6e6",
         "footerBorder": "#4c6b6e",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3394,7 +3394,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3420,7 +3420,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#262f2e",
         "footerFg": "#e6e0d2",
         "footerBorder": "#5f6f72",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3484,7 +3484,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3510,7 +3510,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2a2b23",
         "footerFg": "#e6e0d0",
         "footerBorder": "#565343",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3574,7 +3574,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3600,7 +3600,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#232f3a",
         "footerFg": "#e0e6ec",
         "footerBorder": "#4a5f78",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3664,7 +3664,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3690,7 +3690,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#123331",
         "footerFg": "#dfeae7",
         "footerBorder": "#157f7a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3754,7 +3754,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3780,7 +3780,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#20302f",
         "footerFg": "#e7e0d0",
         "footerBorder": "#4c6b6e",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3844,7 +3844,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3870,7 +3870,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#150d18",
         "footerFg": "#efe6f0",
         "footerBorder": "#b07ac0",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -3934,7 +3934,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -3960,7 +3960,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#111209",
         "footerFg": "#f0f0e8",
         "footerBorder": "#b6c24a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -4024,7 +4024,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -4050,7 +4050,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#221f1a",
         "footerFg": "#e9dcbf",
         "footerBorder": "#2f2b26",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -4114,7 +4114,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -4140,7 +4140,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0b1813",
         "footerFg": "#e8f0ea",
         "footerBorder": "#4a9e6f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -4204,7 +4204,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -4230,7 +4230,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0a171c",
         "footerFg": "#eaf1f2",
         "footerBorder": "#4bb0b8",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -4294,7 +4294,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -4320,7 +4320,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#1e1b17",
         "footerFg": "#e5dcc7",
         "footerBorder": "#2e2a26",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -4384,7 +4384,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -4410,7 +4410,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#110e0a",
         "footerFg": "#f2ede2",
         "footerBorder": "#c9a24b",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -4474,7 +4474,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -4500,7 +4500,7 @@ export const LAB_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#1f1c18",
         "footerFg": "#e5e0d2",
         "footerBorder": "#2e2a26",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"

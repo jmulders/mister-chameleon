@@ -92,7 +92,7 @@ function GridItem({ item, density }: GridItemProps) {
 
   // NavGrid uses tracking-wide (0.05em) as its family default for letter-spacing.
   const navLinkStyle: React.CSSProperties = {
-    fontSize:      "var(--nav-link-size, 0.875rem)",
+    fontSize:      "var(--nav-link-size, 0.9375rem)",
     fontWeight:    "var(--nav-link-weight, 500)",
     letterSpacing: "var(--nav-link-tracking, 0.05em)",
   };

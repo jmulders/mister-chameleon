@@ -63,8 +63,8 @@ function seedFrom(presetId: string): Groups {
 // ── Option tables for the extended controls ───────────────────────────────────
 const SECTION_PADDING: [string, string][] = [
   ["clamp(28px,4vw,48px)", "Compact"],
-  ["clamp(40px,6vw,80px)", "Normal"],
-  ["clamp(64px,9vw,128px)", "Spacious"],
+  ["clamp(36px,5vw,72px)", "Normal"],
+  ["clamp(48px,7vw,96px)", "Spacious"],
 ];
 const CONTAINER_WIDTH: [string, string][] = [
   ["64rem", "Narrow"], ["72rem", "Normal"], ["80rem", "Wide"], ["100%", "Full"],
