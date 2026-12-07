@@ -1,0 +1,52 @@
+/**
+ * A nav item whose children have only a title gets the compact dropdown list,
+ * not feature columns built for a description and an image (frissel's
+ * Diensten menu showed four nearly empty boxes).
+ */
+import { describe, it } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { prefersSimpleDropdown } from "@/components/layout/nav/dropdown-style";
+
+const titlesOnly = { children: [{}, { description: "" }, { imageUrl: "  " }] };
+
+describe("prefersSimpleDropdown", () => {
+  it("takes the compact list for children with only a title", () => {
+    assert.equal(prefersSimpleDropdown(titlesOnly), true);
+  });
+
+  it("keeps the columns once a child has a description or an image", () => {
+    assert.equal(prefersSimpleDropdown({ children: [{ description: "Nieuwe koelinstallaties" }] }), false);
+    assert.equal(prefersSimpleDropdown({ children: [{ imageUrl: "/assets/installatie.jpg" }] }), false);
+  });
+
+  it("ignores content the item hides", () => {
+    assert.equal(prefersSimpleDropdown({ megaShowDescription: false, children: [{ description: "x" }] }), true);
+    assert.equal(prefersSimpleDropdown({ megaShowImage: false, children: [{ imageUrl: "/a.jpg" }] }), true);
+  });
+
+  it("keeps the mega panel for column menus and a CTA", () => {
+    assert.equal(prefersSimpleDropdown({ ...titlesOnly, megaMenu: { columns: [{}] } }), false);
+    assert.equal(prefersSimpleDropdown({ ...titlesOnly, megaCta: { label: "Bel ons" } }), false);
+  });
+
+  it("lets an explicit choice from the CMS win", () => {
+    assert.equal(prefersSimpleDropdown({ ...titlesOnly, dropdownStyle: "mega" }), false);
+    assert.equal(prefersSimpleDropdown({ children: [{ description: "x" }], dropdownStyle: "simple" }), true);
+  });
+});
+
+describe("NavMegaRich", () => {
+  const src = readFileSync("components/layout/nav/NavMegaRich.tsx", "utf8");
+
+  it("picks the panel through the helper", () => {
+    assert.match(src, /\{prefersSimpleDropdown\(item\) \? \(/);
+  });
+
+  it("draws the column link in the panel's own text colour", () => {
+    const at = src.indexOf("Ontdekken ›");
+    const before = src.slice(Math.max(0, at - 500), at);
+    assert.match(before, /text-\[var\(--nav-dropdown-text,var\(--text\)\)\]/);
+    assert.doesNotMatch(before, /"text-\[var\(--text-brand\)\]"/);
+  });
+});
