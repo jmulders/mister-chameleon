@@ -24,6 +24,21 @@ function text(raw: unknown): string | undefined {
   return typeof raw === "string" && raw.trim() ? raw.trim() : undefined;
 }
 
+/**
+ * A text field or a Statamic terms field: the API gives terms as an array of
+ * { title, slug }, the file reader as slugs. The first term's title, joined
+ * when there are several (a vacancy in two places).
+ */
+function textOrTerms(raw: unknown): string | undefined {
+  if (typeof raw === "string") return text(raw);
+  const list = Array.isArray(raw) ? raw : raw && typeof raw === "object" ? [raw] : [];
+  const names = list
+    .map((t) => typeof t === "string" ? t : t && typeof t === "object"
+      ? (text((t as { title?: unknown }).title) ?? text((t as { slug?: unknown }).slug)) : undefined)
+    .filter((n): n is string => Boolean(n));
+  return names.length ? names.join(", ") : undefined;
+}
+
 function amount(raw: unknown): number | undefined {
   const n = typeof raw === "number" ? raw : typeof raw === "string" ? Number(raw.replace(",", ".")) : NaN;
   return Number.isFinite(n) && n > 0 ? n : undefined;
@@ -90,11 +105,9 @@ export function vacancyJobFacts(entry: Record<string, unknown>): JobFacts {
   }
   const period = selectValue(entry.salary_period)?.toUpperCase();
   return {
-    ...(text(entry.employment_type) || selectValue(entry.employment_type)
-      ? { employmentType: text(entry.employment_type) ?? selectValue(entry.employment_type) } : {}),
-    ...(text(entry.location) ? { location: text(entry.location) } : {}),
-    ...(text(entry.education_level) || selectValue(entry.education_level)
-      ? { educationLevel: text(entry.education_level) ?? selectValue(entry.education_level) } : {}),
+    ...(textOrTerms(entry.employment_type) ? { employmentType: textOrTerms(entry.employment_type) } : {}),
+    ...(textOrTerms(entry.location) ? { location: textOrTerms(entry.location) } : {}),
+    ...(textOrTerms(entry.education_level) ? { educationLevel: textOrTerms(entry.education_level) } : {}),
     ...(dateOnly(entry.closing_date) ? { closingDate: dateOnly(entry.closing_date) } : {}),
     ...(amount(entry.salary_min) ? { salaryMin: amount(entry.salary_min) } : {}),
     ...(amount(entry.salary_max) ? { salaryMax: amount(entry.salary_max) } : {}),

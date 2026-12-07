@@ -89,6 +89,16 @@ describe("structured facts from the CMS", () => {
     assert.equal(job.salaryPeriod, "MONTH");
     assert.equal(selectValue({ value: "HVACBusiness" }), "HVACBusiness");
   });
+  it("reads terms fields as the API gives them", () => {
+    const job = vacancyJobFacts({
+      location: [{ title: "Midden-Nederland", slug: "midden-nederland" }],
+      employment_type: [{ title: "Fulltime", slug: "fulltime" }],
+      education_level: ["mbo-3-4"],
+    });
+    assert.equal(job.location, "Midden-Nederland");
+    assert.equal(job.employmentType, "Fulltime");
+    assert.equal(job.educationLevel, "mbo-3-4");
+  });
 });
 
 describe("wiring", () => {
