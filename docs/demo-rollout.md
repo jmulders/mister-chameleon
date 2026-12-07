@@ -21,19 +21,24 @@ same `<slug>.demo.misterchameleon.nl` URL scheme. The mode only picks which seed
 directory the provisioner applies (`demo-seed/` or `seed/` in the template repo)
 and, for Demo, whether the platform-side adaptive data is seeded too.
 
-**A demo is brand-free.** The example brand is *Acme* — a placeholder, not a
-real company. It is defined once, as `DEMO_BRAND` in
-`lib/provisioning/demo-platform-seed.ts` for the platform copy and as literal
-text in the template's `demo-seed/`; that directory's README says what to change.
+**A demo carries the name you typed.** The rollout writes the site name into
+the CMS's site settings and into the platform's hero copy, so both agree.
+*Acme* (`DEMO_BRAND` in `lib/provisioning/demo-platform-seed.ts`) is only the
+fallback when there is no name. The rest of the copy is brand-free.
 
 ## Does the personalisation actually fire?
 
 Yes, and this is the part that used to be missing. A demo rollout writes two
 things on the platform side for the new tenant:
 
-- an **adaptive block** (`hero_matrix_homepage`) with two hero variants;
-- a **rule** in `rules_config` (`homepage_<tenantId>`): a visitor arriving from
-  LinkedIn gets the organisation-facing hero.
+- three **adaptive blocks**, one per variant key the demo home resolves
+  (`hero_default`, `hero_enterprise`, `feature_default`);
+- a **rule** `demo_hero_linkedin` in `rules_config` (`homepage_<tenantId>`): a
+  visitor arriving from LinkedIn gets the organisation-facing hero.
+
+The rollout also marks the CMS as provisioned, because the seed already put the
+content there. Don't press **Sync CMS** on a rolled-out site: it writes the
+platform's starter home page over the seeded one.
 
 To show it: open the site, then set the traffic source to LinkedIn in the
 scenario console (bottom right). The hero changes. `source` was chosen over

@@ -13,6 +13,7 @@
 
 import { describe, it, beforeEach } from "node:test";
 import assert                      from "node:assert/strict";
+import { readFileSync }            from "node:fs";
 
 import { validateStoredConfig } from "../../decision/rules/stored-rule.ts";
 import { ALLOWED_HERO_KEYS }    from "../../decision/rules/stored-rule.ts";
@@ -182,6 +183,30 @@ describe("seedDemoPlatformData", () => {
     }
     // And it IS the neutral demo brand.
     assert.ok(blob.includes(DEMO_BRAND));
+  });
+
+  it("puts the tenant's own name in the hero, not the example brand", async () => {
+    // The CMS seed writes the site name into site_settings; the hero must agree.
+    await seedDemoPlatformData("proef", deps(), { brandName: " Proef " });
+    const hero = upserts.find((u) => u.key === "hero_default") as unknown as {
+      defaultVariant: { tag?: string; subtitle?: string };
+    };
+    assert.equal(hero.defaultVariant.tag, "Proef");
+    assert.ok(hero.defaultVariant.subtitle?.startsWith("Proef bouwt"));
+    assert.ok(!JSON.stringify(upserts).includes(DEMO_BRAND));
+  });
+
+  it("falls back to the example brand without a name", async () => {
+    await seedDemoPlatformData("acme", deps(), { brandName: "  " });
+    const hero = upserts.find((u) => u.key === "hero_default") as unknown as {
+      defaultVariant: { tag?: string };
+    };
+    assert.equal(hero.defaultVariant.tag, DEMO_BRAND);
+  });
+
+  it("the rollout passes the site name", () => {
+    const actions = readFileSync("app/admin/tenants/[tenantId]/actions.ts", "utf8");
+    assert.match(actions, /seedDemoPlatformData\(tenantId, \{\}, \{ brandName: trimmed \}\)/);
   });
 
   it("scopes the block to the tenant, not the platform", async () => {
