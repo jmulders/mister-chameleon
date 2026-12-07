@@ -804,7 +804,16 @@ export function readableNavHover(vars: Record<string, string>): void {
   if (!panel || contrastRatio(panel, panel) === null || isLight(panel)) return;
   const hoverBg = vars["--nav-dropdown-link-hover-bg"];
   if (!hoverBg || isLight(hoverBg)) vars["--nav-dropdown-link-hover-bg"] = lighten(panel, 0.1);
-  if (hoverText) vars["--nav-dropdown-link-hover-text"] = readableTint(hoverText, [panel, vars["--nav-dropdown-link-hover-bg"]!]);
+  if (!hoverText) return;
+  const surfaces = [panel, vars["--nav-dropdown-link-hover-bg"]!];
+  // Mixing navy toward white ends in grey, which reads as switched off. The
+  // top-level hover (fixed above) keeps the brand's lighter accent, so a
+  // dropdown hover starts from that one, lightened further where needed.
+  const reads = (c: string) => surfaces.every((sf) => (contrastRatio(c, sf) ?? 0) >= 4.5);
+  const accent = vars["--nav-link-hover"];
+  vars["--nav-dropdown-link-hover-text"] = reads(hoverText) ? hoverText
+    : accent ? readableTint(accent, surfaces)
+    : readableTint(hoverText, surfaces);
 }
 
 // ── CSS serialiser ─────────────────────────────────────────────────────────────
