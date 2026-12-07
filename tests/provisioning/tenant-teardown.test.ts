@@ -10,11 +10,15 @@
 
 import { describe, it } from "node:test";
 import assert           from "node:assert/strict";
+import { readFileSync, readdirSync } from "node:fs";
 
 import {
   deleteTenantScopedData,
   rulesConfigKeysForTenant,
   TENANT_SCOPED_TABLES,
+  TENANT_RETAINED_TABLES,
+  HOST_CACHE_TABLE,
+  HOST_CACHE_TENANT_COLUMN,
   type TeardownDb,
 } from "../../lib/provisioning/tenant-teardown.ts";
 
@@ -61,6 +65,31 @@ describe("TENANT_SCOPED_TABLES", () => {
   it("has no duplicates", () => {
     assert.equal(new Set(TENANT_SCOPED_TABLES).size, TENANT_SCOPED_TABLES.length);
   });
+
+  // The assistant, job-alert, partner and session-cap tables were missing, so a
+  // delete left their rows behind (found 7 Dec 2026).
+  it("every tenant_id table in the migrations is either swept or deliberately kept", () => {
+    const dir = "supabase/migrations";
+    const withTenantId = new Set<string>();
+    for (const f of readdirSync(dir).filter((n) => n.endsWith(".sql"))) {
+      const sql = readFileSync(`${dir}/${f}`, "utf8");
+      for (const m of sql.matchAll(/create\s+table\s+(?:if\s+not\s+exists\s+)?(?:public\.)?"?(\w+)"?\s*\(([\s\S]*?)\n\);/gi)) {
+        if (/^\s*tenant_id\s/im.test(m[2]!)) withTenantId.add(m[1]!.toLowerCase());
+      }
+      for (const m of sql.matchAll(/alter\s+table\s+(?:if\s+exists\s+)?(?:only\s+)?(?:public\.)?"?(\w+)"?\s+add\s+column\s+(?:if\s+not\s+exists\s+)?tenant_id\b/gi)) {
+        withTenantId.add(m[1]!.toLowerCase());
+      }
+    }
+    assert.ok(withTenantId.size > 50, `parsed only ${withTenantId.size} tables; is the pattern still right?`);
+    const handled = new Set([...TENANT_SCOPED_TABLES, ...TENANT_RETAINED_TABLES, "tenant_settings", "tenant_dunning_settings"]);
+    const unhandled = [...withTenantId].filter((t) => !handled.has(t)).sort();
+    assert.deepEqual(unhandled, [], "add these to TENANT_SCOPED_TABLES, or to TENANT_RETAINED_TABLES with a reason");
+  });
+
+  it("keeps billing records, and never lists a table as both swept and kept", () => {
+    for (const t of ["invoices", "mollie_payments"]) assert.ok(TENANT_RETAINED_TABLES.includes(t));
+    assert.deepEqual(TENANT_RETAINED_TABLES.filter((t) => TENANT_SCOPED_TABLES.includes(t)), []);
+  });
 });
 
 describe("rulesConfigKeysForTenant", () => {
@@ -83,9 +112,10 @@ describe("deleteTenantScopedData", () => {
 
     assert.deepEqual(failures, []);
     // One eq-delete per scoped table, all on tenant_id = "test".
-    assert.equal(eqs.length, TENANT_SCOPED_TABLES.length);
-    assert.deepEqual([...new Set(eqs.map((e) => e.table))].sort(), [...TENANT_SCOPED_TABLES].sort());
-    assert.ok(eqs.every((e) => e.column === "tenant_id" && e.value === "test"));
+    const byTenantId = eqs.filter((e) => e.column === "tenant_id");
+    assert.equal(byTenantId.length, TENANT_SCOPED_TABLES.length);
+    assert.deepEqual([...new Set(byTenantId.map((e) => e.table))].sort(), [...TENANT_SCOPED_TABLES].sort());
+    assert.ok(byTenantId.every((e) => e.value === "test"));
     // core tables the KLAAR-criteria names:
     for (const t of ["tenant_domains", "adaptive_blocks", "experiments", "visitor_profiles", "form_submissions"]) {
       assert.ok(eqs.some((e) => e.table === t), `no delete for ${t}`);
@@ -96,6 +126,24 @@ describe("deleteTenantScopedData", () => {
     assert.equal(ins[0]!.column, "key");
     assert.deepEqual([...ins[0]!.values].sort(), rulesConfigKeysForTenant("test").sort());
     assert.ok(!eqs.some((e) => e.table === "tenant_settings"), "must not touch tenant_settings");
+  });
+
+  // A deleted tenant's host kept resolving to it through this cache, serving a
+  // site whose CMS was gone (demo.demo.misterchameleon.nl, 7 Dec 2026).
+  it("clears the tenant's hosts from the host resolution cache", async () => {
+    const { db, eqs } = mockDb();
+    await deleteTenantScopedData(db, "test");
+    const host = eqs.filter((e) => e.table === HOST_CACHE_TABLE);
+    assert.equal(host.length, 1);
+    assert.equal(host[0]!.column, HOST_CACHE_TENANT_COLUMN);
+    assert.equal(HOST_CACHE_TENANT_COLUMN, "settings->>tenantId");
+    assert.equal(host[0]!.value, "test");
+  });
+
+  it("collects a host cache failure without stopping", async () => {
+    const { db } = mockDb(new Set([HOST_CACHE_TABLE]));
+    const res = await deleteTenantScopedData(db, "test");
+    assert.ok(res.failures.some((f) => f.startsWith(`${HOST_CACHE_TABLE}:`)));
   });
 
   it("NEVER touches another tenant's rows (exact keys, exact tenant_id)", async () => {
@@ -112,7 +160,7 @@ describe("deleteTenantScopedData", () => {
     const { db, eqs } = mockDb(new Set(["adaptive_blocks", "events"]));
     const res = await deleteTenantScopedData(db, "test");
     // every table was still attempted despite two failing
-    assert.equal(eqs.length, TENANT_SCOPED_TABLES.length);
+    assert.equal(eqs.filter((e) => e.column === "tenant_id").length, TENANT_SCOPED_TABLES.length);
     assert.equal(res.failures.length, 2);
     assert.ok(res.failures.some((f) => f.startsWith("adaptive_blocks:")));
     assert.ok(res.failures.some((f) => f.startsWith("events:")));
