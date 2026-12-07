@@ -30,9 +30,15 @@ describe("prefersSimpleDropdown", () => {
     assert.equal(prefersSimpleDropdown({ ...titlesOnly, megaCta: { label: "Bel ons" } }), false);
   });
 
-  it("lets an explicit choice from the CMS win", () => {
-    assert.equal(prefersSimpleDropdown({ ...titlesOnly, dropdownStyle: "mega" }), false);
+  it("honours \"simple\" from the CMS", () => {
     assert.equal(prefersSimpleDropdown({ children: [{ description: "x" }], dropdownStyle: "simple" }), true);
+  });
+
+  it("treats \"mega\" as the blueprint default, not a choice", () => {
+    // Every Statamic nav item arrives as "mega" (the field's default), so it
+    // must not keep empty columns: frissel's Diensten menu did.
+    assert.equal(prefersSimpleDropdown({ ...titlesOnly, dropdownStyle: "mega" }), true);
+    assert.equal(prefersSimpleDropdown({ children: [{ description: "x" }], dropdownStyle: "mega" }), false);
   });
 });
 
