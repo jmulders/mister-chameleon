@@ -220,6 +220,49 @@ What the Frissel demo (6 Dec 2026) ran into, and what to do now.
 9. **The header cart** shows only for a tenant with site type `shop` or the
    `cart_checkout` module, or once the visitor's cart holds something.
 
+What the second Frissel round (7 Dec 2026) added:
+
+10. **Only blueprint fields reach the site.** The CMS API returns the fields a
+    blueprint defines and drops the rest. A key you add to a block by hand
+    (inline `tokens:`) works locally, where the platform reads the files, and
+    disappears live. To restyle one block, use `token_set`: the built-in
+    `soft-cards` (a light brand tint), `dark-section` (the dark hero colour)
+    and `brand-cta` work on every tenant without a token set of its own.
+11. **Rhythm instead of white.** Alternate plain blocks with a `soft-cards`
+    block, put one `dark-section` band in a long page, and end a page with a
+    closer that has a photo (`cta_media_split` with media). A page of plain
+    white blocks reads as empty, even with good copy.
+12. **Customer quotes are `proof_quotes`.** The quote is the item title, the
+    person the text, and an image on the item shows as a round portrait.
+    `proof_stats` (the default) is for numbers: it sets the title large and an
+    image as a picture above it.
+13. **Vacancies as cards.** A `collection_listing` of vacancies in
+    `listing_cards` shows the vacancy's `overview_image`, its location,
+    employment type and salary as chips, and a button to the vacancy.
+14. **Terms fields need terms.** Location, employment type and education level
+    on a vacancy are taxonomy terms. Free text in such a field arrives as an
+    empty list, and the vacancy then has no location in its JobPosting. The
+    template ships the common employment types and education levels; add the
+    locations under Taxonomies.
+15. **Structured data comes from the site settings.** Every page carries a
+    LocalBusiness (or the type picked under business type) from the site
+    settings: phone, address, opening hours, logo and social profiles. A
+    vacancy carries a JobPosting; fill salary min, max and period for Google for
+    Jobs. Leave a field empty and it is left out, so fill them in the first
+    week.
+16. **Logo and favicon.** The rollout writes a stand-in logo with the tenant's
+    name (tile with the initial). It is live SVG text, which an `<img>` shows in
+    the visitor's own font, so replace it with the client's logo, with its
+    letters as outlines. Upload a favicon in the site settings (favicon field);
+    without one the site shows the platform's icon.
+17. **Platform blocks point at the CMS host.** Images in adaptive blocks are
+    absolute addresses on the tenant's CMS host. After a new rollout that host
+    changes, so regenerate an import bundle with the new host.
+18. **Checking a variant in a browser that already has one.** The audience of
+    the first visit sticks in a cookie the page cannot see. Withdraw
+    personalisation consent once (cookie settings), load a page, and give it
+    again: the cookie is gone and the next visit is assigned afresh.
+
 ## The password is shown once
 
 It is generated during the rollout and stored only as a Ploi secret, which the

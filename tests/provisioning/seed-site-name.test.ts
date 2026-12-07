@@ -7,7 +7,7 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 
-import { withSiteName, seedNeutralContentIntoRepo } from "../../lib/provisioning/cms-provisioner.ts";
+import { withSiteName, seedNeutralContentIntoRepo, brandLogoSvg } from "../../lib/provisioning/cms-provisioner.ts";
 
 // The template's seed/content/globals/nl/site_settings.yaml, as it is.
 const NEUTRAL = [
@@ -83,6 +83,7 @@ const files = () => ({
   "seed/content/globals/nl/site_settings.yaml": NEUTRAL,
   "seed/content/collections/pages/nl/home.md":  "title: 'Your brand home'",
   "content/globals/nl/site_settings.yaml":      "site_name: Template",
+  "seed/public/assets/placeholder-logo.svg":    '<svg><title>Your brand</title><text>Your brand</text></svg>',
 });
 
 describe("seedNeutralContentIntoRepo with a site name", () => {
@@ -100,5 +101,26 @@ describe("seedNeutralContentIntoRepo with a site name", () => {
     const puts = fakeGitHub(files());
     await seedNeutralContentIntoRepo({ token: "t", owner: "acme", name: "cms", retryDelayMs: 0 });
     assert.equal(puts["content/globals/nl/site_settings.yaml"], NEUTRAL);
+  });
+});
+
+describe("the seed logo", () => {
+  it("carries the tenant's name and initial, not the placeholder", async () => {
+    const puts = fakeGitHub(files());
+    await seedNeutralContentIntoRepo({ token: "t", owner: "acme", name: "cms", siteName: "Frissel & Zn", retryDelayMs: 0 });
+    const svg = puts["public/assets/placeholder-logo.svg"]!;
+    assert.doesNotMatch(svg, /Your brand/);
+    assert.match(svg, /aria-label="Frissel &amp; Zn"/);
+    assert.match(svg, />F<\/text>/);
+  });
+  it("grows with the name and has a light version for a dark header", () => {
+    const width = (svg: string) => Number(/width="(\d+)"/.exec(svg)![1]);
+    assert.ok(width(brandLogoSvg("Frissel Klimaattechniek", false)) > width(brandLogoSvg("Ab", false)));
+    assert.match(brandLogoSvg("Ab", true), /fill="#F9FAFB"/);
+  });
+  it("is left alone without a site name", async () => {
+    const puts = fakeGitHub(files());
+    await seedNeutralContentIntoRepo({ token: "t", owner: "acme", name: "cms", retryDelayMs: 0 });
+    assert.match(puts["public/assets/placeholder-logo.svg"]!, /Your brand/);
   });
 });

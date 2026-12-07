@@ -21,6 +21,8 @@ export interface SiteFacts {
   logoUrl:  string | null;
   /** The business as the site settings describe it, for the structured data on every page. */
   business: BusinessFacts;
+  /** The site's own favicon from the site settings, or null: the platform's icons then. */
+  faviconUrl: string | null;
 }
 
 export const getSiteFacts = cache(async (): Promise<SiteFacts> => {
@@ -40,5 +42,5 @@ export const getSiteFacts = cache(async (): Promise<SiteFacts> => {
     openingHours: site?.openingHours ?? null,
     socials:      (site?.socialLinks ?? []).filter((l) => (l as { enabled?: boolean }).enabled !== false).map((l) => l.url),
   };
-  return { origin, siteName, logoUrl, business };
+  return { origin, siteName, logoUrl, business, faviconUrl: site?.faviconUrl ?? null };
 });

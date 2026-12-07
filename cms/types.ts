@@ -1265,6 +1265,8 @@ export interface AddressData {
 export interface SiteSettingsData {
   siteTitle:       string;
   logo:            SiteLogoData | null;
+  /** The site's own browser icon (the favicon field), or null: the platform's icon then. */
+  faviconUrl?:     string | null;
   logoDark?:       SiteLogoData | null;
   logoLight?:      SiteLogoData | null;
   headerCta?:      HeaderCtaData | null;

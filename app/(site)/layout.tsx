@@ -74,6 +74,20 @@ import { getActiveTenant, getTenantForRender } from "@/tenant/server";
 import { getRequestThemeDecision } from "@/lib/theme/request-theme";
 import type { ResolvedChrome } from "@/components/layout/chrome-bg";
 import { SiteStructuredData } from "@/components/site/SiteStructuredData";
+import type { Metadata } from "next";
+import { getSiteFacts } from "@/lib/seo/site-facts";
+import { siteFaviconIcons } from "@/lib/seo/icons";
+
+/**
+ * A site with a favicon of its own (CMS site settings) shows it instead of the
+ * platform's icon. The root layout sets the platform icons; this layout only
+ * overrides them, so the admin and the platform's own pages keep theirs.
+ */
+export async function generateMetadata(): Promise<Metadata> {
+  const facts = await getSiteFacts().catch(() => null);
+  const icons = siteFaviconIcons(facts?.faviconUrl);
+  return icons ? { icons } : {};
+}
 
 export default async function SiteLayout({
   children,
