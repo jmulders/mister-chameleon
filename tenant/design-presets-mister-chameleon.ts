@@ -93,7 +93,7 @@ export const MISTER_CHAMELEON_PRESET_CARDS: readonly DesignPresetCard[] = [
       layout: {
         headerBg: "#ffffff", headerBgScrolled: "#ffffff", headerFg: BLACK, headerBorder: "#e3e1e4",
         footerBg: BLACK, footerFg: "#ffffff", footerBorder: CYAN,
-        navLinkSize: "0.95rem", navLinkWeight: "700", navLinkTracking: "0", navTransform: "none",
+        navLinkSize: "1rem", navLinkWeight: "700", navLinkTracking: "0", navTransform: "none",
       },
       focus: { ringWidth: "3px", ringColor: NAVY },
     },
@@ -147,7 +147,7 @@ export const MISTER_CHAMELEON_PRESET_CARDS: readonly DesignPresetCard[] = [
       layout: {
         headerBg: BLACK, headerBgScrolled: BLACK, headerFg: "#ffffff", headerBorder: "#3d393e",
         footerBg: BLACK, footerFg: "#ffffff", footerBorder: "#ffffff",
-        navLinkSize: "0.95rem", navLinkWeight: "700", navLinkTracking: "0", navTransform: "none",
+        navLinkSize: "1rem", navLinkWeight: "700", navLinkTracking: "0", navTransform: "none",
       },
       focus: { ringWidth: "3px", ringColor: "#ffffff" },
     },
@@ -200,7 +200,7 @@ export const MISTER_CHAMELEON_PRESET_CARDS: readonly DesignPresetCard[] = [
       layout: {
         headerBg: "#ffffff", headerBgScrolled: "#ffffff", headerFg: BLACK, headerBorder: "#d6d4d7",
         footerBg: "#ffffff", footerFg: BLACK, footerBorder: BLACK,
-        navLinkSize: "0.95rem", navLinkWeight: "700", navLinkTracking: "0", navTransform: "none",
+        navLinkSize: "1rem", navLinkWeight: "700", navLinkTracking: "0", navTransform: "none",
       },
       focus: { ringWidth: "3px", ringColor: BLACK },
     },

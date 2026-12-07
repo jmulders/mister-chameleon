@@ -479,7 +479,7 @@ function MobileNav({ items, extras = null }: { items: NavigationItemData[]; extr
               // Mobile nav uses the same nav-link-size/weight vars as desktop.
               // --nav-link-weight fallback: 500 (medium) — consistent with flyout/mega/grid.
               const mobileLinkStyle = {
-                fontSize:   "var(--nav-link-size, 0.875rem)",
+                fontSize:   "var(--nav-link-size, 0.9375rem)",
                 fontWeight: "var(--nav-link-weight, 500)",
               } as React.CSSProperties;
               const mobileChildStyle = {

@@ -93,7 +93,7 @@ function MegaItem({ item, density }: MegaItemProps) {
   const hasChildren = Boolean(item.children?.length);
 
   const navLinkStyle: React.CSSProperties = {
-    fontSize:      "var(--nav-link-size, 0.875rem)",
+    fontSize:      "var(--nav-link-size, 0.9375rem)",
     fontWeight:    "var(--nav-link-weight, 500)",
     letterSpacing: "var(--nav-link-tracking, normal)",
   };

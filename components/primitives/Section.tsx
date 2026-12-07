@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
  * Spacing presets (mobile-first — scales up at sm/lg breakpoints):
  *  sm  → py-6  sm:py-8  lg:py-10  ( 24→32→40px) — tight utility sections
  *  md  → py-8  sm:py-12 lg:py-16  ( 32→48→64px) — standard sections   ← default
- *  lg  → py-10 sm:py-16 lg:py-24  ( 40→64→96px) — spacious sections
- *  xl  → py-12 sm:py-20 lg:py-32  ( 48→80→128px) — hero-scale sections
+ *  lg  → 32→56→72px — spacious sections
+ *  xl  → 40→64→88px — hero-scale sections
  *  none → no padding               — when Section is used as a semantic wrapper only
  */
 
@@ -40,13 +40,14 @@ export interface SectionProps {
 // (inline/specificity always wins, collapsing to 0 when the var is unset), so
 // the wrapper owns its padding directly with a faithful fallback instead.
 //
-//   sm  24→32→40px   md  32→48→64px   lg  40→64→96px   xl  48→80→128px
+//   sm  24→32→40px   md  32→48→64px   lg  32→56→72px   xl  40→64→88px
+//   (lg and xl were 96 and 128 px: too much white between blocks, Dec 2026)
 const SECTION_PY_FALLBACK: Record<NonNullable<SectionProps["spacing"]>, string | undefined> = {
   none: undefined,
   sm:   "clamp(24px, 3.4vw, 40px)",
   md:   "clamp(32px, 5vw, 64px)",
-  lg:   "clamp(40px, 7vw, 96px)",
-  xl:   "clamp(48px, 10vw, 128px)",
+  lg:   "clamp(32px, 5.5vw, 72px)",
+  xl:   "clamp(40px, 6.5vw, 88px)",
 };
 
 export function Section({

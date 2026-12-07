@@ -63,7 +63,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -89,7 +89,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2b2a27",
         "footerFg": "#e6e3dc",
         "footerBorder": "#7d7a76",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -153,7 +153,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -179,7 +179,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#22201d",
         "footerFg": "#e3dbc8",
         "footerBorder": "#4a4744",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -243,7 +243,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -269,7 +269,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#241a2c",
         "footerFg": "#e8dde6",
         "footerBorder": "#6a4a80",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -333,7 +333,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -359,7 +359,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a241c",
         "footerFg": "#e7dcc4",
         "footerBorder": "#9a4a34",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -423,7 +423,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -449,7 +449,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#322913",
         "footerFg": "#ece2c3",
         "footerBorder": "#b8973a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -513,7 +513,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -539,7 +539,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a2822",
         "footerFg": "#ece0cd",
         "footerBorder": "#d1705f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -603,7 +603,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -629,7 +629,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3a2c26",
         "footerFg": "#e4d8cb",
         "footerBorder": "#a4796e",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -693,7 +693,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -719,7 +719,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2a2430",
         "footerFg": "#e8dfe6",
         "footerBorder": "#8a7a94",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -783,7 +783,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -809,7 +809,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#332715",
         "footerFg": "#ede0c4",
         "footerBorder": "#cf8a2a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -873,7 +873,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -899,7 +899,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#3f2f28",
         "footerFg": "#ecddd0",
         "footerBorder": "#b98a7a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -963,7 +963,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -989,7 +989,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2e1c22",
         "footerFg": "#ecdfe1",
         "footerBorder": "#6e2c3e",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1053,7 +1053,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1079,7 +1079,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#232a26",
         "footerFg": "#e4ddc9",
         "footerBorder": "#45514a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1143,7 +1143,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1169,7 +1169,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#2c2e1c",
         "footerFg": "#e6e2cc",
         "footerBorder": "#7d8a5f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1233,7 +1233,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1259,7 +1259,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#282d24",
         "footerFg": "#e5e1cf",
         "footerBorder": "#6a7566",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1323,7 +1323,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1349,7 +1349,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#18242a",
         "footerFg": "#e4dcc9",
         "footerBorder": "#2a3b45",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1413,7 +1413,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1439,7 +1439,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#1c2828",
         "footerFg": "#e5dcc6",
         "footerBorder": "#34474a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1503,7 +1503,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1529,7 +1529,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#123028",
         "footerFg": "#e7e1cc",
         "footerBorder": "#1f6e5a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1593,7 +1593,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1619,7 +1619,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#28302e",
         "footerFg": "#e6e1d1",
         "footerBorder": "#6f7d7a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1683,7 +1683,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1709,7 +1709,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#25313a",
         "footerFg": "#e0e7ea",
         "footerBorder": "#5f7d8a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1773,7 +1773,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1799,7 +1799,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#122238",
         "footerFg": "#e5ddc6",
         "footerBorder": "#1c4a7a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1863,7 +1863,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1889,7 +1889,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#161d28",
         "footerFg": "#e5dfcd",
         "footerBorder": "#26303f",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -1953,7 +1953,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -1979,7 +1979,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0c1813",
         "footerFg": "#e8f0ea",
         "footerBorder": "#cf9a3a",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2043,7 +2043,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2069,7 +2069,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#131210",
         "footerFg": "#f0ede6",
         "footerBorder": "#c9a24b",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -2133,7 +2133,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -2159,7 +2159,7 @@ export const LAB_HERITAGE_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0e1420",
         "footerFg": "#e9eef6",
         "footerBorder": "#7fa8d0",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"

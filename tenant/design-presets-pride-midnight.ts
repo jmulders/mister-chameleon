@@ -61,7 +61,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -87,7 +87,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#24102a",
         "footerFg": "#ffe6f2",
         "footerBorder": "#d60270",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -151,7 +151,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -177,7 +177,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#1a1420",
         "footerFg": "#f5f2f7",
         "footerBorder": "#8b1fd6",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -241,7 +241,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -267,7 +267,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0c0c10",
         "footerFg": "#f4f4f6",
         "footerBorder": "#d60270",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -331,7 +331,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -357,7 +357,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#1c2a33",
         "footerFg": "#eef7fc",
         "footerBorder": "#3aa8e0",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -421,7 +421,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -447,7 +447,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#130f08",
         "footerFg": "#f5efe2",
         "footerBorder": "#fbbf24",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -511,7 +511,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -537,7 +537,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#081310",
         "footerFg": "#e6f2ea",
         "footerBorder": "#34d399",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -601,7 +601,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -627,7 +627,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0a0b1a",
         "footerFg": "#e9eaf7",
         "footerBorder": "#8b8cff",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -691,7 +691,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -717,7 +717,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#0b0b0d",
         "footerFg": "#ececee",
         "footerBorder": "#d4d4d8",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -781,7 +781,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -807,7 +807,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#150c10",
         "footerFg": "#f5e9ec",
         "footerBorder": "#fb7185",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
@@ -871,7 +871,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
       },
       "spacing": {
         "base": "1rem",
-        "sectionPadding": "clamp(56px,8vw,128px)",
+        "sectionPadding": "clamp(36px,5vw,72px)",
         "container": "72rem",
         "align": "center"
       },
@@ -897,7 +897,7 @@ export const PRIDE_MIDNIGHT_PRESET_CARDS: readonly DesignPresetCard[] = [
         "footerBg": "#081314",
         "footerFg": "#e6f2f2",
         "footerBorder": "#2dd4bf",
-        "navLinkSize": "0.95rem",
+        "navLinkSize": "1rem",
         "navLinkWeight": "600",
         "navLinkTracking": "0",
         "navTransform": "none"
