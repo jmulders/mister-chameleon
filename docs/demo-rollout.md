@@ -183,7 +183,7 @@ What the Frissel demo (6 Dec 2026) ran into, and what to do now.
    (see above), so there is no need to touch `cms-content` any more.
 2. **After a CMS deploy, refresh the cache.** The platform is not told about a
    deploy and keeps the old content through three cache layers for up to some
-   twenty minutes. Admin → tenant → Content → Status → **Refresh CMS cache**
+   twenty minutes. Admin → tenant → Content (the CMS tab) → **Refresh CMS cache**
    clears the shared layers at once; every server is current within five
    minutes.
 3. **Blocks and rules without SQL.** Admin → tenant → Personalization → Blocks
