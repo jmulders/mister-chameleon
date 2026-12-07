@@ -38,6 +38,14 @@ interface Props {
   packageLabel:      string;
   statamicBaseUrl:   string | null;
   siteInitializedAt: string | null;
+  /**
+   * Set when the CMS content was put there another way: a one-click rollout
+   * (its seed) or Sync CMS. Such a site is set up; Initialize site would write
+   * over its pages.
+   */
+  cmsProvisionedAt?: string | null;
+  /** Why step 2 must not run for this tenant (its CMS runs elsewhere), or null. */
+  rolloutBlocked?:   string | null;
   /** The tenant's demo/primary domain row, once step 2 has made it. */
   domain:            SetupFlowDomain | null;
   /** The DNS of the domain points at the platform (checked by the page, not the row status). */
@@ -120,7 +128,7 @@ function Copyable({ value }: { value: string }) {
 }
 
 export function TenantSetupFlow({
-  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, domain, dnsPoints, pageCheck = null, cmsWrite = null, expectedHost, cnameTarget, children,
+  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, cmsProvisionedAt = null, rolloutBlocked = null, domain, dnsPoints, pageCheck = null, cmsWrite = null, expectedHost, cnameTarget, children,
 }: Props) {
   const router = useRouter();
   const [rollout, setRollout] = useState<RolloutResult | null>(null);
@@ -138,7 +146,9 @@ export function TenantSetupFlow({
   // Done only when the chosen pages are in the CMS. When the CMS cannot be read
   // the run counts, with a note; when pages are missing it does not.
   const pagesMissing = pageCheck?.reachable ? pageCheck.missing : [];
-  const siteReady = Boolean(siteInitializedAt) && pagesMissing.length === 0;
+  // Content set up before this route existed, or by the rollout's own seed.
+  const setUpElsewhere = !siteInitializedAt && Boolean(cmsProvisionedAt);
+  const siteReady = (Boolean(siteInitializedAt) && pagesMissing.length === 0) || setUpElsewhere;
 
   const host       = domain?.hostname ?? expectedHost;
   const dnsName    = rollout?.dnsHost ?? host.replace(/\.misterchameleon\.nl$/, "");
@@ -196,6 +206,11 @@ export function TenantSetupFlow({
                 ? <span className="text-amber-700">Statamic runs, but cannot take pages yet: its write token is missing. Run again sets it.</span>
                 : "Creates the site's own repo with the Mister Chameleon add-on, its app on Ploi Cloud, and connects both to this tenant. Takes a few minutes."}
         >
+          {rolloutBlocked ? (
+            <p className="max-w-xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+              {rolloutBlocked}
+            </p>
+          ) : (
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
@@ -218,6 +233,7 @@ export function TenantSetupFlow({
             )}
             {envExists && !rolling && <span className="text-[11px] text-neutral-400">Reuses the repo and the app. Gives a new CP password.</span>}
           </div>
+          )}
 
           {rollout && !rollout.ok && (
             <p className="mt-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">{rollout.error}</p>
@@ -302,6 +318,8 @@ export function TenantSetupFlow({
             ? <span className="text-amber-700">
                 Initialize site ran, but {pagesMissing.length} of {pageCheck?.expected.length ?? pagesMissing.length} pages are not in Statamic: {pagesMissing.join(", ")}. Run it again below.
               </span>
+            : setUpElsewhere
+              ? <span className="text-amber-700">The content is already in Statamic (set up by the rollout or Sync CMS). Initialize site below writes over its pages.</span>
             : siteReady
               ? (pageCheck && !pageCheck.reachable
                   ? "Initialize site ran. Statamic could not be read just now to check the pages."

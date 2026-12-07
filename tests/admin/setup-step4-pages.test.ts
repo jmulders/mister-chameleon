@@ -36,7 +36,9 @@ describe("missingPageSlugs", () => {
 describe("the route", () => {
   it("is done only without missing pages, and says which are missing", () => {
     const flow = read("components/admin/TenantSetupFlow.tsx");
-    assert.match(flow, /const siteReady = Boolean\(siteInitializedAt\) && pagesMissing\.length === 0;/);
+    // After Initialize site: done only without missing pages. A site set up
+    // another way (rollout seed, Sync CMS) counts too, see setup-existing-site.
+    assert.match(flow, /const siteReady = \(Boolean\(siteInitializedAt\) && pagesMissing\.length === 0\) \|\| setUpElsewhere;/);
     assert.match(flow, /pages are not in Statamic: \{pagesMissing\.join\(", "\)\}/);
   });
 

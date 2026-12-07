@@ -3492,6 +3492,7 @@ export async function provisionTenantSiteAction(
       applyPloiInfrastructure, pollPloiApplicationHost, ensureRepoDeployKey,
       demoNaming, generateDemoPassword, buildDemoSecrets, provisioningSlug,
       buildContentOverlayCommands, buildIndexRefreshCommands, languagesOrTemplateDefault,
+      rolloutReuseConflict,
     } = await import("@/lib/provisioning/cms-provisioner");
     const {
       getPlatformGithubSettings, githubFlags, resolveGithubToken,
@@ -3527,6 +3528,10 @@ export async function provisionTenantSiteAction(
     // createTenant() generates the siteKey itself, so nothing is hand-rolled here.
     let tenant = await getTenantById(tenantId);
     if (tenant) {
+      // Before anything is created: a CMS that already runs elsewhere is not
+      // this button's to rebuild (see rolloutReuseConflict).
+      const conflict = rolloutReuseConflict({ appName: naming.appName, statamicBaseUrl: tenant.cms?.statamicBaseUrl });
+      if (conflict) return { ok: false, error: conflict };
       steps.push({ label: "Tenant", ok: true, note: `${tenantId} already existed, reused` });
     } else if (existingId) {
       return { ok: false, error: `Tenant "${existingId}" not found.` };

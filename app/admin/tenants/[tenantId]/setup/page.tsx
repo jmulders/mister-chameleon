@@ -22,7 +22,7 @@ import { listDomainsForTenant } from "@/tenant/domain-store";
 import { isVercelConfigured, getVercelRecommendedCname, loadVercelCredentials } from "@/lib/vercel-domains";
 import { TenantSetupFlow, type SetupFlowDomain } from "@/components/admin/TenantSetupFlow";
 import { QuickSiteInit } from "@/components/admin/QuickSiteInit";
-import { DEMO_DOMAIN_SUFFIX, provisioningSlug } from "@/lib/provisioning/cms-provisioner";
+import { DEMO_DOMAIN_SUFFIX, demoNaming, provisioningSlug, rolloutReuseConflict } from "@/lib/provisioning/cms-provisioner";
 import { getPackageDefinition } from "@/tenant/packages";
 import { dnsPointsAtVercel } from "@/lib/dns-points-at-vercel";
 import { expectedPageSlugs, missingPageSlugs } from "@/lib/site-builder/expected-pages";
@@ -91,7 +91,16 @@ export default async function TenantSetupPage({
   const domainRow =
     initialDomains.find((d) => d.hostname === expectedHost) ??
     initialDomains.find((d) => d.is_primary) ??
+    // An existing site whose domains are not marked primary (the Mister
+    // Chameleon site itself): its own domain, www first, not a demo host it
+    // never had.
+    initialDomains.find((d) => d.hostname.startsWith("www.")) ??
+    initialDomains[0] ??
     null;
+  // Step 2 must not rebuild a CMS that runs somewhere else (rolloutReuseConflict).
+  const rolloutBlocked = showDeployPanel
+    ? rolloutReuseConflict({ appName: demoNaming(tenantId, "").appName, statamicBaseUrl: tenant.cms?.statamicBaseUrl })
+    : null;
   const flowDomain: SetupFlowDomain | null = domainRow
     ? { id: domainRow.id, hostname: domainRow.hostname, status: domainRow.status }
     : null;
@@ -146,6 +155,8 @@ export default async function TenantSetupPage({
           packageLabel={packageLabel}
           statamicBaseUrl={tenant.cms?.statamicBaseUrl ?? null}
           siteInitializedAt={tenant.siteInitializedAt ?? null}
+          cmsProvisionedAt={tenant.cmsProvisionedAt ?? null}
+          rolloutBlocked={rolloutBlocked}
           domain={flowDomain}
           dnsPoints={dnsPoints}
           pageCheck={pageCheck}
