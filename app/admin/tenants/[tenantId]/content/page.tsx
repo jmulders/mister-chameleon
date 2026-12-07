@@ -239,7 +239,7 @@ export default async function TenantContentPage({
     <div className="p-4 sm:p-8 space-y-6">
 
       {/* Page header */}
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Content</h1>
           <p className="mt-1 text-sm text-neutral-500">
@@ -247,7 +247,7 @@ export default async function TenantContentPage({
             <code className="font-mono text-xs">{tenantId}</code>
           </p>
         </div>
-        <div className="flex items-start gap-2 shrink-0">
+        <div className="flex flex-wrap items-start gap-2">
           {cmsLink && (
             <a
               href={cmsLink.href}

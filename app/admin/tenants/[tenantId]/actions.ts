@@ -3566,11 +3566,16 @@ export async function provisionTenantSiteAction(
     // guard rails, are the same either way.
     const seedRoot = mode === "demo" ? "demo-seed" : "seed";
     const contentLabel = mode === "demo" ? "Demo content" : "Neutral content";
+    // The seed IS this site's CMS provisioning. Without the stamp the CMS tab
+    // says "Not yet provisioned, sync below", and Sync CMS would overwrite the
+    // seeded home page with the platform's slim starter page.
+    let cmsProvisionedAt: string | undefined;
     if (!repo.alreadyExisted) {
       const seeded = await seedNeutralContentIntoRepo({
         token: ghTok, owner: gh.repoOwner, name: naming.repoName, branch: "main", seedRoot,
         siteName: trimmed,
       });
+      if (seeded.ok) cmsProvisionedAt = new Date().toISOString();
       steps.push({ label: contentLabel, ok: seeded.ok, note: seeded.message });
       if (!seeded.ok) warnings.push(`Content seed: ${seeded.message}`);
     } else {
@@ -3663,6 +3668,7 @@ export async function provisionTenantSiteAction(
       // Not a failure: everything above is built and the operator can finish
       // with Finalize once the host appears. Returning the credentials matters —
       // the password exists nowhere else.
+      if (cmsProvisionedAt) await saveTenant({ ...tenant, cmsProvisionedAt });
       revalidatePath(`/admin/tenants/${tenantId}/setup`);
       steps.push({ label: "Ploi host", ok: false, note: hostResult.message });
       return {
@@ -3690,6 +3696,7 @@ export async function provisionTenantSiteAction(
       ...tenant,
       cms: { ...tenant.cms, statamicBaseUrl: cmsBaseUrl } as TenantCmsSettings,
       languages: languagesOrTemplateDefault(tenant),
+      ...(cmsProvisionedAt ? { cmsProvisionedAt } : {}),
     });
     steps.push({ label: "statamicBaseUrl", ok: savedTenant.ok, note: savedTenant.ok ? cmsBaseUrl : (savedTenant.error ?? "failed") });
 
