@@ -44,14 +44,17 @@
   border: clamp(14px, 1.6vw, 26px) solid color-mix(in srgb, var(--primary) 45%, transparent);
   opacity: 0.6;
 }
-/* The hero's own layers (text, buttons, media) stay above the circles. */
-[data-brand="soft-shapes"] [data-part="hero"] > * {
+/* The hero's content (text, buttons, a media panel) stays above the circles.
+   Only children in the normal flow are lifted; positioned ones keep their place. */
+[data-brand="soft-shapes"] [data-part="hero"] > :not(.absolute):not(.fixed):not(.sticky) {
   position: relative;
   z-index: 1;
 }
-/* A full-bleed background (photo or video) is the bottom layer, under the circles. */
+[data-brand="soft-shapes"] [data-part="hero"] > .absolute:not(.inset-0) {
+  z-index: 1;
+}
+/* A full-bleed layer (photo, video, tint, glow) stays at the bottom, under the circles. */
 [data-brand="soft-shapes"] [data-part="hero"] > .absolute.inset-0 {
-  position: absolute;
   z-index: -1;
 }
 
@@ -64,22 +67,26 @@
 
 /* ── 3. Feature icons: a small dot at the shoulder ──────────────────────────
  *
- * The icon keeps its own tile; a small solid circle in the primary colour sits
- * just outside its top right corner.
+ * The tile turns into a round disc in a light tint of the primary colour, with
+ * a small solid circle at its top right corner.
  */
 [data-brand="soft-shapes"] [data-part="feature-icon"] {
   position: relative;
   overflow: visible;
+  border-radius: 9999px !important;
+  background: color-mix(in srgb, var(--primary) 14%, transparent) !important;
+  color: var(--primary) !important;
 }
 [data-brand="soft-shapes"] [data-part="feature-icon"]::after {
   content: "";
   position: absolute;
-  width: 10px;
-  height: 10px;
-  right: -5px;
-  top: -5px;
+  width: 12px;
+  height: 12px;
+  right: -4px;
+  top: -4px;
   border-radius: 9999px;
   background: var(--primary);
+  box-shadow: 0 0 0 3px var(--card-bg, #fff);
   pointer-events: none;
 }
 
