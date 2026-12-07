@@ -3738,7 +3738,7 @@ export async function provisionTenantSiteAction(
     // working site, so this warns rather than failing the rollout.
     if (mode === "demo") {
       const { seedDemoPlatformData } = await import("@/lib/provisioning/demo-platform-seed");
-      const platformSeed = await seedDemoPlatformData(tenantId);
+      const platformSeed = await seedDemoPlatformData(tenantId, {}, { brandName: trimmed });
       steps.push({ label: "Adaptive demo data", ok: platformSeed.ok, note: platformSeed.message });
       warnings.push(...platformSeed.warnings);
     }

@@ -15,8 +15,8 @@ import "server-only";
  * So a demo rollout also writes, for the new tenant:
  *
  *   - tenant-scoped adaptive blocks keyed by the variant keys the demo-home slots
- *     resolve (hero_default, hero_enterprise, feature_default), all brand-free
- *     Dutch (Acme) copy — so the slots stop falling back to the platform-wide
+ *     resolve (hero_default, hero_enterprise, feature_default), neutral Dutch
+ *     copy under the tenant's own name — so the slots stop falling back to the platform-wide
  *     Mister Chameleon product copy (see DEMO_SEEDED_BLOCK_KEYS);
  *   - one rule in `rules_config` (`homepage_<tenantId>`) that switches the hero on
  *     a signal an operator can actually produce on demand.
@@ -49,7 +49,11 @@ import { validateStoredConfig }     from "@/decision/rules/stored-rule";
 import type { StoredRule, StoredRulesConfig } from "@/decision/rules/stored-rule";
 import type { AdaptiveVariantContent }        from "@/cms/types";
 
-/** The single place the example brand name is defined. */
+/**
+ * The example brand, used only when the rollout has no site name. A rollout
+ * passes the tenant's own name, the same name the CMS seed writes into
+ * site_settings, so the hero and the rest of the site agree.
+ */
 export const DEMO_BRAND = "Acme";
 
 /**
@@ -82,17 +86,17 @@ export interface DemoPlatformSeedResult {
 
 // ── Content ───────────────────────────────────────────────────────────────────
 
-const heroDefault: AdaptiveVariantContent = {
+const buildHeroDefault = (brand: string): AdaptiveVariantContent => ({
   title:         `Een website die je zelf beheert`,
-  subtitle:      `${DEMO_BRAND} bouwt overzichtelijke websites die je daarna zonder ons kunt onderhouden. Snel live, makkelijk uit te breiden.`,
-  tag:           DEMO_BRAND,
+  subtitle:      `${brand} bouwt overzichtelijke websites die je daarna zonder ons kunt onderhouden. Snel live, makkelijk uit te breiden.`,
+  tag:           brand,
   layoutVariant: "hero_default",
   contentAlign:  "center",
   ctas: [
     { label: "Neem contact op", href: "/contact" },
     { label: "Bekijk ons werk", href: "/cases" },
   ],
-};
+});
 
 const heroEnterprise: AdaptiveVariantContent = {
   title:         "Eén site, elke doelgroep het juiste verhaal",
@@ -121,8 +125,8 @@ const featureDefault: AdaptiveVariantContent = {
 };
 
 /** Variant key → neutral content, one adaptive_blocks row per key (see DEMO_SEEDED_BLOCK_KEYS). */
-const SEEDED_BLOCKS: ReadonlyArray<{ key: string; label: string; content: AdaptiveVariantContent }> = [
-  { key: "hero_default",    label: "Standaard",         content: heroDefault },
+const buildSeededBlocks = (brand: string): ReadonlyArray<{ key: string; label: string; content: AdaptiveVariantContent }> => [
+  { key: "hero_default",    label: "Standaard",         content: buildHeroDefault(brand) },
   { key: "hero_enterprise", label: "Voor organisaties", content: heroEnterprise },
   { key: "feature_default", label: "Wat je krijgt",     content: featureDefault },
 ];
@@ -195,9 +199,12 @@ export async function seedDemoPlatformData(
     upsertBlock?: typeof upsertAdaptiveBlock;
     db?:          () => unknown;
   } = {},
+  /** The tenant's site name, shown in the hero. Falls back to DEMO_BRAND. */
+  opts: { brandName?: string } = {},
 ): Promise<DemoPlatformSeedResult> {
   const upsertBlock = deps.upsertBlock ?? upsertAdaptiveBlock;
   const openDb      = deps.db ?? getDb;
+  const SEEDED_BLOCKS = buildSeededBlocks(opts.brandName?.trim() || DEMO_BRAND);
 
   const seeded:   string[] = [];
   const warnings: string[] = [];
@@ -206,7 +213,7 @@ export async function seedDemoPlatformData(
   // ── 1. Adaptive blocks — one tenant-scoped row per variant key ────────────
   // Each block's `defaultVariant` is what getHeroVariant/getFeatureVariant return
   // for that key, so a tenant row here overrides the platform-wide Mister
-  // Chameleon default for THIS tenant only. All neutral Acme copy.
+  // Chameleon default for THIS tenant only. Neutral copy under the tenant's name.
   let blocksSeeded = 0;
   for (const block of SEEDED_BLOCKS) {
     try {
