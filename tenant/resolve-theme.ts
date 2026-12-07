@@ -759,7 +759,52 @@ export function resolveThemeForTenant(
     }
   }
 
+  readableNavHover(vars);
+
   return { key, vars };
+}
+
+/**
+ * The colour, mixed step by step toward black or white until it reads on every
+ * surface given (>= min). Keeps the brand hue where it can; plain readable text
+ * when nothing in between is enough. Unparseable surfaces are skipped.
+ */
+export function readableTint(color: string, surfaces: string[], min = 4.5): string {
+  const solid = surfaces.filter((s) => contrastRatio(s, s) !== null);
+  if (!solid.length || contrastRatio(color, color) === null) return color;
+  const reads = (c: string) => solid.every((s) => (contrastRatio(c, s) ?? 0) >= min);
+  if (reads(color)) return color;
+  const toward = readableText(solid[0]!);
+  for (let t = 0.15; t < 1; t += 0.15) {
+    const c = mix(color, toward, t);
+    if (reads(c)) return c;
+  }
+  return toward;
+}
+
+/**
+ * Nav hover colours on a dark header or dark dropdown panel.
+ *
+ * The hover colours follow the brand (--nav-link-hover from `secondary`, the
+ * dropdown hover text from `primary`), while the header and the panel follow
+ * the layout. On a navy header a blue hover was nearly invisible, and in the
+ * mega menu with photos (no hover background) the hovered title vanished into
+ * the panel: navy on navy. So: the top-level hover must read on the header,
+ * and on a dark panel the hover background becomes a slight lift of the panel
+ * (a light tint there is a white block on navy) and the hover text must read
+ * on both, since some menu styles show it without the background.
+ */
+export function readableNavHover(vars: Record<string, string>): void {
+  const headerBg = vars["--header-bg"];
+  const linkHover = vars["--nav-link-hover"];
+  if (headerBg && linkHover) vars["--nav-link-hover"] = readableTint(linkHover, [headerBg]);
+
+  const panel = vars["--nav-dropdown-bg"];
+  const hoverText = vars["--nav-dropdown-link-hover-text"];
+  if (!panel || contrastRatio(panel, panel) === null || isLight(panel)) return;
+  const hoverBg = vars["--nav-dropdown-link-hover-bg"];
+  if (!hoverBg || isLight(hoverBg)) vars["--nav-dropdown-link-hover-bg"] = lighten(panel, 0.1);
+  if (hoverText) vars["--nav-dropdown-link-hover-text"] = readableTint(hoverText, [panel, vars["--nav-dropdown-link-hover-bg"]!]);
 }
 
 // ── CSS serialiser ─────────────────────────────────────────────────────────────
