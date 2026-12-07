@@ -152,6 +152,8 @@ export async function resolveListingItems(
     imageAlt:       item.imageAlt,
     category:       item.category,
     tags:           item.tags,
+    ...(item.facts?.length ? { facts: item.facts } : {}),
+    ...(item.linkKind ? { linkKind: item.linkKind } : {}),
   }));
 }
 

@@ -34,6 +34,9 @@ export type BlockTexts = {
   /** The filter above a listing: the name of the group and the button that shows everything. */
   filterByTheme:  string;
   filterAll:      string;
+  /** The button at the foot of a listing card, per kind of item. */
+  viewVacancy:    string;
+  viewCase:       string;
 
   // ── Media slider ───────────────────────────────────────────────────────────
   mediaSlider:   string;
@@ -140,6 +143,8 @@ export const BLOCK_TEXTS: SiteTexts<BlockTexts> = {
     sliderEmpty:    "Add slides in the CMS to see the slider",
     filterByTheme:  "Filter by theme",
     filterAll:      "All",
+    viewVacancy:    "View the vacancy",
+    viewCase:       "Read the case",
 
     mediaSlider:   "Media slider",
     slides:        "Slides",
@@ -253,6 +258,8 @@ export const BLOCK_TEXTS: SiteTexts<BlockTexts> = {
     sliderEmpty:    "Voeg slides toe in het CMS om de slider te zien",
     filterByTheme:  "Filter op thema",
     filterAll:      "Alle",
+    viewVacancy:    "Bekijk de vacature",
+    viewCase:       "Lees de case",
 
     mediaSlider:   "Mediaslider",
     slides:        "Slides",

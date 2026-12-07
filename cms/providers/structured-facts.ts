@@ -115,3 +115,19 @@ export function vacancyJobFacts(entry: Record<string, unknown>): JobFacts {
     descriptionHtml: parts.join(""),
   };
 }
+
+const euro = (n: number) => `€ ${new Intl.NumberFormat("nl-NL", { maximumFractionDigits: 0 }).format(n)}`;
+
+/**
+ * The chips on a vacancy card: employment type and salary, the two things a
+ * candidate scans for. The location goes in the card's category.
+ */
+export function vacancyCardFacts(job: JobFacts): string[] {
+  const facts: string[] = [];
+  if (job.employmentType) facts.push(job.employmentType);
+  if (job.salaryMin && job.salaryMax) facts.push(`${euro(job.salaryMin)} tot ${euro(job.salaryMax)}`);
+  else if (job.salaryMin) facts.push(`vanaf ${euro(job.salaryMin)}`);
+  else if (job.salaryMax) facts.push(`tot ${euro(job.salaryMax)}`);
+  if (job.educationLevel) facts.push(job.educationLevel);
+  return facts;
+}
