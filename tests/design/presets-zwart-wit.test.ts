@@ -35,7 +35,7 @@ describe("the two presets in ink only", () => {
   it("are in the gallery, with the house style", () => {
     for (const preset of [zwart, wit]) {
       assert.ok(preset, "preset missing from the gallery");
-      assert.equal(preset.category, "House style");
+      assert.equal(preset.category, "Signature");
       assert.equal(preset.baseTheme, "custom");
     }
     assert.equal(DESIGN_PRESET_GALLERY.filter((p) => p.id === "zwart-wit" || p.id === "wit-zwart").length, 2);

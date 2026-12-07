@@ -53,13 +53,13 @@ describe("Mister Chameleon gallery preset", () => {
   it("is registered in the gallery under its own category", () => {
     assert.ok(card, "expected getDesignPreset('mister-chameleon') to resolve");
     assert.equal(card!.name, "Mister Chameleon");
-    assert.equal(card!.category, "House style");
+    assert.equal(card!.category, "Signature");
     assert.equal(card!.baseTheme, "custom");
   });
 
   it("is listed first in the admin gallery", () => {
     const gallery = readFileSync("app/admin/tenants/[tenantId]/design/_components/PresetGallery.tsx", "utf8");
-    assert.match(gallery, /CATEGORY_ORDER = \[\s*"House style"/);
+    assert.match(gallery, /CATEGORY_ORDER = \[\s*"Signature"/);
   });
 
   it("brings the circles with it", () => {
