@@ -55,4 +55,10 @@ describe("NavMegaRich", () => {
     assert.match(before, /text-\[var\(--nav-dropdown-text,var\(--text\)\)\]/);
     assert.doesNotMatch(before, /"text-\[var\(--text-brand\)\]"/);
   });
+
+  it("draws child descriptions in the panel's own text colour", () => {
+    assert.match(src, /const CHILD_DESC = "opacity-75 text-\[var\(--nav-dropdown-text,var\(--text\)\)\]";/);
+    assert.equal((src.match(/line-clamp-3", CHILD_DESC\)/g) ?? []).length, 1);
+    assert.equal((src.match(/leading-snug", CHILD_DESC\)/g) ?? []).length, 1);
+  });
 });

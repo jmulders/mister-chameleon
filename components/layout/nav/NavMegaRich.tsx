@@ -626,6 +626,13 @@ function MegaCta({ cta }: { cta: MegaMenuCtaData }) {
   );
 }
 
+/**
+ * A child page's description in a dropdown: the panel's own text colour,
+ * softened. The muted page colour (--text-muted) vanished on a brand-coloured
+ * panel (frissel's blue Diensten menu), the same way "Ontdekken" did.
+ */
+const CHILD_DESC = "opacity-75 text-[var(--nav-dropdown-text,var(--text))]";
+
 // ── Simple dropdown panel ──────────────────────────────────────────────────────
 //
 // Compact vertical list of the item's child links. Used when a nav item's
@@ -675,7 +682,7 @@ function SimpleDropdownPanel({
             >
               <span className="font-medium leading-snug">{child.label}</span>
               {child.description && (
-                <span className={cn("block mt-0.5 text-[11px] leading-snug", s.linkDesc)}>
+                <span className={cn("block mt-0.5 text-[11px] leading-snug", CHILD_DESC)}>
                   {child.description}
                 </span>
               )}
@@ -1045,7 +1052,7 @@ function LegacyChildrenPanel({
                 {child.label}
               </span>
               {showDescriptions && child.description && (
-                <span className={cn("text-xs leading-relaxed line-clamp-3", s.linkDesc)}>
+                <span className={cn("text-xs leading-relaxed line-clamp-3", CHILD_DESC)}>
                   {child.description}
                 </span>
               )}
