@@ -23,12 +23,14 @@ Statamic CMS. Companion to [`pipeline.md`](./pipeline.md) (the Next.js frontend)
 
 | Repo | Tenant(s) | Frontend |
 |------|-----------|----------|
-| `jmulders/mister-chameleon-cms` | template + **steunles** (`another-statamic`) | www.steunles.nl |
+| `jmulders/mister-chameleon-cms` | template for new tenants | none |
 | `jmulders/mister-chameleon-cms-another-statamic` | **misterchameleon** (`statamic`) | www.misterchameleon.nl |
+| `jmulders/mister-chameleon-cms-frissel` | **frissel** (`frissel`) | frissel.demo.misterchameleon.nl |
 
 > Note the confusing naming: the **misterchameleon** CMS lives in the repo whose
 > name ends `-another-statamic`, and its runtime tenant id is `statamic`. The
-> `another-statamic` *tenant id* is **steunles**. Double-check before pushing.
+> `another-statamic` *tenant id* was **steunles**, which left the platform on
+> 7 Dec 2026. Double-check before pushing.
 
 ### Deploy flow
 
@@ -55,7 +57,7 @@ blueprint/fieldset: edit it in the repo and redeploy. See
 
 These are set **per Ploi app** (CMS) and **per Vercel project** (frontend). They
 must all point at the **tenant's own** hosts. Mixing them up (e.g. a value copied
-from steunles) is what breaks the Live Preview.
+from another tenant) is what breaks the Live Preview.
 
 | Var | Set on | Purpose | Must equal (misterchameleon) |
 |-----|--------|---------|------------------------------|
@@ -68,7 +70,6 @@ Per-tenant values:
 | Tenant | STATAMIC_SITE_URL | MC_PREVIEW_FRONTEND_URL | STATAMIC_API_URL |
 |--------|-------------------|-------------------------|------------------|
 | misterchameleon (`statamic`) | `https://www.misterchameleon.nl` | `https://www.misterchameleon.nl` | `https://cms.misterchameleon.nl` |
-| steunles (`another-statamic`) | `https://www.steunles.nl` | `https://www.steunles.nl` | `https://cms.steunles.nl` |
 
 ### How these actually bite (June 2026 incident)
 

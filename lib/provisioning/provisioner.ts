@@ -36,7 +36,7 @@ export interface ProvisionStep { label: string; ok: boolean; note: string }
 export interface ProvisionContext {
   tenantId: string;
   tenant:   TenantSettings;
-  /** Public apex domain chosen for the tenant, e.g. "steunles.nl" (optional at provision time). */
+  /** Public apex domain chosen for the tenant, e.g. "example.nl" (optional at provision time). */
   domain?:  string;
   /** Preview only — don't create external resources. */
   dryRun?:  boolean;

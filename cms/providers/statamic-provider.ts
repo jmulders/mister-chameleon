@@ -760,7 +760,7 @@ export class StatamicProvider implements CMSProvider {
         let raw: string | null = null;
         if (typeof first === "string") raw = first || null;
         // Prefer `permalink` — the HTTP API returns it as the ABSOLUTE asset URL
-        // on this tenant's own CMS host (e.g. https://cms.steunles.nl/assets/…),
+        // on this tenant's own CMS host (e.g. https://cms.example.nl/assets/…),
         // whereas `url` is root-relative (/assets/…) and would resolve against
         // the frontend origin, which only proxies /assets to a single build-time
         // host → 404 on a second tenant. Fall back to url (+ absolutise below).
@@ -773,7 +773,7 @@ export class StatamicProvider implements CMSProvider {
         // host. The frontend's `/assets/*` proxy rewrite points at a single
         // build-time host (STATAMIC_API_URL), so on a second tenant a bare
         // `/assets/…` would 404 (it lives on the tenant's own cms.* host, e.g.
-        // cms.steunles.nl, not on the frontend origin). Logos render via a plain
+        // cms.example.nl, not on the frontend origin). Logos render via a plain
         // <img>, so a cross-origin absolute URL needs no next/image remotePattern.
         if (raw.startsWith("/") && this.client.assetBaseUrl) {
           raw = `${this.client.assetBaseUrl}${raw}`;

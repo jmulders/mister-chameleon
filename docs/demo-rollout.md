@@ -167,8 +167,8 @@ fieldset is what corrupted replicator content in the past.
 carries on and serves the image's content, which is what happened before this
 existed. The overlay can improve on that; it can't break a deploy.
 
-**Existing tenants are unaffected.** `steunles` and `cms.misterchameleon.nl` keep
-the build commands they were configured with by hand — this does not rewrite
+**Existing tenants are unaffected.** `cms.misterchameleon.nl` keeps
+the build commands it was configured with by hand — this does not rewrite
 already-applied infrastructure. It only changes what a *new* rollout gets. To
 give an existing tenant the same thing, either re-apply its infra or paste the
 block from its own DEPLOY.md.

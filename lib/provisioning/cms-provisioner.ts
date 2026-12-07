@@ -603,7 +603,7 @@ export async function updateRepoSitesYaml(opts: {
   token: string;
   owner: string;
   repo: string;
-  primarySiteUrl: string;   // e.g. "https://www.steunles.nl"
+  primarySiteUrl: string;   // e.g. "https://www.example.nl"
   branch?: string;
 }): Promise<{ ok: boolean; message: string; changed?: boolean }> {
   const { token, owner, repo, primarySiteUrl, branch = "main" } = opts;

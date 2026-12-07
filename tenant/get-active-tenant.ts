@@ -111,8 +111,6 @@ const lastGoodTenantByHost = new Map<string, TenantConfig>();
 const KNOWN_HOST_TENANT_IDS: Readonly<Record<string, string>> = {
   "misterchameleon.nl":     "statamic",
   "www.misterchameleon.nl": "statamic",
-  "steunles.nl":            "another-statamic",
-  "www.steunles.nl":        "another-statamic",
 };
 
 /**

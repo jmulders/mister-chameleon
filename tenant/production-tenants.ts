@@ -1,8 +1,8 @@
 /**
  * Production tenant configs — static registry entries
  *
- * These two tenants run on stable custom domains (misterchameleon.nl,
- * steunles.nl). They were originally admin-provisioned (their config lived only
+ * This tenant runs on a stable custom domain (misterchameleon.nl). It was
+ * originally admin-provisioned (its config lived only
  * in the DB and resolved via the async store path), which meant a transient DB
  * miss on a cold serverless instance could fall back to FALLBACK_TENANT
  * (mister-chameleon) — the recurring "navigation flip-flop".
@@ -15,9 +15,12 @@
  * is pinned here.
  *
  * `theme` is the base layer only; for theme="custom" tenants (statamic) the
- * admin design tokens override it, and for curated-theme tenants
- * (another-statamic → modern-green) layout.tsx derives the preset from
- * design.theme in the DB, so this value is just a safe fallback.
+ * admin design tokens override it, and for curated-theme tenants layout.tsx
+ * derives the preset from design.theme in the DB, so this value is just a safe
+ * fallback.
+ *
+ * Steunles (`another-statamic`, steunles.nl) was the second entry here until
+ * 7 Dec 2026. That site left the platform and the tenant was removed.
  *
  * To add another production domain: create a config here and register its
  * hostnames in resolve-tenant.ts TENANT_REGISTRY.
@@ -44,17 +47,4 @@ export const STATAMIC_TENANT: TenantConfig = {
   theme:             MISTER_CHAMELEON_THEME,
   defaultLocale:     "nl",
   cms:               { statamicBaseUrl: "https://cms.misterchameleon.nl" },
-};
-
-/** steunles.nl — Statamic flat-file CMS tenant. */
-export const ANOTHER_STATAMIC_TENANT: TenantConfig = {
-  tenantId:          "another-statamic",
-  name:              "Steunles",
-  canonicalHostname: "www.steunles.nl",
-  cmsProvider:       "statamic",
-  decisionProvider:  "rules",
-  features:          { ...sharedFeatures },
-  theme:             MISTER_CHAMELEON_THEME,
-  defaultLocale:     "nl",
-  cms:               { statamicBaseUrl: "https://cms.steunles.nl" },
 };

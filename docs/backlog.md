@@ -13,7 +13,7 @@ Opgesteld 19 juli 2026. Vier categorieën, oplopend van "moet gefixt" naar "road
 | # | Wat | Impact | Wie beslist | Status |
 |---|---|---|---|---|
 | A1 | ~~**Trial → abonnement-flow.**~~ Onderzocht (19 juli): de flow is structureel in orde (checkout `mode=subscription` + 14d trial → `session.subscription` gevuld → subscription-rij gemaakt); "nooit geconverteerd" kwam doordat er nooit een echte trial liep (testdata was opgeschoond). De echte gap — een converterende trial verankerde op een willekeurige dag i.p.v. de 1e — is **gefixt** (optie b: `trialConversionRealign()` + lus-guard + test). | Omzet | — | ✅ **Gedaan** |
-| A2 | ~~**Tenants zonder subscription/wallet**~~ **Opgehelderd (19 juli):** `nascita` en `another-statamic` (Steunles) zijn **testaccounts** — geen billing nodig, bewust laten staan. De wallet-RPC maakt vanzelf een lege wallet bij eerste gebruik, dus er breekt niets. | Geen | Jij (beslist: testaccounts) | ✅ **Gedaan** |
+| A2 | ~~**Tenants zonder subscription/wallet**~~ **Opgehelderd (19 juli):** `nascita` en `another-statamic` (Steunles, op 7 dec 2026 van het platform af) zijn **testaccounts** — geen billing nodig, bewust laten staan. De wallet-RPC maakt vanzelf een lege wallet bij eerste gebruik, dus er breekt niets. | Geen | Jij (beslist: testaccounts) | ✅ **Gedaan** |
 | A3 | ~~**`scripts/backup.ts` verouderd**~~ **Gefixt (19 juli):** de eigen tabellenlijst (24 tabellen, met niet-bestaande namen als `tenants`/`scoring_rules`) is vervangen door een re-export van de canonieke `lib/backup/backup-tables.ts` (53 tabellen — één bron van waarheid). Plus: vier dynamische `.js`-imports in `backup.ts`/`bootstrap.ts` naar `.ts` gezet — dat was de "env.js not found"-crash tijdens de backup-run. | Backup dekt nu de volledige set | — | ✅ **Gedaan** |
 
 ## B. Gebouwd, maar niet aangezet (activeren)
@@ -176,7 +176,6 @@ Alle A-bugs gedicht, alle B-besluiten genomen, D1-richtlijn gezet. Wat resteert:
 - **De demo-500 (`type: tags`) gefixt** (tags→list) + **CI-fieldtype-guard** in de
   template-repo (`mc:check-fieldtypes` + `php artisan test` op elke PR) zodat een
   ongeregistreerde fieldtype al bij een PR faalt i.p.v. op een verse deploy.
-- **Steunles-parity** met de misterchameleon-tenant.
 - **Volledige tenant-teardown:** "Delete tenant" ruimt nu alle 64 `tenant_id`-
   tabellen + de `rules_config`-keys op → een hergebruikte slug start schoon; geen
   andere tenant geraakt. Gedocumenteerd in `docs/tenant-teardown.md`.
