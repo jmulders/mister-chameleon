@@ -68,8 +68,20 @@ export interface MatrixAudience {
   rules:         MatrixAudienceRule[];
 }
 
+/** A block the home page shows for an audience: the rules that pick it name it in their plan. */
+export interface HomeCell {
+  slot:     string;
+  blockKey: string;
+}
+
 export interface MatrixGroup {
   pages:     MatrixPage[];
+  /**
+   * The home page has no page-owned blocks: the rules that pick an audience
+   * name its blocks directly (heroKey, ctaKey, ...). home[audienceKey] lists
+   * those blocks, in slot order; an audience without any is absent.
+   */
+  home:      Record<string, HomeCell[]>;
   audiences: MatrixAudience[];
   /** cells[pageId][audienceKey] → the sections with a variant, in slot order. */
   cells:     Record<string, Record<string, MatrixCell[]>>;
@@ -181,6 +193,24 @@ export function buildPageAudienceMatrix(
     };
   };
 
+  // ── The home page: the blocks the rules for an audience pick themselves ────
+  const knownBlocks = new Set(blocks.map((b) => b.key));
+  const homeFor = (aud: string): HomeCell[] => {
+    const picking = new Set((ruleUsage[aud] ?? []).filter((r) => !r.isDefault && r.field === "heroKey").map((r) => r.ruleId));
+    if (picking.size === 0) return [];
+    const out: HomeCell[] = [];
+    const seen = new Set<string>();
+    for (const [blockKey, refs] of Object.entries(ruleUsage)) {
+      if (!knownBlocks.has(blockKey) || seen.has(blockKey)) continue;
+      const ref = refs.find((r) => picking.has(r.ruleId) && r.field.endsWith("Key"));
+      const slot = ref?.field.slice(0, -"Key".length);
+      if (!slot || !slotRank.has(slot)) continue;
+      seen.add(blockKey);
+      out.push({ slot, blockKey });
+    }
+    return out.sort(bySlot);
+  };
+
   const byName = (a: MatrixPage, b: MatrixPage) => a.name.localeCompare(b.name, "nl");
   const members = new Map<string, string[]>();
   for (const id of withVariants) {
@@ -209,8 +239,15 @@ export function buildPageAudienceMatrix(
       || a.label.localeCompare(b.label, "nl"),
     );
 
+    const home: Record<string, HomeCell[]> = {};
+    for (const a of audiences) {
+      const list = homeFor(a.key);
+      if (list.length > 0) home[a.key] = list;
+    }
+
     return {
       pages:  groupPages,
+      home,
       audiences,
       cells:  groupCells,
       filled: [...useCount.values()].reduce((n, c) => n + c, 0),

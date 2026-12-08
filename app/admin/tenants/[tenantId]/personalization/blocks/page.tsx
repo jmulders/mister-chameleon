@@ -23,6 +23,9 @@ import { listDesignEffectSets }      from "@/lib/design-effect-sets/effect-sets-
 import { getRuleFireStats }          from "@/lib/observability/rule-fire-store";
 import { getFormDefinition, isFormKey } from "@/forms";
 import { TenantBlocksClient }        from "./_components/TenantBlocksClient";
+import { listDomainsForTenant }      from "@/tenant/domain-store";
+import { listStatamicPagePaths }     from "@/lib/statamic/list-page-slugs";
+import { resolveSiteMode }           from "@/lib/site-mode";
 import { ImportBundlePanel }         from "./_components/ImportBundlePanel";
 
 interface Props {
@@ -86,6 +89,20 @@ export default async function TenantBlocksPage({ params, searchParams }: Props) 
   const ruleFires: Record<string, number> | null = fireStats.total > 0
     ? Object.fromEntries(fireStats.byRule.map((r) => [r.ruleId, r.count]))
     : null;
+
+  // "View as" links in Pages × audiences open the site itself as one rule's
+  // audience. Only for a site the platform serves (not a customer's own site,
+  // which has no /api/view-as), on its primary domain. The page paths come
+  // from the CMS; a page the CMS does not list gets no link.
+  let siteOrigin: string | null = null;
+  let pagePaths: Record<string, string> = {};
+  if (tenant && resolveSiteMode(tenant) !== "embed") {
+    const domains = await listDomainsForTenant(tenantId).catch(() => []);
+    const host = (domains.find((d) => d.is_primary) ?? domains.find((d) => d.hostname.startsWith("www.")) ?? domains[0])?.hostname;
+    if (host) siteOrigin = `https://${host}`;
+    const cmsBase = tenant.cms?.provider === "statamic" ? tenant.cms.statamicBaseUrl : null;
+    if (siteOrigin && cmsBase) pagePaths = (await listStatamicPagePaths(cmsBase)) ?? {};
+  }
 
   // Forms overview: each form type + how many variants it has authored.
   const formRows = await Promise.all(
@@ -166,6 +183,8 @@ export default async function TenantBlocksPage({ params, searchParams }: Props) 
         fireWindowDays={FIRE_WINDOW_DAYS}
         initialView={initialView}
         initialAudience={initialAudience}
+        siteOrigin={siteOrigin}
+        pagePaths={pagePaths}
         blockTokenSets={blockTokenSets}
         effectSets={effectSets}
         customAttributes={tenant?.customAttributes ?? []}

@@ -646,9 +646,13 @@ interface TenantBlocksClientProps {
   effectSets?: readonly EffectSet[];
   customAttributes?: readonly CustomAttributeDeclaration[];
   copyVariables?: readonly CopyVariable[];
+  /** Origin of the site, for "view as" links in Pages × audiences. Null: no links. */
+  siteOrigin?: string | null;
+  /** Page slug → path on the site, from the CMS. */
+  pagePaths?:  Record<string, string>;
 }
 
-export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, ruleFires = null, fireWindowDays = 30, initialView, initialAudience, blockTokenSets = [], effectSets = [], customAttributes = [], copyVariables }: TenantBlocksClientProps) {
+export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, ruleFires = null, fireWindowDays = 30, initialView, initialAudience, siteOrigin = null, pagePaths = {}, blockTokenSets = [], effectSets = [], customAttributes = [], copyVariables }: TenantBlocksClientProps) {
   const router          = useRouter();
   const revalidatePath  = `/admin/tenants/${tenantId}/personalization/blocks`;
   const [editing, setEditing] = useState<AdaptiveBlockData | null>(null);
@@ -757,6 +761,8 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
             ruleFires={ruleFires}
             windowDays={fireWindowDays}
             initialAudience={initialAudience}
+            siteOrigin={siteOrigin}
+            pagePaths={pagePaths}
             onEdit={(t) => openEditor(t.block, t.variant)}
           />
         </div>

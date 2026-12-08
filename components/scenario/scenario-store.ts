@@ -219,6 +219,16 @@ export interface ScenarioOverrides {
   _scenarioKey?: string;
 
   /**
+   * "View as" from the admin (Pages × audiences, rules): the id of the rule
+   * whose plan the page shows, as if that rule matched. Written by
+   * /api/view-as, cleared by the bar it shows on the site. The rule's own
+   * conditions are skipped; its plan, theme and variants are served.
+   */
+  _viewAsRule?: string;
+  /** The rule's label, for the bar on the site. */
+  _viewAsLabel?: string;
+
+  /**
    * Opt-in to the demo-plan BYPASS. Default (undefined/false) = the demo runs on
    * the SAME code path as a real customer: the scenario overrides the context and
    * the real rule engine produces the plan. Set to true only as a fallback for a
