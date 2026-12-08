@@ -146,7 +146,9 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
   // absent or denied, acknowledge the request without persisting anything.
   const consent = resolveConsent(request.headers.get("cookie"));
   if (!isConsentGranted(consent, "analytics")) {
-    return NextResponse.json({ ok: true, suppressed: true, reason: "consent_denied" }, { status: 204 });
+    // A 204 may not carry a body. A JSON body with this status made the
+    // Response constructor throw, so every visitor without consent got a 500.
+    return new NextResponse(null, { status: 204 });
   }
 
   // ── Merge with any previously persisted signals ────────────────────────────
