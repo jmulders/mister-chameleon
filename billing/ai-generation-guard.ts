@@ -17,13 +17,14 @@
 
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { checkWalletForEnrichment } from "./enrichment-guard";
+import { loadDisabledCategories } from "./category-gate";
 import type { WalletGuardResult } from "./types";
 
 export interface AiGenerationGuardResult {
   /** True when AI generation must be blocked (no model call). */
   blocked:      boolean;
-  /** Machine-readable reason when blocked (from the wallet evaluation). */
-  blockReason?: WalletGuardResult["blockReason"];
+  /** Machine-readable reason when blocked (the wallet, or Brainpower switched off). */
+  blockReason?: WalletGuardResult["blockReason"] | "category_disabled";
   balanceCents: number;
 }
 
@@ -38,6 +39,8 @@ export function aiGenerationBlockMessage(reason: string | undefined): string {
       return "De wallet is bevroren — AI-generatie is geblokkeerd tot dat is opgeheven.";
     case "wallet_suspended":
       return "De wallet is opgeschort (saldo op) — vul aan om AI-generatie weer te gebruiken.";
+    case "category_disabled":
+      return "Brainpower staat uit in de kostenbeheersing (Billing) — AI-generatie is uitgeschakeld voor deze tenant.";
     case "monthly_cap_exceeded":
       return "De maandelijkse creditlimiet is bereikt — AI-generatie is geblokkeerd tot volgende periode of tot de limiet wordt verhoogd.";
     default:
@@ -53,6 +56,10 @@ export async function checkWalletForAiGeneration(
   client:   SupabaseClient,
   tenantId: string,
 ): Promise<AiGenerationGuardResult> {
+  // AI generation is Brainpower: switched off on the billing page, it does not run.
+  if ((await loadDisabledCategories(client, tenantId)).has("brainpower")) {
+    return { blocked: true, blockReason: "category_disabled", balanceCents: 0 };
+  }
   const wallet = await checkWalletForEnrichment(client, tenantId);
   return {
     blocked:      wallet.blocked,

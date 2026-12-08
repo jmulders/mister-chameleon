@@ -181,6 +181,18 @@ export async function POST(request: NextRequest): Promise<NextResponse> {
     });
   }
 
+  // ── Cost controls ─────────────────────────────────────────────────────────
+  // Recognition switched off on the billing page: the result is not kept and
+  // not charged, the same as the pipeline drops the recognition stages.
+  if (tenantId) {
+    try {
+      const { loadDisabledCategories } = await import("@/billing/category-gate");
+      if ((await loadDisabledCategories(getBillingClient(), tenantId)).has("recognition")) {
+        return NextResponse.json({ ok: true, stored: false, reason: "recognition-off" });
+      }
+    } catch { /* fail open: keep the result */ }
+  }
+
   // ── Wallet debit + usage recording (matched lookups only) ────────────────────
   //
   // Billing model:
