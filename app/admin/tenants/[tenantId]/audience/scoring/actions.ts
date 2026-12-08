@@ -174,7 +174,7 @@ export async function saveScoringRuleAction(
   const db = dbAny();
 
   const row = {
-    tenant_id:     data.tenantId,
+    tenant_id:     sessionTenantId,
     key:           data.key           ?? null,
     label:         data.label,
     description:   data.description   ?? null,
@@ -189,7 +189,7 @@ export async function saveScoringRuleAction(
 
   if (data.id) {
     const res = asVoid(
-      await db.from("behavior_scoring_rules").update(row).eq("id", data.id).eq("tenant_id", data.tenantId),
+      await db.from("behavior_scoring_rules").update(row).eq("id", data.id).eq("tenant_id", sessionTenantId),
     );
     if (res.error) return { ok: false, error: res.error.message };
   } else {
@@ -199,7 +199,7 @@ export async function saveScoringRuleAction(
     if (res.error) return { ok: false, error: res.error.message };
   }
 
-  revalidatePath(`/admin/tenants/${data.tenantId}/behavior`);
+  revalidatePath(`/admin/tenants/${sessionTenantId}/audience/scoring`);
   return { ok: true };
 }
 
@@ -220,7 +220,7 @@ export async function deleteScoringRuleAction(
   );
   if (res.error) return { ok: false, error: res.error.message };
 
-  revalidatePath(`/admin/tenants/${sessionTenantId}/behavior`);
+  revalidatePath(`/admin/tenants/${sessionTenantId}/audience/scoring`);
   return { ok: true };
 }
 
@@ -261,7 +261,7 @@ export async function saveSequencePatternAction(
 
   const db = dbAny();
   const row = {
-    tenant_id:       data.tenantId,
+    tenant_id:       sessionTenantId,
     slug:            data.slug,
     label:           data.label,
     sequence:        data.sequence,
@@ -271,7 +271,7 @@ export async function saveSequencePatternAction(
 
   if (data.id) {
     const res = asVoid(
-      await db.from("behavior_sequence_patterns").update(row).eq("id", data.id).eq("tenant_id", data.tenantId),
+      await db.from("behavior_sequence_patterns").update(row).eq("id", data.id).eq("tenant_id", sessionTenantId),
     );
     if (res.error) return { ok: false, error: res.error.message };
   } else {
@@ -281,7 +281,7 @@ export async function saveSequencePatternAction(
     if (res.error) return { ok: false, error: res.error.message };
   }
 
-  revalidatePath(`/admin/tenants/${data.tenantId}/behavior`);
+  revalidatePath(`/admin/tenants/${sessionTenantId}/audience/scoring`);
   return { ok: true };
 }
 
@@ -302,7 +302,7 @@ export async function deleteSequencePatternAction(
   );
   if (res.error) return { ok: false, error: res.error.message };
 
-  revalidatePath(`/admin/tenants/${sessionTenantId}/behavior`);
+  revalidatePath(`/admin/tenants/${sessionTenantId}/audience/scoring`);
   return { ok: true };
 }
 
@@ -325,7 +325,7 @@ export async function deactivateScoringRuleAction(
       .eq("tenant_id", sessionTenantId),
   );
   if (res.error) return { ok: false, error: res.error.message };
-  revalidatePath(`/admin/tenants/${sessionTenantId}/behavior`);
+  revalidatePath(`/admin/tenants/${sessionTenantId}/audience/scoring`);
   return { ok: true };
 }
 

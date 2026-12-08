@@ -78,8 +78,9 @@ export default async function LeadBasePage({
         <LeadCrmSettings
           tenantId={tenantId}
           initialWebhookUrl={webhookUrl ?? ""}
-          initialWebhookSecret={webhookSecret ?? ""}
-          initialHubspotToken={hubspotToken ?? ""}
+          // Only whether they are set: the secrets themselves stay on the server.
+          initialWebhookSecretSet={Boolean(webhookSecret)}
+          initialHubspotTokenSet={Boolean(hubspotToken)}
           initialDeliveries={deliveries}
           initialNotify={notify}
           initialSyncKeyConfigured={syncKeyStatus.configured}

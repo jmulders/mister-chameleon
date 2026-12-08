@@ -50,16 +50,18 @@ const LABEL = "block text-xs font-medium text-neutral-600 mb-1";
 export function LeadCrmSettings({
   tenantId,
   initialWebhookUrl,
-  initialWebhookSecret,
-  initialHubspotToken,
+  initialWebhookSecretSet,
+  initialHubspotTokenSet,
   initialDeliveries,
   initialNotify,
   initialSyncKeyConfigured,
 }: {
   tenantId:                 string;
   initialWebhookUrl:        string;
-  initialWebhookSecret:     string;
-  initialHubspotToken:      string;
+  /** Whether a signing secret is stored (the secret never reaches the browser). */
+  initialWebhookSecretSet:  boolean;
+  /** Whether a HubSpot token is stored (the token never reaches the browser). */
+  initialHubspotTokenSet:   boolean;
   initialDeliveries:        WebhookDelivery[];
   initialNotify:            AbmNotifySettings;
   initialSyncKeyConfigured: boolean;
@@ -82,9 +84,11 @@ export function LeadCrmSettings({
 
   const [webhookUrl, setWebhookUrl]       = useState(initialWebhookUrl);
   const [webhookMsg, setWebhookMsg]       = useState<string | null>(null);
-  const [webhookSecret, setWebhookSecret] = useState(initialWebhookSecret);
+  const [webhookSecret, setWebhookSecret] = useState("");
+  const [secretSet, setSecretSet]         = useState(initialWebhookSecretSet);
   const [secretMsg, setSecretMsg]         = useState<string | null>(null);
-  const [hubspotToken, setHubspotToken]   = useState(initialHubspotToken);
+  const [hubspotToken, setHubspotToken]   = useState("");
+  const [tokenSet, setTokenSet]           = useState(initialHubspotTokenSet);
   const [hubspotMsg, setHubspotMsg]       = useState<string | null>(null);
   const [slackUrl, setSlackUrl]           = useState(initialNotify.slackUrl ?? "");
   const [minScore, setMinScore]           = useState(String(initialNotify.minScore));
@@ -132,23 +136,26 @@ export function LeadCrmSettings({
       setWebhookMsg(res.ok ? "Saved." : res.error);
     });
   }
-  function saveSecret() {
+  function saveSecret(value = webhookSecret) {
     start(async () => {
-      const res = await saveAbmWebhookSecretAction(tenantId, webhookSecret);
-      setSecretMsg(res.ok ? "Saved." : res.error);
+      const res = await saveAbmWebhookSecretAction(tenantId, value);
+      if (res.ok) { setSecretSet(Boolean(value.trim())); setWebhookSecret(""); }
+      setSecretMsg(res.ok ? (value.trim() ? "Saved." : "Removed.") : res.error);
     });
   }
   function generateSecret() {
     start(async () => {
       const res = await generateAbmWebhookSecretAction(tenantId);
-      if (res.ok) { setWebhookSecret(res.secret); setSecretMsg("Generated + saved. Copy it into your receiver."); }
+      // Shown once, now, so it can be copied into the receiver.
+      if (res.ok) { setWebhookSecret(res.secret); setSecretSet(true); setSecretMsg("Generated + saved. Copy it now into your receiver: it is not shown again."); }
       else setSecretMsg(res.error);
     });
   }
-  function saveHubspot() {
+  function saveHubspot(value = hubspotToken) {
     start(async () => {
-      const res = await saveAbmHubspotTokenAction(tenantId, hubspotToken);
-      setHubspotMsg(res.ok ? "Saved." : res.error);
+      const res = await saveAbmHubspotTokenAction(tenantId, value);
+      if (res.ok) { setTokenSet(Boolean(value.trim())); setHubspotToken(""); }
+      setHubspotMsg(res.ok ? (value.trim() ? "Saved." : "Removed.") : res.error);
     });
   }
   function testHubspot() {
@@ -198,14 +205,19 @@ export function LeadCrmSettings({
           </p>
           <div className="flex items-end gap-3">
             <div className="flex-1">
-              <input className={`${INPUT} font-mono text-xs`} value={webhookSecret} onChange={(e) => { setWebhookSecret(e.target.value); setSecretMsg(null); }} placeholder="whsec_…" />
+              <input className={`${INPUT} font-mono text-xs`} value={webhookSecret} onChange={(e) => { setWebhookSecret(e.target.value); setSecretMsg(null); }} placeholder={secretSet ? "A secret is set. Type a new one to replace it." : "whsec_…"} />
             </div>
             <button onClick={generateSecret} disabled={pending} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
               Generate
             </button>
-            <button onClick={saveSecret} disabled={pending} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
+            <button onClick={() => saveSecret()} disabled={pending || !webhookSecret.trim()} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
               {pending ? "Saving…" : "Save secret"}
             </button>
+            {secretSet && (
+              <button onClick={() => saveSecret("")} disabled={pending} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+                Remove
+              </button>
+            )}
           </div>
           {secretMsg && <span className="text-xs text-neutral-500">{secretMsg}</span>}
         </div>
@@ -258,12 +270,17 @@ export function LeadCrmSettings({
         </p>
         <div className="flex items-end gap-3">
           <div className="flex-1">
-            <label className={LABEL}>HubSpot private-app token</label>
-            <input type="password" className={INPUT} value={hubspotToken} onChange={(e) => { setHubspotToken(e.target.value); setHubspotMsg(null); }} placeholder="pat-eu1-…" />
+            <label className={LABEL}>HubSpot private-app token {tokenSet && <span className="ml-1 rounded-full bg-green-100 px-2 py-0.5 text-[10px] font-medium text-green-800">Configured</span>}</label>
+            <input type="password" className={INPUT} value={hubspotToken} onChange={(e) => { setHubspotToken(e.target.value); setHubspotMsg(null); }} placeholder={tokenSet ? "A token is set. Paste a new one to replace it." : "pat-eu1-…"} />
           </div>
-          <button onClick={saveHubspot} disabled={pending} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
+          <button onClick={() => saveHubspot()} disabled={pending || !hubspotToken.trim()} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
             {pending ? "Saving…" : "Save token"}
           </button>
+          {tokenSet && (
+            <button onClick={() => saveHubspot("")} disabled={pending} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-red-700 hover:bg-red-50 disabled:opacity-50">
+              Remove
+            </button>
+          )}
           <button onClick={testHubspot} disabled={pending} title="Creates or updates one test company in HubSpot" className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
             Test connection
           </button>
