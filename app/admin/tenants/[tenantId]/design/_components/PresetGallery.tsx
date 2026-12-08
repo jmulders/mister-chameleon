@@ -250,7 +250,7 @@ export function PresetGallery({ tenantId, design, onSelect, selectedId = null, d
           </details>
         );
       })}
-      <p style={{ fontSize: 12, color: "#9ca3af", marginTop: 12, maxWidth: "70ch" }}>
+      <p style={{ fontSize: 12, color: "#9ca3af", marginTop: 12 }}>
         A preset sets the entire look in one go. Colors, typography, buttons, radius, header/footer, and the
         site-wide block tokens that carry through to every content block and adaptive slot. You can then fine-tune
         individual tokens on the tenant&apos;s Customize, Typography or Block styles tab.

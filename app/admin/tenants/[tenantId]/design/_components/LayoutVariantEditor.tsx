@@ -628,7 +628,7 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
   // ── Render ─────────────────────────────────────────────────────────────────
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: "2rem", maxWidth: "800px" }}>
+    <div style={{ display: "flex", flexDirection: "column", gap: "2rem" }}>
 
       {/* ── Header variants ──────────────────────────────────────────────── */}
       <div data-tour="design-layout-header">

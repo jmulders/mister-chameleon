@@ -43,7 +43,7 @@ export default async function PlatformBlocksPage() {
       <div className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Adaptive blocks catalog</h1>
-          <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
+          <p className="mt-1 text-sm text-neutral-500">
             Platform-wide blocks available to all tenants. Per slot you can see the structural
             options (layout variant, alignment, media) and a list of all known block keys.
             Tenant-specific overrides live on the{" "}
@@ -87,7 +87,7 @@ export default async function PlatformBlocksPage() {
       {/* Info callout */}
       <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3">
         <p className="text-xs font-semibold text-blue-800">How adaptive blocks work</p>
-        <p className="mt-0.5 text-xs text-blue-700 max-w-5xl">
+        <p className="mt-0.5 text-xs text-blue-700">
           The decision engine selects the right block based on visitor signals
           (traffic source, intent, company). The block key determines which content is shown.
           Tokens like{" "}

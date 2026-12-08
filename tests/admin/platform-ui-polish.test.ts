@@ -62,5 +62,6 @@ test("platform intros use the page width: no narrow paragraph, facts in a grid",
 
 test("page intros are not squeezed into a narrow column", () => {
   const header = readFileSync("components/admin/AdminPageHeader.tsx", "utf8");
-  assert.match(header, /<div className="min-w-0 max-w-5xl flex-1">/);
+  // The intro runs over the full width of the page (8-12-2026: no max width).
+  assert.match(header, /<div className="min-w-0 flex-1">/);
 });

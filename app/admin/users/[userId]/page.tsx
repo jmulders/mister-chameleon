@@ -169,7 +169,7 @@ export default async function EditUserPage({ params, searchParams }: Props) {
         </div>
       </div>
 
-      <div className="grid max-w-4xl gap-6 lg:grid-cols-3">
+      <div className="grid gap-6 lg:grid-cols-3">
         {/* Left column — edit form (2/3 width) */}
         <div className="space-y-6 lg:col-span-2">
           <UserForm

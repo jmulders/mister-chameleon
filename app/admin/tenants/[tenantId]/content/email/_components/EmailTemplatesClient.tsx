@@ -68,7 +68,7 @@ export function EmailTemplatesClient({ tenantId, overview }:
   return (
     <div data-tour="content-email-templates" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Templates</h3>
-      <p className="mt-1 max-w-5xl text-sm text-neutral-600">
+      <p className="mt-1 text-sm text-neutral-600">
         Set the subject, preheader, and which blocks each email uses (and in what order).
         Adaptive blocks pull their content from Adaptive blocks; add a <strong>Text</strong> block for plain copy
         or an <strong>HTML</strong> block (WYSIWYG: text, tables, images, links) in between; <strong>footer</strong> adds the unsubscribe line.

@@ -335,7 +335,7 @@ export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, 
   return (
     <div className="space-y-6">
       <div className="space-y-2">
-        <p className="max-w-5xl text-xs text-neutral-500">
+        <p className="text-xs text-neutral-500">
           Which page has its own text for which audience. A page&apos;s sections keep their place for everyone; a rule
           decides who the visitor is, and a section with a variant for that audience shows it. Click a chip to edit
           that text, or the + in a cell to add one. The chips next to a page name edit what everyone else reads.

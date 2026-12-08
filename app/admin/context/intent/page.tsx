@@ -44,7 +44,7 @@ export default function IntentContextInspectorPage() {
           <span className="text-neutral-600">Intent</span>
         </div>
         <h1 className="text-xl font-semibold text-neutral-900">Intent Layer</h1>
-        <p className="text-sm text-neutral-500 max-w-5xl">
+        <p className="text-sm text-neutral-500">
           The intent layer predicts visitor goals from observed context signals using deterministic,
           inspectable heuristics: no black-box AI required. Each intent type receives an independent
           score (0-100), and the highest scorer becomes the primary intent.

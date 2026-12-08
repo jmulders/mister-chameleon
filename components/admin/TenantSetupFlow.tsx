@@ -216,7 +216,7 @@ export function TenantSetupFlow({
                 : "Creates the site's own repo with the Mister Chameleon add-on, its app on Ploi Cloud, and connects both to this tenant. Takes a few minutes."}
         >
           {rolloutBlocked ? (
-            <p className="max-w-xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               {rolloutBlocked}
             </p>
           ) : !canRollout ? (
@@ -287,17 +287,17 @@ export function TenantSetupFlow({
         >
           {!dnsReady && (
             <div className="space-y-3">
-              <div className="grid max-w-xl grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs">
+              <div className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 rounded-md border border-neutral-200 bg-neutral-50 px-3 py-2 text-xs">
                 <span className="text-neutral-500">Type</span><span className="font-mono text-neutral-800">CNAME</span>
                 <span className="text-neutral-500">Name</span><span><Copyable value={dnsName} /></span>
                 <span className="text-neutral-500">Points to</span>
                 <span><Copyable value={dnsValue} /></span>
               </div>
-              <p className="max-w-xl text-[11px] text-neutral-500">
+              <p className="text-[11px] text-neutral-500">
                 The domain also has to be on the platform&apos;s Vercel project (Settings → Domains). Step 2 adds it when the Vercel token allows it.
               </p>
               {vercelRefused && (
-                <p className="max-w-xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                   Vercel refused to add <span className="font-mono">{host}</span> (not authorized). Add it to the Vercel project yourself, or give the platform&apos;s Vercel token access to domains.
                 </p>
               )}

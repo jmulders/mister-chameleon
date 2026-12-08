@@ -486,7 +486,7 @@ export function BlockCatalogue({
               Adaptive slots
             </span>
           </h3>
-          <p className="mt-1 text-xs text-neutral-500 max-w-5xl">
+          <p className="mt-1 text-xs text-neutral-500">
             These are adaptive personalisation slots, not CMS content sections.
             The rules engine (or AI layer) selects the best variant for each visitor
             at request time.  Editors create the variants in the CMS; the platform
@@ -523,7 +523,7 @@ export function BlockCatalogue({
               CMS sections
             </span>
           </h3>
-          <p className="mt-1 text-xs text-neutral-500 max-w-5xl">
+          <p className="mt-1 text-xs text-neutral-500">
             Blocks editors can place on CMS pages.  Only enabled blocks are
             renderable. Disabling a block here also prevents it rendering even if
             it exists in the CMS.  Blocks grayed out require an upgraded plan.

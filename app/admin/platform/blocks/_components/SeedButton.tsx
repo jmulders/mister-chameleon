@@ -51,7 +51,7 @@ export function SeedButton({ hasBlocks }: SeedButtonProps) {
       <div className="rounded-lg border border-amber-200 bg-amber-50 px-5 py-4 flex items-start justify-between gap-4">
         <div>
           <p className="text-sm font-semibold text-amber-900">No platform blocks in the database yet</p>
-          <p className="mt-0.5 text-xs text-amber-800 max-w-5xl">
+          <p className="mt-0.5 text-xs text-amber-800">
             Click &ldquo;Seed platform blocks&rdquo; to populate the database with default Dutch content for all
             known variant keys (hero, proof, CTA, feature, conversion, notification).
             You can overwrite or extend the content per tenant afterwards.

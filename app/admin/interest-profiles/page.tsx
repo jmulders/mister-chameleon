@@ -321,7 +321,7 @@ export default async function InterestProfilesPage() {
       <div className="mb-8 flex flex-col items-start justify-between gap-4 sm:flex-row">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Interest profiles</h1>
-          <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
+          <p className="mt-1 text-sm text-neutral-500">
             Platform-managed profiles that score visitor interest based on the keywords
             of pages they visit. Scores become context variables (
             <code className="font-mono text-xs text-neutral-600">interestPrimary</code>,{" "}
@@ -433,7 +433,7 @@ export default async function InterestProfilesPage() {
               <p className="text-xs font-semibold uppercase tracking-wider text-brand-600 mb-1.5">
                 How scoring works
               </p>
-              <p className="text-sm text-brand-800 max-w-5xl">
+              <p className="text-sm text-brand-800">
                 Add <code className="font-mono text-xs bg-brand-100 px-1 rounded">metaKeywords</code> to
                 CMS pages. As a visitor browses, the platform accumulates a keyword cloud.
                 On each request the cloud is scored against every <strong>active</strong> profile: 

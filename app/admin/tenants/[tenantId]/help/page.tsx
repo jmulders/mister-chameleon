@@ -45,7 +45,7 @@ export default async function TenantHelpPage({ params }: { params: Promise<{ ten
             </ul>
           </div>
         </nav>
-        <article className="min-w-0 max-w-3xl">
+        <article className="min-w-0">
           <HelpMarkdown content={manual.raw} />
         </article>
       </div>

@@ -45,7 +45,7 @@ export function ImportBundlePanel({ tenantId }: { tenantId: string }) {
         Import blocks and rules (JSON)
       </summary>
       <div className="space-y-3 border-t border-neutral-100 px-4 py-4">
-        <p className="text-xs text-neutral-500 max-w-3xl">
+        <p className="text-xs text-neutral-500">
           A bundle with <code className="font-mono">blocks</code> and/or <code className="font-mono">rules</code>,
           for setting up a tenant without SQL. Blocks are added or replaced by key; other blocks stay.
           The rules replace this tenant&apos;s rules as a whole, like a save in the rules editor.

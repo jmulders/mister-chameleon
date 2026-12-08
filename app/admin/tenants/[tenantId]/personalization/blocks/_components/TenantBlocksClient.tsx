@@ -523,7 +523,7 @@ function SlotSection({
               </span>
             )}
           </div>
-          <p className="mt-0.5 text-xs text-neutral-400 max-w-5xl">{description}</p>
+          <p className="mt-0.5 text-xs text-neutral-400">{description}</p>
         </div>
       </div>
 
