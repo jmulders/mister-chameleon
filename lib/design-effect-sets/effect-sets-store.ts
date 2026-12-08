@@ -99,8 +99,13 @@ export async function upsertDesignEffectSet(
     if (set.id) row.id = set.id;
 
     const client = resolveDb(db);
+    // An update by id stays inside the set's own scope (see design token sets).
+    const updateById = () => {
+      const q = client.from("design_effect_sets").update(row).eq("id", set.id!);
+      return (set.tenantId ? q.eq("tenant_id", set.tenantId) : q.is("tenant_id", null)).select("id").single();
+    };
     const query = set.id
-      ? client.from("design_effect_sets").update(row).eq("id", set.id).select("id").single()
+      ? updateById()
       : client.from("design_effect_sets").upsert(row, { onConflict: "tenant_id,name" }).select("id").single();
 
     const { data, error } = asSingle<{ id: string }>(await query);
@@ -118,9 +123,13 @@ export async function upsertDesignEffectSet(
 export async function deleteDesignEffectSet(
   id: string,
   db?: DbLike,
+  /** Only delete within this scope: a tenant id, or null for platform-wide sets. */
+  scope?: string | null,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const { data, error } = await resolveDb(db).from("design_effect_sets").delete().eq("id", id).select("id");
+    let q = resolveDb(db).from("design_effect_sets").delete().eq("id", id);
+    if (scope !== undefined) q = scope ? q.eq("tenant_id", scope) : q.is("tenant_id", null);
+    const { data, error } = await q.select("id");
     if (error) return { ok: false, error: error.message };
     const deleted = Array.isArray(data) ? data.length : 0;
     if (deleted === 0) return { ok: false, error: `No effect set was deleted for id "${id}".` };

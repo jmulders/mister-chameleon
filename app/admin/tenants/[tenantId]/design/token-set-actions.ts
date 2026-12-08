@@ -85,7 +85,8 @@ export async function deleteDesignTokenSetAction(
 
   await getRequiredAdminSession();
 
-  const res = await deleteDesignTokenSet(id);
+  // Within the tenant: an id from another tenant, or a platform set, deletes nothing.
+  const res = await deleteDesignTokenSet(id, undefined, tenantId);
   if (!res.ok) return { ok: false, errors: [res.error] };
 
   revalidatePath(designPath(tenantId));
@@ -106,7 +107,10 @@ export async function applyDesignTokenSetAction(
   await getRequiredAdminSession();
 
   const set = await getDesignTokenSetById(id);
-  if (!set) return { ok: false, errors: [`Token set "${id}" was not found.`] };
+  // The tenant's own sets and platform-wide ones; never another tenant's.
+  if (!set || (set.tenantId !== null && set.tenantId !== tenantId)) {
+    return { ok: false, errors: [`Token set "${id}" was not found.`] };
+  }
 
   // Validate the stored payload (it was validated on save; this is defense in
   // depth and yields the appliedKeys / warnings / format for the result).
