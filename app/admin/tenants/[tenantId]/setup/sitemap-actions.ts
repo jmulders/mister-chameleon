@@ -137,12 +137,19 @@ export async function sitemapAction(
       steps.push({ label: "Create hero blocks", ok: false, note: parsed.errors.join("; ") });
     }
 
-    // 3. Functionality modules.
-    if (sitemap.modules.length) {
-      const modules = [...new Set([...(tenant.selectedModules ?? []), ...sitemap.modules])];
-      const saved = await saveTenant({ ...tenant, selectedModules: modules });
-      steps.push({ label: "Add functionality modules", ok: saved.ok, note: saved.ok ? modules.join(", ") : (saved.error ?? "failed") });
-    }
+    // 3. Functionality modules, and the site counts as initialised (Setup
+    //    step 4 is done, step 5 opens).
+    const modules = [...new Set([...(tenant.selectedModules ?? []), ...sitemap.modules])];
+    const saved = await saveTenant({
+      ...tenant,
+      ...(sitemap.modules.length ? { selectedModules: modules } : {}),
+      siteInitializedAt: tenant.siteInitializedAt ?? new Date().toISOString(),
+    });
+    steps.push({
+      label: sitemap.modules.length ? "Add functionality modules, mark the site initialised" : "Mark the site initialised",
+      ok: saved.ok,
+      note: saved.ok ? (sitemap.modules.length ? modules.join(", ") : "done") : (saved.error ?? "failed"),
+    });
 
     steps.push({
       label: "Deploy the CMS", ok: true,

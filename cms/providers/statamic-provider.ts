@@ -2430,6 +2430,17 @@ export class StatamicProvider implements CMSProvider {
           ...(structured ?? {}),
         };
 
+        // A page that already exists is left alone unless the caller asked to
+        // overwrite: on a live site this used to replace the page's blocks with
+        // empty starter blocks, while the setup copy promised the opposite.
+        if (contentMode !== "overwrite") {
+          const existing = await this.client.fetchEntryBySlug(PAGES_COLLECTION, pageSlug).catch(() => null);
+          if (existing) {
+            warnings.push(`Kept the existing page "${pageSlug}" (not overwritten).`);
+            continue;
+          }
+        }
+
         try {
           const saved = await this.client.upsertEntry(PAGES_COLLECTION, pageSlug, pageData);
           documentIds.push(saved.id ?? saved.slug);

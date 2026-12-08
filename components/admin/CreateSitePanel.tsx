@@ -359,8 +359,9 @@ export function CreateSitePanel({ tenantId, siteInitializedAt }: CreateSitePanel
               Re-running re-applies design system and integration defaults.  By default,{" "}
               <strong className="font-semibold text-amber-800">existing CMS content is preserved</strong>{" "}
               Only missing pages will be created.  To reset content already in the CMS,
-              choose <em>Overwrite existing</em> in Step 4 below.  API keys, token overrides,
-              and primary domain are never affected.
+              choose <em>Overwrite existing</em> in Step 4 below. It also resets the allowed blocks
+              to the package defaults and, when you pick a starter, the theme. API keys, token
+              overrides and the primary domain are never affected.
             </p>
           </div>
         )}
