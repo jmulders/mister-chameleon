@@ -32,7 +32,8 @@ test("CMS page points to Initialize site on the Setup tab", () => {
   const src = read(T + "content/page.tsx");
   assert.ok(!/Initialize site[^.]{0,80}Overview/.test(src));
   assert.ok(!src.includes('href="../"'));
-  assert.equal((src.match(/href=\{`\$\{base\}\/setup`\}/g) ?? []).length, 3);
+  // The sync section and the Statamic note both point to Setup too.
+  assert.ok((src.match(/href=\{`\$\{base\}\/setup`\}/g) ?? []).length >= 3);
 });
 
 test("texts match what the pages actually do", () => {
