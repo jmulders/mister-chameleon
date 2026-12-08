@@ -207,22 +207,22 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "design-typography", version: 1, section: "design-typography", title: "Rondleiding door Typography",
+    id: "design-typography", version: 2, section: "design-typography", title: "Rondleiding door Typography",
     steps: [
       {
         target: "design-typography-override",
-        title: "Eigen lettertypes aanzetten",
-        body: "Standaard komen je lettertypes uit het thema. Zet Override typography aan om ze zelf te kiezen. Deze schakelaar slaat direct op.",
+        title: "Thema of eigen lettertypes",
+        body: "Standaard komen je lettertypes uit het thema. Kies My own fonts om ze zelf te kiezen. Die keuze slaat direct op.",
       },
       {
         target: "design-typography-editor",
-        title: "Lettertypes per rol",
-        body: "Kies per rol een lettertype en stel de basisgrootte en regelhoogte in. Klik daarna op Save tokens.",
+        title: "Koppen en tekst",
+        body: "Kies een lettertype voor de koppen en een voor de tekst, en stel de tekstgrootte en regelafstand in. Klik daarna op Save fonts. Serif, code en een lettertype per element staan onder Advanced.",
       },
       {
         target: "design-typography-reset",
         title: "Terug naar het thema",
-        body: "Met Reset to theme defaults wis je al je eigen lettertypes en zet je de override weer uit.",
+        body: "Met Forget my fonts wis je je eigen lettertypes en gaat de site terug naar die van het thema.",
       },
     ],
   },

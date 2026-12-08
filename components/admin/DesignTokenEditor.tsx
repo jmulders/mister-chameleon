@@ -814,7 +814,7 @@ function FontRoleEditor({
       {source === "google" && (
         <div className="mb-3">
           <p className="mb-2 text-[10px] text-neutral-400">
-            Curated picks shown by default. All fonts are pre-loaded — select to apply instantly.
+            A selection of popular fonts. Click one to use it; the rest are under the button below.
           </p>
           <FontPicker
             fonts={fonts}
@@ -914,8 +914,8 @@ function FontRoleEditor({
       <TokenInput
         label={
           source === "custom"
-            ? "CSS font stack (auto-filled on first upload)"
-            : "CSS font stack"
+            ? "Font (CSS font-family, filled in on first upload)"
+            : "Font (CSS font-family)"
         }
         value={value}
         onChange={onChange}
@@ -1672,14 +1672,61 @@ export function DesignTokenEditor({
           {/* ── Typography ────────────────────────────────────────────────── */}
           {show("typography") && <div>
             <SectionHeader
-              title="Typography"
-              description="Font source and stack per semantic role. Choose System, Google Font (pre-loaded), or Custom (uploaded woff2/woff)."
+              title="Headings and text"
+              description="Pick a font for the headings and one for the text. Google fonts load by themselves; Custom uses a font file you uploaded."
             />
 
-            {/* ── Per-role font editors ──────────────────────────────────── */}
+            {/* The two choices most people make, first. */}
             <div className="space-y-4">
+              <div className="mb-4">
+                <FontRoleEditor
+                  label="Headings"
+                  role="serif"
+                  source={form.fontHeadingSource}
+                  value={form.fontHeading}
+                  tenantId={tenantId}
+                  customFontFace={undefined}
+                  fonts={[...SANS_SERIF_FONTS, ...SERIF_FONTS, ...DISPLAY_FONTS]}
+                  placeholder={`${form.fontSans || pd.typography.fontFamilySans}  (same as the text)`}
+                  fontHint="Empty: headings use the text font."
+                  onSourceChange={(src) => patch({ fontHeadingSource: src })}
+                  onChange={(stack) => patch({ fontHeading: stack })}
+                  disabled={isPending}
+                />
+                {/* Quick-set shortcuts */}
+                <div className="mt-2 flex flex-wrap items-center gap-2">
+                  <span className="text-[10px] text-neutral-400">Copy:</span>
+                  {[
+                    { label: "Same as the text",  value: form.fontSans  || "" },
+                    { label: "Same as serif", value: form.fontSerif || "" },
+                    { label: "Same as mono",  value: form.fontMono  || "" },
+                  ].map(({ label, value }) => (
+                    <button
+                      key={label}
+                      type="button"
+                      disabled={isPending || !value}
+                      onClick={() => patch({ fontHeading: value })}
+                      title={value || "Set the base font above first"}
+                      className="rounded border border-neutral-200 px-2 py-0.5 text-[11px] text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
+                    >
+                      {label}
+                    </button>
+                  ))}
+                  {form.fontHeading && (
+                    <button
+                      type="button"
+                      onClick={() => patch({ fontHeading: "" })}
+                      disabled={isPending}
+                      className="rounded border border-neutral-200 px-2 py-0.5 text-[11px] text-neutral-400 transition-colors hover:border-neutral-300 hover:text-neutral-600"
+                    >
+                      ✕ clear
+                    </button>
+                  )}
+                </div>
+              </div>
+
               <FontRoleEditor
-                label="Font sans — body & UI text"
+                label="Text: paragraphs, buttons and menus"
                 role="sans"
                 source={form.fontSansSource}
                 value={form.fontSans}
@@ -1687,12 +1734,41 @@ export function DesignTokenEditor({
                 customFontFace={customFonts?.sans}
                 fonts={SANS_SERIF_FONTS}
                 placeholder={`${pd.typography.fontFamilySans}  — preset`}
-                fontHint="CSS stack for body text, labels, navigation, and UI elements."
+                fontHint="The font for all running text. Headings use it too unless you pick one above."
                 onSourceChange={(src) => patch({ fontSansSource: src })}
                 onChange={(stack) => patch({ fontSans: stack })}
                 disabled={isPending}
               />
 
+            </div>
+
+            {/* ── Base sizing ────────────────────────────────────────────── */}
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <TokenInput
+                label="Text size"
+                value={form.baseFontSize}
+                onChange={fieldOf("baseFontSize")}
+                placeholder={`${pd.typography.fontSizeBase}  — preset`}
+                hint="All sizes scale with it, for example 16px."
+                disabled={isPending}
+              />
+              <TokenInput
+                label="Line height"
+                value={form.lineHeightBase}
+                onChange={fieldOf("lineHeightBase")}
+                placeholder="1.5  — preset"
+                hint="Space between lines of text, for example 1.5."
+                disabled={isPending}
+              />
+            </div>
+
+            {/* Everything else: base families and a font per kind of element. */}
+            <details className="group mt-6 rounded-lg border border-neutral-200" data-testid="typography-advanced">
+              <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-600">
+                <span aria-hidden="true" className="text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+                Advanced: serif and code fonts, and a font per element
+              </summary>
+              <div className="space-y-4 border-t border-neutral-100 p-3">
               <FontRoleEditor
                 label="Font serif — editorial & display"
                 role="serif"
@@ -1722,66 +1798,9 @@ export function DesignTokenEditor({
                 onChange={(stack) => patch({ fontMono: stack })}
                 disabled={isPending}
               />
-            </div>
-
-            {/* ── Font role mapping ───────────────────────────────────── */}
-            <div className="mt-6">
-              <div className="mb-3 border-b border-neutral-100 pb-2">
-                <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">Font role mapping</p>
-                <p className="mt-0.5 text-[10px] text-neutral-400">
-                  Map each usage role to a font stack. Quick-set buttons copy from a base family above;
-                  or type a custom stack. Leave empty to inherit the default (heading → sans, body → sans, UI → sans, code → mono).
+                <p className="text-[10px] text-neutral-400">
+                  Per element: leave empty to follow the text font (code follows mono). Copy takes a font from above.
                 </p>
-              </div>
-
-              {/* Heading role — full FontRoleEditor since it's the most commonly customised */}
-              <div className="mb-4">
-                <FontRoleEditor
-                  label="Heading font — h1, h2, h3"
-                  role="serif"
-                  source={form.fontHeadingSource}
-                  value={form.fontHeading}
-                  tenantId={tenantId}
-                  customFontFace={undefined}
-                  fonts={[...SERIF_FONTS, ...DISPLAY_FONTS]}
-                  placeholder={form.fontSans || `${pd.typography.fontFamilySans}  — inherits sans`}
-                  fontHint="Font used for h1–h3. Default: inherits the sans-serif stack."
-                  onSourceChange={(src) => patch({ fontHeadingSource: src })}
-                  onChange={(stack) => patch({ fontHeading: stack })}
-                  disabled={isPending}
-                />
-                {/* Quick-set shortcuts */}
-                <div className="mt-2 flex flex-wrap items-center gap-2">
-                  <span className="text-[10px] text-neutral-400">Quick set:</span>
-                  {[
-                    { label: "← Same as sans",  value: form.fontSans  || "" },
-                    { label: "← Same as serif", value: form.fontSerif || "" },
-                    { label: "← Same as mono",  value: form.fontMono  || "" },
-                  ].map(({ label, value }) => (
-                    <button
-                      key={label}
-                      type="button"
-                      disabled={isPending || !value}
-                      onClick={() => patch({ fontHeading: value })}
-                      title={value || "Set the base font above first"}
-                      className="rounded border border-neutral-200 px-2 py-0.5 text-[11px] text-neutral-600 transition-colors hover:border-neutral-300 hover:bg-neutral-50 disabled:cursor-not-allowed disabled:opacity-40"
-                    >
-                      {label}
-                    </button>
-                  ))}
-                  {form.fontHeading && (
-                    <button
-                      type="button"
-                      onClick={() => patch({ fontHeading: "" })}
-                      disabled={isPending}
-                      className="rounded border border-neutral-200 px-2 py-0.5 text-[11px] text-neutral-400 transition-colors hover:border-neutral-300 hover:text-neutral-600"
-                    >
-                      ✕ clear
-                    </button>
-                  )}
-                </div>
-              </div>
-
               {/* Body / UI / Code — simpler rows with quick-set buttons */}
               <div className="space-y-3">
                 {(
@@ -1810,7 +1829,7 @@ export function DesignTokenEditor({
                     <p className="mb-2 text-[10px] text-neutral-400">{description}</p>
                     {/* Quick-set shortcuts */}
                     <div className="mb-2 flex flex-wrap items-center gap-1.5">
-                      <span className="text-[10px] text-neutral-400">Quick set:</span>
+                      <span className="text-[10px] text-neutral-400">Copy:</span>
                       {[
                         { label: "Sans",  value: form.fontSans  || "" },
                         { label: "Serif", value: form.fontSerif || "" },
@@ -1838,11 +1857,11 @@ export function DesignTokenEditor({
                       })}
                     </div>
                     <TokenInput
-                      label="CSS font stack (optional override)"
+                      label="Font (CSS font-family)"
                       value={form[key]}
                       onChange={fieldOf(key)}
-                      placeholder="— inheriting default —"
-                      hint="Leave empty to use the default. Enter a custom stack or click a button above."
+                      placeholder="follows the default"
+                      hint="Empty follows the default. Type a font-family or use Copy above."
                       disabled={isPending}
                     />
                     {/* Live preview for this role — shows when a stack is set */}
@@ -1858,27 +1877,8 @@ export function DesignTokenEditor({
                   </div>
                 ))}
               </div>
-            </div>
-
-            {/* ── Base sizing ────────────────────────────────────────────── */}
-            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <TokenInput
-                label="Base font size"
-                value={form.baseFontSize}
-                onChange={fieldOf("baseFontSize")}
-                placeholder={`${pd.typography.fontSizeBase}  — preset`}
-                hint="Root font size. Affects all relative sizes. Accepts px, rem, em."
-                disabled={isPending}
-              />
-              <TokenInput
-                label="Line height base"
-                value={form.lineHeightBase}
-                onChange={fieldOf("lineHeightBase")}
-                placeholder="1.5  — preset"
-                hint="Default body line height. Unitless recommended (e.g. 1.5)."
-                disabled={isPending}
-              />
-            </div>
+              </div>
+            </details>
           </div>}
 
           {/* ── Radius ────────────────────────────────────────────────────── */}
@@ -2212,7 +2212,7 @@ export function DesignTokenEditor({
             disabled={isPending}
             className="flex-shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-brand-600"
           >
-            {isPending ? "Saving…" : "Save tokens"}
+            {isPending ? "Saving…" : visibleSections?.length === 1 && visibleSections[0] === "typography" ? "Save fonts" : "Save tokens"}
           </button>
         </div>
 

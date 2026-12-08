@@ -90,15 +90,16 @@ Een logo dat je hier instelt, gaat voor het logo in je CMS. Laat je beide leeg, 
 
 ### Typography {#design-typography}
 
-Op Typography bepaal je de lettertypes van je site. Standaard komen ze uit het actieve thema. Wil je eigen lettertypes, dan zet je de override aan.
+Op Typography bepaal je de lettertypes van je site. Standaard komen ze uit het actieve thema. Wil je eigen lettertypes, dan kies je "My own fonts".
 
 **Wat kun je hier doen**
-- Zet de schakelaar "Override typography" aan. Daarmee ontgrendel je de lettertype-editor.
-- Kies per rol een lettertype, bijvoorbeeld bij "Font sans", "Font serif", "Heading font" en "Body font". Als bron kies je een systeemlettertype, een Google Font of een eigen lettertype.
+- Kies bovenaan tussen "Theme fonts" en "My own fonts". Die keuze slaat direct op.
+- Kies een lettertype bij "Headings" en bij "Text". Leeg bij Headings betekent: dezelfde als de tekst. Als bron kies je een systeemlettertype, een Google Font of een eigen lettertype.
+- Onder "Advanced" staan de serif- en codelettertypes en een lettertype per soort element (tekst, knoppen en menu's, code).
 - Upload een eigen lettertype per gewicht als woff2 of woff met "Upload". Met "Remove" haal je het weer weg. Gebruik voor de naam alleen letters, cijfers, spaties, streepjes of lage streepjes. De site laadt het bestand zodra een lettertype-instelling die naam gebruikt.
-- Stel "Base font size" en "Line height base" in.
-- Klik "Save tokens" om je keuzes op te slaan.
-- Klik "Reset to theme defaults" om alle eigen lettertypes te wissen en de override uit te zetten.
+- Stel "Text size" en "Line height" in.
+- Klik "Save fonts" om je keuzes op te slaan.
+- Klik "Forget my fonts" om je eigen lettertypes te wissen en terug te gaan naar die van het thema.
 
 **Let op**
 De schakelaar slaat direct op. Een override blijft staan als je later een ander thema kiest. Wil je weer de lettertypes van het thema, gebruik dan "Reset to theme defaults".
