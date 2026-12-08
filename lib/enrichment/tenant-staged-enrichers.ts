@@ -21,7 +21,7 @@ import {
 import { getTenantPipelineStagesRemembered } from "@/tenant/server";
 import { buildCompanyCrmChain, type StagedEnricher } from "@/enrichment";
 import type { TenantSettings } from "@/tenant/types";
-import { tenantStageFlag } from "./stage-fallbacks";
+import { tenantStageFlag, addressStageFlags } from "./stage-fallbacks";
 
 function parseServiceAccount(
   json: string | null | undefined,
@@ -70,6 +70,8 @@ export async function buildTenantStagedEnrichers(
   const pipelineStageCfg = new Map(
     tenantPipelineStages.map((s) => [s.stageKey, s]),
   );
+  // Same env reading as the Pipeline page, so the page shows what runs.
+  const addressFlags = addressStageFlags(process.env);
   const pipelineEnabled = (stageKey: string, fallback: boolean): boolean =>
     pipelineStageCfg.has(stageKey) ? Boolean(pipelineStageCfg.get(stageKey)?.enabled) : fallback;
 
@@ -167,15 +169,15 @@ export async function buildTenantStagedEnrichers(
     cbsLocationSourceYear:       (platformCbsLocation as { sourceYear?: number }).sourceYear,
     // BAG per-address enricher: on when a BAG_API_KEY is configured; the per-tenant
     // "bag-location" stage config can still disable it. Fires only on form addresses.
-    enableBagLocation:           pipelineEnabled("bag-location", Boolean(process.env.BAG_API_KEY?.trim())),
+    enableBagLocation:           pipelineEnabled("bag-location", addressFlags.bagLocation ?? false),
     // Netbeheerder PC6 energy: on once the data is provisioned. Flip
     // NETBEHEER_ENERGY_ENABLED on after running npm run netbeheer:ingest (same
     // "external data must exist first" pattern as BAG). Per-tenant "netbeheer-energy"
     // stage config can still override. Fires only on the form-postcode path.
-    enableNetbeheerEnergy:       pipelineEnabled("netbeheer-energy", Boolean(process.env.NETBEHEER_ENERGY_ENABLED?.trim())),
+    enableNetbeheerEnergy:       pipelineEnabled("netbeheer-energy", addressFlags.netbeheerEnergy ?? false),
     // EP-Online energy label: on when EPONLINE_API_KEY is configured; the per-tenant
     // "eponline-label" stage config can still disable it. Fires on form addresses.
-    enableEpOnlineLabel:         pipelineEnabled("eponline-label", Boolean(process.env.EPONLINE_API_KEY?.trim())),
+    enableEpOnlineLabel:         pipelineEnabled("eponline-label", addressFlags.epOnlineLabel ?? false),
     holidayAllowedCountries:     (platformHolidays as { countriesFilter?: string }).countriesFilter || undefined,
     isDev:                       process.env.NODE_ENV === "development",
     stageConfig: tenantPipelineStages.length > 0 ? tenantPipelineStages : undefined,

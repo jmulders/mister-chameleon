@@ -650,6 +650,7 @@ Als een bezoeker binnenkomt, haalt het platform in stappen extra gegevens op. De
 - Wijzigingen gelden vanaf de volgende paginaweergave.
 - Een uitgezette stap kost geen credits en vertraagt niets.
 - Een stap die een koppeling nodig heeft, wordt overgeslagen zolang die koppeling niet is ingesteld. Ook als hij hier aan staat.
+- Drie stappen werken alleen met een adres dat een bezoeker in een formulier invult: het gebouw bij het adres, het gemiddelde energieverbruik in de postcode en het energielabel. Ze staan aan zodra het platform de gegevens heeft. Zet je ze hier uit, dan worden ze voor jouw site overgeslagen. Elk nieuw energielabel kost enrichment credits.
 - In welke groep een stap zit, kun je niet veranderen.
 - Zet of verplaats je een stap hier, dan gaat die keuze voor de schakelaar op Integrations.
 
