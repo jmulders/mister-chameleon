@@ -105,6 +105,13 @@ describe("Pages × audiences: the home row", () => {
     ]);
   });
 
+  it("is left out when the home page has blocks of its own (it is a row already)", () => {
+    const withHome = [...blocks, { key: "hero_page_home", adaptiveVariants: [v("hero_role_bureau", "Rol Bureau")] }];
+    const m = buildPageAudienceMatrix(SLOTS, withHome, usage, null);
+    assert.deepEqual(m.groups[0].home, {});
+    assert.ok(m.groups[0].pages.some((p) => p.id === "home"));
+  });
+
   it("the grid draws the row and a view link per cell", () => {
     const ui = readFileSync("app/admin/tenants/[tenantId]/personalization/blocks/_components/PageAudienceMatrix.tsx", "utf8");
     assert.match(ui, /data-testid="matrix-home-row"/);
