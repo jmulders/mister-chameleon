@@ -170,8 +170,15 @@ export async function upsertDesignTokenSet(
     // When an id is supplied this is a targeted update (rename / edit); upserting
     // on the (tenant_id, name) constraint would create a duplicate if the name
     // changed, so update by id instead. Without an id, upsert by scope+name.
+    // An update by id stays inside the set's own scope (its tenant, or the
+    // platform when tenantId is null): a tenant can never edit another
+    // tenant's set, or a platform-wide one, by sending its id.
+    const updateById = () => {
+      const q = client.from("design_token_sets").update(row).eq("id", set.id!);
+      return (set.tenantId ? q.eq("tenant_id", set.tenantId) : q.is("tenant_id", null)).select("id").single();
+    };
     const query = set.id
-      ? client.from("design_token_sets").update(row).eq("id", set.id).select("id").single()
+      ? updateById()
       : client.from("design_token_sets").upsert(row, { onConflict: "tenant_id,name" }).select("id").single();
 
     const { data, error } = asSingle<{ id: string }>(await query);
@@ -197,13 +204,13 @@ export async function upsertDesignTokenSet(
 export async function deleteDesignTokenSet(
   id: string,
   db?: DbLike,
+  /** Only delete within this scope: a tenant id, or null for platform-wide sets. */
+  scope?: string | null,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
-    const { data, error } = await resolveDb(db)
-      .from("design_token_sets")
-      .delete()
-      .eq("id", id)
-      .select("id");
+    let q = resolveDb(db).from("design_token_sets").delete().eq("id", id);
+    if (scope !== undefined) q = scope ? q.eq("tenant_id", scope) : q.is("tenant_id", null);
+    const { data, error } = await q.select("id");
 
     if (error) return { ok: false, error: error.message };
 

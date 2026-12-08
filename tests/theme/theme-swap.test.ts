@@ -111,7 +111,8 @@ describe("the page uses it", () => {
     // Each of those layers is still written to <head>: a layer that is painted
     // but not signed would change without the guard noticing.
     for (const layer of ["cssVarBlock", "tokenOverrideCSS", "fontRedirectCSS", "navTypoCSS"]) {
-      assert.ok(layout.includes(`dangerouslySetInnerHTML={{ __html: ${layer} }}`), `${layer} is written to <head>`);
+      // Written through safeStyleText (escapes "<" so tenant CSS cannot close the element).
+      assert.ok(layout.includes(`dangerouslySetInnerHTML={{ __html: safeStyleText(${layer}) }}`), `${layer} is written to <head>`);
     }
   });
 

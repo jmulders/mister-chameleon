@@ -71,7 +71,8 @@ export async function deleteEffectSetAction(
   await requireTenantAction(tenantId);
 
   await getRequiredAdminSession();
-  const res = await deleteDesignEffectSet(id);
+  // Within the tenant: an id from another tenant, or a platform set, deletes nothing.
+  const res = await deleteDesignEffectSet(id, undefined, tenantId);
   if (res.ok) revalidatePath(designPath(tenantId));
   return res;
 }

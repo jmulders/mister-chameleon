@@ -126,6 +126,18 @@ function buildCdnFontUrl(families: string[]): string {
   return `https://fonts.googleapis.com/css2?${parts}&display=swap`;
 }
 
+/**
+ * CSS for an inline <style>, safe against breaking out of the element. The
+ * values come from tenant settings (colours, fonts, header colours, nav sizes)
+ * and some reach this block without validation, so a value such as
+ * `</style><script>…` would end the style element and run on the public site.
+ * `<` never belongs in these declarations; as the CSS escape \3c it cannot
+ * close the element.
+ */
+function safeStyleText(css: string): string {
+  return css.replace(/</g, "\\3c ");
+}
+
 // ── Metadata ──────────────────────────────────────────────────────────────────
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -558,7 +570,7 @@ export default async function RootLayout({
          */}
         <style
           data-tenant-theme={tenantConfig.tenantId}
-          dangerouslySetInnerHTML={{ __html: cssVarBlock }}
+          dangerouslySetInnerHTML={{ __html: safeStyleText(cssVarBlock) }}
         />
 
         {/*
@@ -571,7 +583,7 @@ export default async function RootLayout({
         {tokenOverrideCSS && (
           <style
             data-token-overrides
-            dangerouslySetInnerHTML={{ __html: tokenOverrideCSS }}
+            dangerouslySetInnerHTML={{ __html: safeStyleText(tokenOverrideCSS) }}
           />
         )}
 
@@ -591,7 +603,7 @@ export default async function RootLayout({
         {fontRedirectCSS && (
           <style
             data-font-redirects
-            dangerouslySetInnerHTML={{ __html: fontRedirectCSS }}
+            dangerouslySetInnerHTML={{ __html: safeStyleText(fontRedirectCSS) }}
           />
         )}
 
@@ -607,7 +619,7 @@ export default async function RootLayout({
         {navTypoCSS && (
           <style
             data-cms-nav-typo
-            dangerouslySetInnerHTML={{ __html: navTypoCSS }}
+            dangerouslySetInnerHTML={{ __html: safeStyleText(navTypoCSS) }}
           />
         )}
 
