@@ -8,7 +8,6 @@
  *   • storeSubmissions       — write to form_submissions table
  *   • sendConfirmationEmails — send confirmation to submitter
  *   • webhookUrl             — fire a POST on every submission
- *   • hubspotEnabled         — HubSpot integration (coming soon)
  *   • successMessage         — override per-form success message
  *   • successRedirectUrl     — navigate here after submission
  *
@@ -124,15 +123,6 @@ export function DefaultFormBehaviorClient({
             </code>
           </p>
         </div>
-
-        <Toggle
-          id="hubspotEnabled"
-          label="HubSpot integration (coming soon)"
-          hint="Requires HUBSPOT_PORTAL_ID and HUBSPOT_FORM_GUID env vars. Not yet active."
-          checked={data.hubspotEnabled ?? false}
-          onChange={(v) => patch("hubspotEnabled", v)}
-          disabled
-        />
 
         {/* ── Success behavior ──────────────────────────────────────────── */}
         <div className="space-y-4 pt-2 border-t border-neutral-100">

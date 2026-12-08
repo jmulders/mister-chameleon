@@ -28,7 +28,7 @@
  *     Body:         { [fieldKey: string]: string }
  *
  *   Success response  200
- *     { ok: true, message: string }
+ *     { ok: true, message: string, redirect?: string }
  *
  *   Validation error  422
  *     { ok: false, errors: Record<string, string> }
@@ -48,19 +48,20 @@
  *
  * ─── Failure safety ───────────────────────────────────────────────────────────
  *
- *   Storage, email dispatch, and webhook calls run inside Promise.allSettled()
- *   so one failing action cannot block the others.  Settled rejections are
- *   logged but do NOT change the HTTP response — the submitter always sees
- *   success once validation passes.
+ *   Storage and email dispatch run inside Promise.allSettled() so one failing
+ *   action cannot block the others. The webhook runs after the response
+ *   (next/server after()), with a 10 s limit, only to an https public host.
+ *   Settled rejections are logged but do NOT change the HTTP response: the
+ *   submitter always sees success once validation passes.
  *
  * ─── Spam protection ──────────────────────────────────────────────────────────
  *
- *   Not yet implemented.  Add a honeypot check, rate-limit guard, or Turnstile
- *   verification in the marked section below in a future step without changing
- *   any other part of this handler.
+ *   A honeypot field (_hp), a rate limit per instance (forms/spam.ts), and
+ *   Cloudflare Turnstile when the form has it switched on.
  */
 
-import { NextRequest, NextResponse }   from "next/server";
+import { NextRequest, NextResponse, after } from "next/server";
+import { isSafeWebhookUrl } from "@/lib/webhooks/webhook-url";
 import { headers }                      from "next/headers";
 import { getFormDefinition, resolveFormKey } from "@/forms";
 import { validateSubmission }           from "@/forms/validation";
@@ -499,6 +500,31 @@ async function handlePost(
     senderName,
   );
 
+  // 6e. Webhook: after the response, so a slow endpoint never keeps the
+  //     visitor waiting, with a time limit, and only to an https address on a
+  //     public host (the URL is tenant input; the server checks it again here).
+  if (webhookUrl) {
+    if (!isSafeWebhookUrl(webhookUrl)) {
+      logger.warn("[forms] Webhook skipped: not an https address on a public host", { formKey: effectiveKey });
+    } else {
+      const payload = JSON.stringify({ formKey: effectiveKey, values: validation.values, tenantId: tenantId ?? null });
+      after(() =>
+        fetch(webhookUrl, {
+          method:  "POST",
+          headers: { "Content-Type": "application/json" },
+          body:    payload,
+          signal:  AbortSignal.timeout(10_000),
+        })
+          .then((res) => {
+            if (!res.ok) logger.warn("[forms] Webhook returned non-2xx", { formKey: effectiveKey, status: res.status, url: webhookUrl });
+          })
+          .catch((err: unknown) => {
+            logger.error("[forms] Webhook dispatch failed", { formKey: effectiveKey, error: String(err), url: webhookUrl });
+          }),
+      );
+    }
+  }
+
   await Promise.allSettled([
 
     // 6a. Storage ─────────────────────────────────────────────────────────
@@ -598,6 +624,7 @@ async function handlePost(
               formDef: visitorFormDef ?? formDef,
               values: validation.values, tenantTransport, platformEmailConfig, brand: emailBrand,
               senderName,
+              ...(tenantFormSettings.replyTo ? { replyTo: tenantFormSettings.replyTo } : {}),
             });
             // Adaptive confirmation: when the form type maps to an adaptive email
             // template (contact -> contact_followup, etc.) AND the tenant has
@@ -651,34 +678,6 @@ async function handlePost(
         ]
       : []),
 
-    // 6e. Webhook ─────────────────────────────────────────────────────────
-    webhookUrl
-      ? fetch(webhookUrl, {
-          method:  "POST",
-          headers: { "Content-Type": "application/json" },
-          body:    JSON.stringify({
-            formKey:  effectiveKey,
-            values:   validation.values,
-            tenantId: tenantId ?? null,
-          }),
-        })
-          .then(async (res) => {
-            if (!res.ok) {
-              logger.warn("[forms] Webhook returned non-2xx", {
-                formKey: effectiveKey,
-                status:  res.status,
-                url:     webhookUrl,
-              });
-            }
-          })
-          .catch((err: unknown) => {
-            logger.error("[forms] Webhook dispatch failed", {
-              formKey: effectiveKey,
-              error:   String(err),
-              url:     webhookUrl,
-            });
-          })
-      : Promise.resolve(),
 
   ]);
 
@@ -690,7 +689,10 @@ async function handlePost(
     visitorFormDef?.action.successMessage ??
     t.server.received;
 
-  const success = NextResponse.json({ ok: true, message }, { status: 200 });
+  // The tenant's default redirect after a submission (form settings). The page
+  // follows it when the block and the definition name no redirect of their own.
+  const redirect = tenantFormSettings.successRedirectUrl;
+  const success = NextResponse.json({ ok: true, message, ...(redirect ? { redirect } : {}) }, { status: 200 });
 
   // First-party form-provided location → mc_loc cookie, so the next server render
   // is location-enriched (CBS) without a DB write. Postcode primary, place coarse.

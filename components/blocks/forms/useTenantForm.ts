@@ -143,7 +143,10 @@ export function useTenantForm(
         // An internal path stays a client-side navigation; an external URL (a
         // Form Section block may point at an off-site thank-you page) needs a
         // full page load. An unsafe target degrades to the message.
-        const action = resolvePostSubmitAction(redirectPath, {
+        // Without a redirect of the block or definition, the tenant's default
+        // redirect (form settings) that the API sends back.
+        const tenantRedirect = (json as { ok: true; redirect?: unknown }).redirect;
+        const action = resolvePostSubmitAction(redirectPath ?? (typeof tenantRedirect === "string" ? tenantRedirect : undefined), {
           overlaySuccessMessage,
           blockSuccessMessage,
           responseMessage: (json as { ok: true; message?: string }).message,

@@ -38,6 +38,10 @@ import { serverEnv }                    from "@/lib/env";
 import { getTenantById }                from "@/tenant/server";
 import { emailBrandForTenant }          from "@/lib/email/layout";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
+import { isSafeWebhookUrl } from "@/lib/webhooks/webhook-url";
+
+/** A plain email address: something@host.tld, no spaces. */
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 // ── DB error classification ────────────────────────────────────────────────────
 
@@ -312,16 +316,24 @@ export async function saveTenantFormSettingsAction(
     if (typeof p.turnstileSecretKey === "string") prevTurnstileSecretKey = p.turnstileSecretKey;
   } catch { /* no previous row — nothing to preserve */ }
 
+  // The webhook is called from the server: only an https address on a public host.
+  const webhookUrl = incoming.webhookUrl?.trim() || undefined;
+  if (webhookUrl && !isSafeWebhookUrl(webhookUrl)) {
+    return { ok: false, error: "The webhook must be an https address on a public host." };
+  }
+  const badRecipient = (incoming.notificationRecipients ?? []).map((r) => r.trim()).find((r) => r !== "" && !EMAIL.test(r));
+  if (badRecipient) return { ok: false, error: `"${badRecipient}" is not an email address.` };
+
   // Sanitise inputs before storing.
   const settings: TenantFormSettings = {
     storeSubmissions:       Boolean(incoming.storeSubmissions),
     notificationRecipients: (incoming.notificationRecipients ?? [])
       .map((r) => r.trim())
-      .filter((r) => r !== "" && r.includes("@"))
+      .filter((r) => EMAIL.test(r))
       .slice(0, 20),                          // cap at 20 recipients
     replyTo:                incoming.replyTo?.trim() || undefined,
     sendConfirmationEmails: Boolean(incoming.sendConfirmationEmails),
-    webhookUrl: incoming.webhookUrl?.trim() || undefined,
+    webhookUrl,
     hubspotEnabled: Boolean(incoming.hubspotEnabled),
     successMessage: incoming.successMessage?.trim() || undefined,
     successRedirectUrl: incoming.successRedirectUrl?.trim() || undefined,
