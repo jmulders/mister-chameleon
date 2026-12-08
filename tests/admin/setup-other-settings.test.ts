@@ -19,7 +19,7 @@ describe("Other settings on a Statamic tenant", () => {
   });
 
   it("shows Forge only when Forge is set up", () => {
-    assert.match(page, /\{showDeployPanel && forgeIsConfigured && \(\s*<StatamicDeployPanel/);
+    assert.match(page, /\{showDeployPanel && forgeIsConfigured && adminIsSuper && \(\s*<StatamicDeployPanel/);
   });
 
   it("folds the manual guide under Manual setup (fallback)", () => {

@@ -18,6 +18,7 @@
 
 import { notFound }         from "next/navigation";
 import { getTenantById }    from "@/tenant/server";
+import { getRequiredAdminSession, isSuperAdmin } from "@/lib/admin-auth/authorization";
 import { listDomainsForTenant } from "@/tenant/domain-store";
 import { isVercelConfigured, getVercelRecommendedCname, loadVercelCredentials } from "@/lib/vercel-domains";
 import { TenantSetupFlow, type SetupFlowDomain } from "@/components/admin/TenantSetupFlow";
@@ -67,6 +68,8 @@ export default async function TenantSetupPage({
 
   if (!tenant) notFound();
   await loadVercelCredentials();
+  // The Forge deploy is a platform admin action (deployStatamicSiteAction).
+  const adminIsSuper = isSuperAdmin(await getRequiredAdminSession());
 
   // A platform-level write token is available when either the DB platform
   // settings or the env var fallbacks have a token.  The panel uses this to
@@ -263,7 +266,7 @@ export default async function TenantSetupPage({
       )}
 
       {/* 5a — Forge: deploy a fresh Statamic site (only when Forge is set up) */}
-      {showDeployPanel && forgeIsConfigured && (
+      {showDeployPanel && forgeIsConfigured && adminIsSuper && (
         <StatamicDeployPanel
           tenantId={tenantId}
           existingBaseUrl={tenant.cms?.statamicBaseUrl ?? undefined}
