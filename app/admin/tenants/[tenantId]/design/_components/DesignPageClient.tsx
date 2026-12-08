@@ -336,57 +336,29 @@ function FamilyTypographyPanel({
         flexWrap:    "wrap",
       }}>
 
-        {/* ── Toggle — ALWAYS rendered, never gated ─────────────────────── */}
-        <button
-          type="button"
-          role="switch"
-          aria-checked={overrideEnabled}
-          onClick={handleToggle}
-          disabled={pending}
-          title={overrideEnabled
-            ? "Disable override, use family defaults"
-            : "Enable override to customise font stacks"}
-          style={{
-            display:      "inline-flex",
-            alignItems:   "center",
-            gap:          "0.375rem",
-            padding:      "0.25rem 0.5rem 0.25rem 0.375rem",
-            borderRadius: "0.375rem",
-            border:       overrideEnabled ? "1px solid #c2410c" : "1px solid #d1d5db",
-            background:   overrideEnabled ? "#fff7ed" : "#fff",
-            color:        overrideEnabled ? "#c2410c" : "#6b7280",
-            fontSize:     "0.75rem",
-            fontWeight:   600,
-            cursor:       pending ? "default" : "pointer",
-            opacity:      pending ? 0.6 : 1,
-            transition:   "all 0.12s ease",
-            flexShrink:   0,
-          }}
-        >
-          {/* Pill toggle indicator */}
-          <span style={{
-            display:      "inline-block",
-            width:        "28px",
-            height:       "16px",
-            borderRadius: "9999px",
-            background:   overrideEnabled ? "#c2410c" : "#d1d5db",
-            position:     "relative",
-            flexShrink:   0,
-            transition:   "background 0.12s ease",
-          }}>
-            <span style={{
-              position:     "absolute",
-              top:          "2px",
-              left:         overrideEnabled ? "14px" : "2px",
-              width:        "12px",
-              height:       "12px",
-              borderRadius: "9999px",
-              background:   "#fff",
-              transition:   "left 0.12s ease",
-            }} />
-          </span>
-          Override typography
-        </button>
+        {/* ── Choice — ALWAYS rendered, never gated. Saves at once. ────────── */}
+        <div role="radiogroup" aria-label="Fonts" style={{ display: "inline-flex", border: "1px solid #d1d5db", borderRadius: 8, overflow: "hidden", flexShrink: 0 }}>
+          {([[false, "Theme fonts"], [true, "My own fonts"]] as const).map(([value, label]) => {
+            const active = overrideEnabled === value;
+            return (
+              <button
+                key={label}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                disabled={pending}
+                onClick={() => { if (!active) handleToggle(); }}
+                style={{
+                  padding: "0.35rem 0.75rem", fontSize: "0.75rem", fontWeight: 600, border: 0,
+                  background: active ? "#4f46e5" : "#fff", color: active ? "#fff" : "#374151",
+                  cursor: pending ? "default" : "pointer", opacity: pending ? 0.6 : 1,
+                }}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
 
         {/* Family badge — only shown when a family is active */}
         {familyLabel && (
@@ -425,10 +397,10 @@ function FamilyTypographyPanel({
         {actionDone && !pending && (
           <span style={{ fontSize: "0.6875rem", color: "#15803d", fontWeight: 500 }}>
             {actionDone === "reset"
-              ? "✓ Reset to defaults"
+              ? "Back to the theme fonts"
               : overrideEnabled
-                ? "✓ Override enabled"
-                : "✓ Override disabled"}
+                ? "Saved: pick your fonts below"
+                : "Saved: the theme fonts apply"}
           </span>
         )}
       </div>
@@ -463,8 +435,8 @@ function FamilyTypographyPanel({
                     {shortFontName(fontStack)}
                     <span style={{ fontWeight: 400, color: "#9ca3af", marginLeft: "4px" }}>
                       {overrideEnabled
-                        ? "(family default, no override set)"
-                        : "(active, override is off)"}
+                        ? "(theme font, not changed)"
+                        : "(theme font)"}
                     </span>
                   </span>
                 )}
@@ -508,10 +480,10 @@ function FamilyTypographyPanel({
               transition:   "opacity 0.12s ease",
             }}
           >
-            {pending ? "Resetting…" : "Reset to theme defaults"}
+            {pending ? "Resetting…" : "Forget my fonts"}
           </button>
           <span style={{ fontSize: "0.6875rem", color: "#9ca3af" }}>
-            Clears all font overrides and disables the toggle
+            Removes the fonts you picked and goes back to the theme fonts
           </span>
         </div>
       )}
@@ -705,8 +677,8 @@ export function DesignPageClient({
       {/* ── Typography ──────────────────────────────────────────────────────── */}
       <TabPanel key={panelKey("typography")} id="typography" active={activeTab}>
         <TabSectionHeader
-          title="Typography"
-          description="Fonts come from the applied preset. Enable the override toggle to customise individual font stacks for this tenant."
+          title="Fonts"
+          description="The site uses the theme's fonts. Choose My own fonts to pick a font for headings and one for the text."
         />
 
         {/*
@@ -746,9 +718,9 @@ export function DesignPageClient({
             }}
           >
             <p style={{ fontSize: "0.8125rem", color: "#9ca3af", margin: 0 }}>
-              Font editor is locked. Enable{" "}
-              <strong style={{ color: "#374151" }}>Override typography</strong>{" "}
-              above to customise font stacks.
+              The theme&apos;s fonts apply. Choose{" "}
+              <strong style={{ color: "#374151" }}>My own fonts</strong>{" "}
+              above to pick others.
             </p>
           </div>
         )}
