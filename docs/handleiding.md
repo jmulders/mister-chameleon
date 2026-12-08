@@ -247,7 +247,7 @@ De tabbladen werken samen. Onder [Adaptive blocks](#blocks) maak en bewerk je de
 
 ### Adaptive blocks {#blocks}
 
-Hier beheer je de blokken per slot en zie je waar elk blok vandaan komt. Je stelt ook in hoe een slot zijn variant kiest.
+Hier beheer je de blokken per slot en zie je waar elk blok vandaan komt. Welke variant een bezoeker ziet, bepalen je [regels](#rules).
 
 **Wat kun je hier doen**
 
@@ -257,7 +257,6 @@ Hier beheer je de blokken per slot en zie je waar elk blok vandaan komt. Je stel
 - Een blok bekijken door op de rij of het oog te klikken.
 - Met "Edit", "Customize" of "Create" het bewerkpaneel openen voor tekst, opmaak, media en knoppen. Vul alle velden onder "AI / Decision" in als AI dit blok mag kiezen. Sla op met "Save block".
 - Op "Used in N rules" klikken voor de regels die het blok gebruiken.
-- Bij "Mode" per slot kiezen voor "AI-assisted", "Rules only" of "Static" met een vaste sleutel. Sla op met "Save slot modes".
 - Met "Generate variant" AI een nieuwe variant laten schrijven.
 - Onderaan bij Forms via "Manage" naar je formuliervarianten gaan. Zie [Forms](#content-forms).
 
@@ -265,7 +264,6 @@ Hier beheer je de blokken per slot en zie je waar elk blok vandaan komt. Je stel
 
 - Na "Save block" gaat jouw versie altijd voor de platformversie.
 - "Reset to default" gooit jouw versie definitief weg. Regels tonen dan weer de platformversie. Blokken met "Own" hebben deze knop niet.
-- "AI-assisted" werkt alleen als AI aanstaat onder [Settings](#settings).
 
 ### Variants {#variants}
 
@@ -331,15 +329,11 @@ Deze pagina heet "Decisions". Hij legt uit hoe recente keuzes voor je bezoekers 
 - Onderaan lezen wat "Rule match", "A/B experiment", "AI decision" en "Default fallback" betekenen.
 - Via "View raw AI logs" naar "AI Logs" gaan, met de ruwe beslissingen en hoe vaak AI afweek.
 
-Bij AI horen nog drie pagina's.
-
-- Op "AI Policy" kies je de stand en minimale zekerheid voor het kiezen van varianten en voor het herschrijven van teksten.
-- Op "AI Field Fill" bepaal je per veld van Hero, Proof en CTA of AI de tekst mag herschrijven.
-- "Context Variables" geldt voor het hele platform. Aanpassen kan alleen als platformbeheerder, net als de links "Variant AI metadata" en "Platform-wide logs".
-
 **Let op**
 
-- "Save AI policy" geldt direct voor je bezoekers.
+- AI draait alleen op pagina's die het platform zelf toont. Toont je site de blokken via de snippet of een CMS-add-on, dan beslissen alleen de regels en blijft het logboek leeg.
+- De stand, het model en de drempel wijzig je onder "AI Settings" in [Settings](#settings).
+- De links "Variant AI metadata" en "Platform-wide logs" zie je alleen als platformbeheerder.
 
 ## Rules {#rules-group}
 

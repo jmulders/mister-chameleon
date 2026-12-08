@@ -104,9 +104,8 @@ export default async function TenantBlocksPage({ params, searchParams }: Props) 
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Adaptive blocks</h1>
           <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
-            Manage the personalised content for each adaptive slot on this tenant&apos;s site, and set
-            per slot how a variant is selected with the <em>Mode</em> control (AI-assisted, rules-only,
-            or a fixed key).
+            Manage the personalised content for each adaptive slot on this tenant&apos;s site. Which
+            variant a visitor sees is decided by the rules.
             Blocks marked <strong className="font-semibold text-neutral-700">Platform default</strong> inherit
             from the shared catalog. Click <em>Customize</em> to create a tenant-specific version.
             Tenant blocks take full precedence over platform defaults.
@@ -167,7 +166,6 @@ export default async function TenantBlocksPage({ params, searchParams }: Props) 
         fireWindowDays={FIRE_WINDOW_DAYS}
         initialView={initialView}
         initialAudience={initialAudience}
-        initialSlotModes={tenant?.adaptiveSlots ?? null}
         blockTokenSets={blockTokenSets}
         effectSets={effectSets}
         customAttributes={tenant?.customAttributes ?? []}

@@ -38,76 +38,11 @@ import type { EffectSet }                         from "@/design-system/effects/
 import { deleteAdaptiveBlockAction } from "@/lib/adaptive-blocks/adaptive-blocks-actions";
 import type { RuleUsageRef } from "@/lib/adaptive-blocks/rules-usage";
 import Link from "next/link";
-import { saveSlotModesAction, type SaveSlotModesInput, type SlotModeFormValue } from "../slot-modes-actions";
 import type { AdaptiveBlockData }                from "@/cms/types";
 import { resolveSlotBlocks, type BlockStatus, type ResolvedSlotBlock } from "@/lib/adaptive-blocks/resolve-slot-blocks";
 import { blockGroup, blockDisplayName, blockReach, type BlockGroup, type BlockReach } from "@/lib/adaptive-blocks/block-overview";
 import { PageAudienceMatrix } from "./PageAudienceMatrix";
-import type { TenantAdaptiveSlotSettings, TenantSlotMode, CustomAttributeDeclaration, CopyVariable } from "@/tenant/types";
-
-// ── Slot selection mode ─────────────────────────────────────────────────────────
-
-/** The six slots that carry a selection mode (aligned with ADAPTIVE_SLOT_REGISTRY). */
-type ModeSlotId = keyof SaveSlotModesInput;
-const MODE_SLOT_IDS: readonly ModeSlotId[] = ["hero", "proof", "cta", "feature", "conversion", "notification"];
-
-const MODE_OPTIONS: Array<{ value: TenantSlotMode; label: string; hint: string }> = [
-  { value: "ai-assisted", label: "AI-assisted", hint: "AI may pick this slot when confidence gates pass, and falls back to rules." },
-  { value: "rules-only",  label: "Rules only",  hint: "Always use the rules plan key. AI is never consulted for this slot." },
-  { value: "static",      label: "Static",      hint: "Always serve the fixed key you choose, regardless of context." },
-];
-
-/** Build the editable slot-mode form from saved settings (defaults to ai-assisted). */
-function buildSlotModes(saved: TenantAdaptiveSlotSettings | null): SaveSlotModesInput {
-  const one = (id: ModeSlotId): SlotModeFormValue => ({
-    mode:      saved?.[id]?.mode      ?? "ai-assisted",
-    staticKey: saved?.[id]?.staticKey ?? "",
-  });
-  return {
-    hero: one("hero"), proof: one("proof"), cta: one("cta"),
-    feature: one("feature"), conversion: one("conversion"), notification: one("notification"),
-  };
-}
-
-// ── SlotModeControl (inline, per slot section) ──────────────────────────────────
-
-function SlotModeControl({
-  value,
-  knownKeys,
-  onChange,
-}: {
-  value:     SlotModeFormValue;
-  knownKeys: readonly string[];
-  onChange:  (patch: Partial<SlotModeFormValue>) => void;
-}) {
-  const hint = MODE_OPTIONS.find((o) => o.value === value.mode)?.hint;
-  return (
-    <div className="flex flex-wrap items-center gap-2" title={hint}>
-      <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Mode</span>
-      <select
-        value={value.mode}
-        onChange={(e) => onChange({ mode: e.target.value as TenantSlotMode })}
-        className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
-      >
-        {MODE_OPTIONS.map((o) => (
-          <option key={o.value} value={o.value}>{o.label}</option>
-        ))}
-      </select>
-      {value.mode === "static" && (
-        <select
-          value={value.staticKey ?? ""}
-          onChange={(e) => onChange({ staticKey: e.target.value })}
-          className="rounded-md border border-neutral-300 bg-white px-2 py-1 text-xs text-neutral-800 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200"
-        >
-          <option value="" disabled>Choose a fixed key</option>
-          {knownKeys.map((k) => (
-            <option key={k} value={k}>{k}</option>
-          ))}
-        </select>
-      )}
-    </div>
-  );
-}
+import type { CustomAttributeDeclaration, CopyVariable } from "@/tenant/types";
 
 // ── Types ──────────────────────────────────────────────────────────────────────
 
@@ -467,8 +402,6 @@ function SlotSection({
   ruleUsage,
   ruleFires,
   fireWindowDays,
-  modeValue,
-  onModeChange,
   onEdit,
   onCustomized,
   onPreview,
@@ -484,8 +417,6 @@ function SlotSection({
   ruleUsage:      Record<string, RuleUsageRef[]>;
   ruleFires:      Record<string, number> | null;
   fireWindowDays: number;
-  modeValue?:     SlotModeFormValue;
-  onModeChange?:  (patch: Partial<SlotModeFormValue>) => void;
   onEdit:         (block: AdaptiveBlockData) => void;
   onCustomized:   (block: AdaptiveBlockData) => void;
   onPreview:      (payload: PreviewTarget) => void;
@@ -594,9 +525,6 @@ function SlotSection({
           </div>
           <p className="mt-0.5 text-xs text-neutral-400 max-w-5xl">{description}</p>
         </div>
-        {modeValue && onModeChange && (
-          <SlotModeControl value={modeValue} knownKeys={knownKeys} onChange={onModeChange} />
-        )}
       </div>
 
       {/* Search + status filter (scoped to this slot). */}
@@ -714,14 +642,13 @@ interface TenantBlocksClientProps {
   initialView?: "matrix";
   /** In Pages × audiences, open this audience's rules (from `?audience=`). */
   initialAudience?: string;
-  initialSlotModes: TenantAdaptiveSlotSettings | null;
   blockTokenSets?: readonly BlockTokenSet[];
   effectSets?: readonly EffectSet[];
   customAttributes?: readonly CustomAttributeDeclaration[];
   copyVariables?: readonly CopyVariable[];
 }
 
-export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, ruleFires = null, fireWindowDays = 30, initialView, initialAudience, initialSlotModes, blockTokenSets = [], effectSets = [], customAttributes = [], copyVariables }: TenantBlocksClientProps) {
+export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, ruleFires = null, fireWindowDays = 30, initialView, initialAudience, blockTokenSets = [], effectSets = [], customAttributes = [], copyVariables }: TenantBlocksClientProps) {
   const router          = useRouter();
   const revalidatePath  = `/admin/tenants/${tenantId}/personalization/blocks`;
   const [editing, setEditing] = useState<AdaptiveBlockData | null>(null);
@@ -732,32 +659,6 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
     setEditing(block);
   }, []);
   const [previewing, setPreviewing] = useState<PreviewTarget | null>(null);
-
-  // Per-slot selection mode (AI-assisted / rules-only / static), edited inline
-  // in each slot section and saved together via the bar below.
-  const savedModes = useMemo(() => buildSlotModes(initialSlotModes), [initialSlotModes]);
-  const [slotModes, setSlotModes] = useState<SaveSlotModesInput>(savedModes);
-  const [modeStatus, setModeStatus] = useState<"idle" | "success" | "error">("idle");
-  const [modeError,  setModeError]  = useState("");
-  const [savingModes, startSaveModes] = useTransition();
-  const modesDirty = useMemo(
-    () => JSON.stringify(slotModes) !== JSON.stringify(savedModes),
-    [slotModes, savedModes],
-  );
-
-  const patchMode = useCallback((slotId: ModeSlotId, patch: Partial<SlotModeFormValue>) => {
-    setModeStatus("idle");
-    setSlotModes((prev) => ({ ...prev, [slotId]: { ...prev[slotId], ...patch } }));
-  }, []);
-
-  const saveModes = useCallback(() => {
-    setModeStatus("idle");
-    startSaveModes(async () => {
-      const res = await saveSlotModesAction(tenantId, slotModes);
-      if (res.ok) { setModeStatus("success"); router.refresh(); }
-      else { setModeStatus("error"); setModeError(res.error ?? "Unknown error"); }
-    });
-  }, [tenantId, slotModes, router]);
 
   const handleSaved = useCallback(() => {
     setEditing(null);
@@ -913,8 +814,6 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
             ruleUsage={ruleUsage}
             ruleFires={ruleFires}
             fireWindowDays={fireWindowDays}
-            modeValue={(MODE_SLOT_IDS as readonly string[]).includes(activeSpec.id) ? slotModes[activeSpec.id as ModeSlotId] : undefined}
-            onModeChange={(MODE_SLOT_IDS as readonly string[]).includes(activeSpec.id) ? (patch) => patchMode(activeSpec.id as ModeSlotId, patch) : undefined}
             onEdit={(block) => openEditor(block)}
             onCustomized={(block) => openEditor(block)}
             onPreview={setPreviewing}
@@ -922,27 +821,6 @@ export function TenantBlocksClient({ tenantId, slots, allBlocks, ruleUsage, rule
         </div>
       )}
       </>)}
-
-      {/* Slot-mode save bar — appears once a mode changes */}
-      {(modesDirty || modeStatus !== "idle") && (
-        <div className="sticky bottom-4 z-20 mt-6 flex items-center justify-between gap-4 rounded-lg border border-neutral-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur">
-          <div className="text-xs text-neutral-500">
-            {modeStatus === "success" && !modesDirty
-              ? <span className="font-medium text-green-600">Slot modes saved.</span>
-              : modeStatus === "error"
-                ? <span className="text-red-600">{modeError}</span>
-                : "You changed how one or more slots select their variant."}
-          </div>
-          <button
-            type="button"
-            onClick={saveModes}
-            disabled={savingModes || !modesDirty}
-            className="shrink-0 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm hover:bg-brand-700 disabled:cursor-not-allowed disabled:opacity-50"
-          >
-            {savingModes ? "Saving…" : "Save slot modes"}
-          </button>
-        </div>
-      )}
 
       {editing && (
         <EditBlockDrawer

@@ -1927,9 +1927,13 @@ export function TenantSettingsForm({
             {!canUseExperiments && <span className="ml-1 text-xs text-neutral-400">(Growth or Pro)</span>}
           </p>
           <p className="py-2 text-sm text-neutral-700">
-            AI decisions{" "}
+            AI decisions are set in{" "}
+            <a href="#settings-ai-settings" className="text-xs text-brand-600 hover:underline">
+              AI Settings
+            </a>
+            {" "}on this page; the log is in{" "}
             <a href={`/admin/tenants/${tenant.tenantId}/personalization/ai`} className="text-xs text-brand-600 hover:underline">
-              are set in Personalization → AI
+              Personalization → AI
             </a>
             {!canUseAi && <span className="ml-1 text-xs text-neutral-400">(Growth or Pro)</span>}
           </p>

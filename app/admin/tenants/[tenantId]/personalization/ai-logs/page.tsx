@@ -21,6 +21,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getRecentAiDecisionLogs } from "@/data/repositories/ai-decisions-repository";
 import { getTenantById } from "@/tenant/server";
+import { getRequiredAdminSession, isSuperAdmin } from "@/lib/admin-auth/authorization";
 import { Badge } from "@/components/ui/Badge";
 import { Card, CardContent } from "@/components/ui/Card";
 import { Text } from "@/components/primitives/Text";
@@ -157,10 +158,14 @@ export default async function TenantAiLogsPage({
 }) {
   const { tenantId } = await params;
 
-  const tenant = await getTenantById(tenantId);
+  const [tenant, logsResult, session] = await Promise.all([
+    getTenantById(tenantId),
+    getRecentAiDecisionLogs({ limit: 100, tenantId }),
+    getRequiredAdminSession(),
+  ]);
   if (!tenant) notFound();
-
-  const logsResult = await getRecentAiDecisionLogs({ limit: 100, tenantId });
+  // The platform-wide log is a superadmin page.
+  const isSuperadmin = isSuperAdmin(session);
 
   const logs  = logsResult.ok ? logsResult.data : [];
   const error = !logsResult.ok ? logsResult.error : null;
@@ -184,12 +189,14 @@ export default async function TenantAiLogsPage({
           </Text>
         </div>
 
-        <Link
-          href="/admin/ai-logs"
-          className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
-        >
-          View platform-wide logs →
-        </Link>
+        {isSuperadmin && (
+          <Link
+            href="/admin/ai-logs"
+            className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
+          >
+            View platform-wide logs →
+          </Link>
+        )}
       </div>
 
       {/* Summary stats */}
@@ -222,8 +229,9 @@ export default async function TenantAiLogsPage({
         <Card>
           <CardContent>
             <p className="py-8 text-center text-sm text-neutral-400">
-              No AI decisions recorded yet for this tenant.
-              Enable AI shadow or live mode to start logging.
+              No AI decisions recorded yet for this tenant. Logging starts once AI is in shadow or
+              live mode (Settings → AI Settings) and a visitor opens a page the platform renders.
+              Sites that use the snippet or a CMS add-on never log AI decisions.
             </p>
           </CardContent>
         </Card>

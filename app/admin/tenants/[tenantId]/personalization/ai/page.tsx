@@ -36,6 +36,7 @@
 import Link        from "next/link";
 import { notFound } from "next/navigation";
 import { getTenantById }     from "@/tenant/server";
+import { getRequiredAdminSession, isSuperAdmin } from "@/lib/admin-auth/authorization";
 import { normalizeTenant }   from "@/tenant/normalize";
 import { getRecentAiDecisionLogs } from "@/data/repositories/ai-decisions-repository";
 import { liveProviderToPathLabel, verdictToExplanation } from "@/decision/explain";
@@ -250,10 +251,13 @@ export default async function TenantDecisionsPage({
 }) {
   const { tenantId } = await params;
 
-  const [rawTenant, logsResult] = await Promise.all([
+  const [rawTenant, logsResult, session] = await Promise.all([
     getTenantById(tenantId),
     getRecentAiDecisionLogs({ limit: 50, tenantId }),
+    getRequiredAdminSession(),
   ]);
+  // The variant metadata and platform-wide logs are superadmin pages.
+  const isSuperadmin = isSuperAdmin(session);
 
   if (!rawTenant) notFound();
 
@@ -267,7 +271,6 @@ export default async function TenantDecisionsPage({
   const total       = logs.length;
   const aiUsed      = logs.filter((l) => l.live_provider.startsWith("ai:")).length;
   const ruleUsed    = logs.filter((l) => l.live_provider === "rules").length;
-  const fallbacks   = logs.filter((l) => l.live_provider === "fallback").length;
   const aiAgreement = logs.filter((l) => l.plans_match).length;
   const agreementRate = total > 0 ? `${Math.round((aiAgreement / total) * 100)}%` : "—";
 
@@ -280,9 +283,11 @@ export default async function TenantDecisionsPage({
   const shadowProviderName = ai?.shadowProvider?.model
     ? `${ai.shadowProvider.model}`
     : "default";
-  const confThreshold = ai?.confidenceThreshold
+  // 0 is a real threshold; only an absent value falls back to the platform default.
+  const confThreshold = typeof ai?.confidenceThreshold === "number"
     ? `${(ai.confidenceThreshold * 100).toFixed(0)}%`
-    : "75% (platform default)";
+    : "platform default (70% unless set otherwise)";
+  const settingsHref = `/admin/tenants/${tenantId}/settings#settings-ai-settings`;
 
   return (
     <div className="p-4 sm:p-8">
@@ -297,24 +302,28 @@ export default async function TenantDecisionsPage({
         </div>
 
         <div data-tour="ai-links" className="flex gap-3">
-          <Link
-            href="/admin/platform/variants"
-            className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
-          >
-            Variant AI metadata →
-          </Link>
+          {isSuperadmin && (
+            <Link
+              href="/admin/platform/variants"
+              className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
+            >
+              Variant AI metadata →
+            </Link>
+          )}
           <Link
             href={`/admin/tenants/${tenantId}/personalization/ai-logs`}
             className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
           >
             View raw AI logs →
           </Link>
-          <Link
-            href="/admin/ai-logs"
-            className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
-          >
-            Platform-wide logs →
-          </Link>
+          {isSuperadmin && (
+            <Link
+              href="/admin/ai-logs"
+              className="text-xs text-neutral-400 hover:text-brand-700 transition-colors"
+            >
+              Platform-wide logs →
+            </Link>
+          )}
         </div>
       </div>
 
@@ -336,14 +345,14 @@ export default async function TenantDecisionsPage({
             </div>
             {mode !== "disabled" && (
               <>
-                <div>
-                  <p className="text-xs text-neutral-400">
-                    {mode === "live" ? "Live provider" : "Shadow provider"}
-                  </p>
-                  <p className="mt-1 text-sm font-medium text-neutral-700">
-                    {mode === "live" ? liveProviderName : shadowProviderName}
-                  </p>
-                </div>
+                {mode === "live" && (
+                  <div>
+                    <p className="text-xs text-neutral-400">Live provider</p>
+                    <p className="mt-1 text-sm font-medium text-neutral-700">
+                      {liveProviderName}
+                    </p>
+                  </div>
+                )}
                 {mode === "shadow" && (
                   <div>
                     <p className="text-xs text-neutral-400">Shadow provider</p>
@@ -362,11 +371,20 @@ export default async function TenantDecisionsPage({
             )}
             {mode === "disabled" && (
               <p className="text-sm text-neutral-400 self-center">
-                AI is disabled for this tenant. Decisions will use rules and fallback.
-                Enable AI under Admin → Settings to start logging decisions.
+                AI is disabled for this tenant. Decisions will use rules and fallback.{" "}
+                <Link href={settingsHref} className="text-brand-600 hover:underline">
+                  Turn AI on in Settings → AI Settings
+                </Link>{" "}
+                to start logging decisions.
               </p>
             )}
           </div>
+          <p className="mt-4 text-xs text-neutral-400">
+            Mode, providers and threshold are changed in{" "}
+            <Link href={settingsHref} className="text-brand-600 hover:underline">Settings → AI Settings</Link>.
+            AI only runs on pages the platform renders itself. Sites that use the snippet or a CMS
+            add-on to show blocks are decided by the rules alone, so no AI decisions are logged for them.
+          </p>
         </CardContent>
       </Card>
       </div>
@@ -402,7 +420,7 @@ export default async function TenantDecisionsPage({
               No decisions recorded yet for this tenant.{" "}
               {mode === "disabled"
                 ? "Enable AI shadow or live mode to start logging decisions."
-                : "Decisions will appear here once the first request is processed."}
+                : "Decisions appear here once a visitor opens a page the platform renders. Sites that use the snippet or a CMS add-on never log AI decisions."}
             </p>
           </CardContent>
         </Card>

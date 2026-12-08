@@ -27,8 +27,7 @@ import { helpSectionFor } from "@/lib/help/help-sections";
  *
  * The /behavior/* URL tree is split across tabs by concept. behavior/journey
  * and behavior/ (Scoring) belong to Audience, behavior/slots to
- * Personalization, and behavior/ai-policy + behavior/field-fill highlight the
- * Personalization AI item. /forms/context is a Personalization surface even
+ * Personalization. /forms/context is a Personalization surface even
  * though it lives under /forms (see isGroupActive).
  */
 
@@ -378,14 +377,10 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
       return current ? current === item.tab : item.tabDefault === true;
     }
     if (item.label === "AI") {
-      // The AI item covers the whole AI family: the AI page plus logs, policy,
-      // field-fill and the shared context variables (all under /personalization).
+      // The AI item covers the AI page and its raw logs.
       return (
         pathname === `${base}/personalization/ai` ||
-        pathname.startsWith(`${base}/personalization/ai-logs`) ||
-        pathname.startsWith(`${base}/personalization/ai-policy`) ||
-        pathname.startsWith(`${base}/personalization/field-fill`) ||
-        pathname.startsWith(`${base}/personalization/context-variables`)
+        pathname.startsWith(`${base}/personalization/ai-logs`)
       );
     }
     return item.exact ? pathname === item.activePrefix : pathname.startsWith(item.activePrefix);
