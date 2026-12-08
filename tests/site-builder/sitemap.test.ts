@@ -144,3 +144,13 @@ describe("pages the sitemap leaves out", () => {
     assert.equal(keepOtherPages(next, null).yaml, next);
   });
 });
+
+describe("seed mirror", () => {
+  it("also writes a file under seed/ when the repo has it there", async () => {
+    const { withSeedMirror } = await import("@/lib/site-builder/github-commit");
+    const out = withSeedMirror({ "content/collections/pages/nl/home.md": "x", "content/trees/x.yaml": "y" },
+      new Set(["seed/content/collections/pages/nl/home.md"]));
+    assert.deepEqual(Object.keys(out).sort(), ["content/collections/pages/nl/home.md", "content/trees/x.yaml", "seed/content/collections/pages/nl/home.md"]);
+    assert.deepEqual(Object.keys(withSeedMirror({ "content/a.md": "x" }, null)), ["content/a.md"]);
+  });
+});

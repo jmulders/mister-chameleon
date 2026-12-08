@@ -19,7 +19,7 @@ import { rethrowNextInternal }   from "@/lib/server-action-guard";
 import { getTenantById, saveTenant } from "@/tenant/server";
 import { parseSitemap }          from "@/lib/site-builder/sitemap/parse";
 import { sitemapToStatamic, keepOtherPages } from "@/lib/site-builder/sitemap/to-statamic";
-import { commitFilesToRepo }     from "@/lib/site-builder/github-commit";
+import { commitFilesToRepo, listRepoPaths, withSeedMirror } from "@/lib/site-builder/github-commit";
 import type { SitemapIssue }     from "@/lib/site-builder/sitemap/types";
 
 export interface SitemapPreviewPage {
@@ -104,7 +104,8 @@ export async function sitemapAction(
       { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" },
     ).then((r) => (r.ok ? r.text() : null)).catch(() => null);
     const merged = keepOtherPages(build.files[treePath]!, currentTree);
-    const files = { ...build.files, [treePath]: merged.yaml };
+    const repoPaths = await listRepoPaths({ token, owner: gh.repoOwner, repo });
+    const files = withSeedMirror({ ...build.files, [treePath]: merged.yaml }, repoPaths);
     const commit = await commitFilesToRepo({
       token, owner: gh.repoOwner, repo, files,
       message: `Site builder: ${sitemap.pages.length} pages from the sitemap`,

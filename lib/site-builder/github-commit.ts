@@ -13,8 +13,8 @@ export interface CommitFilesInput {
   readonly owner:   string;
   readonly repo:    string;
   readonly branch?: string;
-  /** Repo path → UTF-8 text. */
-  readonly files:   Readonly<Record<string, string>>;
+  /** Repo path → UTF-8 text, or `{ base64 }` for a binary file (an image). */
+  readonly files:   Readonly<Record<string, string | { base64: string }>>;
   readonly message: string;
 }
 
@@ -45,12 +45,21 @@ export async function commitFilesToRepo(input: CommitFilesInput): Promise<Commit
   try {
     const ref = await call<{ object: { sha: string } }>(`/git/ref/heads/${encodeURIComponent(branch)}`);
     const base = await call<{ tree: { sha: string } }>(`/git/commits/${ref.object.sha}`);
+    // Text goes inline in the tree; a binary file becomes a blob first.
+    const treeEntries = [];
+    for (const [path, content] of entries) {
+      if (typeof content === "string") {
+        treeEntries.push({ path, mode: "100644", type: "blob", content });
+      } else {
+        const blob = await call<{ sha: string }>(`/git/blobs`, {
+          method: "POST", body: JSON.stringify({ content: content.base64, encoding: "base64" }),
+        });
+        treeEntries.push({ path, mode: "100644", type: "blob", sha: blob.sha });
+      }
+    }
     const tree = await call<{ sha: string }>(`/git/trees`, {
       method: "POST",
-      body: JSON.stringify({
-        base_tree: base.tree.sha,
-        tree: entries.map(([path, content]) => ({ path, mode: "100644", type: "blob", content })),
-      }),
+      body: JSON.stringify({ base_tree: base.tree.sha, tree: treeEntries }),
     });
     const commit = await call<{ sha: string; html_url: string }>(`/git/commits`, {
       method: "POST",
@@ -64,4 +73,38 @@ export async function commitFilesToRepo(input: CommitFilesInput): Promise<Commit
   } catch (err) {
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
   }
+}
+
+/** Every file path on a branch (one recursive tree read). Null when it cannot be read. */
+export async function listRepoPaths(input: { token: string; owner: string; repo: string; branch?: string }): Promise<Set<string> | null> {
+  const branch = input.branch ?? "main";
+  try {
+    const res = await fetch(
+      `https://api.github.com/repos/${input.owner}/${input.repo}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
+      { headers: { Authorization: `Bearer ${input.token}`, Accept: "application/vnd.github+json" }, cache: "no-store" },
+    );
+    if (!res.ok) return null;
+    const body = await res.json() as { tree?: { path: string; type: string }[]; truncated?: boolean };
+    if (body.truncated) return null;
+    return new Set((body.tree ?? []).filter((e) => e.type === "blob").map((e) => e.path));
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The files plus a copy under seed/ for every one that has a counterpart there.
+ * An older tenant's container copies seed/content over content/ on every
+ * build (Frissel demo), so a file written to content/ alone reverts to the
+ * seed's version on the next deploy.
+ */
+export function withSeedMirror<T>(files: Readonly<Record<string, T>>, repoPaths: Set<string> | null): Record<string, T> {
+  const out: Record<string, T> = { ...files };
+  if (!repoPaths) return out;
+  for (const [path, content] of Object.entries(files)) {
+    if (!path.startsWith("content/") && !path.startsWith("public/")) continue;
+    const seedPath = `seed/${path}`;
+    if (repoPaths.has(seedPath)) out[seedPath] = content;
+  }
+  return out;
 }
