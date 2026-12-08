@@ -11,6 +11,7 @@
 
 import { BoltIcon } from "@/components/admin/icons";
 import { useState, useTransition } from "react";
+import { confirmDialog } from "@/components/admin/DialogHost";
 
 interface Props {
   seedAction: () => Promise<{ ok: true; count: number } | { ok: false; error: string }>;
@@ -24,7 +25,12 @@ export function SeedPresetRulesButton({ seedAction }: Props) {
     | { kind: "error"; message: string }
   >({ kind: "idle" });
 
-  function handleClick() {
+  async function handleClick() {
+    const go = await confirmDialog(
+      "Seed the preset rules? Preset rules already in the list are replaced by the current presets and they start running at once. Rules you made or changed yourself are kept.",
+      { confirmLabel: "Seed presets" },
+    );
+    if (!go) return;
     setStatus({ kind: "idle" });
     startTransition(async () => {
       const result = await seedAction();
@@ -58,7 +64,7 @@ export function SeedPresetRulesButton({ seedAction }: Props) {
 
       {status.kind === "ok" && (
         <span className="text-sm text-green-700">
-          ✓ {status.count} rules seeded. Reload to see them.
+          ✓ Seeded, the rule set now has {status.count} rules. Reload to see them.
         </span>
       )}
 
