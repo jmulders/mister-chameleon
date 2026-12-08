@@ -35,6 +35,7 @@ import { SiteBuilderReadiness }     from "@/components/admin/SiteBuilderReadines
 import { CmsCredentialsPanel }      from "@/components/admin/CmsCredentialsPanel";
 import { CreateSitePanel }          from "@/components/admin/CreateSitePanel";
 import { SitemapPanel }             from "@/components/admin/SitemapPanel";
+import { HouseStylePanel }          from "@/components/admin/HouseStylePanel";
 import { TenantDomainsPanel }       from "@/components/admin/TenantDomainsPanel";
 import { StatamicDeployPanel }      from "@/components/admin/StatamicDeployPanel";
 import { TenantCmsDeployCard }      from "@/components/admin/TenantCmsDeployCard";
@@ -165,6 +166,15 @@ export default async function TenantSetupPage({
           expectedHost={flowDomain?.hostname ?? expectedHost}
           cnameTarget={cnameTarget}
         >
+          <details className="group mb-3 rounded-lg border border-neutral-200 bg-white">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-600">
+              <span aria-hidden="true" className="text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+              House style: a preset, a token file or a website, plus logo and favicon
+            </summary>
+            <div className="border-t border-neutral-100 p-3">
+              <HouseStylePanel tenantId={tenantId} />
+            </div>
+          </details>
           <QuickSiteInit tenantId={tenantId} cmsReady={cmsWrite === "ready"} />
           <details className="group mt-4 rounded-lg border border-neutral-200 bg-white">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-600">
