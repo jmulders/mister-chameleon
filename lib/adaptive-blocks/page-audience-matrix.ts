@@ -194,8 +194,13 @@ export function buildPageAudienceMatrix(
   };
 
   // ── The home page: the blocks the rules for an audience pick themselves ────
+  // Only when the home page has no blocks of its own: a home with page-owned
+  // blocks (`hero_page_home`) is already a row like any other page, and a
+  // second "Home" row repeated it in every grid (frissel, 9 Dec 2026).
+  const homeIsPage = pages.has("home");
   const knownBlocks = new Set(blocks.map((b) => b.key));
   const homeFor = (aud: string): HomeCell[] => {
+    if (homeIsPage) return [];
     const picking = new Set((ruleUsage[aud] ?? []).filter((r) => !r.isDefault && r.field === "heroKey").map((r) => r.ruleId));
     if (picking.size === 0) return [];
     const out: HomeCell[] = [];
