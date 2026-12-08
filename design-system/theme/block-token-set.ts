@@ -464,3 +464,15 @@ export function hasBlockTokens(ref: BlockTokenRef | null | undefined): boolean {
   if (!ref) return false;
   return Boolean(ref.tokenSet) || Boolean(ref.tokens && Object.keys(ref.tokens).length > 0);
 }
+
+
+/**
+ * The sets an editor can pick for a block: the tenant's own, then the built-in
+ * ones whose key the tenant has not taken. Before, a tenant without sets of its
+ * own got a free text field in the CMS and an empty list in the admin, while
+ * dark-section, soft-cards and brand-cta work on every tenant.
+ */
+export function pickableTokenSets<T extends { key: string; name?: string }>(own: readonly T[] = []): Array<T | BlockTokenSet> {
+  const taken = new Set(own.map((s) => s.key.trim()).filter(Boolean));
+  return [...own, ...BUILTIN_BLOCK_TOKEN_SETS.filter((b) => !taken.has(b.key))];
+}
