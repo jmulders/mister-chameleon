@@ -16,7 +16,7 @@ describe("content page sync", () => {
     assert.match(page, /\{syncAvailable \? \(\s*<div id="cms-sync"/);
   });
   it("points a Statamic tenant to Setup and Refresh CMS cache instead", () => {
-    assert.match(page, /cmsProvider === "statamic" \? \(/);
+    assert.match(page, /cmsProvider === "statamic" && !embed \? \(/);
     assert.match(page, /press <span className="font-medium">Refresh CMS cache<\/span>/);
   });
 });

@@ -24,6 +24,7 @@
 import { Suspense }           from "react";
 import { getTenantById }      from "@/tenant/server";
 import { isPlatformCmsProvider } from "@/tenant/cms-model";
+import { resolveSiteMode, type SiteMode } from "@/lib/site-mode";
 import { TenantSubNav }       from "@/components/admin/TenantSubNav";
 import { AssistantPanel }     from "@/components/admin/AssistantPanel";
 import { HelpProvider }       from "@/components/admin/help/HelpProvider";
@@ -55,11 +56,13 @@ export default async function TenantWorkspaceLayout({
   let tenantName   = tenantId;
   let isAdvertiser = false;
   let platformCms  = false;
+  let siteMode: SiteMode | undefined;
   try {
     const tenant = await getTenantById(tenantId);
     if (tenant?.name) tenantName = tenant.name;
     isAdvertiser = tenant?.tenantRole === "advertiser";
     platformCms  = isPlatformCmsProvider(tenant?.cms?.provider);
+    if (tenant) siteMode = resolveSiteMode(tenant);
   } catch {
     // Swallow — layout never throws for a missing tenant.
   }
@@ -73,7 +76,7 @@ export default async function TenantWorkspaceLayout({
           routes are dynamic anyway (the session read above uses cookies), so the
           fallback is never rendered: it only keeps the build rule satisfied. */}
       <Suspense fallback={null}>
-        <TenantSubNav tenantId={tenantId} tenantName={tenantName} isAdvertiser={isAdvertiser} platformCms={platformCms} isSuperAdmin={isSuperAdmin(session)} />
+        <TenantSubNav tenantId={tenantId} tenantName={tenantName} isAdvertiser={isAdvertiser} platformCms={platformCms} siteMode={siteMode} isSuperAdmin={isSuperAdmin(session)} />
       </Suspense>
 
       {/* Page content */}
