@@ -12,6 +12,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { SLOT_DEFINITIONS, DEFINITIONS_VERSION, type SlotDef, type SlotFieldDef } from "@/provisioning/definitions";
 import { generateTokensCss, type TokenOverrides } from "@/provisioning/tokens-css";
+import { pickableTokenSets } from "@/design-system/theme/block-token-set";
 
 export interface ProvisionArtifact {
   /** Path relative to the Statamic project root. */
@@ -220,16 +221,8 @@ fields:
     handle: token_set
     field:`;
 
-  const valid = sets.filter((s) => s.key && s.key.trim());
-  if (valid.length === 0) {
-    return `${header}
-      type: text
-      display: 'Design token set'
-      instructions: "Optional. Enter the key of a design token set (defined in Admin → Design → Blocks) to restyle just this block. Leave empty to inherit the site-wide design tokens."
-      width: 100
-`;
-  }
-
+  // The built-in sets (dark-section, soft-cards, brand-cta) are always offered.
+  const valid = pickableTokenSets(sets.filter((s) => s.key && s.key.trim()));
   const esc = (s: string) => s.replace(/'/g, "''");
   const options = valid
     .map((s) => `        ${s.key.trim()}: '${esc(s.name?.trim() || s.key.trim())}'`)

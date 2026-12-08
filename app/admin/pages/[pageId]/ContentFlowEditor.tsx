@@ -41,7 +41,7 @@ import type { EditableContentBlock }                   from "@/page-store";
 import { AssetPickerModal }                            from "@/components/admin/AssetPickerModal";
 import { loadAssetsForPickerAction }                   from "@/lib/assets/asset-picker-action";
 import type { SelectedAsset }                          from "@/components/admin/AssetPickerModal";
-import { BLOCK_TOKEN_GROUPS, VALID_SURFACE_ROLES }     from "@/design-system/theme/block-token-set";
+import { BLOCK_TOKEN_GROUPS, VALID_SURFACE_ROLES, pickableTokenSets } from "@/design-system/theme/block-token-set";
 import type { BlockTokenSet, CuratedBlockTokens }      from "@/design-system/theme/block-token-set";
 
 const SURFACE_OPTIONS = ["", ...VALID_SURFACE_ROLES] as const;
@@ -562,7 +562,7 @@ function BlockTokenControls({
               className="rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm text-neutral-900"
             >
               <option value="">None (inline / inherit)</option>
-              {(blockTokenSets ?? []).map((s) => (
+              {pickableTokenSets(blockTokenSets ?? []).map((s) => (
                 <option key={s.key} value={s.key}>{s.name || s.key}</option>
               ))}
             </select>
