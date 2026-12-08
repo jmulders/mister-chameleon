@@ -87,9 +87,9 @@ export function EffectsEditor({
       )}
 
       <section>
-        <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Default effects</h4>
+        <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Effects for all blocks</h4>
         <p style={{ fontSize: 12, color: "#6b7280", margin: "0 0 10px" }}>
-          Applied to every block that has no effect of its own. A block or a named set below can still override this.
+          For every block without an effect of its own or of its type. A block can still get a named set below.
         </p>
         <EffectListEditor value={defaults} onChange={setDefaults} onPendingChange={setPendingDefault} />
 
@@ -122,9 +122,9 @@ export function EffectsEditor({
       </section>
 
       <section>
-        <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Effect sets (library)</h4>
+        <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Named effect sets</h4>
         <p style={{ fontSize: 12, color: "#6b7280", margin: "0 0 10px" }}>
-          Reusable named sets. Assign one to a block by name to give it a specific set of effects.
+          A set of effects you give to one block by its name, in the page builder or the block editor.
         </p>
 
         {effectSets.length > 0 && (

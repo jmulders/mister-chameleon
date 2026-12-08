@@ -105,7 +105,7 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
     startTransition(async () => {
       const r = await saveDefaultTokensAction(tenantId, tokens);
       if (r.ok) {
-        setMsg({ text: "Saved ✓. Applied site-wide to every block.", ok: true });
+        setMsg({ text: "Saved. Every block uses these values now.", ok: true });
         router.refresh();
       } else {
         setMsg({ text: r.errors.join(" "), ok: false });
@@ -114,82 +114,50 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
   }
 
   const fieldCount = Object.keys(tokens).length;
-  const sampleTokens = Object.entries(tokens).slice(0, 6);
+  const dirty      = stableJson(tokens) !== stableJson((initialTokens ?? {}) as Record<string, string>);
 
   return (
     <div>
-      {/* Currently applied — what site tokens are set right now, with the
-          existing Clear all action reused for one-click removal. */}
-      <div style={{
-        marginBottom: "1rem", padding: "0.85rem 1rem", borderRadius: "0.625rem",
-        border: "1px solid #e5e7eb", background: "#fff",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: "0.75rem", flexWrap: "wrap" }}>
-          <span style={{ fontSize: "0.6875rem", fontWeight: 700, letterSpacing: ".05em", textTransform: "uppercase", color: "#94a3b8" }}>
-            Currently applied
-          </span>
-          <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "#374151" }}>
-            {fieldCount > 0 ? `${fieldCount} site design token${fieldCount === 1 ? "" : "s"}` : "No site tokens set"}
-          </span>
-          <div style={{ flex: 1 }} />
-          {fieldCount > 0 && (
-            <button type="button" onClick={clearAll} style={btnStyle("danger")}>Clear all</button>
-          )}
-        </div>
-        {sampleTokens.length > 0 && (
-          <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: 8 }}>
-            {sampleTokens.map(([k, v]) => (
-              <span key={k} style={{
-                display: "inline-flex", alignItems: "center", gap: 6, fontSize: "0.6875rem",
-                padding: "2px 8px", borderRadius: 999, border: "1px solid #e5e7eb", background: "#f9fafb", color: "#4b5563",
-                fontFamily: "ui-monospace, monospace",
-              }}>
-                {isColorish(v) && (
-                  <span aria-hidden style={{ width: 10, height: 10, borderRadius: 3, background: v, border: "1px solid rgba(0,0,0,.1)" }} />
-                )}
-                {k}: {v}
-              </span>
-            ))}
-            {fieldCount > sampleTokens.length && (
-              <span style={{ fontSize: "0.6875rem", color: "#94a3b8", alignSelf: "center" }}>
-                +{fieldCount - sampleTokens.length} more
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-
-      {/* Toolbar */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "1rem", alignItems: "center" }}>
-        <button type="button" onClick={loadExample} style={btnStyle("ghost")}>Load tokens into editor</button>
-        {tokenSets && tokenSets.length > 0 && (
-          <select
-            defaultValue=""
-            onChange={(e) => { if (e.target.value) startFromSet(e.target.value); e.currentTarget.value = ""; }}
-            style={{ ...inputStyle, width: "auto" }}
-            title="Start from an existing token set"
-          >
-            <option value="">Start from a token set…</option>
-            {tokenSets.map((s) => <option key={s.key} value={s.key}>{s.name || s.key}</option>)}
-          </select>
-        )}
-        <button
-          type="button"
-          onClick={() => { setJsonText(JSON.stringify(tokens, null, 2)); setShowJson((v) => !v); }}
-          style={btnStyle("ghost")}
-        >
-          {showJson ? "Hide JSON" : "Import / export JSON"}
-        </button>
-        <label style={{ ...btnStyle("ghost"), display: "inline-flex", alignItems: "center" }}>
-          Import block tokens (flat JSON)
-          <input type="file" accept="application/json,.json" style={{ display: "none" }}
-            onChange={(e) => { importFromFile(e.target.files?.[0]); e.currentTarget.value = ""; }} />
-        </label>
-        <button type="button" onClick={clearAll} style={btnStyle("danger")}>Clear all</button>
+      {/* One bar: how much is set, unsaved changes, Save, and everything else
+          (example, start from a set, JSON, clear) in one menu. */}
+      <div style={{ display: "flex", flexWrap: "wrap", gap: "0.5rem", marginBottom: "0.75rem", alignItems: "center" }}>
+        <span style={{ fontSize: "0.8125rem", fontWeight: 600, color: "#374151" }}>
+          {fieldCount > 0 ? `${fieldCount} value${fieldCount === 1 ? "" : "s"} set` : "Nothing set: every block follows the theme"}
+        </span>
+        {dirty && <span data-testid="tokens-dirty" style={{ fontSize: "0.75rem", color: "#b45309", fontWeight: 600 }}>Unsaved changes</span>}
         <div style={{ flex: 1 }} />
-        <span style={{ fontSize: "0.75rem", color: "#6b7280" }}>{fieldCount} token{fieldCount === 1 ? "" : "s"} set</span>
+        <details style={{ position: "relative" }}>
+          <summary style={{ ...btnStyle("ghost"), listStyle: "none", display: "inline-block" }}>More ▾</summary>
+          <div style={{
+            position: "absolute", right: 0, zIndex: 20, marginTop: 4, minWidth: 240, padding: 6, borderRadius: 8,
+            border: "1px solid #e5e7eb", background: "#fff", boxShadow: "0 8px 24px rgba(0,0,0,.08)",
+            display: "flex", flexDirection: "column", gap: 4,
+          }}>
+            <button type="button" onClick={loadExample} style={menuItem}>Load the example (Aurora Purple Gold)</button>
+            {tokenSets && tokenSets.length > 0 && (
+              <select
+                defaultValue=""
+                onChange={(e) => { if (e.target.value) startFromSet(e.target.value); e.currentTarget.value = ""; }}
+                style={{ ...inputStyle, fontSize: "0.75rem" }}
+                title="Start from an existing variation"
+              >
+                <option value="">Start from a variation…</option>
+                {tokenSets.map((s) => <option key={s.key} value={s.key}>{s.name || s.key}</option>)}
+              </select>
+            )}
+            <button type="button" onClick={() => { setJsonText(JSON.stringify(tokens, null, 2)); setShowJson((v) => !v); }} style={menuItem}>
+              {showJson ? "Hide JSON" : "Import or export as JSON"}
+            </button>
+            <label style={{ ...menuItem, display: "block" }}>
+              Import a JSON file
+              <input type="file" accept="application/json,.json" style={{ display: "none" }}
+                onChange={(e) => { importFromFile(e.target.files?.[0]); e.currentTarget.value = ""; }} />
+            </label>
+            {fieldCount > 0 && <button type="button" onClick={clearAll} style={{ ...menuItem, color: "#b91c1c" }}>Clear all values</button>}
+          </div>
+        </details>
         <button type="button" onClick={save} disabled={pending} style={btnStyle("save", pending)}>
-          {pending ? "Saving…" : "Save site tokens"}
+          {pending ? "Saving…" : "Save"}
         </button>
       </div>
 
@@ -199,34 +167,13 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
         </p>
       )}
 
-      {/* Explainer */}
-      <div style={{
-        marginBottom: "1rem", padding: "0.75rem 1rem", borderRadius: "0.5rem",
-        border: "1px solid #dcfce7", background: "#f0fdf4", fontSize: "0.8125rem", color: "#166534",
-      }}>
-        <strong>This is your central design system.</strong> Whatever you set here is applied to{" "}
-        <strong>every component automatically</strong>, with no need to configure blocks individually.
-        Only when a specific block needs to differ do you assign a <em>Block token set</em> (below),
-        which overrides these defaults for that one block.
-      </div>
-
-      {/* Format note: flat block tokens here vs a grouped theme preset elsewhere */}
-      <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0 0 1rem", lineHeight: 1.5 }}>
-        These are flat, block-level tokens (<code style={{ fontFamily: "ui-monospace, monospace" }}>{"{ \"primary\": \"#...\", ... }"}</code>)
-        that set the default look of every block. For a full theme preset (a{" "}
-        <code style={{ fontFamily: "ui-monospace, monospace" }}>theme</code> plus grouped{" "}
-        <code style={{ fontFamily: "ui-monospace, monospace" }}>color</code> /{" "}
-        <code style={{ fontFamily: "ui-monospace, monospace" }}>typography</code> and header/footer chrome),
-        use the Customize tab (Import theme preset or Token sets).
-      </p>
-
       {/* JSON panel */}
       {showJson && (
         <div style={{ marginBottom: "1rem" }}>
           <div style={{ fontSize: "0.75rem", color: "#6b7280", marginBottom: "0.4rem" }}>
-            Expects a single flat tokens object, for example{" "}
+            One flat object, for example{" "}
             <code style={{ fontFamily: "ui-monospace, monospace" }}>{"{ \"primary\": \"#6d28d9\", \"fontBody\": \"Inter\" }"}</code>.
-            Block token sets (an array) go in Block token sets below; a full theme preset goes on the Customize tab.
+            Variations for single blocks (a list) go in part 2; a full theme preset goes on the Customize tab.
           </div>
           <textarea
             value={jsonText}
@@ -241,44 +188,74 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
         </div>
       )}
 
-      {/* Token fields — grouped */}
-      <div style={{ border: "1px solid #e5e7eb", borderRadius: "0.625rem", padding: "0.5rem 1rem 1rem" }}>
-        {BLOCK_TOKEN_GROUPS.map((group) => (
-          <div key={group.title} style={{ marginTop: "0.75rem" }}>
-            <p style={{ ...labelText, margin: "0.5rem 0 0.375rem", color: "#9ca3af" }}>{group.title}</p>
-            <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: "0.625rem" }}>
-              {group.fields.map((f) => {
-                const raw = tokens[f.key] ?? "";
-                return (
-                  <label key={f.key} style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-                    <span style={{ fontSize: "0.6875rem", color: "#6b7280" }}>{f.label}</span>
-                    {f.kind === "surface" ? (
-                      <select value={raw} onChange={(e) => updateToken(f.key, e.target.value)} style={inputStyle}>
-                        {SURFACE_OPTIONS.map((o) => <option key={o} value={o}>{o === "" ? ": none: " : o}</option>)}
-                      </select>
-                    ) : f.kind === "color" ? (
-                      <div style={{ display: "flex", gap: "0.375rem", alignItems: "center" }}>
-                        <input type="color" value={isColorish(raw) ? raw : "#ffffff"}
-                          onChange={(e) => updateToken(f.key, e.target.value)}
-                          style={{ width: "34px", height: "30px", padding: 0, border: "1px solid #d1d5db", borderRadius: "4px", cursor: "pointer", flexShrink: 0 }} />
+      {/* Token fields, one fold per group. The groups people change most are
+          open; a group with values shows how many. */}
+      <div style={{ border: "1px solid #e5e7eb", borderRadius: "0.625rem" }}>
+        {BLOCK_TOKEN_GROUPS.map((group, gi) => {
+          const setCount = group.fields.filter((f) => (tokens[f.key] ?? "") !== "").length;
+          return (
+            <details
+              key={group.title}
+              open={OPEN_GROUPS.has(group.title.toLowerCase())}
+              style={{ borderTop: gi === 0 ? "none" : "1px solid #f3f4f6", padding: "0.625rem 1rem" }}
+            >
+              <summary style={{ cursor: "pointer", display: "flex", alignItems: "center", gap: 8, listStyle: "none" }}>
+                <span style={{ ...labelText, color: "#374151" }}>{group.title}</span>
+                <span style={{ fontSize: "0.6875rem", color: setCount > 0 ? "#4338ca" : "#9ca3af" }}>
+                  {setCount > 0 ? `${setCount} of ${group.fields.length} set` : `${group.fields.length} fields`}
+                </span>
+                {group.fields.filter((f) => f.kind === "color" && isColorish(tokens[f.key] ?? "")).slice(0, 6).map((f) => (
+                  <span key={f.key} aria-hidden style={{ width: 12, height: 12, borderRadius: 3, background: tokens[f.key], border: "1px solid rgba(0,0,0,.1)" }} />
+                ))}
+              </summary>
+              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: "0.625rem", marginTop: "0.625rem" }}>
+                {group.fields.map((f) => {
+                  const raw = tokens[f.key] ?? "";
+                  return (
+                    <label key={f.key} style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+                      <span style={{ fontSize: "0.6875rem", color: "#6b7280" }}>{f.label}</span>
+                      {f.kind === "surface" ? (
+                        <select value={raw} onChange={(e) => updateToken(f.key, e.target.value)} style={inputStyle}>
+                          {SURFACE_OPTIONS.map((o) => <option key={o} value={o}>{o === "" ? "Follow the theme" : o}</option>)}
+                        </select>
+                      ) : f.kind === "color" ? (
+                        <div style={{ display: "flex", gap: "0.375rem", alignItems: "center" }}>
+                          <input type="color" value={isColorish(raw) ? raw : "#ffffff"}
+                            onChange={(e) => updateToken(f.key, e.target.value)}
+                            aria-label={`${f.label} colour`}
+                            style={{ width: "34px", height: "30px", padding: 0, border: "1px solid #d1d5db", borderRadius: "4px", cursor: "pointer", flexShrink: 0 }} />
+                          <input value={raw} onChange={(e) => updateToken(f.key, e.target.value)}
+                            placeholder="theme"
+                            style={{ ...inputStyle, fontFamily: "ui-monospace, monospace" }} />
+                        </div>
+                      ) : (
                         <input value={raw} onChange={(e) => updateToken(f.key, e.target.value)}
-                          placeholder="#111827 / rgba(…)"
-                          style={{ ...inputStyle, fontFamily: "ui-monospace, monospace" }} />
-                      </div>
-                    ) : (
-                      <input value={raw} onChange={(e) => updateToken(f.key, e.target.value)}
-                        placeholder={f.placeholder ?? ""} style={inputStyle} />
-                    )}
-                  </label>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+                          placeholder={f.placeholder ?? "theme"} style={inputStyle} />
+                      )}
+                    </label>
+                  );
+                })}
+              </div>
+            </details>
+          );
+        })}
       </div>
     </div>
   );
 }
+
+/** Key order does not count as a change. */
+function stableJson(o: Record<string, string>): string {
+  return JSON.stringify(Object.keys(o).sort().map((k) => [k, o[k]]));
+}
+
+/** Groups open on arrival: the ones people change most. */
+const OPEN_GROUPS = new Set(["primary / accent", "text", "buttons"]);
+
+const menuItem: React.CSSProperties = {
+  textAlign: "left", fontSize: "0.75rem", padding: "0.4rem 0.5rem", borderRadius: 6,
+  border: 0, background: "transparent", color: "#374151", cursor: "pointer",
+};
 
 // ── Inline styles ───────────────────────────────────────────────────────────────
 
