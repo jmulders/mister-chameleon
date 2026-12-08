@@ -694,6 +694,54 @@ function SimpleDropdownPanel({
   );
 }
 
+/**
+ * A panel under the header bar: no frame (the bar above is its edge), square
+ * where it meets the bar, rounded at the bottom, and a shadow to lift it off
+ * the page. `!border-0` beats the border in the style's panel class.
+ */
+const UNDER_HEADER = cn(
+  "!border-0 rounded-b-xl rounded-t-none shadow-xl overflow-visible",
+  "before:absolute before:inset-x-0 before:bottom-full before:h-[var(--mega-bridge,0px)] before:content-['']",
+);
+
+// ── Under the header bar ──────────────────────────────────────────────────────
+//
+// A mega panel spans the header's content width and hangs straight under the
+// header bar, the way mega menus usually open, instead of dropping from the
+// item with a frame around it (Frissel feedback, 8 Dec 2026). The panel stays
+// a child of the item (so hover and focus keep working) and is moved into
+// place before paint. An invisible strip on top of the panel covers the gap
+// between the item and the bottom of the bar, so the cursor can travel down
+// without closing it.
+
+function useUnderHeader(panelRef: React.RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const place = () => {
+      const el = panelRef.current;
+      if (!el) return;
+      el.style.transform = "";
+      const header = el.closest("header");
+      // The header's content container (Container: mx-auto, max width), else the viewport.
+      const container = (el.parentElement?.closest(".mx-auto") as HTMLElement | null) ?? null;
+      const vw = document.documentElement.clientWidth;
+      const box = container?.getBoundingClientRect();
+      const width = Math.min(box ? box.width : vw - 32, vw - 16);
+      // Centred on the container (or the viewport), also when the width is capped.
+      const left = box ? box.left + (box.width - width) / 2 : (vw - width) / 2;
+      el.style.width = `${width}px`;
+      const rect = el.getBoundingClientRect();
+      const dy = header ? Math.max(0, header.getBoundingClientRect().bottom - rect.top) : 0;
+      el.style.transform = `translate(${left - rect.left}px, ${dy}px)`;
+      // An invisible strip above the panel (its ::before) covers the gap to the item.
+      el.style.setProperty("--mega-bridge", `${dy + 4}px`);
+    };
+    place();
+    // A resized window moves the header container: place the panel again.
+    window.addEventListener("resize", place);
+    return () => window.removeEventListener("resize", place);
+  });
+}
+
 // ── Mega panel ────────────────────────────────────────────────────────────────
 
 function MegaPanel({
@@ -708,15 +756,7 @@ function MegaPanel({
   megaStyle: MegaMenuStyle;
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-
-  useLayoutEffect(() => {
-    const el = panelRef.current;
-    if (!el) return;
-    el.style.transform = "";
-    const rect     = el.getBoundingClientRect();
-    const overflow = rect.right - (window.innerWidth - 8);
-    if (overflow > 0) el.style.transform = `translateX(${-overflow}px)`;
-  });
+  useUnderHeader(panelRef);
 
   const visibleColumns = megaMenu.columns.filter((c) => c.items.length > 0);
   const cta       = megaMenu.cta ?? null;
@@ -743,9 +783,9 @@ function MegaPanel({
       ref={panelRef}
       role="menu"
       className={cn(
-        "absolute left-0 top-full z-50 mt-px",
-        "rounded-xl",
+        "absolute left-0 top-full z-50",
         s.panel,
+        UNDER_HEADER,
         s.panelPadding,
       )}
       style={{ width: panelWidth }}
@@ -757,9 +797,8 @@ function MegaPanel({
 
           {visibleColumns.length > 0 && (
             <div
-              className={cn("grid", s.colGap)}
+              className={cn("grid flex-1", s.colGap)}
               style={{
-                width:               colsWidth,
                 gridTemplateColumns: `repeat(${visibleColumns.length}, 1fr)`,
               }}
             >
@@ -770,7 +809,7 @@ function MegaPanel({
                   s={s}
                   density={density}
                   megaStyle={megaStyle}
-                  showSeparator={(s.colSeparator as boolean) && idx > 0}
+                  showSeparator={false && idx > 0}
                 />
               ))}
             </div>
@@ -953,19 +992,7 @@ function LegacyChildrenPanel({
   density: "compact" | "comfortable";
 }) {
   const panelRef = useRef<HTMLDivElement>(null);
-
-  // Overflow correction — runs synchronously before paint so there's no flash.
-  // The panel is only mounted when the menu is open (conditional render in
-  // RichMegaItem), so [] runs exactly once per open: on the initial mount.
-  // If the panel's right edge would exceed the viewport, shift it left by the
-  // overflow amount so it stays fully visible.
-  useLayoutEffect(() => {
-    const el = panelRef.current;
-    if (!el) return;
-    const rect     = el.getBoundingClientRect();
-    const overflow = rect.right - (window.innerWidth - 8); // 8px breathing room
-    if (overflow > 0) el.style.transform = `translateX(${-overflow}px)`;
-  }, []);
+  useUnderHeader(panelRef);
 
   const children = item.children ?? [];
   if (children.length === 0) return null;
@@ -992,10 +1019,9 @@ function LegacyChildrenPanel({
       ref={panelRef}
       role="menu"
       className={cn(
-        "absolute left-0 top-full z-50 mt-px",
-        "max-w-[90vw] overflow-hidden rounded-xl",
+        "absolute left-0 top-full z-50 p-3",
         s.panel,
-        cta && "p-3",
+        UNDER_HEADER,
       )}
       style={{ width: panelW }}
     >
@@ -1003,11 +1029,8 @@ function LegacyChildrenPanel({
       {/* Columns row — with an optional CTA card on the left or right. */}
       <div className="flex items-stretch gap-3">
         {sideCta?.position === "left" && <MegaCta cta={sideCta} />}
-      {/* ── Feature columns — one per child, separated by hairline dividers ── */}
-      <div
-        className="flex flex-1 divide-x divide-[var(--nav-dropdown-border,var(--border))]"
-        style={{ width: childrenW }}
-      >
+      {/* ── Feature columns — one per child, as cards that light up on hover ── */}
+      <div className="flex flex-1 gap-1">
           {children.map((child) => (
             <Link
               key={child.id}
@@ -1016,7 +1039,8 @@ function LegacyChildrenPanel({
               target={child.openInNewTab ? "_blank" : undefined}
               rel={child.openInNewTab ? "noopener noreferrer" : undefined}
               className={cn(
-                "group flex flex-col gap-1.5 p-5 flex-1 min-w-0",
+                "group flex flex-col gap-1.5 p-4 flex-1 min-w-0 rounded-lg transition-colors duration-150",
+                "hover:bg-[var(--nav-dropdown-link-hover-bg,var(--primary-subtle))]",
                 "focus-visible:outline-2 focus-visible:outline-[var(--ring)] focus-visible:outline-offset-1",
               )}
             >
