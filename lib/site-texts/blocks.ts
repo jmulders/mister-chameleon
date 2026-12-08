@@ -79,6 +79,8 @@ export type BlockTexts = {
   address:  string;
   email:    string;
   phone:    string;
+  /** Opening hours in the contact block (not the hours of a vacancy). */
+  openingHours: string;
 
   // ── Product detail ─────────────────────────────────────────────────────────
   productImagePlaceholder: (title: string) => string;
@@ -192,6 +194,7 @@ export const BLOCK_TEXTS: SiteTexts<BlockTexts> = {
     address:  "Address",
     email:    "Email",
     phone:    "Phone",
+    openingHours: "Hours",
 
     productImagePlaceholder: (title) => `${title} product image placeholder`,
     productImageN:           (title, n) => `${title} image ${n}`,
@@ -307,6 +310,7 @@ export const BLOCK_TEXTS: SiteTexts<BlockTexts> = {
     address:  "Adres",
     email:    "E-mail",
     phone:    "Telefoon",
+    openingHours: "Openingstijden",
 
     productImagePlaceholder: (title) => `Geen productfoto van ${title}`,
     productImageN:           (title, n) => `${title}, foto ${n}`,
