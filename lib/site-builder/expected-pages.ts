@@ -28,6 +28,17 @@ export function expectedPageSlugs(templates: readonly string[], siteType: string
   return slugs;
 }
 
+/** Statamic slugs for sitemap paths: the last segment, "/" becomes "home". */
+export function sitemapSlugs(paths: readonly string[]): string[] {
+  const out: string[] = [];
+  for (const p of paths) {
+    const seg = p.split("/").filter(Boolean).pop() ?? "";
+    const slug = seg === "" ? "home" : seg;
+    if (!out.includes(slug)) out.push(slug);
+  }
+  return out;
+}
+
 export function missingPageSlugs(expected: readonly string[], present: readonly string[]): string[] {
   const have = new Set(present.map((s) => s.toLowerCase()));
   return expected.filter((s) => !have.has(s.toLowerCase()));

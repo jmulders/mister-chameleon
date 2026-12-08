@@ -26,7 +26,7 @@ import { QuickSiteInit } from "@/components/admin/QuickSiteInit";
 import { DEMO_DOMAIN_SUFFIX, demoNaming, provisioningSlug, rolloutReuseConflict } from "@/lib/provisioning/cms-provisioner";
 import { getPackageDefinition } from "@/tenant/packages";
 import { dnsPointsAtVercel } from "@/lib/dns-points-at-vercel";
-import { expectedPageSlugs, missingPageSlugs } from "@/lib/site-builder/expected-pages";
+import { missingPageSlugs } from "@/lib/site-builder/expected-pages";
 import { listStatamicPageSlugs } from "@/lib/statamic/list-page-slugs";
 import { probeCmsWrite, type CmsWriteState } from "@/lib/statamic/cms-write-ready";
 import Link                      from "next/link";
@@ -129,11 +129,18 @@ export default async function TenantSetupPage({
   let pageCheck: { expected: string[]; missing: string[]; reachable: boolean } | null = null;
   const cmsBase = tenant.cms?.statamicBaseUrl ?? null;
   if (showDeployPanel && cmsBase && tenant.siteInitializedAt) {
-    const expected = expectedPageSlugs(tenant.selectedTemplates ?? [], tenant.siteType ?? "corporate");
+    // Check the pages the last build actually wrote. A site built another way
+    // (by hand in the CMS repo, or before this was recorded) has no list: then
+    // the CMS only needs to have pages. Deriving the list from the templates
+    // flagged frissel's Dutch pages as "about, news, jobs missing".
     const present  = await listStatamicPageSlugs(cmsBase);
+    const recorded = tenant.siteInitializedSlugs;
+    const expected = recorded && recorded.length > 0 ? [...recorded] : [];
     pageCheck = present === null
       ? { expected, missing: [], reachable: false }
-      : { expected, missing: missingPageSlugs(expected, present), reachable: true };
+      : expected.length > 0
+        ? { expected, missing: missingPageSlugs(expected, present), reachable: true }
+        : { expected: present, missing: present.length > 0 ? [] : ["home"], reachable: true };
   }
 
   let packageLabel: string = tenant.packageKey;

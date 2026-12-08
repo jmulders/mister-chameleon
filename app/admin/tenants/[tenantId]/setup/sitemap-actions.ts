@@ -14,6 +14,7 @@
 "use server";
 
 import { revalidatePath }        from "next/cache";
+import { sitemapSlugs } from "@/lib/site-builder/expected-pages";
 import { requireTenantAction }   from "@/lib/admin-auth/action-guard";
 import { rethrowNextInternal }   from "@/lib/server-action-guard";
 import { getTenantById, saveTenant } from "@/tenant/server";
@@ -144,6 +145,9 @@ export async function sitemapAction(
       ...tenant,
       ...(sitemap.modules.length ? { selectedModules: modules } : {}),
       siteInitializedAt: tenant.siteInitializedAt ?? new Date().toISOString(),
+      // The pages this sitemap wrote (last path segment = Statamic slug), so
+      // step 4 no longer checks the template pages of an earlier Initialize run.
+      siteInitializedSlugs: sitemapSlugs(sitemap.pages.map((p) => p.path)),
     });
     steps.push({
       label: sitemap.modules.length ? "Add functionality modules, mark the site initialised" : "Mark the site initialised",

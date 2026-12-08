@@ -2880,6 +2880,14 @@ export interface TenantSettings {
   readonly siteInitializedAt?: string;
 
   /**
+   * Slugs of the pages the last Initialize site or sitemap build wrote to the
+   * CMS. Setup step 4 checks that these are in the CMS. Absent for sites built
+   * another way (for example by hand in the CMS repo): step 4 then only checks
+   * that the CMS has pages at all.
+   */
+  readonly siteInitializedSlugs?: readonly string[];
+
+  /**
    * The site archetype chosen during initialization.
    *
    * Acts as a starter preset that drives the recommended template selection —
