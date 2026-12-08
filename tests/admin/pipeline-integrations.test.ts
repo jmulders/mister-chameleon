@@ -139,3 +139,28 @@ describe("webhook rule edit", () => {
     assert.match(src, /input\.enabled \?\? existing\?\.enabled \?\? true/);
   });
 });
+
+describe("address stages on the Pipeline page", () => {
+  it("are in the registry, sequential, after CBS", async () => {
+    const { PIPELINE_STAGE_REGISTRY } = await import("../../lib/enrichment/pipeline-stage-registry.ts");
+    const byKey = new Map(PIPELINE_STAGE_REGISTRY.map((s) => [s.key, s]));
+    for (const [key, pos] of [["bag-location", 4], ["netbeheer-energy", 5], ["eponline-label", 6]] as const) {
+      assert.equal(byKey.get(key)?.wave, "sequential", key);
+      assert.equal(byKey.get(key)?.defaultPosition, pos, key);
+    }
+    assert.equal(byKey.get("cbs-location")?.defaultPosition, 3);
+  });
+
+  it("follow the platform key or data without a row, as the runtime does", async () => {
+    const { addressStageFlags } = await import("../../lib/enrichment/stage-fallbacks.ts");
+    const flags = addressStageFlags({ BAG_API_KEY: "x", NETBEHEER_ENERGY_ENABLED: "", EPONLINE_API_KEY: " " });
+    const p = { ...platform, ...flags };
+    assert.equal(stageFallback("bag-location", T({}), p), true);
+    assert.equal(stageFallback("netbeheer-energy", T({}), p), false);
+    assert.equal(stageFallback("eponline-label", T({}), p), false);
+    const rt = read("lib/enrichment/tenant-staged-enrichers.ts");
+    assert.match(rt, /pipelineEnabled\("bag-location", addressFlags\.bagLocation \?\? false\)/);
+    assert.match(rt, /pipelineEnabled\("eponline-label", addressFlags\.epOnlineLabel \?\? false\)/);
+    assert.match(read("app/admin/tenants/[tenantId]/integrations/pipeline/actions.ts"), /\.\.\.addressStageFlags\(process\.env\)/);
+  });
+});

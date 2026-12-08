@@ -219,6 +219,47 @@ export const PIPELINE_STAGE_REGISTRY: PipelineStageDefinition[] = [
     outputSummary:        "locationAreaCode, locationUrbanityClass, locationIncomeBand, locationBusinessShare",
     dependsOn:            ["maxmind", "ipinfo"],
   },
+
+  // ── Address stages: only run on a postcode + house number typed in a form ──
+  // On by default once the platform has their key or data (see
+  // lib/enrichment/stage-fallbacks.ts); this is the per-tenant off switch the
+  // runtime always honoured but the page never offered.
+  {
+    key:                  "bag-location",
+    label:                "Address (BAG)",
+    description:          "Looks up the building behind a postcode and house number a visitor typed in a form: building year, use and floor area. Only runs on form addresses; NL only.",
+    wave:                 "sequential",
+    defaultPosition:      4,
+    requiresCredentials:  true,
+    defaultEnabled:       true,
+    icon:                 "🏠",
+    outputSummary:        "locationBuildingYear, locationBuildingUse, locationBuildingAreaM2",
+    dependsOn:            [],
+  },
+  {
+    key:                  "netbeheer-energy",
+    label:                "Energy use (postcode)",
+    description:          "Adds average gas and electricity use, solar and smart-meter share for the postcode a visitor typed in a form, from the grid operators' open data. Needs the data loaded on the platform.",
+    wave:                 "sequential",
+    defaultPosition:      5,
+    requiresCredentials:  true,
+    defaultEnabled:       true,
+    icon:                 "⚡",
+    outputSummary:        "locationPc6AvgGasM3, locationPc6AvgElkKwh, locationPc6SolarPct, locationPc6SmartMeterPct",
+    dependsOn:            [],
+  },
+  {
+    key:                  "eponline-label",
+    label:                "Energy label (EP-Online)",
+    description:          "Looks up the registered energy label of the address a visitor typed in a form. Each new address is a paid lookup (enrichment credits). The raw label is only shown to visitors when the licence setting allows it.",
+    wave:                 "sequential",
+    defaultPosition:      6,
+    requiresCredentials:  true,
+    defaultEnabled:       true,
+    icon:                 "🏷",
+    outputSummary:        "locationEnergyLabelBand, locationEnergyIndex, locationBuildingEnergyDemand",
+    dependsOn:            [],
+  },
 ];
 
 /** Map for O(1) lookup by key. */

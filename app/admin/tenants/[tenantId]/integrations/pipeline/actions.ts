@@ -27,7 +27,7 @@ import {
   firstPartyCompanyFlags,
 } from "@/platform/platform-store";
 import { getTenantById } from "@/tenant/server";
-import { stageFallback, pipelineRowsToKeep, type PlatformStageFlags } from "@/lib/enrichment/stage-fallbacks";
+import { stageFallback, pipelineRowsToKeep, addressStageFlags, type PlatformStageFlags } from "@/lib/enrichment/stage-fallbacks";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 
 // ── First-party company-DB ToS toggles ────────────────────────────────────────
@@ -52,7 +52,7 @@ export interface PipelineStageRow {
 
 export interface PipelineConfig {
   tenantId: string;
-  /** All 9 configurable stages, sorted by (wave, position). */
+  /** All configurable stages from the registry, sorted by (wave, position). */
   stages:   PipelineStageRow[];
   /** True when at least one stage has its own row; false when every stage follows Integrations. */
   fromDb:   boolean;
@@ -185,6 +185,7 @@ async function loadStageFallback(tenantId: string): Promise<(stageKey: string) =
     reverseGeo:  flag(platform.reverseGeocode),
     weather:     flag(platform.weather),
     cbsLocation: flag(platform.cbsLocation),
+    ...addressStageFlags(process.env),
   };
   return (stageKey) => stageFallback(stageKey, tenant, platformFlags);
 }

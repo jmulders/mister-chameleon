@@ -33,6 +33,22 @@ export interface PlatformStageFlags {
   reverseGeo:  boolean;
   weather:     boolean;
   cbsLocation: boolean;
+  /** Address stages: on when the platform has their key or data (env). */
+  bagLocation?:     boolean;
+  netbeheerEnergy?: boolean;
+  epOnlineLabel?:   boolean;
+}
+
+/**
+ * The address stages' platform switch, read from the environment exactly as
+ * the runtime chain does (lib/enrichment/tenant-staged-enrichers.ts).
+ */
+export function addressStageFlags(env: Readonly<Record<string, string | undefined>>): Pick<PlatformStageFlags, "bagLocation" | "netbeheerEnergy" | "epOnlineLabel"> {
+  return {
+    bagLocation:     Boolean(env.BAG_API_KEY?.trim()),
+    netbeheerEnergy: Boolean(env.NETBEHEER_ENERGY_ENABLED?.trim()),
+    epOnlineLabel:   Boolean(env.EPONLINE_API_KEY?.trim()),
+  };
 }
 
 /**
@@ -51,6 +67,9 @@ export function stageFallback(
     case "reverse-geo":  return platform.reverseGeo;
     case "weather":      return platform.weather;
     case "cbs-location": return platform.cbsLocation;
+    case "bag-location":     return platform.bagLocation ?? false;
+    case "netbeheer-energy": return platform.netbeheerEnergy ?? false;
+    case "eponline-label":   return platform.epOnlineLabel ?? false;
     default:             return true;
   }
 }
