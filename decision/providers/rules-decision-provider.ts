@@ -474,11 +474,14 @@ export class RulesDecisionProvider implements DecisionProvider {
       const ctx = input as RuleEvaluationContext;
 
       const matched = this.evaluateRules(ctx, rules, storedRuleMap, source);
+      // A "view as" preview is an operator looking, not a visitor: it counts no
+      // fires and sends no webhooks.
+      const preview = Boolean(ctx.viewAsRuleId);
 
       // Tag-only rules that matched in phase A count as fired: they did their
       // work (the context write) even though they never pick a variant. This is
       // the meet-eerst counter of spec §9. Same gates as the winner's record.
-      if (this._tenantId && !ctx.isBot && this.lastTagRuleIds.length > 0) {
+      if (this._tenantId && !ctx.isBot && !preview && this.lastTagRuleIds.length > 0) {
         const tid = this._tenantId;
         for (const tagRuleId of this.lastTagRuleIds) {
           void import("@/lib/observability/rule-fire-store")
@@ -494,7 +497,7 @@ export class RulesDecisionProvider implements DecisionProvider {
       // variant. Fire-and-forget, fail-open, same gates as the rule-fire
       // diagnostic (real request, tenant, non-bot). Their matches are also
       // recorded in the rule-fire stats, since they genuinely fired.
-      if (this._tenantId && !ctx.isBot && webhookRules.length > 0) {
+      if (this._tenantId && !ctx.isBot && !preview && webhookRules.length > 0) {
         const tid = this._tenantId;
         for (const whRule of webhookRules) {
           if (whRule.enabled === false) continue;
@@ -526,7 +529,7 @@ export class RulesDecisionProvider implements DecisionProvider {
         // imported so the pure engine (and benchmarks) stay decoupled from the DB.
         // Bots (UA-bot OR cloud IP, i.e. ctx.isBot) are excluded so they never
         // pollute the rule-fire measurement (spec §6).
-        if (this._tenantId && !ctx.isBot) {
+        if (this._tenantId && !ctx.isBot && !preview) {
           const tid = this._tenantId;
           void import("@/lib/observability/rule-fire-store")
             .then((m) => m.recordRuleFire(tid, matched.id))
@@ -718,6 +721,15 @@ export class RulesDecisionProvider implements DecisionProvider {
     // writes of HIGHER-priority rules only, which is also what decided whether
     // its own writes were applied.
     const phaseAVerdicts = this.applyContextWrites(ctx, rules, storedRuleMap);
+
+    // ── "View as" preview from the admin ───────────────────────────────────────
+    // The operator asked to see the page as this rule's audience: serve it as if
+    // it matched, even when it is switched off (its texts are what is checked).
+    // Only a scenario cookie sets this, so real visitors never get here.
+    if (ctx.viewAsRuleId) {
+      const forced = rules.find((r) => r.id === ctx.viewAsRuleId && r.tagOnly !== true);
+      if (forced) return forced;
+    }
 
     // ── Phase B: variant selection (first-match-by-priority) ───────────────────
     for (const rule of rules) {

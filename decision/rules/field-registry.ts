@@ -68,6 +68,11 @@ export type RuleEvaluationContext = DecisionInput & {
   pathname?:    string | null;
   /** Active tenant identifier. */
   tenantId?:    string | null;
+  /**
+   * "View as" preview (scenario cookie `_viewAsRule`): the variant pass serves
+   * this rule as if it matched. Not a rule field. Absent for real visitors.
+   */
+  viewAsRuleId?: string | null;
   /** Page type key, e.g. "landing", "article", "listing". */
   pageType?:    string | null;
   /** Active page-template key, e.g. "standard-landing". */

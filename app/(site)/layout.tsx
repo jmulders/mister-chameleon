@@ -63,6 +63,7 @@ import { Header, Footer } from "@/components/layout";
 import { PreviewBar } from "@/components/preview/PreviewBar";
 import { StatamicPreviewWatcher } from "@/components/preview/StatamicPreviewWatcher";
 import { ScenarioControlMount } from "@/components/scenario/ScenarioControlMount";
+import { ViewAsBar } from "@/components/scenario/ViewAsBar";
 import type { TenantScenarioPanelSettings, TenantScenarioPreset, TenantScenarioOverride } from "@/tenant/types";
 import { CartProvider } from "@/lib/cart/cart-context";
 import { PageTracker } from "@/components/tracking/PageTracker";
@@ -239,6 +240,8 @@ export default async function SiteLayout({
         Zero-cost for regular visitors.
       */}
       <StatamicPreviewWatcher />
+      {/* "View as" from the admin: says which rule is shown, and stops it. */}
+      <ViewAsBar />
       {/*
         ScenarioControlPanel — floating operator/demo console.
         Mounted only when the tenant enabled it (debug.showScenarioControl). Once

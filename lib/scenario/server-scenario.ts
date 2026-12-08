@@ -133,6 +133,12 @@ export function parseScenarioCookie(cookieHeader: string | null | undefined): Sc
  * same parser as the pipeline, so "the override was applied" and "the write was
  * skipped" cannot disagree about a cookie.
  */
+/** The rule id of a "view as" preview, or null. Ids are short slugs. */
+export function viewAsRuleOf(overrides: ScenarioOverrides | null | undefined): string | null {
+  const id = overrides?._viewAsRule;
+  return typeof id === "string" && /^[\w.:-]{1,120}$/.test(id) ? id : null;
+}
+
 export function isScenarioRequest(cookieHeader: string | null | undefined): boolean {
   return parseScenarioCookie(cookieHeader) !== null;
 }
@@ -187,6 +193,10 @@ export function applyScenarioToDecisionContext(
   ctx:       RuleEvaluationContext,
   overrides: ScenarioOverrides,
 ): RuleEvaluationContext {
+  // "View as" from the admin: carried on the context for the variant pass.
+  const viewAs = viewAsRuleOf(overrides);
+  if (viewAs) ctx = { ...ctx, viewAsRuleId: viewAs };
+
   // ── Fast-path detection ───────────────────────────────────────────────────
   const hasRequestOverrides =
     overrides.visitType   !== undefined ||

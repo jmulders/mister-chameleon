@@ -18,6 +18,44 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { AdaptiveBlockData } from "@/cms/types";
 import type { RuleUsageRef } from "@/lib/adaptive-blocks/rules-usage";
 import { buildPageAudienceMatrix, type MatrixAudience, type MatrixGroup, type MatrixPage } from "@/lib/adaptive-blocks/page-audience-matrix";
+import { viewAsHref } from "@/lib/scenario/view-as";
+
+/** Where "view as" links go: the site, and the path of each page by slug. */
+interface ViewAsTarget {
+  siteOrigin: string | null;
+  pagePaths:  Record<string, string>;
+}
+
+/** The path of a matrix page: its id is the slug, with "_" for "-". */
+function pagePath(id: string, pagePaths: Record<string, string>): string | null {
+  return pagePaths[id] ?? pagePaths[id.replace(/_/g, "-")] ?? null;
+}
+
+/**
+ * A link that opens the site as this audience sees it: as its first rule that
+ * is on (else its first rule) would show it. Null without a site or a rule.
+ */
+function viewAsLink(target: ViewAsTarget, audience: MatrixAudience, path: string | null): string | null {
+  const rule = audience.rules.find((r) => r.enabled) ?? audience.rules[0];
+  if (!target.siteOrigin || !rule || !path) return null;
+  return viewAsHref(target.siteOrigin, rule.ruleId, `${audience.label} (${rule.label})`, path);
+}
+
+function ViewAsLink({ href, title, hidden = false }: { href: string | null; title: string; hidden?: boolean }) {
+  if (!href) return null;
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noopener"
+      title={title}
+      aria-label={title}
+      className={`inline-flex h-5 min-w-5 items-center justify-center rounded text-[11px] leading-none text-neutral-400 hover:bg-indigo-50 hover:text-indigo-700 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-brand-400 ${hidden ? "opacity-0 group-hover/cell:opacity-100" : ""}`}
+    >
+      ↗
+    </a>
+  );
+}
 
 /** What the editor opens: a block, and the audience variant when one is meant. */
 export interface MatrixEditTarget {
@@ -78,7 +116,8 @@ function PageChips({ page, blocksByKey, onEdit }: {
 }
 
 /** The rules that pick one audience, shown above the grid when its heading is clicked. */
-function AudienceRules({ audience, windowDays, rulesHref, panelId, onClose }: {
+function AudienceRules({ audience, windowDays, rulesHref, panelId, onClose, siteOrigin }: {
+  siteOrigin: string | null;
   audience:   MatrixAudience;
   windowDays: number;
   rulesHref:  string;
@@ -119,6 +158,17 @@ function AudienceRules({ audience, windowDays, rulesHref, panelId, onClose }: {
               >
                 {r.label}
               </a>
+              {siteOrigin && (
+                <a
+                  href={viewAsHref(siteOrigin, r.ruleId, `${audience.label} (${r.label})`, "/")}
+                  target="_blank"
+                  rel="noopener"
+                  className="shrink-0 text-[10px] font-medium text-indigo-600 hover:underline"
+                  title={`Open the site as "${r.label}" shows it`}
+                >
+                  View ↗
+                </a>
+              )}
               {r.enabled ? (
                 r.picked !== null && (
                   <span className={`shrink-0 rounded px-1 text-[10px] font-semibold tabular-nums ${r.picked > 0 ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-700"}`}>
@@ -141,7 +191,8 @@ function AudienceRules({ audience, windowDays, rulesHref, panelId, onClose }: {
   );
 }
 
-function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initialAudience, onEdit }: {
+function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initialAudience, onEdit, viewAs }: {
+  viewAs:      ViewAsTarget;
   group:       MatrixGroup;
   index:       number;
   windowDays:  number;
@@ -192,6 +243,7 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initial
           windowDays={windowDays}
           rulesHref={rulesHref}
           panelId={panelId}
+          siteOrigin={viewAs.siteOrigin}
           onClose={() => setRuleAudience(null)}
         />
       )}
@@ -234,6 +286,34 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initial
             </tr>
           </thead>
           <tbody>
+            {Object.keys(group.home).length > 0 && (
+              <tr className="border-t border-neutral-100 bg-neutral-50/40 hover:bg-neutral-50/80" data-testid="matrix-home-row">
+                <th scope="row" className="sticky left-0 z-[1] bg-white px-3 py-1.5 text-left font-normal">
+                  <span className="whitespace-nowrap font-semibold text-neutral-800" title="The home page shows the blocks the rules for an audience pick themselves">Home</span>
+                </th>
+                {group.audiences.map((a) => {
+                  const list = group.home[a.key] ?? [];
+                  return (
+                    <td key={a.key} className={`group/cell border-l border-neutral-100 px-1 py-1.5 text-center ${colTint(a.key)}`}>
+                      <span className="inline-flex flex-col items-center gap-0.5">
+                        {list.map((c) => (
+                          <SlotChip
+                            key={c.blockKey}
+                            slot={c.slot}
+                            title={`Home · ${chipFor(c.slot).name} · ${c.blockKey} · edit the block for ${a.label}`}
+                            onClick={() => { const block = blocksByKey.get(c.blockKey); if (block) onEdit({ block }); }}
+                          />
+                        ))}
+                        {list.length === 0 && <span className="text-neutral-200">·</span>}
+                        {list.length > 0 && (
+                          <ViewAsLink hidden href={viewAsLink(viewAs, a, "/")} title={`Open the home page as ${a.label} sees it`} />
+                        )}
+                      </span>
+                    </td>
+                  );
+                })}
+              </tr>
+            )}
             {group.pages.map((page) => (
               <tr key={page.id} className="border-t border-neutral-100 hover:bg-neutral-50/60">
                 <th scope="row" className="sticky left-0 z-[1] bg-white px-3 py-1.5 text-left font-normal">
@@ -291,6 +371,9 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initial
                         {missing.length === 0 && list.length === 0 && (
                           <span className="text-neutral-200">·</span>
                         )}
+                        {list.length > 0 && !open && (
+                          <ViewAsLink hidden href={viewAsLink(viewAs, a, pagePath(page.id, viewAs.pagePaths))} title={`Open ${page.name} as ${a.label} sees it`} />
+                        )}
                       </span>
                     </td>
                   );
@@ -304,7 +387,11 @@ function MatrixTable({ group, index, windowDays, blocksByKey, rulesHref, initial
   );
 }
 
-export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, ruleFires, windowDays, initialAudience, onEdit }: {
+export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, ruleFires, windowDays, initialAudience, onEdit, siteOrigin = null, pagePaths = {} }: {
+  /** The site, for "view as" links. Null: no links (a customer's own site). */
+  siteOrigin?: string | null;
+  /** Page slug → path on the site. */
+  pagePaths?:  Record<string, string>;
   tenantId:   string;
   slotOrder:  readonly string[];
   allBlocks:  readonly AdaptiveBlockData[];
@@ -339,6 +426,8 @@ export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, 
           Which page has its own text for which audience. A page&apos;s sections keep their place for everyone; a rule
           decides who the visitor is, and a section with a variant for that audience shows it. Click a chip to edit
           that text, or the + in a cell to add one. The chips next to a page name edit what everyone else reads.
+          The Home row shows the blocks the rules for an audience pick themselves.
+          {siteOrigin && " The ↗ in a cell opens that page on the site as the audience sees it."}
         </p>
         {usedSlots.length > 0 && (
           <div className="flex flex-wrap items-center gap-3 text-[11px] text-neutral-500">
@@ -362,7 +451,7 @@ export function PageAudienceMatrix({ tenantId, slotOrder, allBlocks, ruleUsage, 
       )}
 
       {matrix.groups.map((g, i) => (
-        <MatrixTable key={g.pages[0]?.id ?? i} group={g} index={i} windowDays={windowDays} blocksByKey={blocksByKey} rulesHref={`/admin/tenants/${tenantId}/rules`} initialAudience={initialAudience} onEdit={onEdit} />
+        <MatrixTable key={g.pages[0]?.id ?? i} group={g} index={i} windowDays={windowDays} blocksByKey={blocksByKey} rulesHref={`/admin/tenants/${tenantId}/rules`} initialAudience={initialAudience} onEdit={onEdit} viewAs={{ siteOrigin, pagePaths }} />
       ))}
 
       {matrix.bare.length > 0 && (
