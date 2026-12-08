@@ -800,6 +800,7 @@ export class StatamicProvider implements CMSProvider {
         logo_alt?:      string;
         logo_dark?:     StatamicAssetValue;
         logo_dark_alt?: string;
+        favicon?:       StatamicAssetValue;
         // Legacy logo text fields — backward compat
         logo_url?:      string;
         logo_dark_url?: string;
@@ -880,6 +881,8 @@ export class StatamicProvider implements CMSProvider {
       const logoDarkAlt = siteGlobal.logo_dark_alt ?? logoAlt;
       const logo     = logoUrl     ? { url: logoUrl,     alt: logoAlt     } : null;
       const logoDark = logoDarkUrl ? { url: logoDarkUrl, alt: logoDarkAlt } : null;
+      // The site's own browser icon. Without one the platform's icon stays.
+      const faviconUrl = resolveStatamicAsset(siteGlobal.favicon) ?? null;
 
       // ── Header CTA ───────────────────────────────────────────────────────────
       const headerCtaLabel = siteGlobal.primary_cta_label ?? null;
@@ -1297,6 +1300,7 @@ export class StatamicProvider implements CMSProvider {
         siteTitle:        siteGlobal.site_name ?? "Mister Chameleon",
         logo,
         logoDark:         logoDark ?? undefined,
+        faviconUrl,
         headerCta,
         mainNavigation,
         footerColumns,

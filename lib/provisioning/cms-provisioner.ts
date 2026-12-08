@@ -184,6 +184,41 @@ export function withSiteName(yaml: string, siteName: string): string {
     .join("\n");
 }
 
+// ── Seed logo: the tenant's name instead of the placeholder ─────────────────────
+
+/** The placeholder logos of the template's seeds (demo-logo.svg, demo-logo-dark.svg, placeholder-logo.svg). */
+const SEED_LOGO_PATH = /^public\/assets\/(demo-logo(-dark)?|placeholder-logo)\.svg$/;
+
+const xmlEscape = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+
+/**
+ * A plain logo with the tenant's name: a rounded tile with the first letter,
+ * and the name beside it.
+ *
+ * The seeds' logos said "Acme" or "Your brand", and the Acme tile drew an A,
+ * so a new tenant went live with another name in its header (Frissel demo,
+ * 7 Dec 2026). This is a stand-in until the client's own logo arrives: it is
+ * live SVG text, which an <img> shows in the visitor's system font. The width
+ * follows the name, so a long name is not cut off.
+ */
+export function brandLogoSvg(siteName: string, dark: boolean): string {
+  const name = siteName.trim();
+  const initial = xmlEscape((Array.from(name)[0] ?? "?").toUpperCase());
+  const label = xmlEscape(name);
+  const ink = dark ? "#F9FAFB" : "#1F2937";
+  const tileInk = dark ? "#1F2937" : "#F9FAFB";
+  const width = Math.ceil(44 + Array.from(name).length * 22 * 0.6 + 8);
+  const font = "system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${width} 48" width="${width}" height="48" role="img" aria-label="${label}">
+  <title>${label}</title>
+  <rect x="0" y="10" width="28" height="28" rx="8" fill="${ink}"/>
+  <text x="14" y="30.5" text-anchor="middle" font-family="${font}" font-size="17" font-weight="700" fill="${tileInk}">${initial}</text>
+  <text x="40" y="31" font-family="${font}" font-size="22" font-weight="600" letter-spacing="-0.5" fill="${ink}">${label}</text>
+</svg>
+`;
+}
+
 // ── Fase 1b: seed neutral content into a freshly-generated repo ──────────────────
 
 export interface SeedRepoInput {
@@ -377,6 +412,9 @@ export async function seedNeutralContentIntoRepo(input: SeedRepoInput): Promise<
       if (input.siteName && SITE_SETTINGS_PATH.test(file.dest)) {
         const yaml = Buffer.from(contentB64, "base64").toString("utf8");
         contentB64 = Buffer.from(withSiteName(yaml, input.siteName), "utf8").toString("base64");
+      }
+      if (input.siteName?.trim() && SEED_LOGO_PATH.test(file.dest)) {
+        contentB64 = Buffer.from(brandLogoSvg(input.siteName, file.dest.includes("-dark")), "utf8").toString("base64");
       }
 
       const existingSha = shaByPath.get(file.dest);

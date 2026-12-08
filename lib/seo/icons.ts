@@ -32,3 +32,17 @@ export function tenantIcons(faviconPath: string | undefined): Metadata["icons"] 
     apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
   };
 }
+
+/**
+ * The icons of a site whose settings name a favicon of its own (the favicon
+ * field in the CMS site settings). An SVG says so in its type, so browsers
+ * that read SVG icons take it; an Apple device gets the same file, since a
+ * tenant seldom has a separate touch icon. Null when there is none: the
+ * root layout's icons then stay.
+ */
+export function siteFaviconIcons(faviconUrl: string | null | undefined): Metadata["icons"] | null {
+  const url = faviconUrl?.trim();
+  if (!url) return null;
+  const type = /\.svg(\?|#|$)/i.test(url) ? "image/svg+xml" : /\.png(\?|#|$)/i.test(url) ? "image/png" : undefined;
+  return { icon: [{ url, ...(type ? { type } : {}) }], apple: { url } };
+}
