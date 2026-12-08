@@ -29,6 +29,11 @@ export default async function ThemeSwitchingPage({
 
   const rulesConfig  = rulesResult.ok ? rulesResult.config : undefined;
   const safeThemeKey = normalizeThemeKey(tenant.design?.theme ?? "default");
+  // A curated theme is named. A tenant with its own look ("custom", or the
+  // default with colours of its own) is not a stock theme: the pill said
+  // "Modern SaaS" for frissel's custom look (owner, 8 Dec 2026).
+  const ownLook      = !isThemePresetKey(safeThemeKey) && (safeThemeKey !== "default" || Boolean(tenant.design?.tokenOverrides));
+  const defaultTheme = isThemePresetKey(safeThemeKey) ? safeThemeKey : ownLook ? null : "modern-saas";
 
   return (
     <div className="p-4 sm:p-8">
@@ -57,7 +62,8 @@ export default async function ThemeSwitchingPage({
       <ThemeRulesEditor
         tenantId={tenantId}
         rulesConfig={rulesConfig}
-        defaultTheme={isThemePresetKey(safeThemeKey) ? safeThemeKey : "modern-saas"}
+        defaultTheme={defaultTheme}
+        customSwatch={tenant.design?.tokenOverrides?.color?.primary}
       />
     </div>
   );
