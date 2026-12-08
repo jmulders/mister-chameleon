@@ -22,11 +22,15 @@ describe("tenantIcons", () => {
     assert.equal(icons.apple.url, "/apple-touch-icon.png");
   });
 
-  it("every linked file exists (public/, or app/favicon.ico)", () => {
+  it("every linked file exists in public/", () => {
     for (const { url } of ALL) {
-      const file = url === "/favicon.ico" ? path.join("app", "favicon.ico") : path.join("public", url);
+      const file = path.join("public", url);
       assert.ok(fs.existsSync(file), `${url} → ${file}`);
     }
+  });
+
+  it("has no app/favicon.ico: Next would link it on every page, over a tenant's own favicon", () => {
+    assert.ok(!fs.existsSync(path.join("app", "favicon.ico")));
   });
 
   it("PNG files have the size they claim", () => {

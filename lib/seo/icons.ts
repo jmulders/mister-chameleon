@@ -9,11 +9,12 @@
  *   /favicon.svg          scalable
  *   /favicon-96.png       96x96 (Google wants a multiple of 48, at least 48)
  *   /favicon-192.png      192x192 (Android, PWA)
- *   /favicon.ico          16/32/48, from app/favicon.ico
+ *   /favicon.ico          16/32/48
  *   /apple-touch-icon.png 180x180, white background (iOS fills transparency black)
  *
- * The files live in public/ on purpose: an app/icon.* file would override every
- * tenant's own favicon.
+ * The files live in public/ on purpose: an app/icon.* or app/favicon.ico file is
+ * linked by Next on every page, next to a tenant's own favicon, and a browser
+ * may pick the platform's (Frissel demo, 8 Dec 2026).
  */
 
 import type { Metadata } from "next";
