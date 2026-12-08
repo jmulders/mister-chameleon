@@ -179,7 +179,14 @@ type AddMode = "raw" | "context" | "context_plus";
 interface ThemeRulesEditorProps {
   tenantId:     string;
   rulesConfig:  StoredRulesConfig | undefined;
-  defaultTheme: ThemePresetKey;
+  /**
+   * The curated theme the site shows when no rule matches, or null when the
+   * tenant has its own look (design.theme "custom", a gallery preset or a
+   * complete look): the pill then says so instead of naming a stock theme.
+   */
+  defaultTheme: ThemePresetKey | null;
+  /** Primary colour of the tenant's own look, for the pill's swatch. */
+  customSwatch?: string;
 }
 
 // ── Trigger mode badge ────────────────────────────────────────────────────────
@@ -196,6 +203,7 @@ export function ThemeRulesEditor({
   tenantId,
   rulesConfig,
   defaultTheme,
+  customSwatch,
 }: ThemeRulesEditorProps) {
 
   // ── Mapping list state ─────────────────────────────────────────────────────
@@ -409,13 +417,15 @@ export function ThemeRulesEditor({
       <div data-tour="theme-switching-default" className="flex items-center gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3">
         <span
           className="h-4 w-4 flex-shrink-0 rounded-full border border-neutral-300"
-          style={{ background: themeSwatch(defaultTheme) ?? "#6366f1" }}
+          style={{ background: (defaultTheme ? themeSwatch(defaultTheme) : customSwatch) ?? "#6366f1" }}
         />
         <span className="text-sm text-neutral-600">
-          <span className="font-medium text-neutral-700">Default theme: </span>
-          {themeLabel(defaultTheme) ?? defaultTheme}
+          <span className="font-medium text-neutral-700">Without a matching rule: </span>
+          {defaultTheme
+            ? themeLabel(defaultTheme) ?? defaultTheme
+            : <>the site&apos;s own look (<a href={`/admin/tenants/${tenantId}/design`} className="text-indigo-600 hover:underline">Design</a>)</>}
         </span>
-        <span className="ml-auto text-xs text-neutral-400">used when no rule matches</span>
+        <span className="ml-auto text-xs text-neutral-400">a rule below switches to another theme</span>
       </div>
 
       {/* ── Add mapping form ─────────────────────────────────────────────────── */}
