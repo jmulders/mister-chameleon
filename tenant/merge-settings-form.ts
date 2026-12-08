@@ -46,3 +46,21 @@ export function keepStoredTopLevel<T extends object>(incoming: T, stored: T | nu
   for (const key of FORM_OPTIONAL_TOP_KEYS) delete kept[key];
   return { ...kept, ...incoming } as T;
 }
+
+/**
+ * Every top-level key the settings form sends. A tenant admin's save may only
+ * change these: anything else in the payload is ignored and the stored value
+ * kept. Before, the action overlaid the whole payload, so a direct call could
+ * set any setting (billing, roles, deploy hooks, …), not just the form's.
+ */
+export const FORM_TOP_KEYS = [
+  "tenantId", "packageKey", "features", "blocks", "ai", "cms", "design", ...FORM_OPTIONAL_TOP_KEYS,
+] as const;
+
+/** The payload limited to the form's own keys. */
+export function formKeysOnly<T extends object>(incoming: T): T {
+  const src = incoming as Record<string, unknown>;
+  const out: Record<string, unknown> = {};
+  for (const key of FORM_TOP_KEYS) if (key in src) out[key] = src[key];
+  return out as T;
+}

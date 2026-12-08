@@ -22,7 +22,7 @@ import {
 }                         from "@/lib/admin-auth/authorization";
 import { DEV_TENANT_COOKIE, DEV_TENANT_COOKIE_MAX_AGE } from "@/tenant/dev-tenant-cookie";
 import { validateDesignTokenUpload } from "@/tenant/design-token-validator";
-import { mergeFormDesign, keepStoredTopLevel } from "@/tenant/merge-settings-form";
+import { mergeFormDesign, keepStoredTopLevel, formKeysOnly } from "@/tenant/merge-settings-form";
 import { logger } from "@/lib/logger";
 import { parseAvatarConfig, type AdminAvatarConfig } from "@/components/admin/avatar-util";
 import { provisionTenant }           from "@/cms/seed/tenant-provisioner";
@@ -126,13 +126,25 @@ function mergeCmsWriteToken(
  * Returns StoreResult so the client can branch on `ok` without a try/catch.
  */
 export async function saveTenantAction(
-  incoming: TenantSettings,
+  payload: TenantSettings,
 ): Promise<StoreResult<TenantSettings>> {
-  await requireTenantAction(incoming?.tenantId);
+  const session = await requireTenantAction(payload?.tenantId);
 
   // Re-read the stored record so we can merge back values the browser
   // never received (and therefore couldn't echo back in the form payload).
-  const stored = await getTenantById(incoming.tenantId);
+  const stored = await getTenantById(payload.tenantId);
+
+  // A tenant admin may change only what the form shows, and not the package
+  // (that is billing). The form hides the package select for them, but the
+  // action is callable directly, so the server decides.
+  let incoming = payload;
+  if (!isSuperAdmin(session)) {
+    if (!stored) return { ok: false, error: "Only a platform admin can create a tenant." };
+    if (payload.packageKey !== stored.packageKey) {
+      return { ok: false, error: "Only a platform admin can change the package." };
+    }
+    incoming = formKeysOnly(payload);
+  }
 
   const tenant: TenantSettings = stored
     ? {
