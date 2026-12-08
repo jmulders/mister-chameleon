@@ -216,7 +216,7 @@ export function AdSyncClient({
         <label className="mt-3 flex items-center gap-2 text-xs text-neutral-700">
           <input type="checkbox" checked={segment.requireConsent !== false}
             onChange={(e) => setSegment({ ...segment, requireConsent: e.target.checked })} />
-          Only leads with consent or first-party (recommended)
+          Only leads with consent or target accounts (recommended). Form submitters join only with cookie consent.
         </label>
         <button onClick={saveSegment} disabled={pending}
           className="mt-3 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
@@ -258,7 +258,7 @@ export function AdSyncClient({
           Conversion feedback to ad platforms
         </label>
         <p className="mt-1 text-xs text-neutral-500">
-          On a form conversion, sends a server-side event back (hashed email) so bidding optimises on real leads. Reuses the credentials above; fill in the conversion target per platform.
+          On a form conversion, sends a server-side event back (hashed email) so bidding optimises on real leads. The click id (gclid/fbclid) is only added with advertising consent; suppressed emails are never sent. Reuses the credentials above; fill in the conversion target per platform.
         </p>
         <div className="mt-3 grid grid-cols-2 gap-3">
           <Field label="Event name" value={conv.eventName ?? ""} onChange={(v) => setConv({ ...conv, eventName: v })} hint="E.g. Lead" />

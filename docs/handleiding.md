@@ -523,7 +523,7 @@ Hier zie je iedere bezoeker van je website en hoe goed het platform hem kent: an
 **Let op**
 
 - Het advies volgt vaste regels op basis van de score en het niveau. Het is een hulpmiddel om te kiezen wie je eerst benadert, geen garantie.
-- Verwijderen is definitief. Een gekoppeld HubSpot contact gaat naar de prullenbak van HubSpot en de persoon verdwijnt uit je advertentiedoelgroepen.
+- Verwijderen is definitief en wist de persoon helemaal: het profiel, de bezochte pagina's, de verstuurde webhookberichten en de gekoppelde lead met naam. Een gekoppeld HubSpot contact gaat naar de prullenbak van HubSpot, de persoon verdwijnt uit je advertentiedoelgroepen en het e-mailadres komt op de [Suppression](#suppression) lijst.
 - De sleutel van de sync API zie je maar één keer.
 - "Replay" stuurt naar de URL die nu is ingesteld.
 - Staat je tegoed op nul, dan worden herkenningen niet afgerekend. Vul aan via [Billing](#billing).
@@ -543,13 +543,16 @@ Met Retargeting stuur je je leads door naar doelgroepen op Google Ads, Meta en L
 
 **Let op**
 
-- Leads delen met advertentieplatforms is een aparte verwerking. Daar heb je een eigen grondslag voor nodig, zoals toestemming, en een verwerkersovereenkomst met elk platform. Laat "Only leads with consent or first-party (recommended)" aan, tenzij je privacyverantwoordelijke iets anders heeft bepaald.
+- Leads delen met advertentieplatforms is een aparte verwerking. Daar heb je een eigen grondslag voor nodig, zoals toestemming, en een verwerkersovereenkomst met elk platform. Laat "Only leads with consent or target accounts (recommended)" aan, tenzij je privacyverantwoordelijke iets anders heeft bepaald.
+- Met die optie aan doen je eigen target accounts mee, ook als ze nog niet op je site zijn geweest. Iemand die alleen een formulier invulde, doet pas mee als die je cookiemelding heeft geaccepteerd.
+- Een target account zonder bezoek doet niet mee als je segment filtert op status, intent of score. Zo'n account heeft die gegevens nog niet.
+- Bij conversiefeedback gaat het gehashte e-mailadres mee. De klik-id (gclid of fbclid) gaat alleen mee als de bezoeker toestemming voor advertenties gaf.
 - "Disconnect" wist de gekoppelde gegevens van dat platform meteen.
 - Adressen op de [Suppression](#suppression) lijst doen nooit mee.
 
 ### Suppression {#suppression}
 
-Dit is je lijst met e-mailadressen die je niet meer mag benaderen. Bijvoorbeeld omdat iemand zich heeft afgemeld of zijn toestemming heeft ingetrokken. Adressen op deze lijst doen niet mee in je [Retargeting](#retargeting) doelgroepen en worden direct bij de advertentieplatforms verwijderd. De lijst vult zich automatisch via een koppeling met je eigen systemen, en je kunt zelf adressen toevoegen.
+Dit is je lijst met e-mailadressen die je niet meer mag benaderen. Bijvoorbeeld omdat iemand zich heeft afgemeld of zijn toestemming heeft ingetrokken. Adressen op deze lijst doen niet mee in je [Retargeting](#retargeting) doelgroepen en de conversiefeedback, krijgen geen adaptieve e-mail, en gaan niet met naam naar je lead-webhook, Slack of HubSpot. De lijst vult zich met afmeldingen uit e-mails, met leads die je onder [Leads](#leads) wist, via een koppeling met je eigen systemen, en je kunt zelf adressen toevoegen.
 
 **Wat kun je hier doen**
 
@@ -559,8 +562,8 @@ Dit is je lijst met e-mailadressen die je niet meer mag benaderen. Bijvoorbeeld 
 
 **Let op**
 
-- "Suppress" werkt direct. Het adres wordt meteen uit je advertentiedoelgroepen gehaald.
-- Gebruik "Remove" alleen als de persoon opnieuw toestemming heeft gegeven. Er komt geen extra vraag.
+- Een adres dat je hier toevoegt, wordt meteen uit je advertentiedoelgroepen gehaald. Adressen die via een afmelding of je eigen systemen binnenkomen, vallen er bij de volgende nachtelijke synchronisatie uit.
+- Gebruik "Remove" alleen als de persoon opnieuw toestemming heeft gegeven. Je krijgt eerst een vraag om het te bevestigen.
 
 ### Journey {#journey}
 

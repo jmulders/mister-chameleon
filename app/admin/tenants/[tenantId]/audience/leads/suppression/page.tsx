@@ -2,8 +2,10 @@
  * Admin — Tenant Workspace › Leads › Suppression
  *
  * The opt-out list: emails that must not be marketed to. Suppressed addresses
- * are excluded from retargeting audiences and removed from the ad platforms.
- * Fed by the suppression webhook (/api/webhooks/suppression) or manually here.
+ * are left out of retargeting audiences, conversion feedback, adaptive email,
+ * and are not passed on by name to the lead webhook, Slack or HubSpot.
+ * Fed by email unsubscribes, erasure on the Leads page, the suppression
+ * webhook (/api/webhooks/suppression) or manually here.
  */
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
@@ -13,6 +15,7 @@ import {
   removeSuppressionAction,
 } from "../actions";
 import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
+import { RemoveSuppressionButton } from "./RemoveSuppressionButton";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +34,7 @@ export default async function SuppressionPage({
       <AdminPageHeader
         eyebrow="Audience"
         title="Suppression / opt-outs"
-        description="Email addresses that must no longer be contacted (unsubscribes, opt-outs, withdrawn consent). They are excluded from retargeting audiences and removed from the ad platforms immediately. Fed by the suppression webhook or added manually below."
+        description="Email addresses that must not be marketed to (unsubscribes, opt-outs, withdrawn consent, erased leads). They are left out of retargeting audiences, conversion feedback and adaptive email, and not passed on by name to the lead webhook, Slack or HubSpot. An address you add here is also removed from the ad platforms at once; other sources drop out at the next daily sync."
       />
 
       <section data-tour="suppression-add" className="rounded-lg border border-neutral-200 bg-white p-4">
@@ -75,10 +78,7 @@ export default async function SuppressionPage({
                   <td className="text-neutral-500">{r.source ?? "·"}</td>
                   <td className="text-neutral-500">{new Date(r.createdAt).toLocaleDateString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE })}</td>
                   <td className="text-right">
-                    <form action={remove}>
-                      <input type="hidden" name="email" value={r.email} />
-                      <button type="submit" data-tour="suppression-remove" className="text-xs text-red-700 hover:underline">Remove</button>
-                    </form>
+                    <RemoveSuppressionButton email={r.email} action={remove} />
                   </td>
                 </tr>
               ))}

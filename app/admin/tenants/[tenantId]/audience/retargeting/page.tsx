@@ -3,7 +3,7 @@
  *
  * Configure the ad-platform audience sync: define the Lead Base segment, connect
  * Google Ads / Meta / LinkedIn, and push audiences (daily + on demand). Reachable
- * at /admin/tenants/[tenantId]/ad-sync. See docs/lead-base-design.md.
+ * at /admin/tenants/[tenantId]/audience/retargeting. See docs/lead-base-design.md.
  */
 
 import { getAdSyncSettingsAction, listAdSyncRunsAction, getConversionConfigAction } from "./actions";

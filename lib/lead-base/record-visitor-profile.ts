@@ -23,6 +23,7 @@ import {
 } from "./visitor-profiles-store";
 import { fireProfileWebhook, isNewlyQualified, isNewlyRecognised } from "./profile-webhook";
 import { sendHotLeadAlert }   from "./hot-lead-notify";
+import { isEmailSuppressed }  from "./suppression-store";
 import { syncCompanyToHubspot, syncContactToHubspot, logVisitNote } from "./hubspot-sync";
 import { billLeadCredit }       from "./bill-lead-credit";
 import { resolveCompanyFirmographics } from "./leadinfo-company-fallback";
@@ -199,14 +200,20 @@ export async function recordVisitorProfile(args: {
       await billLeadCredit(args.tenantId, args.visitorKey);
     }
 
+    // A suppressed person (unsubscribed, consent withdrawn) is not passed on by
+    // name to the webhook, Slack or HubSpot; the company-level data still is.
+    const person = args.person?.email && await isEmailSuppressed(args.tenantId, args.person.email)
+      ? null
+      : (args.person ?? null);
+
     // Generic outbound webhook — only on an upward qualification, so normal page
     // views never spam the endpoint.
     if (isNewlyQualified(result)) {
-      await fireProfileWebhook(patch, result, args.person ?? null);
+      await fireProfileWebhook(patch, result, person);
       await sendHotLeadAlert({
         tenantId:    args.tenantId,
         patch,
-        person:      args.person ?? null,
+        person,
         intentScore: typeof intentScore === "number" ? intentScore : null,
         visitCount:  1,
         scoreConfig: args.scoreConfig,
@@ -225,7 +232,7 @@ export async function recordVisitorProfile(args: {
           token,
           patch,
           ctx,
-          person:     args.person ?? null,
+          person,
           newlyQualified: isNewlyQualified(result),
         });
       }

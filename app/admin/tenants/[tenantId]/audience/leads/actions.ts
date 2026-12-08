@@ -10,6 +10,7 @@
  */
 
 import { revalidatePath } from "next/cache";
+import { logger } from "@/lib/logger";
 import { getRequiredAdminSession } from "@/lib/admin-auth/authorization";
 import {
   listVisitorProfiles,
@@ -24,7 +25,7 @@ import {
 } from "@/lib/lead-base/visitor-profiles-store";
 import { archiveContact } from "@/lib/lead-base/hubspot-sync";
 import { getAbmHubspotToken } from "@/lib/abm/abm-store";
-import { getLeadEmailsForProfiles } from "@/lib/ad-sync/segment";
+import { collectEraseTargets, eraseLeadTraces } from "@/lib/lead-base/erase-leads";
 import { removeLeadsFromAudiences } from "@/lib/ad-sync/sync-engine";
 import { addSuppression, removeSuppression, listSuppressions, type SuppressionRow } from "@/lib/lead-base/suppression-store";
 import { listVisitorEvents, type VisitorEvent } from "@/lib/lead-base/visitor-events-store";
@@ -70,7 +71,7 @@ export async function addSuppressionAction(tenantId: string, formData: FormData)
 
   await getRequiredAdminSession();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (!email) return;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 320) return;
   await addSuppression(tenantId, email, "manual", "admin");
   await removeLeadsFromAudiences(tenantId, [email]);
   revalidatePath(`/admin/tenants/${tenantId}/audience/leads/suppression`);
@@ -80,19 +81,25 @@ export async function addSuppressionAction(tenantId: string, formData: FormData)
 export async function removeSuppressionAction(tenantId: string, formData: FormData): Promise<void> {
   await requireTenantAction(tenantId);
 
-  await getRequiredAdminSession();
+  const session = await getRequiredAdminSession();
   const email = String(formData.get("email") ?? "").trim().toLowerCase();
-  if (email) await removeSuppression(tenantId, email);
+  if (email && await removeSuppression(tenantId, email)) {
+    // Who lifted an opt-out, for the record (the row itself is gone).
+    logger.info("[lead-base] suppression lifted", { tenantId, by: session.email || session.sub });
+  }
   revalidatePath(`/admin/tenants/${tenantId}/audience/leads/suppression`);
 }
 
 export async function deleteLeadProfilesAction(
   tenantId: string,
   ids:      string[],
-): Promise<{ ok: boolean; deleted: number; crmArchived: number }> {
+): Promise<{ ok: boolean; deleted: number; crmArchived: number; failed: string[] }> {
   await requireTenantAction(tenantId);
 
   await getRequiredAdminSession();
+
+  // Everything that belongs to these people, read before the profiles go.
+  const targets = await collectEraseTargets(tenantId, ids);
 
   // GDPR erasure: archive the linked HubSpot contacts (the PII) before removing
   // the profiles. Best-effort; the company (firmographic) is left in place.
@@ -106,14 +113,17 @@ export async function deleteLeadProfilesAction(
     }
   }
 
-  // Also purge these people from any ad-platform retargeting audiences. Resolve
-  // their emails BEFORE deleting the profiles (the link is gone afterwards).
-  const eraseEmails = await getLeadEmailsForProfiles(tenantId, ids);
-
   const deleted = await deleteVisitorProfiles(tenantId, ids);
+  if (deleted === 0) return { ok: false, deleted: 0, crmArchived, failed: ["profiles"] };
 
-  if (eraseEmails.length > 0) await removeLeadsFromAudiences(tenantId, eraseEmails);
-  return { ok: deleted > 0, deleted, crmArchived };
+  // Page visits, webhook payloads and the named lead go too, and the emails
+  // are suppressed so no later sync or import brings the person back.
+  const { failed } = await eraseLeadTraces(tenantId, targets);
+
+  // Purge them from the ad-platform retargeting audiences.
+  if (targets.emails.length > 0) await removeLeadsFromAudiences(tenantId, targets.emails);
+  revalidatePath(`/admin/tenants/${tenantId}/audience/leads`);
+  return { ok: true, deleted, crmArchived, failed };
 }
 
 /** The page-visit timeline for one visitor (lazy-loaded when a row is expanded). */
