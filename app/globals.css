@@ -368,6 +368,10 @@ html.mc-fx-ready .mc-fx-wipe-reveal.mc-fx-in {
   transform: none;
   filter: none;
 }
+/* Count-up: equal-width digits so the number does not jitter while counting. */
+.mc-fx-count-up [data-mc-count] {
+  font-variant-numeric: tabular-nums;
+}
 
 /* Hover lift — emphasis, pure CSS, no runtime, always safe. */
 .mc-fx-hover-lift {

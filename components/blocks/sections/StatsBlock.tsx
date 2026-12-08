@@ -63,7 +63,7 @@ function StatCell({ item, compact }: { item: StatItem; compact: boolean }) {
             fontWeight: "var(--font-heading-weight)",
           }}
         >
-          {value}
+          <span data-mc-count="">{value}</span>
         </span>
         <Text variant="body-sm" color="muted" align="center">
           {item.label}
@@ -89,7 +89,7 @@ function StatCell({ item, compact }: { item: StatItem; compact: boolean }) {
           fontWeight: "var(--font-heading-weight)",
         }}
       >
-        {value}
+        <span data-mc-count="">{value}</span>
       </span>
       <Text variant="body-sm" color="muted" align="center">
         {item.label}
@@ -191,7 +191,7 @@ export function StatsBlock({ data, variant: rawVariant, surface }: StatsBlockPro
                           fontWeight: "var(--font-heading-weight)",
                         }}
                       >
-                        {value}
+                        <span data-mc-count="">{value}</span>
                       </span>
                       <span
                         className="text-sm"

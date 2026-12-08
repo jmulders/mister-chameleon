@@ -383,6 +383,8 @@ function mapSectionToContentBlock(section: PageSectionData): ContentBlock | null
             icon:        f.icon,
             linkHref:    f.linkHref,
             linkLabel:   f.linkLabel,
+            imageUrl:    f.imageUrl,
+            imageAlt:    f.imageAlt,
           })),
           // Pass the optional CTA button through to the component.
           cta: section.cta
@@ -922,6 +924,8 @@ function mapSectionToContentBlock(section: PageSectionData): ContentBlock | null
           email:       section.email,
           hours:       section.hours,
           mapUrl:      section.mapUrl,
+          imageUrl:    section.imageUrl,
+          imageAlt:    section.imageAlt,
           ctas: section.ctas?.map((c) => ({ label: c.label, href: c.href })),
         },
       };

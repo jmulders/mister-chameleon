@@ -44,6 +44,7 @@
 import { useEffect } from "react";
 import { effectGroup } from "@/design-system/effects/effect-defs";
 import { parallaxOffset } from "@/design-system/effects/parallax-offset";
+import { parseCountValue, formatCountValue, countEase, COUNT_UP_DURATION_MS } from "@/design-system/effects/count-up";
 
 const SUPPORTED_VERSIONS = new Set(["1"]);
 
@@ -74,7 +75,39 @@ export function BlockEffectRuntime() {
     // Reveal an entrance block. A stagger wrapper reveals its prepared children
     // instead (their per-child transition-delay produces the stagger); the wrapper
     // is also marked so the failsafe's pending() check sees it as done.
+    // Count-up: numbers in [data-mc-count] start at zero (set in processEl) and
+    // count to their written value when the block is revealed.
+    const hasCountUp = (el: Element) => (el.getAttribute("data-mc-fx-ids") ?? "").split(/\s+/).includes("count-up");
+    const prepareCount = (el: HTMLElement) => {
+      el.querySelectorAll<HTMLElement>("[data-mc-count]").forEach((n) => {
+        if (n.dataset.mcCountFinal !== undefined) return;
+        const text = n.textContent ?? "";
+        const v = parseCountValue(text);
+        if (!v) return;
+        n.dataset.mcCountFinal = text;
+        n.textContent = formatCountValue(v, 0);
+      });
+    };
+    const runCount = (el: Element) => {
+      const duration = parseFloat(getComputedStyle(el).getPropertyValue("--mc-fx-count-duration")) || COUNT_UP_DURATION_MS;
+      el.querySelectorAll<HTMLElement>("[data-mc-count]").forEach((n) => {
+        const final = n.dataset.mcCountFinal;
+        if (final === undefined || n.dataset.mcCountRun === "1") return;
+        n.dataset.mcCountRun = "1";
+        const v = parseCountValue(final);
+        if (!v || !canRaf) { n.textContent = final; return; }
+        const start = performance.now();
+        const step = (now: number) => {
+          const t = (now - start) / duration;
+          if (t >= 1) { n.textContent = final; return; }
+          n.textContent = formatCountValue(v, v.target * countEase(t));
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      });
+    };
     const reveal = (el: Element) => {
+      if (!reduced && hasCountUp(el)) runCount(el);
       if (el instanceof HTMLElement && el.dataset.mcFxStagger === "1") {
         el.querySelectorAll<HTMLElement>(":scope > [data-mc-fx-stagger-child]").forEach((c) => c.classList.add("mc-fx-in"));
       }
@@ -184,6 +217,7 @@ export function BlockEffectRuntime() {
         }
       }
       if (!hasEntrance) return;
+      if (!reduced && ids.includes("count-up")) prepareCount(el);
 
       if (entranceEls.indexOf(el) < 0) entranceEls.push(el); // no dup on re-process (replay)
       if (reduced || !io) reveal(el);          // reduced-motion / no-IO → show now

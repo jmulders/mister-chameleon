@@ -1480,6 +1480,10 @@ export interface FeatureItemData {
   linkHref?:  string;
   /** The editor's own text for that link. Absent: the site's "Lees meer". */
   linkLabel?: string;
+  /** Optional photo on top of the card (content feature grid). */
+  imageUrl?:  string;
+  /** Alt text for that photo; empty means decorative. */
+  imageAlt?:  string;
 }
 
 export interface FeatureGridCtaData {
@@ -2122,6 +2126,9 @@ export interface ContactSectionSectionData extends PageSectionBase {
   hours?:       string;
   /** Google Maps or similar embed URL */
   mapUrl?:      string;
+  /** Optional photo next to the details, e.g. the office building. */
+  imageUrl?:    string;
+  imageAlt?:    string;
   ctas?:        CmsContactSectionCta[];
 }
 

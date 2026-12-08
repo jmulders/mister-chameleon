@@ -1206,6 +1206,9 @@ export function mapStatamicPageBlocksToSections(
             // web address counts: anything else would make a link that leads nowhere.
             linkHref:    featureLinkHref(item.link_href),
             linkLabel:   typeof item.link_label === "string" && item.link_label.trim() !== "" ? item.link_label.trim() : undefined,
+            // Optional photo on top of the card.
+            imageUrl:    resolveAssetUrl(item.image),
+            imageAlt:    typeof item.image_alt === "string" ? item.image_alt.trim() : undefined,
           })),
           cta,
         };
@@ -1507,6 +1510,9 @@ export function mapStatamicPageBlocksToSections(
           hours:       typeof block.hours       === "string" ? block.hours       : undefined,
           // Statamic fieldset uses `map_url` (snake_case).
           mapUrl:      typeof block.map_url     === "string" ? block.map_url     : undefined,
+          // Optional photo next to the details (e.g. the office building).
+          imageUrl:    resolveAssetUrl(block.image),
+          imageAlt:    typeof block.image_alt === "string" ? block.image_alt.trim() : undefined,
           ctas: rawCtas
             .filter((c) => typeof c.label === "string" && typeof c.href === "string")
             .map((c) => ({

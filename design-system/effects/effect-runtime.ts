@@ -11,6 +11,7 @@
 
 import { EFFECT_DEFINITIONS, type EffectGroupKey } from "./effect-defs";
 import { PARALLAX_MAX_TRAVEL, PARALLAX_TRAVEL_PER_SPEED } from "./parallax-offset";
+import { COUNT_VALUE_PATTERN, COUNT_UP_DURATION_MS } from "./count-up";
 
 /** id → group, generated from the registry so the snippet player needs no copy. */
 export const EFFECT_GROUP_MAP: Readonly<Record<string, EffectGroupKey>> =
@@ -40,8 +41,53 @@ export function effectRuntimeJs(): string {
     var canObs = "IntersectionObserver" in window;
     var canRaf = typeof requestAnimationFrame === "function";
     var canSticky = false; try { canSticky = !!(window.CSS && CSS.supports && CSS.supports("position","sticky")); } catch(e){}
+    // Count-up (same logic as count-up.ts): numbers in [data-mc-count] start at
+    // zero and count to their written value when the block is revealed.
+    var COUNT_RE = new RegExp(${JSON.stringify(COUNT_VALUE_PATTERN)});
+    function parseCount(t){
+      var m = COUNT_RE.exec(t); if (!m) return null;
+      var group = m[3] || "", mark = m[4] || "", frac = m[5] || "";
+      if (group && mark === group) return null;
+      var digits = group ? m[2].split(group).join("") : m[2];
+      var target = Number(frac ? digits + "." + frac : digits);
+      if (!isFinite(target)) return null;
+      return { prefix: m[1], suffix: m[6], target: target, decimals: frac.length, group: group, mark: frac ? mark : "" };
+    }
+    function fmtCount(v, n){
+      var parts = n.toFixed(v.decimals).split(".");
+      var int = v.group ? parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, v.group) : parts[0];
+      return v.prefix + int + (parts[1] ? (v.mark || ".") + parts[1] : "") + v.suffix;
+    }
+    function hasCount(el){ return (" " + (el.getAttribute("data-mc-fx-ids") || "") + " ").indexOf(" count-up ") >= 0; }
+    function prepCount(el){
+      var ns = el.querySelectorAll("[data-mc-count]");
+      for (var c = 0; c < ns.length; c++) {
+        var n = ns[c]; if (n.getAttribute("data-mc-count-final") !== null) continue;
+        var v = parseCount(n.textContent || ""); if (!v) continue;
+        n.setAttribute("data-mc-count-final", n.textContent); n.textContent = fmtCount(v, 0);
+      }
+    }
+    function runCount(el){
+      var dur = parseFloat(getComputedStyle(el).getPropertyValue("--mc-fx-count-duration")) || ${COUNT_UP_DURATION_MS};
+      var ns = el.querySelectorAll("[data-mc-count]");
+      for (var c = 0; c < ns.length; c++) (function(n){
+        var fin = n.getAttribute("data-mc-count-final");
+        if (fin === null || n.getAttribute("data-mc-count-run")) return;
+        n.setAttribute("data-mc-count-run", "1");
+        var v = parseCount(fin); if (!v || !canRaf) { n.textContent = fin; return; }
+        var t0 = Date.now();
+        var step = function(){
+          var t = (Date.now() - t0) / dur;
+          if (t >= 1) { n.textContent = fin; return; }
+          n.textContent = fmtCount(v, v.target * (1 - Math.pow(1 - t, 3)));
+          requestAnimationFrame(step);
+        };
+        requestAnimationFrame(step);
+      })(ns[c]);
+    }
     // Reveal an entrance block; a stagger wrapper reveals its prepared children.
     function revealFx(el){
+      if (!reduced && hasCount(el)) runCount(el);
       if (el.getAttribute && el.getAttribute("data-mc-fx-stagger") === "1") {
         var kids = el.children;
         for (var s = 0; s < kids.length; s++) { if (kids[s].getAttribute("data-mc-fx-stagger-child")) addClass(kids[s], "mc-fx-in"); }
@@ -85,6 +131,7 @@ export function effectRuntimeJs(): string {
           else if (id === "parallax") { if (canRaf) parallax.push(el); }
         }
       }
+      if (hasEntrance && !reduced && hasCount(el)) prepCount(el);
       if (hasEntrance) { if (canObs) entrance.push(el); else revealFx(el); }
     }
     if (entrance.length && canObs) {
@@ -223,6 +270,10 @@ html.mc-fx-ready .mc-fx-wipe-reveal.mc-fx-in {
   opacity: 1;
   transform: none;
   filter: none;
+}
+/* Count-up: equal-width digits so the number does not jitter while counting. */
+.mc-fx-count-up [data-mc-count] {
+  font-variant-numeric: tabular-nums;
 }
 .mc-fx-hover-lift {
   transition: transform 150ms ease, box-shadow 150ms ease;
