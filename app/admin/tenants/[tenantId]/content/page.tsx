@@ -25,6 +25,8 @@
  */
 
 import { resolveSiteMode } from "@/lib/site-mode";
+import { getContentCounts } from "@/lib/admin/content-overview";
+import { listStatamicPageSlugs } from "@/lib/statamic/list-page-slugs";
 import Link        from "next/link";
 import { notFound } from "next/navigation";
 import { getTenantById }   from "@/tenant/server";
@@ -76,13 +78,6 @@ interface CmsLink {
   label: string;
   href:  string;
 }
-
-/** Display name of an external CMS, for "the pages are managed in …". */
-const PROVIDER_PAGE_LABEL: Record<string, string> = {
-  statamic:  "Statamic",
-  sanity:    "Sanity",
-  storyblok: "Storyblok",
-};
 
 function getCmsAdminLink(
   provider: CMSProviderName,
@@ -149,6 +144,15 @@ const TEMPLATE_LABEL: Record<string, string> = {
 };
 
 // ── Page ──────────────────────────────────────────────────────────────────────
+
+interface OverviewCard {
+  title:     string;
+  value:     string;
+  sub:       string;
+  href:      string;
+  cta:       string;
+  external?: boolean;
+}
 
 export default async function TenantContentPage({
   params,
@@ -243,6 +247,34 @@ export default async function TenantContentPage({
 
   const base = `/admin/tenants/${tenantId}`;
 
+  // ── The overview: how much of each kind of content there is ───────────────
+  const [counts, statamicSlugs] = await Promise.all([
+    getContentCounts(tenantId),
+    !embed && cmsProvider === "statamic" && tenantStatamicUrl ? listStatamicPageSlugs(tenantStatamicUrl) : Promise.resolve(null),
+  ]);
+  const fmt = (n: number | null) => (n === null ? "–" : new Intl.NumberFormat("en-US").format(n));
+  const pagesCard: OverviewCard = embed
+    ? { title: "Pages", value: "Own site", sub: "The customer's pages stay on their site; blocks go on with the snippet or add-on.", href: `${base}/setup`, cta: "Setup" }
+    : isPlatformCms
+      ? { title: "Pages", value: fmt(pages.length), sub: "Managed here, on the platform CMS.", href: "#page-inventory", cta: "See the list" }
+      : cmsProvider === "mock"
+        ? { title: "Pages", value: "–", sub: "No CMS connected yet.", href: `${base}/setup`, cta: "Setup" }
+        : {
+            title: "Pages",
+            value: statamicSlugs ? fmt(statamicSlugs.length) : "–",
+            sub:   `Written and published in ${PROVIDER_LABEL[cmsProvider]}.`,
+            href:  cmsLink?.href ?? `${base}/setup`,
+            cta:   cmsLink ? "Open CMS ↗" : "Setup",
+            external: Boolean(cmsLink),
+          };
+  const cards: OverviewCard[] = [
+    pagesCard,
+    { title: "Forms", value: fmt(counts.forms), sub: counts.submissions === null ? "Contact, application and more." : `${fmt(counts.submissions)} submissions in ${counts.windowDays} days.`, href: `${base}/content/forms`, cta: "Forms" },
+    { title: "E-mails", value: fmt(counts.emailTemplates), sub: "The e-mails the site sends, with a variant per audience.", href: `${base}/content/email`, cta: "E-mails" },
+    { title: "Files", value: fmt(counts.assets), sub: "Images and documents in the library.", href: `${base}/content/assets`, cta: "Files" },
+    { title: "Adaptive blocks", value: fmt(counts.blocks), sub: counts.variants === null ? "Text per audience." : `${fmt(counts.variants)} variants for audiences.`, href: `${base}/personalization/blocks`, cta: "Adaptive blocks" },
+  ];
+
   return (
     <div className="p-4 sm:p-8 space-y-6">
 
@@ -251,9 +283,7 @@ export default async function TenantContentPage({
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Content</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            {embed
-              ? "The customer's pages stay on their own site. Here: the CMS connection and the content the adaptive blocks use."
-              : <>CMS connection status and page inventory for{" "}<code className="font-mono text-xs">{tenantId}</code></>}
+            Everything the site shows: pages, forms, e-mails, files and adaptive blocks.
           </p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
@@ -276,91 +306,53 @@ export default async function TenantContentPage({
               Sync CMS ↓
             </a>
           )}
-          <RefreshCmsCacheButton tenantId={tenantId} />
+          {!embed && <RefreshCmsCacheButton tenantId={tenantId} />}
         </div>
       </div>
 
-      {/* Role-separation callout ─────────────────────────────────────────────
-          Reminds operators of the two-environment model:
-            Platform = site configuration, design, and behaviour rules
-            CMS      = all content editing (copy, images, pages, articles)
-          This box is shown whenever a real CMS is connected. */}
-      {cmsLink && (
-        <div className="rounded-lg border border-blue-100 bg-blue-50 px-4 py-3">
-          <div className="flex items-start justify-between gap-4">
-            <div>
-              <p className="text-xs font-semibold text-blue-800">
-                Your content editing environment
-              </p>
-              <p className="mt-0.5 text-xs text-blue-700">
-                Write copy, manage pages, and publish updates in{" "}
-                <span className="font-medium">{PROVIDER_LABEL[cmsProvider]}</span>.
-                Return here to adjust design, behaviour rules, or integrations.
-              </p>
-            </div>
-            <a
-              href={cmsLink.href}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="shrink-0 inline-flex items-center gap-1 rounded-lg bg-brand-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-brand-700 transition-colors"
-            >
-              Open CMS <span aria-hidden="true">↗</span>
-            </a>
-          </div>
-        </div>
-      )}
+      {/* The CMS in one line: which one, whether it answers, when provisioned. */}
+      <div data-tour="content-cms-provider" data-testid="content-cms-status" className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-neutral-200 bg-white px-4 py-2.5 text-xs">
+        <span className="font-semibold text-neutral-800">CMS</span>
+        <span className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${PROVIDER_BADGE[cmsProvider]}`}>
+          {PROVIDER_LABEL[cmsProvider]}
+        </span>
+        {connectionResult === null ? (
+          <span className="text-neutral-400">Checking…</span>
+        ) : connectionResult.ok ? (
+          <span className="flex items-center gap-1.5 font-medium text-green-700">
+            <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
+            Connected
+          </span>
+        ) : (
+          <span className="flex min-w-0 items-center gap-1.5 font-medium text-red-700">
+            <span className="inline-block h-2 w-2 shrink-0 rounded-full bg-red-500" />
+            Connection failed
+            <span className="truncate font-normal text-red-500 max-w-xs" title={connectionResult.error}>· {connectionResult.error}</span>
+          </span>
+        )}
+        <span className="text-neutral-400">
+          {provisionedAt ? `Provisioned ${provisionedAt}` : syncAvailable ? <a href="#cms-sync" className="text-brand-600 hover:underline">Not provisioned yet, sync below</a> : null}
+        </span>
+        {cmsProvider === "statamic" && !embed && (
+          <span className="text-neutral-500">After a CMS deploy, press Refresh CMS cache to show the changes.</span>
+        )}
+      </div>
 
-      {/* CMS connection card */}
-      <div data-tour="content-cms-provider" className="rounded-lg border border-neutral-200 bg-white p-5">
-        <div className="flex flex-wrap items-start justify-between gap-4">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <p className="text-sm font-semibold text-neutral-900">CMS Provider</p>
-              <span
-                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 ring-inset ${PROVIDER_BADGE[cmsProvider]}`}
-              >
-                {PROVIDER_LABEL[cmsProvider]}
-              </span>
-            </div>
-            {provisionedAt && (
-              <p className="text-xs text-neutral-400">
-                Last provisioned: {provisionedAt}
-              </p>
-            )}
-            {!provisionedAt && (
-              <p className="text-xs text-neutral-400">
-                Not yet provisioned,{" "}
-                {syncAvailable
-                  ? <a href="#cms-sync" className="text-brand-600 hover:underline">sync below</a>
-                  : <a href={`${base}/setup`} className="text-brand-600 hover:underline">set it up in Setup</a>}
-                .
-              </p>
-            )}
-          </div>
-
-          {/* Connection status */}
-          <div className="flex items-center gap-1.5">
-            {connectionResult === null ? (
-              <span className="text-xs text-neutral-400">Checking…</span>
-            ) : connectionResult.ok ? (
-              <span className="flex items-center gap-1.5 text-xs font-medium text-green-700">
-                <span className="inline-block h-2 w-2 rounded-full bg-green-500" />
-                Connected
-                {connectionResult.readAccess && (
-                  <span className="text-neutral-400 font-normal">· read access confirmed</span>
-                )}
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5 text-xs font-medium text-red-700">
-                <span className="inline-block h-2 w-2 rounded-full bg-red-500" />
-                Connection failed
-                <span className="text-red-500 font-normal truncate max-w-xs" title={connectionResult.error}>
-                  · {connectionResult.error}
-                </span>
-              </span>
-            )}
-          </div>
-        </div>
+      {/* One card per kind of content, with how much there is. */}
+      <div data-testid="content-overview" data-tour="content-cms-overview" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+        {cards.map((c) => (
+          <a
+            key={c.title}
+            href={c.href}
+            {...(c.external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
+            className="group flex flex-col rounded-lg border border-neutral-200 bg-white p-4 transition-colors hover:border-indigo-300 hover:bg-indigo-50/30"
+          >
+            <span className="text-xs font-semibold uppercase tracking-wider text-neutral-500">{c.title}</span>
+            <span className="mt-1 text-2xl font-semibold tabular-nums text-neutral-900">{c.value}</span>
+            <span className="mt-1 flex-1 text-xs text-neutral-500">{c.sub}</span>
+            <span className="mt-3 text-xs font-medium text-indigo-600 group-hover:underline">{c.cta}{c.external ? "" : " →"}</span>
+          </a>
+        ))}
       </div>
 
       {/* Missing required pages — only for content kept on the platform. A
@@ -394,7 +386,7 @@ export default async function TenantContentPage({
 
       {/* Page inventory — platform-managed pages only (see above). */}
       {isPlatformCms ? (
-        <div data-tour="content-cms-pages">
+        <div id="page-inventory" className="scroll-mt-24" data-tour="content-cms-pages">
           <div className="mb-3 flex items-center justify-between">
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
               Page Inventory
@@ -472,22 +464,7 @@ export default async function TenantContentPage({
             </div>
           )}
         </div>
-      ) : embed ? (
-        <div className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-600" data-testid="pages-own-site">
-          The pages stay on the customer&apos;s own site. Blocks go onto it with the snippet or the Statamic add-on, see{" "}
-          <a href={`${base}/setup`} className="font-medium text-brand-600 hover:underline">Setup</a>.
-        </div>
-      ) : (
-        <div className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-600" data-testid="pages-external-cms">
-          The pages of this site are managed in {PROVIDER_PAGE_LABEL[cmsProvider] ?? "its CMS"}
-          {cmsLink ? (
-            <>
-              {" "}(<a href={cmsLink.href} target="_blank" rel="noreferrer" className="font-medium text-brand-600 hover:underline">open</a>)
-            </>
-          ) : null}
-          . The page list and the starter pages below are for content kept on the platform itself.
-        </div>
-      )}
+      ) : null}
 
       {/* ── Platform CMS variant editor ─────────────────────────────────── */}
       {/* Shown for the Platform CMS, and for external-CMS tenants once platform
@@ -514,22 +491,6 @@ export default async function TenantContentPage({
           )}
         </div>
       )}
-
-      {/* ── Adaptive Blocks (moved) ──────────────────────────────────────── */}
-      {/* The adaptive-blocks editor now lives on its own page under
-          Personalization → Adaptive blocks, so it isn't duplicated here. */}
-      <div data-tour="content-cms-blocks" className="rounded-lg border border-neutral-200 bg-white p-5">
-        <h3 className="text-sm font-semibold text-neutral-900">Adaptive blocks</h3>
-        <p className="mt-1 text-sm text-neutral-500">
-          The personalised content for each adaptive slot is now managed on its own page.
-        </p>
-        <a
-          href={`/admin/tenants/${tenantId}/personalization/blocks`}
-          className="mt-3 inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-indigo-50 px-4 py-2 text-sm font-medium text-indigo-700 hover:bg-indigo-100 transition-colors"
-        >
-          Open Adaptive blocks →
-        </a>
-      </div>
 
       {/* ── CMS Sync ──────────────────────────────────────────────────────── */}
       {/* Credentials panel (write token) + sync panel live here so operators
@@ -587,40 +548,7 @@ export default async function TenantContentPage({
           hasStatamicBaseUrl={hasStatamicBaseUrl}
         />
       </div>
-      ) : cmsProvider === "statamic" && !embed ? (
-        <div id="cms-sync" data-tour="content-cms-sync" className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs text-neutral-600">
-          This site&apos;s pages, menus and settings live in its CMS repo.{" "}
-          <a href={`${base}/setup`} className="text-brand-600 hover:underline">Setup</a>{" "}
-          rolls it out and builds the pages (step 4: house style and sitemap). After the CMS deploys,
-          press <span className="font-medium">Refresh CMS cache</span> above.
-        </div>
       ) : null}
-
-      {/* Footer note */}
-      <p className="text-[11px] text-neutral-400">
-        {isPlatformCms
-          ? "Platform CMS stores variant content directly in this database. Page structure, navigation, and entity documents require an external CMS."
-          : <>
-              Pages listed here are the structural definitions stored in the platform database.
-              Actual content (copy, images, variants) lives in the CMS
-              ({PROVIDER_LABEL[cmsProvider]}).
-              {" Adaptive blocks (Content Matrix) are platform-managed and stored here regardless of CMS."}
-              {cmsLink && (
-                <>
-                  {" "}
-                  <a
-                    href={cmsLink.href}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="text-brand-600 hover:underline"
-                  >
-                    Open CMS →
-                  </a>
-                </>
-              )}
-            </>
-        }
-      </p>
 
     </div>
   );
