@@ -71,7 +71,7 @@ export default async function AudienceSegmentsPage({
       <div className="mb-8 flex items-start justify-between gap-4">
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Audience segments</h1>
-          <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
+          <p className="mt-1 text-sm text-neutral-500">
             Define named visitor segments for{" "}
             <span className="font-medium text-neutral-700">{tenant.name ?? tenantId}</span>.{" "}
             Each segment evaluates a condition tree against the visitor context at request time.

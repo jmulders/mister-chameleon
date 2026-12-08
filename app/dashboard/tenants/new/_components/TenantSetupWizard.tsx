@@ -392,7 +392,7 @@ export function TenantSetupWizard() {
   }
 
   return (
-    <div className="flex flex-col gap-6 px-8 py-8 max-w-3xl">
+    <div className="flex flex-col gap-6 px-8 py-8">
       {/* Page header */}
       <div className="flex flex-col gap-1">
         <div className="flex items-center gap-3">

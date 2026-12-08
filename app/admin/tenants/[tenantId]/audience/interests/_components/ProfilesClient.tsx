@@ -559,7 +559,7 @@ export function ProfilesClient({ initialProfiles, tenantId }: ProfilesClientProp
         <p className="text-xs font-semibold uppercase tracking-wider text-brand-600 mb-1.5">
           How scoring works
         </p>
-        <p className="text-sm text-brand-800 max-w-5xl">
+        <p className="text-sm text-brand-800">
           At runtime the scoring engine uses all <strong>enabled</strong> profiles for this
           tenant (tenant-specific profiles plus platform-wide ones that haven&apos;t been
           turned off). Use the toggle in the <strong>Tenant</strong> column to enable or

@@ -337,7 +337,7 @@ function SlotSection({
             {platformCount} platform · {cmsCount} CMS · {readyCount} AI-ready
           </span>
         </div>
-        <p className="mt-1 text-sm text-neutral-500 max-w-5xl">{group.description}</p>
+        <p className="mt-1 text-sm text-neutral-500">{group.description}</p>
       </div>
 
       {/* Platform variants first, CMS variants below */}
@@ -409,7 +409,7 @@ export default async function PlatformVariantsPage() {
       {/* Page header */}
       <div className="mb-8">
         <h1 className="text-xl font-semibold text-neutral-900">Variant AI metadata</h1>
-        <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
+        <p className="mt-1 text-sm text-neutral-500">
           Every slot variant the AI can select from, platform and CMS, with the decision
           metadata that drives each choice. Complete the required fields in Sanity Studio
           to make CMS variants AI-eligible.
@@ -455,7 +455,7 @@ export default async function PlatformVariantsPage() {
           <p className="text-xs font-semibold uppercase tracking-wider text-brand-600 mb-2">
             How AI candidate gating works
           </p>
-          <p className="text-sm text-brand-800 max-w-5xl">
+          <p className="text-sm text-brand-800">
             At request time the decision engine reads each variant's{" "}
             <strong>intendedAudience</strong>, <strong>funnelStages</strong>, and{" "}
             <strong>bestForSources</strong> to shortlist candidates, then applies{" "}

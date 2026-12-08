@@ -53,7 +53,7 @@ export default async function VariablesPage({
     <div className="p-4 sm:p-8">
       <div data-tour="rules-variables-intro" className="mb-6">
         <h1 className="text-xl font-semibold text-neutral-900">Copy variables</h1>
-        <p className="mt-1 text-sm text-neutral-500 max-w-5xl">
+        <p className="mt-1 text-sm text-neutral-500">
           Manage the insertable{" "}
           <code className="rounded bg-neutral-100 px-1 py-0.5 text-xs">{"{variables}"}</code>{" "}
           for body copy. Each variable reads a source (a built-in context field or

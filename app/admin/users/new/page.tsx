@@ -36,7 +36,7 @@ export default async function NewUserPage({ searchParams }: Props) {
         </Text>
       </div>
 
-      <div className="max-w-2xl">
+      <div>
         <UserForm
           mode="create"
           tenants={tenants}

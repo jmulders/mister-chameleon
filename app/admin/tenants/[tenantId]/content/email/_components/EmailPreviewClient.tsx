@@ -65,7 +65,7 @@ function BatchCampaignCard({ tenantId, templates }:
   return (
     <div data-tour="content-email-campaign" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Batch campaign (ABM)</h3>
-      <p className="mt-1 max-w-5xl text-sm text-neutral-600">
+      <p className="mt-1 text-sm text-neutral-600">
         Send a template to your known leads at once. Each email is personalised per recipient;
         suppression and per-campaign de-dupe are always applied, so a re-run won&apos;t double-mail.
       </p>
@@ -283,7 +283,7 @@ export function EmailPreviewClient({ tenantId, templates, formSubmit }:
 
       <div data-tour="content-email-auto" className={card}>
         <h3 className="text-base font-semibold text-neutral-900">Send automatically on form submit</h3>
-        <p className="mt-1 max-w-5xl text-sm text-neutral-600">
+        <p className="mt-1 text-sm text-neutral-600">
           When on, a form submitter is emailed the chosen template after their submission is captured
           (deduped per lead, a repeat submitter isn&apos;t re-mailed). Opt-in; off by default.
         </p>

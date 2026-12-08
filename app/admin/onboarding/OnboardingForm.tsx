@@ -384,7 +384,7 @@ function SuccessPanel({
   const isStatamic = tenant.cms?.provider === "statamic";
 
   return (
-    <div className="max-w-2xl space-y-4">
+    <div className="space-y-4">
       {/* Success card */}
       <Card className="border-success-200 bg-success-50">
         <CardContent>
@@ -765,7 +765,7 @@ export function OnboardingForm() {
     !allowedThemes.includes(form.themePreset);
 
   return (
-    <form onSubmit={handleSubmit} noValidate className="max-w-2xl space-y-6">
+    <form onSubmit={handleSubmit} noValidate className="space-y-6">
 
       {/* ── Step header ─────────────────────────────────────────────────── */}
       <div className="flex items-center justify-between gap-4">

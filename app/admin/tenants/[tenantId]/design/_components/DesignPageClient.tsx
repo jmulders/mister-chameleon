@@ -793,7 +793,7 @@ export function DesignPageClient({
             <span aria-hidden="true" className="text-xs text-neutral-400 transition-transform group-open:rotate-90">▶</span>
             Default motion per block type
           </summary>
-          <p className="mt-1 mb-3 text-xs text-neutral-500 max-w-3xl">
+          <p className="mt-1 mb-3 text-xs text-neutral-500">
             Give every block of a type the same entrance or emphasis effect by default. A block with its own
             effect overrides this; empty falls back to the defaults above. Each row saves on its own.
           </p>
