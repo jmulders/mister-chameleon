@@ -12,7 +12,7 @@ import { execSync } from "node:child_process";
 test("no page, form or intro in the admin is capped to a fixed width", () => {
   const env = Object.fromEntries(Object.entries(process.env).filter(([k]) => !k.startsWith("GIT_")));
   const out = execSync(
-    `git grep -n -E "max-w-(xl|2xl|3xl|4xl|5xl|6xl|7xl)\\b" -- app/admin app/dashboard components/admin || true`,
+    `git grep -n -E "max-w-(xl|2xl|3xl|4xl|5xl|6xl|7xl)([^a-z0-9-]|$)" -- app/admin app/dashboard components/admin || true`,
     { encoding: "utf8", env: env as NodeJS.ProcessEnv },
   );
   const allowed = /Modal|Dialog|Drawer|fixed inset|mx-auto|RecipeGallery|rounded-xl bg-white shadow|rounded-2xl border border-neutral-200 bg-white shadow|login|2fa|reset-password|forgot/;
