@@ -622,9 +622,8 @@ export function DesignPageClient({
 
       {/* One-line orientation: what the three kinds are and where they live. */}
       <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0.5rem 0 1.25rem" }}>
-        Three kinds of design settings apply here: the <strong>active theme</strong> (Theme and Customize),
-        the <strong>site design tokens</strong> applied to every block, and per-block <strong>token sets</strong>
-        {" "}(both on the Block styles tab).
+        <strong>Theme</strong> and <strong>Customize</strong> set the look of the whole site.
+        {" "}<strong>Block styles</strong> fine-tunes the blocks: all of them at once, a single block, and their motion.
       </p>
 
       {/* ── Theme (curated + gallery presets, colour explorer, applied) ─────── */}
@@ -758,47 +757,61 @@ export function DesignPageClient({
 
       {/* ── Block styles (site default + per-block token sets + effects) ─────── */}
       <TabPanel key={panelKey("block-styles")} id="block-styles" active={activeTab}>
-        <TabSectionHeader
-          title="Site design tokens (flat per-block layer)"
-          description="The flat, per-block token layer (design.defaultTokens). Set colors, typography, cards, buttons and more once here, and they apply to every content block and adaptive slot. This is a flat key-value layer, distinct from the grouped complete-look token sets on the Customize tab."
-        />
-        <div data-tour="design-block-styles-site">
+        {/* Three parts, in the order people look for them (owner, 8 Dec 2026:
+            the tab read as one long list of tokens, and the motion per block
+            type was folded away at the bottom). */}
+        <nav aria-label="Block styles sections" className="mb-6 flex flex-wrap gap-2 text-xs">
+          {[
+            ["bs-all",    "1. All blocks",         "colours, buttons, cards, fonts"],
+            ["bs-sets",   "2. Single blocks",      "a variation for one block"],
+            ["bs-motion", "3. Motion",             "how blocks appear"],
+          ].map(([id, title, sub]) => (
+            <a key={id} href={`#${id}`} className="rounded-lg border border-neutral-200 bg-white px-3 py-2 hover:border-indigo-300 hover:bg-indigo-50/40">
+              <span className="block font-semibold text-neutral-800">{title}</span>
+              <span className="text-neutral-500">{sub}</span>
+            </a>
+          ))}
+        </nav>
+
+        <section id="bs-all" className="scroll-mt-24" data-tour="design-block-styles-site">
+          <TabSectionHeader
+            title="1. All blocks"
+            description="The colours, buttons, cards and fonts every block on the site uses. Set it once here; an empty field follows the theme."
+          />
           <SiteDesignTokensEditor
             tenantId={tenantId}
             initialTokens={design.defaultTokens}
             tokenSets={design.blockTokenSets}
           />
-        </div>
+        </section>
 
-        <div data-tour="design-block-styles-sets" style={{ marginTop: "2rem" }}>
+        <section id="bs-sets" className="scroll-mt-24" data-tour="design-block-styles-sets" style={{ marginTop: "2.5rem" }}>
           <TabSectionHeader
-            title="Block token sets (overrides)"
-            description="Optional. Define reusable, named token sets (dark section, highlight, soft cards…) and assign them to a specific content block or adaptive slot by key when you want it to differ from the site defaults above. Scoped to that block only. In a Statamic CMS a new set (and a new effect set) shows up in the block's dropdown after the next CMS sync or rollout."
+            title="2. Variations for single blocks"
+            description="A named variation, such as a dark section or soft cards, that you give to one block. It changes nothing until a block uses it: in the page builder (Token set) or under Adaptive blocks, Edit, Design tokens."
           />
           <BlockTokenSetsEditor tenantId={tenantId} initialSets={design.blockTokenSets} />
-        </div>
+        </section>
 
-        <div data-tour="design-block-styles-effects" style={{ marginTop: "2rem" }}>
+        <section id="bs-motion" className="scroll-mt-24" style={{ marginTop: "2.5rem" }}>
           <TabSectionHeader
-            title="Block effects (motion)"
-            description="Declarative entrance and emphasis effects. Set default effects for every block, or build reusable named effect sets to assign per block. Advanced effects (parallax, sticky, Ken Burns) are default-off and never play under reduced-motion."
+            title="3. Motion"
+            description="How blocks appear and draw attention. Visitors who asked for less motion never get the advanced effects."
           />
-          <EffectsEditor tenantId={tenantId} effectSets={effectSets} defaultEffects={design.defaultEffects} />
-        </div>
-
-        {/* Moved here from Admin → Settings, where its ~48 rows (each with its
-            own save) made up most of that page. */}
-        <details data-tour="design-block-styles-type-effects" className="group" style={{ marginTop: "2rem" }}>
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-neutral-800">
-            <span aria-hidden="true" className="text-xs text-neutral-400 transition-transform group-open:rotate-90">▶</span>
-            Default motion per block type
-          </summary>
-          <p className="mt-1 mb-3 text-xs text-neutral-500">
-            Give every block of a type the same entrance or emphasis effect by default. A block with its own
-            effect overrides this; empty falls back to the defaults above. Each row saves on its own.
-          </p>
-          <BlockTypeEffectsEditor tenantId={tenantId} initial={design.blockTypeEffects ?? {}} />
-        </details>
+          {/* Per block type first: this is where numbers count up (Stats). Moved
+              here from Admin, Settings, and no longer folded away. */}
+          <div data-tour="design-block-styles-type-effects" className="mb-6">
+            <h4 className="text-[13px] font-bold text-neutral-900">Per block type</h4>
+            <p className="mt-0.5 mb-3 text-xs text-neutral-500">
+              Every block of a type gets this effect, for example Count up on Stats so the numbers count. A block
+              with an effect of its own keeps that. Each row saves on its own.
+            </p>
+            <BlockTypeEffectsEditor tenantId={tenantId} initial={design.blockTypeEffects ?? {}} />
+          </div>
+          <div data-tour="design-block-styles-effects">
+            <EffectsEditor tenantId={tenantId} effectSets={effectSets} defaultEffects={design.defaultEffects} />
+          </div>
+        </section>
       </TabPanel>
     </div>
   );

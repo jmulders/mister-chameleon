@@ -232,7 +232,7 @@ export const TOURS: readonly Tour[] = [
       {
         target: "design-block-styles-site",
         title: "Stijl voor alle blokken",
-        body: "Wat je hier invult, geldt voor elk blok op je site. Klik op Save site tokens om het op te slaan.",
+        body: "Wat je hier invult, geldt voor elk blok op je site. Een leeg veld volgt het thema. Klik op Save om het op te slaan.",
       },
       {
         target: "design-block-styles-sets", section: "content-pages",
@@ -242,7 +242,7 @@ export const TOURS: readonly Tour[] = [
       {
         target: "design-block-styles-effects",
         title: "Beweging",
-        body: "Kies hier de binnenkomst- en accenteffecten voor al je blokken. Geavanceerde effecten spelen nooit bij bezoekers die minder beweging hebben ingesteld.",
+        body: "Kies per bloktype een effect, zoals optellende cijfers bij Stats, en daaronder de effecten voor alle blokken. Geavanceerde effecten spelen nooit bij bezoekers die minder beweging hebben ingesteld.",
       },
     ],
   },
