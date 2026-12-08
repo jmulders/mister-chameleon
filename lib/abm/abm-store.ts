@@ -192,7 +192,9 @@ export async function upsertAbmLead(input: AbmLeadInput): Promise<AbmLead | null
       profile:      input.profile ?? {},
       segment_hint: input.segmentHint ?? null,
       status:       input.status ?? "active",
-      expires_at:   input.expiresAt ?? null,
+      // Left alone on an edit that does not send it (the admin form doesn't),
+      // so an edit no longer clears a lead's expiry.
+      ...(input.expiresAt !== undefined || !input.id ? { expires_at: input.expiresAt ?? null } : {}),
       updated_at:   new Date().toISOString(),
       // Only touch the back-office columns when the caller supplies them, so an
       // admin edit (which never sends these) can't null out a synced lead's
@@ -208,12 +210,15 @@ export async function upsertAbmLead(input: AbmLeadInput): Promise<AbmLead | null
     //     index than the arbiter — which raises "duplicate key … abm_leads_pkey"
     //     instead of updating. That is why editing a lead silently failed.
     //   • Create (no id): dedupe on the natural key (tenant_id,identifier).
-    const onConflict = input.id ? "id" : "tenant_id,identifier";
-    const { data, error } = await db
-      .from("abm_leads")
-      .upsert(row, { onConflict })
-      .select("*")
-      .maybeSingle();
+    //
+    // An edit is an UPDATE within the tenant: an upsert on `id` would take over
+    // another tenant's lead (row with that id, tenant_id overwritten). An id that
+    // is not this tenant's updates nothing and returns null.
+    const { id: _id, ...fields } = row as typeof row & { id?: string };
+    void _id;
+    const { data, error } = input.id
+      ? await db.from("abm_leads").update(fields).eq("id", input.id).eq("tenant_id", input.tenantId).select("*").maybeSingle()
+      : await db.from("abm_leads").upsert(row, { onConflict: "tenant_id,identifier" }).select("*").maybeSingle();
     if (error || !data) {
       logger.warn("[abm-store] upsertAbmLead failed", { error: error?.message });
       return null;
@@ -588,13 +593,13 @@ export async function setAbmWebhookUrl(tenantId: string, webhookUrl: string | nu
   }
 }
 
-/** Delete a lead (admin). */
-export async function deleteAbmLead(id: string): Promise<boolean> {
+/** Delete a lead (admin), within the tenant: an id from another tenant deletes nothing. */
+export async function deleteAbmLead(id: string, tenantId: string): Promise<boolean> {
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = getDb() as any;
-    const { error } = await db.from("abm_leads").delete().eq("id", id);
-    return !error;
+    const { data, error } = await db.from("abm_leads").delete().eq("id", id).eq("tenant_id", tenantId).select("id");
+    return !error && Array.isArray(data) && data.length > 0;
   } catch {
     return false;
   }

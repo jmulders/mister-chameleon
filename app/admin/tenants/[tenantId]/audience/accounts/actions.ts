@@ -7,6 +7,7 @@
  * CRUD + a Sales Navigator CSV import. See docs/abm-personalized-urls.md.
  */
 
+import { isSafeWebhookUrl } from "@/lib/webhooks/webhook-url";
 import { revalidatePath }          from "next/cache";
 import { randomBytes }             from "node:crypto";
 import { getRequiredAdminSession } from "@/lib/admin-auth/authorization";
@@ -117,8 +118,9 @@ export async function saveAbmWebhookUrlAction(
 
   await getRequiredAdminSession();
   const trimmed = webhookUrl.trim();
-  if (trimmed && !/^https:\/\//i.test(trimmed)) {
-    return { ok: false, error: "Webhook URL must start with https://." };
+  // The server calls this URL: only https to a public host (no internal addresses).
+  if (trimmed && !isSafeWebhookUrl(trimmed)) {
+    return { ok: false, error: "The webhook must be an https address on a public host." };
   }
   const ok = await setAbmWebhookUrl(tenantId, trimmed || null);
   if (!ok) return { ok: false, error: "Save failed." };
@@ -310,7 +312,8 @@ export async function saveAbmLeadAction(
     profile:     input.profile,
     segmentHint: input.segmentHint?.trim() || null,
     status:      input.status ?? "active",
-    expiresAt:   input.expiresAt || null,
+    // Only when the form sends it: an edit must not clear the expiry.
+    ...(input.expiresAt !== undefined ? { expiresAt: input.expiresAt || null } : {}),
   });
   if (!lead) return { ok: false, error: "Save failed." };
 
@@ -325,7 +328,7 @@ export async function deleteAbmLeadAction(
   await requireTenantAction(tenantId);
 
   await getRequiredAdminSession();
-  const ok = await deleteAbmLead(id);
+  const ok = await deleteAbmLead(id, tenantId);
   revalidatePath(`/admin/tenants/${tenantId}/audience/accounts`);
   return { ok };
 }

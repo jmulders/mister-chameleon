@@ -395,7 +395,7 @@ export function ProfilesClient({ initialProfiles, tenantId }: ProfilesClientProp
 
     try {
       const res = await fetch(
-        `/api/admin/tenants/${tenantId}/audience/interests/toggle`,
+        `/api/admin/tenants/${tenantId}/interest-profiles/toggle`,
         {
           method:  "POST",
           headers: { "Content-Type": "application/json" },

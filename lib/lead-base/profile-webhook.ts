@@ -16,6 +16,7 @@ import { createHmac }             from "node:crypto";
 import { getAbmWebhookUrl, getAbmWebhookSecret } from "@/lib/abm/abm-store";
 import { recordWebhookDelivery }  from "./webhook-deliveries-store";
 import { logger }                 from "@/lib/logger";
+import { isSafeWebhookUrl }       from "@/lib/webhooks/webhook-url";
 import type { GatedProfilePatch, IdentityLevel, ProfileStatus } from "./profile-gate";
 import type { ProfileUpsertResult } from "./visitor-profiles-store";
 
@@ -180,6 +181,12 @@ export async function deliverAndLog(
   event:    string,
   payload:  unknown,
 ): Promise<DeliveryResult> {
+  // Checked again at delivery: a URL stored before the save-time check, or
+  // changed in the database, must not reach an internal address.
+  if (!isSafeWebhookUrl(url)) {
+    logger.warn("[lead-base] webhook skipped: not an https address on a public host", { tenantId });
+    return { ok: false, statusCode: null, attempts: 0, error: "Unsafe webhook URL" } as DeliveryResult;
+  }
   const body   = JSON.stringify(payload);
   const secret = await getAbmWebhookSecret(tenantId);
   const result = await deliverWebhook(url, secret, body);
