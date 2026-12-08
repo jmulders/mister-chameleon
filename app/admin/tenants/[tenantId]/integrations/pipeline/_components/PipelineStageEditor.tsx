@@ -171,7 +171,7 @@ export function PipelineStageEditor({
   // ── Reset ─────────────────────────────────────────────────────────────────
 
   async function handleReset() {
-    if (!(await confirmDialog("Reset pipeline config to platform defaults for this tenant?", { confirmLabel: "Reset", danger: true }))) return;
+    if (!(await confirmDialog("Remove this tenant's pipeline overrides? Every stage then follows its switch on Integrations and the default order again.", { confirmLabel: "Reset", danger: true }))) return;
     startTransition(async () => {
       const result = await resetPipelineConfigAction(tenantId);
       if (result.ok) {
@@ -368,7 +368,7 @@ export function PipelineStageEditor({
             disabled={isPending}
             className="rounded-lg px-3 py-2 text-sm text-neutral-500 hover:bg-neutral-100 hover:text-neutral-800 transition-colors disabled:opacity-50"
           >
-            Reset to defaults
+            Reset overrides
           </button>
           <button
             type="button"

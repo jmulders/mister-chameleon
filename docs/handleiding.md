@@ -611,9 +611,9 @@ Op deze pagina bepaal je welke koppelingen actief zijn voor jouw website. Geheim
 **Wat kun je hier doen**
 
 - Bij "CMS" kiezen welk CMS je site gebruikt, bijvoorbeeld Statamic, en de bijbehorende gegevens invullen.
-- Bij "CRM" de HubSpot-koppeling aanzetten met "Enable CRM integration" en de CRM-gegevens laten meewegen met "Use CRM data in decisioning".
-- Bij "AI" de modus kiezen. Dat is "Disabled", "Shadow (observe)" of "Live (serve AI)". Stel ook de "Confidence threshold" in.
-- Bij "Enrichment" bezoekersverrijking aanzetten met "Enable enrichment" en per bron kiezen wat meedoet. Hier stel je ook "Hot-lead score threshold", "Personalization holdout (%)" en "Lead-score tuning" in.
+- Bij "CRM" met "Use CRM data in decisioning" de HubSpot-koppeling aanzetten. Dan wegen de CRM-gegevens mee in je regels.
+- Bij "AI" de modus kiezen. Dat is "Disabled", "Shadow (observe)" of "Live (serve AI)". Stel ook de "Confidence threshold" in. Dezelfde instellingen staan onder "AI Settings" in [Settings](#settings).
+- Bij "Enrichment" per bron kiezen wat meedoet, zoals het handelsregister, de bedrijfsherkenning en seizoensmomenten. Locatie opzoeken gebeurt altijd als het platform de gegevens heeft. Hier stel je ook "Hot-lead score threshold", "Personalization holdout (%)" en "Lead-score tuning" in.
 - Bij "Google Tag Manager" je "Container ID" invullen.
 - Bij "Google Analytics 4" je "Measurement ID" en "Send mode" invullen en eventueel "Analytics History" aanzetten. Controleer de koppeling met "Test connection".
 - Alles bewaren met "Save all settings".
@@ -621,19 +621,23 @@ Op deze pagina bepaal je welke koppelingen actief zijn voor jouw website. Geheim
 **Let op**
 
 - Alle kaarten worden samen opgeslagen met "Save all settings".
+- Maak je een veld leeg en sla je op, dan wordt de waarde ook echt gewist.
+- Heb je een stap op [Pipeline](#pipeline) apart ingesteld, dan neemt een schakelaar hier die instelling mee.
+- Domeinen beheer je op de pagina Setup.
+- De "Test IP Override" geldt alleen voor je homepage.
 - Met "Personalization holdout (%)" krijgt een deel van je bezoekers bewust geen personalisatie. Zo meet je het effect.
 - Verrijking kost enrichment credits. Zie [Billing](#billing).
 
 ### Pipeline {#pipeline}
 
-Als een bezoeker binnenkomt, haalt het platform in stappen extra gegevens op. Denk aan locatie, het weer of het bedrijf achter het bezoek. Op deze pagina bepaal je welke stappen meedoen en in welke volgorde. De stappen zijn verdeeld over vaste groepen: "Wave 1 (Parallel)", "Wave 2 (Parallel)" en "Sequential".
+Als een bezoeker binnenkomt, haalt het platform in stappen extra gegevens op. Denk aan locatie, het weer of het bedrijf achter het bezoek. Op deze pagina bepaal je welke stappen meedoen en in welke volgorde. Een stap die je hier niet aanraakt, volgt zijn schakelaar op [Integrations](#integrations). De stappen zijn verdeeld over vaste groepen: "Wave 1 (Parallel)", "Wave 2 (Parallel)" en "Sequential".
 
 **Wat kun je hier doen**
 
 - Een stap aan of uit zetten met de schakelaar.
 - Met de pijltjes de volgorde binnen een groep aanpassen.
 - Je wijzigingen bewaren met "Save changes".
-- Terug naar de standaardinstelling met "Reset to defaults".
+- Met "Reset overrides" je eigen keuzes weghalen. Elke stap volgt dan weer zijn schakelaar op Integrations en de standaardvolgorde.
 - Bij "First-party company DB" kiezen of je gebruikmaakt van gedeelde bedrijfsgegevens ("Consume") en of je eigen resultaten daaraan bijdraagt ("Contribute"). Kies "Inherit", "On" of "Off" en klik op "Save".
 
 **Let op**
@@ -642,7 +646,7 @@ Als een bezoeker binnenkomt, haalt het platform in stappen extra gegevens op. De
 - Een uitgezette stap kost geen credits en vertraagt niets.
 - Een stap die een koppeling nodig heeft, wordt overgeslagen zolang die koppeling niet is ingesteld. Ook als hij hier aan staat.
 - In welke groep een stap zit, kun je niet veranderen.
-- "Reset to defaults" wist je eigen volgorde en keuzes.
+- Zet of verplaats je een stap hier, dan gaat die keuze voor de schakelaar op Integrations.
 
 ### Calendar {#calendar}
 
@@ -672,7 +676,7 @@ Een webhook stuurt automatisch een bericht naar een ander systeem als er iets ge
 - Een losse webhookregel maken met "New webhook rule". Vul "Label" en "Destination URL (https)" in en kies bij "Fires when" of alle of één van de voorwaarden moet kloppen. Voeg voorwaarden toe met "Add condition".
 - Eventueel een "Signing secret (optional)" invullen, zodat de ontvanger kan controleren dat het bericht echt van jou komt.
 - Bij "Payload fields" kiezen welke gegevens worden meegestuurd.
-- Opslaan met "Save webhook rule". Een regel aanpassen of verwijderen doe je met "Edit" en "Delete".
+- Opslaan met "Save webhook rule". Een regel aanpassen of verwijderen doe je met "Edit" en "Delete". Laat je bij "Edit" het geheim leeg, dan blijft het bestaande geheim staan.
 
 **Let op**
 

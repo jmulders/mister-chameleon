@@ -99,9 +99,6 @@ export default async function TenantIntegrationsPage({
   const platformEnrichmentAvailable =
     platformResult.ok && platformResult.maxmind.hasLicenseKey;
 
-  const platformDomainsAvailable =
-    platformResult.ok && platformResult.vercel.hasApiToken;
-
   // ── Prop shapes — no secrets ───────────────────────────────────────────────
 
   const cmsProp = {
@@ -116,7 +113,6 @@ export default async function TenantIntegrationsPage({
   };
 
   const crmProp = {
-    enabled:          tenant.crm?.enabled          ?? false,
     useCrmEnrichment: tenant.crm?.useCrmEnrichment ?? false,
   };
 
@@ -137,13 +133,12 @@ export default async function TenantIntegrationsPage({
   };
 
   const enrichmentProp = {
-    enabled:                tenant.enrichment?.enabled                ?? false,
-    useGeoEnrichment:       tenant.enrichment?.useGeoEnrichment       ?? false,
     useIpinfoLite:          tenant.enrichment?.useIpinfoLite          ?? false,
     useOpenKvK:             tenant.enrichment?.useOpenKvK             ?? false,
     useLeadinfo:            tenant.enrichment?.useLeadinfo            ?? false,
     useIpCompanyEnrichment: tenant.enrichment?.useIpCompanyEnrichment ?? false,
-    useSeasonalEvents:      tenant.enrichment?.useSeasonalEvents      ?? false,
+    // The runtime runs seasonal detection unless it was switched off.
+    useSeasonalEvents:      tenant.enrichment?.useSeasonalEvents      ?? true,
     testIpEnabled:          tenant.enrichment?.testIpEnabled          ?? false,
     testIpAddress:          tenant.enrichment?.testIpAddress          ?? "",
     firmographicFreshnessDays: tenant.enrichment?.firmographicFreshnessDays ?? 30,
@@ -152,11 +147,8 @@ export default async function TenantIntegrationsPage({
     ...(tenant.enrichment?.leadScoring ? { leadScoring: tenant.enrichment.leadScoring } : {}),
   };
 
-  const domainsProp = {
-    vercelProjectId:   tenant.domains?.vercelProjectId ?? "",
-    primaryDomain:     tenant.primaryDomain ?? "",
-    additionalDomains: (tenant.additionalDomains ?? []).join("\n"),
-  };
+  // The public site, as the overview's "Open site" button uses it.
+  const siteOrigin = tenant.primaryDomain ? `https://${tenant.primaryDomain}` : null;
 
   // ── Leadinfo — all fields are non-secret; pass through directly ─────────────
   //
@@ -245,7 +237,7 @@ export default async function TenantIntegrationsPage({
           crm={crmProp}
           ai={aiProp}
           enrichment={enrichmentProp}
-          domains={domainsProp}
+          siteOrigin={siteOrigin}
           leadinfo={leadinfoProp}
           gtm={gtmProp}
           ga4={ga4Prop}
@@ -253,7 +245,6 @@ export default async function TenantIntegrationsPage({
           platformCrmAvailable={platformCrmAvailable}
           platformAiAvailable={platformAiAvailable}
           platformEnrichmentAvailable={platformEnrichmentAvailable}
-          platformDomainsAvailable={platformDomainsAvailable}
         />
 
       </div>

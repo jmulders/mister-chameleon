@@ -133,7 +133,11 @@ export async function saveWebhookRuleAction(
     return { ok: false, error: "This rule is a variant rule with an inline webhook; edit it in the Rules editor." };
   }
 
-  const secret = input.secret?.trim() || undefined;
+  // A blank secret on an edit keeps the stored one (the form never shows it);
+  // before, every edit dropped it and the rule delivered unsigned.
+  const existing = existingIdx >= 0 ? rules[existingIdx] : undefined;
+  const storedSecret = (existing?.plan as { webhook?: { secret?: string } } | undefined)?.webhook?.secret;
+  const secret = input.secret?.trim() || storedSecret || undefined;
   const payloadFields = input.payloadFields?.length ? input.payloadFields : undefined;
   // Webhook-only plans carry no variant keys — validation allows that. The cast
   // is the localized exception to StoredPlan's required variant keys.
@@ -146,7 +150,8 @@ export async function saveWebhookRuleAction(
     condition:   input.condition,
     plan,
     reason:      `Webhook: ${label}`,
-    enabled:     input.enabled ?? true,
+    // An edit keeps the rule's on/off state unless the form sends one.
+    enabled:     input.enabled ?? existing?.enabled ?? true,
     webhookOnly: true,
     source:      "tenant",
   };

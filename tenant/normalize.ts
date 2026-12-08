@@ -12,7 +12,7 @@
  *   ai          — mode defaults to "disabled"
  *   cms         — provider defaults to "mock"
  *   crm         — enabled/useCrmEnrichment default to false
- *   enrichment  — enabled/useGeoEnrichment/useIpinfoLite/useOpenKvK/useLeadinfo/useIpCompanyEnrichment/useSeasonalEvents default to false; testIpEnabled defaults to false; testIpAddress passed through
+ *   enrichment  — enabled/useGeoEnrichment/useIpinfoLite/useOpenKvK/useLeadinfo/useIpCompanyEnrichment default to false, useSeasonalEvents to true; testIpEnabled defaults to false; testIpAddress passed through
  *   domains     — vercelProjectId defaults to absent
  *   design      — theme defaults to "default"
  *   blocks      — context/content default to empty arrays
@@ -60,7 +60,8 @@ export function normalizeTenant(raw: TenantSettings): TenantSettings {
       useOpenKvK:             r.enrichment?.useOpenKvK             ?? false,
       useLeadinfo:            r.enrichment?.useLeadinfo            ?? false,
       useIpCompanyEnrichment: r.enrichment?.useIpCompanyEnrichment ?? false,
-      useSeasonalEvents:      r.enrichment?.useSeasonalEvents      ?? false,
+      // Matches the runtime: seasonal detection runs unless switched off.
+      useSeasonalEvents:      r.enrichment?.useSeasonalEvents      ?? true,
       // Test IP override — persisted per tenant; pass through without clobbering.
       testIpEnabled:          r.enrichment?.testIpEnabled          ?? false,
       ...(r.enrichment?.testIpAddress !== undefined

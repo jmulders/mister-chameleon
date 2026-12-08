@@ -182,7 +182,7 @@ function RuleForm({
       <label className="block">
         <span className="text-xs font-medium text-neutral-600">Signing secret (optional)</span>
         <input value={state.secret} onChange={(e) => setState({ ...state, secret: e.target.value })}
-          placeholder="Leave blank for unsigned deliveries"
+          placeholder={state.ruleId ? "Leave blank to keep the current secret" : "Leave blank for unsigned deliveries"}
           className="mt-1 w-full rounded border border-neutral-200 px-2 py-1.5 text-sm font-mono focus:outline-none focus:ring-1 focus:ring-brand-400" />
         <span className="mt-0.5 block text-[11px] text-neutral-400">When set, deliveries carry an x-mc-signature (HMAC-SHA256) header.</span>
       </label>

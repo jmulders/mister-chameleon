@@ -21,6 +21,7 @@ import {
 import { getTenantPipelineStagesRemembered } from "@/tenant/server";
 import { buildCompanyCrmChain, type StagedEnricher } from "@/enrichment";
 import type { TenantSettings } from "@/tenant/types";
+import { tenantStageFlag } from "./stage-fallbacks";
 
 function parseServiceAccount(
   json: string | null | undefined,
@@ -125,8 +126,7 @@ export async function buildTenantStagedEnrichers(
     enableWeather:               pipelineEnabled("weather",
                                    (platformWeather as { enabled?: boolean }).enabled ?? false),
     weatherCacheTtlMs:           ((platformWeather as { cacheTtlHours?: number }).cacheTtlHours ?? 1) * 3_600_000,
-    enableOpenKvK:               pipelineEnabled("openkvk",
-                                   tenant?.enrichment?.useOpenKvK ?? false),
+    enableOpenKvK:               pipelineEnabled("openkvk", tenantStageFlag("openkvk", tenant)),
     openKvKMode:                 (platformOpenKvK as { mode?: "off" | "nl-only" | "always" }).mode,
     openKvKConfidenceThreshold:  (platformOpenKvK as { confidenceThreshold?: number }).confidenceThreshold,
     openKvKMatchingStrategy:     (platformOpenKvK as { matchingStrategy?: "networkOrg" | "companyName" | "networkDomain" }).matchingStrategy,
@@ -139,8 +139,7 @@ export async function buildTenantStagedEnrichers(
     // returns companies for your key (Platform → Integrations → Enrichment → Test
     // Leadinfo) before relying on it — it is a paid, per-match lookup. Separately,
     // `tenant.leadinfo.enabled` drives the client-side ping.js dashboard tracking.
-    enableLeadinfo:              pipelineEnabled("leadinfo",
-                                   tenant?.enrichment?.useLeadinfo ?? false),
+    enableLeadinfo:              pipelineEnabled("leadinfo", tenantStageFlag("leadinfo", tenant)),
     // First-party company DB — two independent per-tenant ToS gates, defaulting
     // to the platform-wide settings. READ (consume) governs whether the shared
     // pool may be read to skip a paid Leadinfo call; WRITE (contribute) governs
@@ -149,22 +148,19 @@ export async function buildTenantStagedEnrichers(
     enableFirstPartyContribute:  pipelineEnabled("firstpartyContribute", firstPartyDefaults.contribute),
     firstPartyConfidenceThreshold: firstPartyDefaults.confidenceThreshold,
     hubspotAccessToken:          (platformCrm as { accessToken?: string }).accessToken || undefined,
-    enableHubSpot:               pipelineEnabled("hubspot",
-                                   tenant?.crm?.useCrmEnrichment ?? false),
+    enableHubSpot:               pipelineEnabled("hubspot", tenantStageFlag("hubspot", tenant)),
     // Only run GA4 history when it's enabled AND fully credentialed. Without a
     // service account + property ID the GA4 query has nothing to authenticate
     // with and stalls until it times out (~4s) on every request — so gate it on
     // the credentials being present to avoid that dead weight in the hot path.
-    enableGa4History:            pipelineEnabled("ga4",
-                                   tenant?.ga4?.history?.enabled ?? false)
+    enableGa4History:            pipelineEnabled("ga4", tenantStageFlag("ga4", tenant))
                                  && !!ga4ServiceAccount && !!ga4PropertyId,
     ga4PropertyId,
     ga4ServiceAccount:           ga4ServiceAccount ?? undefined,
     ga4VisitorIdDimension,
     ga4LookbackDays,
     ga4CacheTtlMs,
-    enableSeasonalEvents:        pipelineEnabled("seasonal",
-                                   tenant?.enrichment?.useSeasonalEvents ?? true),
+    enableSeasonalEvents:        pipelineEnabled("seasonal", tenantStageFlag("seasonal", tenant)),
     enableCbsLocation:           pipelineEnabled("cbs-location",
                                    (platformCbsLocation as { enabled?: boolean }).enabled ?? false),
     cbsLocationDatasetId:        (platformCbsLocation as { datasetId?: string }).datasetId?.trim() || undefined,
