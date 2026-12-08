@@ -308,7 +308,9 @@ function classifyWalletStatus(
   if (balance <= 0) return "empty";
 
   const cap = (wallet as unknown as Record<string, unknown>)["monthly_credit_cap_cents"] as number ?? 0;
-  if (cap > 0 && spendThisMonth >= cap) return "cap_reached";
+  // Full Adaptive does not enforce the cap, so there is no fallback to report.
+  const fallbackMode = (wallet as unknown as Record<string, unknown>)["fallback_mode"];
+  if (cap > 0 && spendThisMonth >= cap && fallbackMode !== "full_adaptive") return "cap_reached";
 
   const threshold = wallet.low_balance_threshold_cents ?? 500;
   if (balance <= threshold) return "low";
@@ -871,6 +873,7 @@ function BudgetCapCard({
 }) {
   const [pending, startTransition] = useTransition();
   const [saved,   setSaved]        = useState(false);
+  const [error,   setError]        = useState<string | null>(null);
 
   const walletCap      = (wallet as Record<string, unknown> | null)?.["monthly_credit_cap_cents"] as number | undefined;
   const walletFallback = (wallet as Record<string, unknown> | null)?.["fallback_mode"] as string | undefined;
@@ -884,6 +887,7 @@ function BudgetCapCard({
     e.preventDefault();
     startTransition(async () => {
       const r = await saveWalletCapAction(tenantId, { monthlyCreditCapCents: capCents, fallbackMode: fallback });
+      setError(r.ok ? null : (("error" in r && typeof r.error === "string") ? r.error : "Could not save."));
       if (r.ok) setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     });
@@ -952,7 +956,13 @@ function BudgetCapCard({
           </div>
         </div>
 
-        <div className="flex justify-end">
+        {fallback === "full_adaptive" && capCents > 0 && (
+          <p className="rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-800">
+            Full Adaptive does not enforce the cap: enrichments keep running past it. Choose Smart Lite or Static Fallback to stop spend at the cap.
+          </p>
+        )}
+        <div className="flex items-center justify-end gap-3">
+          {error && <span className="text-xs text-red-600">{error}</span>}
           <SaveButton pending={pending} saved={saved} />
         </div>
       </form>
@@ -974,6 +984,7 @@ function CostControlCard({
   const [pending, startTransition] = useTransition();
   const [saved,   setSaved]        = useState(false);
   const [enabled, setEnabled]      = useState({ ...creditSettings.enabledCategories });
+  const [error,   setError]        = useState<string | null>(null);
 
   const breakdown = computeCategoryBreakdown(enrichmentUsageSummary);
 
@@ -981,6 +992,7 @@ function CostControlCard({
     e.preventDefault();
     startTransition(async () => {
       const r = await saveCreditSettingsAction(tenantId, { ...creditSettings, enabledCategories: enabled });
+      setError(r.ok ? null : (("error" in r && typeof r.error === "string") ? r.error : "Could not save."));
       if (r.ok) setSaved(true);
       setTimeout(() => setSaved(false), 3000);
     });
@@ -991,7 +1003,7 @@ function CostControlCard({
 
   return (
     <Card>
-      <SectionTitle sub="Permanently disable expensive categories to reduce baseline spend.">
+      <SectionTitle sub="Switch a category off to stop its enrichments and their spend (on = active).">
         {LABELS.SECTION_COST_CONTROLS}
       </SectionTitle>
       <form onSubmit={handleSave} className="space-y-3">
@@ -1022,7 +1034,9 @@ function CostControlCard({
             </div>
           );
         })}
-        <div className="flex justify-end pt-1">
+        <div className="flex items-center justify-end gap-3 pt-1">
+          <span className="mr-auto text-[11px] text-neutral-400">Takes effect within a minute. Free signals (header location, intent, device) always run.</span>
+          {error && <span className="text-xs text-red-600">{error}</span>}
           <SaveButton pending={pending} saved={saved} />
         </div>
       </form>

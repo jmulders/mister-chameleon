@@ -1915,6 +1915,21 @@ async function applyWalletGuard(
   let walletGuard: import("@/billing/enrichment-guard").WalletGuardResult = { blocked: false, balanceCents: Infinity };
   let filtered = enrichers;
   if (billingClient && tenantId) {
+    // Cost controls: a category switched off on the billing page stops its
+    // paid stages, whatever the wallet says. Fails open (no switches read).
+    try {
+      const { loadDisabledCategories, filterStagesByCategory } = await import("@/billing/category-gate");
+      const disabled = await loadDisabledCategories(billingClient, tenantId);
+      if (disabled.size > 0) {
+        const { kept, removed } = filterStagesByCategory(filtered, disabled);
+        filtered = kept;
+        if (removed.length) logger.info("[decision-context] cost controls removed stages", { tenantId, removed, disabled: [...disabled] });
+      }
+    } catch (err) {
+      logger.warn("[decision-context] cost controls check failed — running all stages", {
+        tenantId, error: err instanceof Error ? err.message : String(err),
+      });
+    }
     try {
       const { checkWalletForEnrichment, BILLABLE_STAGE_LABELS, recordWalletBlock } =
         await import("@/billing/enrichment-guard");
@@ -1942,7 +1957,7 @@ async function applyWalletGuard(
         const fallback     = walletGuard.fallbackMode ?? "default";
         const blockedLabels: string[] = [];
 
-        filtered = enrichers.filter((e) => {
+        filtered = filtered.filter((e) => {
           // Non-billable stages always run.
           if (!BILLABLE_STAGE_LABELS.has(e.label)) return true;
 

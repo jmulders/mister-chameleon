@@ -171,6 +171,9 @@ export async function saveCreditSettingsAction(
       );
 
     if (error) throw new Error(`${error.message} (code: ${error.code})`);
+    // The pipeline remembers the switches for a minute; this server forgets now.
+    const { forgetDisabledCategories } = await import("@/billing/category-gate");
+    forgetDisabledCategories(tenantId);
 
     console.info(
       `[billing/actions] credit settings saved tenantId=${tenantId} by=${email} ` +
