@@ -45,7 +45,8 @@ import { savePage, getPagesByTenant }            from "@/page-store";
 import type { EditablePage, EditableContentBlock } from "@/page-store";
 import { REGISTERED_CONTENT_BLOCK_TYPES }        from "@/page-config";
 import type { ContentBlockKey }                  from "@/tenant/types";
-import { getTenantById }                         from "@/tenant/server";
+import { getTenantById, saveTenant }             from "@/tenant/server";
+import { findBlueprintByKey }                    from "./blueprint-registry";
 import { writeBlueprintPagesToStatamic }         from "./write-cms-pages";
 import type {
   ApplyBlueprintOptions,
@@ -71,7 +72,18 @@ export async function applyBlueprint(
   // tenant's rules, scoring, pages and theme.
   await requireTenantAction(options?.tenantId);
 
-  const { tenantId, blueprint, force = false, applyTheme = true } = options;
+  const { tenantId, blueprintKey, force = false, applyTheme = true } = options;
+
+  // The blueprint is looked up here, by key. The page used to send a summary
+  // of it (rules without condition or plan), so every activation failed
+  // validation; and a client must not be able to send a blueprint of its own.
+  const blueprint = findBlueprintByKey(blueprintKey);
+  if (!blueprint) {
+    return {
+      ok: false, error: `Unknown blueprint "${blueprintKey}".`,
+      pagesCreated: 0, rulesCreated: 0, rulesSkipped: 0, scoringRulesCreated: 0, sequencesCreated: 0, themeApplied: false,
+    };
+  }
 
   let rulesCreated        = 0;
   let rulesSkipped        = 0;
@@ -220,40 +232,16 @@ export async function applyBlueprint(
 
   if (applyTheme && blueprint.recommendedThemePreset) {
     try {
-      // Update or insert tenant_settings.design.theme.preset.
-      const settingsRes = asRows<{ id: string; settings: Record<string, unknown> }>(
-        await db
-          .from("tenant_settings")
-          .select("id, settings")
-          .eq("tenant_id", tenantId)
-          .limit(1),
-      );
-
-      const existing = settingsRes.data?.[0];
-      const id       = existing?.id ?? crypto.randomUUID();
-      const settings = existing?.settings ?? {};
-
-      // design.theme is a ThemePresetKey string (e.g. "modern-saas", "corporate-blue").
-      // Set it directly — never wrap it in a nested object, which would corrupt
-      // the DB by spreading the string into numeric character indices + a "preset" key.
-      const updatedSettings = {
-        ...settings,
-        design: {
-          ...((settings.design as Record<string, unknown>) ?? {}),
-          theme: blueprint.recommendedThemePreset,
-        },
-      };
-
-      const themeRes = asVoid(
-        await db.from("tenant_settings").upsert({
-          id,
-          tenant_id:  tenantId,
-          settings:   updatedSettings,
-          updated_at: new Date().toISOString(),
-        }),
-      );
-
-      if (!themeRes.error) themeApplied = true;
+      // Through the tenant store, so the settings are validated and the
+      // tenant cache follows (a direct table write did neither).
+      const current = await getTenantById(tenantId);
+      if (current) {
+        const saved = await saveTenant({
+          ...current,
+          design: { ...current.design, theme: blueprint.recommendedThemePreset as typeof current.design.theme },
+        });
+        themeApplied = saved.ok;
+      }
     } catch (err) {
       console.warn("[apply-blueprint] theme error:", err);
     }
