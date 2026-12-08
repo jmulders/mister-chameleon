@@ -105,6 +105,11 @@ export interface EmailDispatchConfig {
   readonly subjectOverride?: string;
   /** Per-form "From" display name (FormOverrideSettings customSenderName). */
   readonly senderName?: string;
+  /**
+   * The tenant's reply-to address (form settings), for the confirmation to the
+   * submitter: a reply then lands in the shared inbox, not on the sender address.
+   */
+  readonly replyTo?: string;
 }
 
 /**
@@ -319,7 +324,7 @@ export async function dispatchSubmitterConfirmation(
     : `Thank you for your submission.\n\nWe will be in touch shortly.`;
 
   return sendMail(
-    { from, to: [to], subject, text, brand: config.brand ?? null },
+    { from, to: [to], ...(config.replyTo ? { replyTo: config.replyTo } : {}), subject, text, brand: config.brand ?? null },
     resolveTransportConfig(config.tenantTransport, config.platformEmailConfig),
   );
 }

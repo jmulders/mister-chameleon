@@ -38,6 +38,8 @@ export interface FormSummaryItem {
   defNotify:        boolean;
   /** Confirm default from the form definition. */
   defConfirm:       boolean;
+  /** A form for testing the platform (locatie-test), not one for visitors. */
+  test?:            boolean;
 }
 
 interface RegisteredFormsTableProps {
@@ -97,7 +99,9 @@ export function RegisteredFormsTable({
             {forms.map((form) => {
               // Effective values: tenant overrides definition default.
               const effStore   = tenantStore;   // tenant setting always overrides store
-              const effConfirm = tenantConfirm; // tenant setting always overrides confirm
+              // A confirmation goes out only when the tenant has them on AND the
+              // definition sends one (the route checks both).
+              const effConfirm = tenantConfirm && form.defConfirm;
               // For notify, the flag comes from the definition; but tenant's recipients
               // control WHERE the notification goes.
               const effNotify  = form.defNotify;
@@ -116,7 +120,10 @@ export function RegisteredFormsTable({
                   <td className="px-4 py-2.5 font-mono text-neutral-700 whitespace-nowrap">
                     {form.key}
                   </td>
-                  <td className="px-4 py-2.5 text-neutral-600">{form.title}</td>
+                  <td className="px-4 py-2.5 text-neutral-600">
+                    {form.title}
+                    {form.test && <span className="ml-2 rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-700">test form</span>}
+                  </td>
                   <td className="px-4 py-2.5 text-center">
                     <FlagCell
                       effective={effStore}

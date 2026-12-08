@@ -114,6 +114,11 @@ function mergeWithDefaults(raw: Record<string, unknown>): TenantFormSettings {
         ? raw.sendConfirmationEmails
         : DEFAULT_TENANT_FORM_SETTINGS.sendConfirmationEmails,
 
+    replyTo:
+      typeof raw.replyTo === "string" && raw.replyTo.trim() !== ""
+        ? raw.replyTo.trim()
+        : undefined,
+
     webhookUrl:
       typeof raw.webhookUrl === "string" && raw.webhookUrl.trim() !== ""
         ? raw.webhookUrl.trim()

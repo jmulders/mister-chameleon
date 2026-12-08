@@ -291,6 +291,8 @@ export default async function TenantFormsPage({
             defStore:  def.action.storeSubmissions,
             defNotify: def.action.notifyBackoffice,
             defConfirm: def.action.sendConfirmation,
+            // The location-enrichment QA form: real, but not for visitors.
+            test:      def.key === "locatie-test",
           }))}
           tenantId={tenantId}
           tenantStore={formSettings.storeSubmissions}
