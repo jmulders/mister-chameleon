@@ -135,8 +135,8 @@ export interface Blueprint {
 export interface ApplyBlueprintOptions {
   /** Tenant to apply the blueprint to. */
   tenantId:        string;
-  /** The blueprint to apply. */
-  blueprint:       Blueprint;
+  /** The key of the registered blueprint to apply (looked up on the server). */
+  blueprintKey:    string;
   /**
    * When true, overwrite existing rules and scoring rules even if they have
    * been customised.  Default: false (safe — only creates missing items).

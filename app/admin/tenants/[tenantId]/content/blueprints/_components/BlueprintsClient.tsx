@@ -75,7 +75,7 @@ export function BlueprintsClient({ tenantId, blueprints }: Props) {
     startTransition(async () => {
       const res = await applyBlueprint({
         tenantId,
-        blueprint: blueprints.find((b) => b.key === preview.key) as never,
+        blueprintKey: preview.key,
         force:      forceMode,
         applyTheme: true,
       });
