@@ -454,10 +454,14 @@ export async function saveBrandingAction(
     // Drop empty variants so an unset logo clears rather than storing "".
     const clean = (l?: { url: string; alt?: string }) =>
       l?.url?.trim() ? { url: l.url.trim(), ...(l.alt?.trim() ? { alt: l.alt.trim() } : {}) } : undefined;
+    // The Design branding editor edits logo and logoDark only. A variant the
+    // caller does not send (logoLight there) keeps its stored value; it used
+    // to be wiped on every save.
+    const lightLogo = "logoLight" in branding ? clean(branding.logoLight) : current.branding?.logoLight;
     const cleaned: NonNullable<TenantSettings["branding"]> = {
       ...(clean(branding.logo)      ? { logo:      clean(branding.logo)! }      : {}),
       ...(clean(branding.logoDark)  ? { logoDark:  clean(branding.logoDark)! }  : {}),
-      ...(clean(branding.logoLight) ? { logoLight: clean(branding.logoLight)! } : {}),
+      ...(lightLogo                 ? { logoLight: lightLogo }                  : {}),
     };
 
     const hasAny = Object.keys(cleaned).length > 0;
@@ -567,8 +571,41 @@ export async function importDesignPresetAction(
     const current = await getTenantById(tenantId);
     if (!current) return { ok: false, errors: [`Tenant "${tenantId}" not found.`] };
 
+    const saved = await saveCompleteLook(current, validation.tokens);
+    if (!saved.ok) return { ok: false, errors: [saved.error] };
+
+    revalidatePath("/", "layout");
+    revalidatePath("/admin/tenants");
+    revalidatePath(`/admin/tenants/${tenantId}`);
+
+    const meta = obj.meta as Record<string, unknown> | undefined;
+    const name = meta && typeof meta.name === "string" ? meta.name : undefined;
+
+    return {
+      ok: true,
+      name,
+      appliedKeys: validation.appliedKeys,
+      warnings: validation.warnings,
+    };
+  } catch (err) {
+    logger.error("[importDesignPreset] unexpected error", { tenantId, error: String(err) });
+    return { ok: false, errors: [`Import failed: ${err instanceof Error ? err.message : "unknown error"}`] };
+  }
+}
+
+/**
+ * Save validated upload tokens as a COMPLETE look, the same way the gallery
+ * applies a preset: overrides are replaced (not merged), the site-wide block
+ * tokens are rebuilt from them, inheritHostStyle is switched off and a
+ * preset's decoration is dropped (an operator's own choice stays).
+ * Import, Setup house style and the Preset builder all go through here; before,
+ * import kept the old block tokens and the builder merged into the old look.
+ */
+async function saveCompleteLook(
+  current: TenantSettings,
+  t: Extract<ReturnType<typeof validateDesignTokenUpload>, { ok: true }>["tokens"],
+): Promise<{ ok: true } | { ok: false; error: string }> {
     // Build tokenOverrides from the validated groups (REPLACE, not merge).
-    const t = validation.tokens;
     const overrides: TenantTokenOverrides = {
       ...(t.radiusInteractive !== undefined ? { radiusInteractive: t.radiusInteractive } : {}),
       ...(t.radiusCard        !== undefined ? { radiusCard:        t.radiusCard }        : {}),
@@ -589,37 +626,40 @@ export async function importDesignPresetAction(
       ...(t.button     ? { button:     { ...t.button }     } : {}),
     };
 
+    const { buildCompleteLookDesign } = await import("@/lib/design/complete-look");
     const updatedDesign: TenantDesignSettings = {
-      ...current.design,
-      theme:                     t.theme ?? "custom",
-      tokenOverrides:            overrides,
-      typographyOverrideEnabled: true,
-      selectedStyleFamily:       undefined,
-      // An imported look replaces the preset, and with it the preset's decoration.
-      // An operator's own choice (soft shapes) stays.
-      brandLayer:                keptBrandLayer(current.design),
+      ...buildCompleteLookDesign(current.design, overrides, t.theme ?? "custom"),
+      inheritHostStyle: false,
     };
 
     const saveResult = await saveTenant({ ...current, design: updatedDesign });
-    if (!saveResult.ok) return { ok: false, errors: [saveResult.error] };
+    return saveResult.ok ? { ok: true } : { ok: false, error: saveResult.error };
+}
 
-    revalidatePath("/", "layout");
-    revalidatePath("/admin/tenants");
-    revalidatePath(`/admin/tenants/${tenantId}`);
+/**
+ * Preset builder save: validated like an upload, stored as a complete look.
+ * It used to merge into the existing overrides via applyDesignTokensAction,
+ * so the result mixed in the previous look and kept its block tokens.
+ */
+export async function applyCompleteLookAction(
+  tenantId:  string,
+  rawTokens: unknown,
+): Promise<ApplyTokensResult> {
+  await requireTenantAction(tenantId);
 
-    const meta = obj.meta as Record<string, unknown> | undefined;
-    const name = meta && typeof meta.name === "string" ? meta.name : undefined;
+  const validation = validateDesignTokenUpload(rawTokens);
+  if (!validation.ok) return { ok: false, errors: validation.errors };
 
-    return {
-      ok: true,
-      name,
-      appliedKeys: validation.appliedKeys,
-      warnings: validation.warnings,
-    };
-  } catch (err) {
-    logger.error("[importDesignPreset] unexpected error", { tenantId, error: String(err) });
-    return { ok: false, errors: [`Import mislukt: ${err instanceof Error ? err.message : "onbekende fout"}`] };
-  }
+  const current = await getTenantById(tenantId);
+  if (!current) return { ok: false, errors: [`Tenant "${tenantId}" not found.`] };
+
+  const saved = await saveCompleteLook(current, validation.tokens);
+  if (!saved.ok) return { ok: false, errors: [saved.error] };
+
+  revalidatePath("/", "layout");
+  revalidatePath("/admin/tenants");
+  revalidatePath(`/admin/tenants/${tenantId}`);
+  return { ok: true, appliedKeys: validation.appliedKeys, warnings: validation.warnings, format: validation.format };
 }
 
 // ── CMS credentials action ────────────────────────────────────────────────────

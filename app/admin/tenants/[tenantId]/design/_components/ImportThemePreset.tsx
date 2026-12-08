@@ -14,12 +14,14 @@
  */
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { detectTokenPayloadKind, wrongBoxMessage } from "@/design-system/theme/token-import-detect";
 import { importDesignPresetAction } from "@/app/admin/tenants/[tenantId]/actions";
 
 export function ImportThemePreset({ tenantId }: { tenantId: string }) {
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
 
   async function onImportFile(file: File) {
     setMsg(null);
@@ -39,10 +41,11 @@ export function ImportThemePreset({ tenantId }: { tenantId: string }) {
       try {
         const r = await importDesignPresetAction(tenantId, text);
         if (r.ok) {
-          // Not calling router.refresh(): re-rendering right after a full token
-          // replace has triggered an edge-case crash. The tokens are saved; the
-          // operator views the public site to see them.
           setMsg({ text: `Imported${r.name ? `: ${r.name}` : ""}. Saved. Open the public site to see it.`, ok: true });
+          // Refresh so the other Design tabs remount from the imported look;
+          // without it a later save there wrote the old look back. (The gallery
+          // apply refreshes after the same kind of full replace.)
+          router.refresh();
         } else {
           setMsg({ text: r.errors.join(" "), ok: false });
         }

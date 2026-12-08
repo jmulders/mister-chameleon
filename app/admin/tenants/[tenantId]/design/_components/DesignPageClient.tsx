@@ -697,7 +697,7 @@ export function DesignPageClient({
         <div data-tour="design-layout-logos" className="mt-8 border-t border-neutral-200 pt-8">
           <TabSectionHeader
             title="Branding logos"
-            description="Tenant-owned logos used by the header and footer. The dark variant shows on dark surfaces; without it, a dark header/footer keeps the light logo."
+            description="Tenant-owned logos used by the header and footer. The dark variant shows on dark surfaces; without it, a dark header/footer keeps the light logo. A logo set here wins over the logo in the CMS site settings (and the one Setup uploads to the CMS); leave both empty to use the CMS logo."
           />
           <BrandingEditor tenantId={tenantId} branding={branding} />
         </div>
@@ -773,7 +773,7 @@ export function DesignPageClient({
         <div data-tour="design-block-styles-sets" style={{ marginTop: "2rem" }}>
           <TabSectionHeader
             title="Block token sets (overrides)"
-            description="Optional. Define reusable, named token sets (dark section, highlight, soft cards…) and assign them to a specific content block or adaptive slot by key when you want it to differ from the site defaults above. Scoped to that block only."
+            description="Optional. Define reusable, named token sets (dark section, highlight, soft cards…) and assign them to a specific content block or adaptive slot by key when you want it to differ from the site defaults above. Scoped to that block only. In a Statamic CMS a new set (and a new effect set) shows up in the block's dropdown after the next CMS sync or rollout."
           />
           <BlockTokenSetsEditor tenantId={tenantId} initialSets={design.blockTokenSets} />
         </div>
