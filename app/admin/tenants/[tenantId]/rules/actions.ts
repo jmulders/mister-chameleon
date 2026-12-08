@@ -29,7 +29,7 @@ import {
   validateStoredConfig,
   SEED_RULES_CONFIG,
 } from "@/decision/rules/stored-rule";
-import { loadTenantRulesConfig, tenantRulesConfigKey, tenantRulesCacheTag } from "@/decision/rules/load-tenant-rules";
+import { loadTenantRulesConfig, tenantRulesCacheTag } from "@/decision/rules/load-tenant-rules";
 import { generatePresetRulesConfig, mergePresetRules } from "@/decision/rules/generate-preset-rules";
 import { writeTenantRulesConfig } from "@/decision/rules/write-tenant-rules";
 import { getDb } from "@/data/db";
@@ -67,6 +67,29 @@ function tenantRulesKey(tenantId: string): string {
   return `homepage_${tenantId}`;
 }
 
+/**
+ * The tenant's saved row, read past the cache, for a read-modify-write.
+ * "broken" = a row exists but cannot be read as a rules config; writing over
+ * it would replace the tenant's rules with something else, so callers refuse.
+ */
+async function readRulesRowForWrite(tenantId: string): Promise<
+  | { kind: "none" }
+  | { kind: "ok"; config: StoredRulesConfig }
+  | { kind: "broken" }
+  | { kind: "error"; message: string }
+> {
+  const { data, error } = asSingle<{ config: unknown }>(
+    await getDb().from("rules_config").select("config").eq("key", tenantRulesKey(tenantId)).maybeSingle(),
+  );
+  if (error) return { kind: "error", message: error.message };
+  if (!data) return { kind: "none" };
+  const errors = validateStoredConfig(data.config, undefined, { allowUnknownVariantKeys: true });
+  return errors.length === 0 ? { kind: "ok", config: data.config as StoredRulesConfig } : { kind: "broken" };
+}
+
+const BROKEN_ROW_MESSAGE =
+  "The saved rules cannot be read, so they were left as they are. Fix them in the editor and save, or use Reset.";
+
 // ── Read ───────────────────────────────────────────────────────────────────────
 
 /**
@@ -87,6 +110,12 @@ export async function getTenantRulesAction(tenantId: string): Promise<{
    * saved row could not be loaded into the editor.
    */
   seed?:  "none" | "invalid";
+  /**
+   * Variant keys in the saved rules that the CMS catalogue does not offer now
+   * (a variant was removed, or the CMS could not be reached). The rules are
+   * loaded as they run; a save is refused until these are fixed.
+   */
+  unknownKeys?: string[];
 } | {
   ok:    false;
   error: string;
@@ -136,7 +165,14 @@ export async function getTenantRulesAction(tenantId: string): Promise<{
   const errors = validateStoredConfig(raw, extraKeys);
 
   if (errors.length > 0) {
-    // Row is corrupt — return seed so the editor can recover.
+    // The runtime reads leniently (unknown variant keys allowed). When only the
+    // variant keys fail, show the rules as they run, with the keys flagged:
+    // showing the seed instead made a Save replace the live rules with it.
+    const lenient = validateStoredConfig(raw, extraKeys, { allowUnknownVariantKeys: true });
+    if (lenient.length === 0) {
+      return { ok: true, config: raw as StoredRulesConfig, unknownKeys: errors.map((e) => (e.ruleId ? `${e.ruleId}: ` : "") + e.message) };
+    }
+    // Row is structurally broken — return seed so the editor can recover.
     console.warn(
       `[tenant-rules-actions] rules_config row for "${tenantId}" failed validation; using seed:`,
       errors,
@@ -333,11 +369,14 @@ export async function setTenantRulesEnabledAction(
     return { ok: false, error: "tenantId must be a non-empty string" };
   }
 
-  // Load existing config (or fall back to seed).
-  const existing = await loadTenantRulesConfig(tenantId, undefined, { allowUnknownVariantKeys: true }) ?? {
-    ...SEED_RULES_CONFIG,
-    updatedAt: new Date().toISOString(),
-  };
+  // The saved config, or the seed when there is none yet. A row that cannot
+  // be read is refused: falling back to the seed replaced the tenant's rules.
+  const row = await readRulesRowForWrite(tenantId);
+  if (row.kind === "error")  return { ok: false, error: `Failed to read rules: ${row.message}` };
+  if (row.kind === "broken") return { ok: false, error: BROKEN_ROW_MESSAGE };
+  const existing: StoredRulesConfig = row.kind === "ok"
+    ? row.config
+    : { ...SEED_RULES_CONFIG, updatedAt: new Date().toISOString() };
 
   const toWrite: StoredRulesConfig = {
     ...existing,
@@ -383,8 +422,14 @@ export async function resetTenantRulesAction(
     return { ok: false, error: "tenantId must be a non-empty string" };
   }
 
+  // Reset replaces the rules, not the master switch: a tenant that had
+  // personalization off would otherwise find it running again.
+  const row = await readRulesRowForWrite(tenantId);
+  if (row.kind === "error") return { ok: false, error: `Failed to read rules: ${row.message}` };
+  const rulesEnabled = row.kind === "ok" ? row.config.rulesEnabled : undefined;
   const seed: StoredRulesConfig = {
     ...SEED_RULES_CONFIG,
+    ...(rulesEnabled !== undefined ? { rulesEnabled } : {}),
     updatedAt: new Date().toISOString(),
   };
 
@@ -435,29 +480,27 @@ export async function seedPresetRulesAction(
 
   try {
     const generated = generatePresetRulesConfig(tenantId);
-    const existing  = await loadTenantRulesConfig(tenantId, undefined, { allowUnknownVariantKeys: true });
+    const row = await readRulesRowForWrite(tenantId);
+    if (row.kind === "error")  return { ok: false, error: `Failed to read rules: ${row.message}` };
+    if (row.kind === "broken") return { ok: false, error: BROKEN_ROW_MESSAGE };
 
-    const configToWrite = existing
-      ? mergePresetRules(existing, generated)
+    const configToWrite = row.kind === "ok"
+      ? mergePresetRules(row.config, generated)
       : generated;
 
-    const key = tenantRulesConfigKey(tenantId);
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const { error } = await (getDb() as any)
-      .from("rules_config")
-      .upsert(
-        {
-          key,
-          config:     configToWrite as unknown as Record<string, unknown>,
-          updated_at: configToWrite.updatedAt,
-        },
-        { onConflict: "key" },
-      ) as { error: { message: string } | null };
-
-    if (error) {
-      return { ok: false, error: `Failed to seed preset rules: ${error.message}` };
+    // The same structural check as every other write; a merge that does not
+    // pass is not written (it used to land unchecked and break the editor).
+    const errors = validateStoredConfig(configToWrite, undefined, { allowUnknownVariantKeys: true });
+    if (errors.length > 0) {
+      return {
+        ok:    false,
+        error: `The preset rules do not fit the current rules: ${errors.slice(0, 3).map((e) => (e.ruleId ? `[${e.ruleId}] ` : "") + e.message).join(" ")}`,
+      };
     }
+
+    // Stamps updatedAt and expires the rules cache, so the presets run at once.
+    const written = await writeTenantRulesConfig(tenantId, configToWrite);
+    if (!written.ok) return { ok: false, error: `Failed to seed preset rules: ${written.error}` };
 
     revalidatePath(`/admin/tenants/${tenantId}/rules`);
     return { ok: true, count: configToWrite.rules.length };

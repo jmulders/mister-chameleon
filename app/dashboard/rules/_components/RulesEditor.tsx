@@ -478,8 +478,14 @@ function newEditableRule(existingRules: EditableRule[]): EditableRule {
       ctaKey:   "cta_meeting",
     },
     reason:    "",
+    source:    "tenant",
     _editOpen: true,
   };
+}
+
+/** Rule id → the rule as JSON, to see later which rules changed. */
+function rulesSnapshot(rules: readonly StoredRule[]): Map<string, string> {
+  return new Map(rules.map((r) => [r.id, JSON.stringify(r)]));
 }
 
 // ── Main component ─────────────────────────────────────────────────────────────
@@ -608,6 +614,8 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
     () => initialConfig.rules.map((r) => ({ ...r, _editOpen: false })),
   );
   const [defaultPlan, setDefaultPlan] = useState<StoredDefaultPlan>(initialConfig.defaultPlan);
+  // Each rule as last saved, to tell which preset rules the tenant changed.
+  const savedRulesRef = useRef<Map<string, string>>(rulesSnapshot(initialConfig.rules));
   const [defaultEditOpen, setDefaultEditOpen] = useState(false);
 
   // ── Config-health findings (D7 spoor 1) ──────────────────────────────────────
@@ -929,16 +937,30 @@ export function RulesEditor({ toolbar, initialConfig, unsavedSeed, variantCatalo
     setSaveError(null);
     setFieldErrors([]);
 
+    // A preset rule the tenant changed becomes the tenant's own: seeding the
+    // presets again replaces source "blueprint" rules and would undo the edit.
+    const stored = rules.map(({ _editOpen: _, ...r }) => r);
+    const stamped = stored.map((r) =>
+      r.source === "blueprint" && savedRulesRef.current.get(r.id) !== JSON.stringify(r)
+        ? { ...r, source: "tenant" as const }
+        : r,
+    );
+
     const config: StoredRulesConfig = {
       schemaVersion: 1,
       updatedAt:     new Date().toISOString(),
-      rules:         rules.map(({ _editOpen: _, ...r }) => r),
+      rules:         stamped,
       defaultPlan,
     };
 
     const result = await doSaveAction(config);
 
     if (result.ok) {
+      savedRulesRef.current = rulesSnapshot(stamped);
+      setRules((prev) => prev.map((r) => {
+        const s = stamped.find((x) => x.id === r.id);
+        return s && s.source !== r.source ? { ...r, source: s.source } : r;
+      }));
       setSaveStatus("saved");
       setIsDirty(false);
       setSeedPending(undefined);

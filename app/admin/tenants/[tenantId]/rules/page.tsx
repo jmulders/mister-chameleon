@@ -94,6 +94,13 @@ export default async function TenantRulesPage({
 
   return (
     <div className="p-4 sm:p-8">
+      {result.unknownKeys && result.unknownKeys.length > 0 && (
+        <div className="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+          <p className="font-semibold">Some rules name a variant the CMS does not offer now.</p>
+          <p className="mt-0.5">They are shown as they run on the site. Pick an existing variant for these before saving:</p>
+          <ul className="mt-1 list-disc pl-5">{result.unknownKeys.slice(0, 10).map((k) => <li key={k}>{k}</li>)}</ul>
+        </div>
+      )}
       <RulesEditor
         toolbar={
           // Under the page title: the master switch, then the data actions.

@@ -277,12 +277,12 @@ export function generatePresetRulesConfig(_tenantId: string): StoredRulesConfig 
  * Merge freshly generated preset rules into an existing config.
  *
  * Strategy:
- *   • Rules with source="tenant" are always preserved as-is.
- *   • Rules with source="system" are preserved as-is (system rules are not
- *     replaced by preset generation).
- *   • Rules with source="blueprint" (or absent) that share an ID with a newly
- *     generated preset rule are replaced.
- *   • New preset rules that do not exist in the current config are appended.
+ *   • Rules with source="tenant", source="system" or no source are preserved
+ *     as-is.
+ *   • Rules with source="blueprint" are replaced by the freshly generated
+ *     presets.
+ *   • A generated preset whose priority is already used by a preserved rule
+ *     moves to the next free priority (priorities must be unique).
  *
  * This ensures tenant customisations survive re-initialisation and blueprint
  * upgrades while the preset rules themselves stay up to date.
@@ -295,22 +295,23 @@ export function mergePresetRules(
   existing:  StoredRulesConfig,
   generated: StoredRulesConfig,
 ): StoredRulesConfig {
-  const generatedById = new Map(generated.rules.map((r) => [r.id, r]));
+  // Keep every rule that is not a preset: tenant and system rules, and rules
+  // without a source (made in the editor before it stamped one). Dropping
+  // those silently deleted the tenant's own work.
+  const preserved = existing.rules.filter((r) => r.source !== "blueprint");
+  const preservedIds = new Set(preserved.map((r) => r.id));
+  const taken = new Set(preserved.map((r) => r.priority));
 
-  // Keep all tenant-authored and system rules unchanged.
-  const preserved = existing.rules.filter(
-    (r) => r.source === "tenant" || r.source === "system",
-  );
-
-  // For blueprint rules not customised by the tenant: use the generated version.
-  // If a preset ID doesn't appear in the existing config, add it fresh.
+  // Add the generated presets the tenant has not taken over. Priorities must
+  // be unique (the validator refuses a duplicate); a preset whose number is
+  // already used moves to the next free one.
   const merged: StoredRule[] = [...preserved];
-
   for (const gen of generated.rules) {
-    const alreadyPreserved = preserved.some((r) => r.id === gen.id);
-    if (!alreadyPreserved) {
-      merged.push(gen);
-    }
+    if (preservedIds.has(gen.id)) continue;
+    let priority = gen.priority;
+    while (taken.has(priority)) priority++;
+    taken.add(priority);
+    merged.push(priority === gen.priority ? gen : { ...gen, priority });
   }
 
   // Sort by priority ascending.
