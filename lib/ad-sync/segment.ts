@@ -9,9 +9,12 @@
  * visitor_profiles).
  *
  * Consent: with `requireConsent` (default), a profile is only included when its
- * consent_state is "granted" OR it is linked to a first-party ABM lead (the
- * person self-identified via their PURL — legitimate interest). Members without
- * a usable identifier are dropped. See docs/lead-base-design.md.
+ * consent_state is "granted" OR it is linked to a target account (the person
+ * self-identified via their PURL — legitimate interest). A form submitter
+ * (inbound lead, identifier `form_…`) is not a target account: they gave an
+ * email to be contacted, not to be advertised to, so they need consent.
+ * Suppressed emails and members without a usable identifier are dropped.
+ * See docs/lead-base-design.md.
  */
 
 import "server-only";
@@ -20,49 +23,11 @@ import { getDb }  from "@/data/db";
 import { logger } from "@/lib/logger";
 import { leadScore } from "@/lib/lead-base/lead-scoring";
 import { listSuppressedEmails } from "@/lib/lead-base/suppression-store";
+import { getTenantById } from "@/tenant/server";
 import type { IdentityLevel } from "@/lib/lead-base/profile-gate";
 import type { AbmLeadProfile } from "@/lib/abm/abm-store";
 import type { AdSyncSegment, AudienceMember } from "./types";
-
-/**
- * Resolve the ABM emails linked to a set of visitor-profile ids. Used by the
- * GDPR erasure path to know which people to purge from the ad audiences before
- * their profiles are deleted.
- */
-export async function getLeadEmailsForProfiles(tenantId: string, profileIds: string[]): Promise<string[]> {
-  if (profileIds.length === 0) return [];
-  try {
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const db = getDb() as any;
-    const { data, error } = await db
-      .from("visitor_profiles")
-      .select("abm_lead_id")
-      .eq("tenant_id", tenantId)
-      .in("id", profileIds)
-      .not("abm_lead_id", "is", null);
-    if (error || !data) return [];
-    const leadIds = Array.from(new Set((data as Array<{ abm_lead_id: string | null }>).map((r) => r.abm_lead_id).filter((v): v is string => Boolean(v))));
-    if (leadIds.length === 0) return [];
-
-    const { data: leads, error: lerr } = await db
-      .from("abm_leads")
-      .select("profile")
-      .eq("tenant_id", tenantId)
-      .in("id", leadIds);
-    if (lerr || !leads) return [];
-    const emails: string[] = [];
-    for (const l of leads as Array<{ profile: AbmLeadProfile }>) {
-      const e = l.profile?.email?.trim().toLowerCase();
-      if (e) emails.push(e);
-    }
-    return Array.from(new Set(emails));
-  } catch (err) {
-    logger.warn("[ad-sync] getLeadEmailsForProfiles failed", {
-      tenantId, err: err instanceof Error ? err.message : String(err),
-    });
-    return [];
-  }
-}
+import { passesAudienceConsent, targetAccountJoins } from "./audience-filters";
 
 /** Identity levels in ascending "known-ness" order. */
 const LEVEL_ORDER: readonly IdentityLevel[] = ["anonymous", "recognised", "known", "customer"];
@@ -127,8 +92,11 @@ export async function resolveAudienceMembers(
     }
 
     const rows = data as ProfileRow[];
-    const requireConsent = segment.requireConsent !== false;
     const now = Date.now();
+    // Score with the tenant's own weights, as the Leads page and dashboard do.
+    const scoreConfig = typeof segment.minScore === "number"
+      ? (await getTenantById(tenantId).catch(() => null))?.enrichment?.leadScoring
+      : undefined;
 
     // Filter by level + score, and collect the ABM lead ids we need PII for.
     const wantedLeadIds: string[] = [];
@@ -145,11 +113,10 @@ export async function resolveAudienceMembers(
             visitCount:    row.visit_count,
           },
           now,
+          scoreConfig,
         );
         if (score < segment.minScore) continue;
       }
-      // Consent: granted, or linked ABM lead (first-party legitimate interest).
-      if (requireConsent && row.consent_state !== "granted" && !row.abm_lead_id) continue;
       keptRows.push(row);
       wantedLeadIds.push(row.abm_lead_id);
     }
@@ -184,34 +151,34 @@ export async function resolveAudienceMembers(
       const uniqueIds = Array.from(new Set(wantedLeadIds));
       const { data: leadData } = await db
         .from("abm_leads")
-        .select("id, profile")
+        .select("id, identifier, profile")
         .eq("tenant_id", tenantId)
         .in("id", uniqueIds);
-      const profileById = new Map<string, AbmLeadProfile>();
-      for (const l of (leadData ?? []) as Array<{ id: string; profile: AbmLeadProfile }>) {
-        profileById.set(String(l.id), l.profile ?? {});
+      const leadById = new Map<string, { identifier: string | null; profile: AbmLeadProfile }>();
+      for (const l of (leadData ?? []) as Array<{ id: string; identifier: string | null; profile: AbmLeadProfile }>) {
+        leadById.set(String(l.id), { identifier: l.identifier, profile: l.profile ?? {} });
       }
       for (const row of keptRows) {
-        const profile = profileById.get(String(row.abm_lead_id));
-        if (!profile) continue;
-        pushProfile(profile);
+        const lead = leadById.get(String(row.abm_lead_id));
+        if (!lead) continue;
+        if (!passesAudienceConsent(segment, row.consent_state, lead.identifier)) continue;
+        pushProfile(lead.profile);
         if (members.length >= hardCap) break;
       }
     }
 
-    // 2) First-party ABM target accounts: known leads you explicitly target, even
-    //    if they haven't visited yet. They are "known" identity level and count as
-    //    first-party (legitimate interest), so they pass the consent gate. Only
-    //    excluded when a stricter minIdentityLevel ("customer") is required.
-    const minBlocksKnown = segment.minIdentityLevel === "customer";
-    if (!minBlocksKnown && members.length < hardCap) {
+    // 2) Target accounts you explicitly target, even if they haven't visited
+    //    yet: first-party (legitimate interest). Inbound form leads are not
+    //    added here (they joined every audience without consent before), and a
+    //    segment that filters on behaviour skips accounts without a visit.
+    if (members.length < hardCap) {
       const { data: abmData } = await db
         .from("abm_leads")
-        .select("profile, segment_hint")
+        .select("identifier, profile, segment_hint")
         .eq("tenant_id", tenantId)
         .eq("status", "active");
-      for (const l of (abmData ?? []) as Array<{ profile: AbmLeadProfile; segment_hint: string | null }>) {
-        if (segment.segmentKey && l.segment_hint !== segment.segmentKey) continue;
+      for (const l of (abmData ?? []) as Array<{ identifier: string | null; profile: AbmLeadProfile; segment_hint: string | null }>) {
+        if (!targetAccountJoins(segment, l)) continue;
         pushProfile(l.profile ?? {});
         if (members.length >= hardCap) break;
       }

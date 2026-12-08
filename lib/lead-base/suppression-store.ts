@@ -87,6 +87,30 @@ export async function listSuppressions(tenantId: string, limit = 500): Promise<S
   }
 }
 
+/**
+ * Whether one email is suppressed for a tenant. Used before personal data
+ * leaves the platform (lead webhook, HubSpot, Slack, conversion feedback).
+ * Fails closed: when the list cannot be read, the email counts as suppressed.
+ */
+export async function isEmailSuppressed(tenantId: string, email: string | null | undefined): Promise<boolean> {
+  const e = email?.trim().toLowerCase();
+  if (!e) return false;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = getDb() as any;
+    const { data, error } = await db
+      .from("lead_suppressions")
+      .select("email")
+      .eq("tenant_id", tenantId)
+      .eq("email", e)
+      .limit(1);
+    if (error) return true;
+    return Array.isArray(data) && data.length > 0;
+  } catch {
+    return true;
+  }
+}
+
 /** All suppressed (lowercased) emails for a tenant, as a lookup set. */
 export async function listSuppressedEmails(tenantId: string): Promise<Set<string>> {
   const out = new Set<string>();

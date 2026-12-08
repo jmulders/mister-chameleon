@@ -106,7 +106,10 @@ const EXPORT_COLS: Array<[string, (p: VisitorProfile) => string | number]> = [
 
 function toCsv(rows: VisitorProfile[]): string {
   const esc = (v: string | number) => {
-    const s = String(v);
+    let s = String(v);
+    // Company names come from third-party enrichment: a cell starting with
+    // = + - @ would run as a formula in a spreadsheet.
+    if (typeof v === "string" && /^[=+\-@\t\r]/.test(s)) s = `'${s}`;
     return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
   };
   const header = EXPORT_COLS.map(([h]) => h).join(",");
@@ -224,12 +227,22 @@ export function LeadBaseClient({
 
   async function deleteIds(ids: string[]) {
     if (ids.length === 0) return;
-    if (!(await confirmDialog(`Delete ${ids.length} profile(s)? Any linked HubSpot contact is archived (recycling bin) for GDPR erasure. This cannot be undone here.`, { confirmLabel: "Delete", danger: true }))) return;
+    if (!(await confirmDialog(
+      `Erase ${ids.length} profile(s)? Their page visits, webhook payloads and linked named lead are deleted, any linked HubSpot contact is archived, and their email goes on the suppression list so they are not marketed to again. This cannot be undone.`,
+      { confirmLabel: "Erase", danger: true },
+    ))) return;
     start(async () => {
       const res = await deleteLeadProfilesAction(tenantId, ids);
+      if (!res.ok) {
+        setMsg("Nothing was deleted. Reload the list and try again.");
+        return;
+      }
       setProfiles((cur) => cur.filter((p) => !ids.includes(p.id)));
       setSelected(new Set());
-      setMsg(`Deleted ${res.deleted} profile(s)${res.crmArchived ? `, archived ${res.crmArchived} HubSpot contact(s)` : ""}.`);
+      setMsg(
+        `Erased ${res.deleted} profile(s)${res.crmArchived ? `, archived ${res.crmArchived} HubSpot contact(s)` : ""}.` +
+        (res.failed.length ? ` Could not remove: ${res.failed.join(", ")}.` : ""),
+      );
     });
   }
 

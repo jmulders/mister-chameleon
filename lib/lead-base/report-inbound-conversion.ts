@@ -25,6 +25,7 @@ import { captureInboundLead, extractSubmittedEmail } from "./inbound-capture";
 import { getProfileClickIds, markProfileConverted } from "./visitor-profiles-store";
 import { sendConversion } from "@/lib/ad-sync/conversion-engine";
 import { resolveConsent } from "@/lib/consent/server-consent";
+import { isEmailSuppressed } from "./suppression-store";
 import type { TenantPrivacySettings } from "@/tenant/types";
 import { logger } from "@/lib/logger";
 
@@ -65,7 +66,9 @@ export async function reportInboundConversion(args: {
     if (sessionId) await markProfileConverted(args.tenantId, sessionId);
 
     const email = extractSubmittedEmail(args.values);
-    if (email) {
+    // A suppressed email (unsubscribed, consent withdrawn) is not sent to the
+    // ad platforms, not even hashed.
+    if (email && !(await isEmailSuppressed(args.tenantId, email))) {
       // Advertising/marketing consent gate: only with an explicit advertising
       // basis may the stored gclid/fbclid be forwarded to a third-party CAPI.
       // No cookie header (server-to-server) => no advertising consent => no ids.
