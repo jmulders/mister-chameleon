@@ -1,0 +1,157 @@
+/**
+ * Build a tenant's site from a sitemap (indented text or a spreadsheet).
+ *
+ * "check" reads the sitemap and shows what would be written. "apply" then:
+ *   1. commits the pages, the page tree and the menus to the tenant's CMS repo,
+ *      in one commit on main;
+ *   2. creates a platform hero block for every page with a hero, unless the
+ *      tenant has one with that key already (edited copy is never replaced);
+ *   3. adds the sitemap's functionality modules to the tenant.
+ * Nothing is deleted: a page in the CMS that the sitemap leaves out stays.
+ * The site shows the new pages after the CMS deploys (Ploi, or on push).
+ */
+
+"use server";
+
+import { revalidatePath }        from "next/cache";
+import { requireTenantAction }   from "@/lib/admin-auth/action-guard";
+import { rethrowNextInternal }   from "@/lib/server-action-guard";
+import { getTenantById, saveTenant } from "@/tenant/server";
+import { parseSitemap }          from "@/lib/site-builder/sitemap/parse";
+import { sitemapToStatamic, keepOtherPages } from "@/lib/site-builder/sitemap/to-statamic";
+import { commitFilesToRepo, listRepoPaths, withSeedMirror } from "@/lib/site-builder/github-commit";
+import type { SitemapIssue }     from "@/lib/site-builder/sitemap/types";
+
+export interface SitemapPreviewPage {
+  title:   string;
+  path:    string;
+  depth:   number;
+  menu:    string;
+  blocks:  string[];
+  modules: string[];
+}
+
+export type SitemapActionResult =
+  | {
+      ok:       true;
+      applied:  boolean;
+      pages:    SitemapPreviewPage[];
+      issues:   SitemapIssue[];
+      modules:  string[];
+      media:    string[];
+      files:    string[];
+      heroes:   string[];
+      repo:     string | null;
+      steps:    { label: string; ok: boolean; note: string }[];
+    }
+  | { ok: false; error: string; issues?: SitemapIssue[] };
+
+function blockLabel(b: { type: string; variant?: string; target?: string; media?: string }): string {
+  const name = b.type === "context_slot" ? (b.target ?? "hero") : b.type;
+  const extra = [b.variant, b.type !== "context_slot" ? b.target : undefined].filter(Boolean).join(" ");
+  return `${name}${extra ? ` (${extra})` : ""}${b.media ? ` · ${b.media}` : ""}`;
+}
+
+export async function sitemapAction(
+  tenantId: string,
+  input: { source: string; fileName?: string; content: "fill" | "none" },
+  mode: "check" | "apply",
+): Promise<SitemapActionResult> {
+  await requireTenantAction(tenantId);
+  try {
+    const tenant = await getTenantById(tenantId);
+    if (!tenant) return { ok: false, error: `Tenant '${tenantId}' not found.` };
+    if (tenant.cms?.provider !== "statamic") return { ok: false, error: "The site builder writes to a Statamic CMS; this tenant uses another CMS." };
+
+    const sitemap = parseSitemap(input.source, input.fileName);
+    const cmsBaseUrl = tenant.cms?.statamicBaseUrl?.trim() || undefined;
+    const build = sitemapToStatamic(sitemap, { content: input.content, cmsBaseUrl });
+
+    const { getPlatformGithubSettings, githubFlags, resolveGithubToken } = await import("@/platform/platform-store");
+    const { provisioningSlug } = await import("@/lib/provisioning/cms-provisioner");
+    const ghRes = await getPlatformGithubSettings();
+    const gh = ghRes.ok ? githubFlags(ghRes.data) : null;
+    const token = ghRes.ok ? resolveGithubToken(ghRes.data) : null;
+    const repo = gh ? `${gh.templateRepo}-${provisioningSlug(tenantId)}` : null;
+
+    const preview = {
+      pages: sitemap.pages.map((p) => ({
+        title: p.title, path: p.path, depth: p.depth, menu: p.menu,
+        blocks: p.blocks.map(blockLabel), modules: [...p.modules],
+      })),
+      issues: [...sitemap.issues],
+      modules: [...sitemap.modules],
+      media: [...sitemap.media],
+      files: Object.keys(build.files),
+      heroes: build.heroBundle.blocks.map((b) => b.key),
+      repo: gh && repo ? `${gh.repoOwner}/${repo}` : null,
+    };
+    if (mode === "check") return { ok: true, applied: false, steps: [], ...preview };
+
+    if (sitemap.issues.some((i) => i.level === "error")) {
+      return { ok: false, error: "The sitemap has errors; fix them and check again.", issues: [...sitemap.issues] };
+    }
+    if (sitemap.pages.length === 0) return { ok: false, error: "The sitemap has no pages." };
+    if (!gh || !token || !repo) return { ok: false, error: "No GitHub token configured. Add one in Platform → Integrations → Provisioning." };
+
+    const steps: { label: string; ok: boolean; note: string }[] = [];
+
+    // 1. Pages, page tree and menus, in one commit. Pages the sitemap leaves
+    //    out stay in the page tree, so they keep their address.
+    const treePath = "content/trees/collections/nl/pages.yaml";
+    const currentTree = await fetch(
+      `https://api.github.com/repos/${gh.repoOwner}/${repo}/contents/${treePath}?ref=main`,
+      { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store" },
+    ).then((r) => (r.ok ? r.text() : null)).catch(() => null);
+    const merged = keepOtherPages(build.files[treePath]!, currentTree);
+    const repoPaths = await listRepoPaths({ token, owner: gh.repoOwner, repo });
+    const files = withSeedMirror({ ...build.files, [treePath]: merged.yaml }, repoPaths);
+    const commit = await commitFilesToRepo({
+      token, owner: gh.repoOwner, repo, files,
+      message: `Site builder: ${sitemap.pages.length} pages from the sitemap`,
+    });
+    steps.push({
+      label: "Write pages and menus to the CMS repo", ok: commit.ok,
+      note: commit.ok
+        ? `${commit.files} files, ${commit.url}${merged.kept.length ? `. Kept in the page tree: ${merged.kept.join(", ")}` : ""}`
+        : commit.error,
+    });
+    if (!commit.ok) return { ok: true, applied: false, steps, ...preview };
+
+    // 2. Hero blocks that do not exist yet.
+    const { getAdaptiveBlockByKey, upsertAdaptiveBlock } = await import("@/lib/adaptive-blocks/adaptive-blocks-store");
+    const { parseImportBundle } = await import("@/lib/adaptive-blocks/import-bundle");
+    const parsed = parseImportBundle(JSON.stringify(build.heroBundle));
+    if (parsed.ok) {
+      const created: string[] = [], kept: string[] = [], failed: string[] = [];
+      for (const block of parsed.bundle.blocks) {
+        if (await getAdaptiveBlockByKey(block.key, tenantId)) { kept.push(block.key); continue; }
+        const res = await upsertAdaptiveBlock({ ...block, tenantId });
+        (res.ok ? created : failed).push(block.key);
+      }
+      steps.push({
+        label: "Create hero blocks", ok: failed.length === 0,
+        note: [created.length ? `${created.length} created` : "", kept.length ? `${kept.length} kept (already there)` : "", failed.length ? `failed: ${failed.join(", ")}` : ""].filter(Boolean).join(", ") || "no heroes",
+      });
+    } else {
+      steps.push({ label: "Create hero blocks", ok: false, note: parsed.errors.join("; ") });
+    }
+
+    // 3. Functionality modules.
+    if (sitemap.modules.length) {
+      const modules = [...new Set([...(tenant.selectedModules ?? []), ...sitemap.modules])];
+      const saved = await saveTenant({ ...tenant, selectedModules: modules });
+      steps.push({ label: "Add functionality modules", ok: saved.ok, note: saved.ok ? modules.join(", ") : (saved.error ?? "failed") });
+    }
+
+    steps.push({
+      label: "Deploy the CMS", ok: true,
+      note: "The site shows the new pages after the CMS app deploys (Ploi), then Refresh CMS cache on the CMS tab.",
+    });
+    revalidatePath(`/admin/tenants/${tenantId}/setup`);
+    return { ok: true, applied: true, steps, ...preview };
+  } catch (err) {
+    rethrowNextInternal(err);
+    return { ok: false, error: err instanceof Error ? err.message : String(err) };
+  }
+}

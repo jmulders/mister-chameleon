@@ -34,6 +34,7 @@ import { TenantReadinessChecklist } from "@/components/admin/TenantReadinessChec
 import { SiteBuilderReadiness }     from "@/components/admin/SiteBuilderReadiness";
 import { CmsCredentialsPanel }      from "@/components/admin/CmsCredentialsPanel";
 import { CreateSitePanel }          from "@/components/admin/CreateSitePanel";
+import { SitemapPanel }             from "@/components/admin/SitemapPanel";
 import { TenantDomainsPanel }       from "@/components/admin/TenantDomainsPanel";
 import { StatamicDeployPanel }      from "@/components/admin/StatamicDeployPanel";
 import { TenantCmsDeployCard }      from "@/components/admin/TenantCmsDeployCard";
@@ -172,6 +173,15 @@ export default async function TenantSetupPage({
             </summary>
             <div className="border-t border-neutral-100 p-3">
               <CreateSitePanel tenantId={tenantId} siteInitializedAt={tenant.siteInitializedAt} />
+            </div>
+          </details>
+          <details className="group mt-2 rounded-lg border border-neutral-200 bg-white">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-600">
+              <span aria-hidden="true" className="text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+              Build from your own sitemap (text or spreadsheet)
+            </summary>
+            <div className="border-t border-neutral-100 p-3">
+              <SitemapPanel tenantId={tenantId} />
             </div>
           </details>
         </TenantSetupFlow>
