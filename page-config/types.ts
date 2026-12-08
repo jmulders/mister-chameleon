@@ -358,6 +358,10 @@ export interface FeatureItem {
   readonly linkHref?:   string;
   /** The editor's own text for that link. Absent: the site's "Lees meer". */
   readonly linkLabel?:  string;
+  /** Optional photo on top of a card in a grid. */
+  readonly imageUrl?:   string;
+  /** Alt text for that photo; empty means decorative. */
+  readonly imageAlt?:   string;
 
   // ── Spotlight fields (feature_spotlight only; grid variants ignore them) ──
   // All optional and backward-compatible. `description` doubles as the copy text
@@ -1648,6 +1652,9 @@ export interface ContactSectionBlockData {
    * Rendered as an iframe embed or a "View on map" link depending on context.
    */
   readonly mapUrl?:       string;
+  /** Optional photo next to the details, e.g. the office building. */
+  readonly imageUrl?:     string;
+  readonly imageAlt?:     string;
   readonly ctas?:         readonly BlockCTA[];
 }
 

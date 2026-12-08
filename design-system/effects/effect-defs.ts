@@ -176,6 +176,14 @@ export const EFFECT_DEFINITIONS: readonly EffectDefinition[] = [
     trigger: "scroll", params: [WIPE_DIRECTION, DURATION, DELAY],
   },
   {
+    id: "count-up", label: "Count up (numbers)", group: "entrance",
+    description: "Numbers count up from zero when the block scrolls into view, keeping their prefix, suffix and separators (\"1.200+\", \"30 jaar\"). Works on blocks that mark their numbers, such as the stats block. Off under reduced-motion: the final number shows at once.",
+    trigger: "scroll",
+    params: [
+      { key: "duration", label: "Duration", type: "number", min: 400, max: 4000, step: 100, unit: "ms", default: 1400, cssVar: "--mc-fx-count-duration" },
+    ],
+  },
+  {
     id: "stagger", label: "Stagger children", group: "entrance",
     description: "Reveals the block's direct children one after another (each runs the chosen base entrance). Off under reduced-motion: all children show at once.",
     trigger: "scroll",

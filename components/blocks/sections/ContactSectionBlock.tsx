@@ -183,11 +183,22 @@ function MapPanel({ mapUrl }: { mapUrl: string }) {
   );
 }
 
+// ── Photo (e.g. the office building) ─────────────────────────────────────────
+
+function ContactPhoto({ url, alt }: { url: string; alt?: string }) {
+  return (
+    <div className="overflow-hidden" style={{ borderRadius: "var(--card-radius)" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={url} alt={alt ?? ""} loading="lazy" className="block h-full w-full object-cover" style={{ aspectRatio: "4 / 3" }} />
+    </div>
+  );
+}
+
 // ── Main component ────────────────────────────────────────────────────────────
 
 export function ContactSectionBlock({ data, variant: rawVariant, surface }: ContactSectionBlockProps) {
   const variant = resolveBlockVariant("contactSection", rawVariant) as ContactSectionVariant;
-  const { heading, description, mapUrl } = data;
+  const { heading, description, mapUrl, imageUrl, imageAlt } = data;
 
   const sectionHeader = (heading || description) ? (
     <Stack gap={3}>
@@ -201,7 +212,7 @@ export function ContactSectionBlock({ data, variant: rawVariant, surface }: Cont
         </Text>
       )}
       {description && (
-        <Text variant="body" color="muted" className="max-w-xl">
+        <Text variant="body" color="muted">
           {description}
         </Text>
       )}
@@ -263,9 +274,10 @@ export function ContactSectionBlock({ data, variant: rawVariant, surface }: Cont
               <div className="flex-1">
                 <ContactDetails data={data} />
               </div>
-              {mapUrl && (
-                <div className="flex-1">
-                  <MapPanel mapUrl={mapUrl} />
+              {(imageUrl || mapUrl) && (
+                <div className="flex flex-1 flex-col gap-6">
+                  {imageUrl && <ContactPhoto url={imageUrl} alt={imageAlt} />}
+                  {mapUrl && <MapPanel mapUrl={mapUrl} />}
                 </div>
               )}
             </div>
@@ -286,18 +298,22 @@ export function ContactSectionBlock({ data, variant: rawVariant, surface }: Cont
         borderBottomColor: "var(--section-subtle-border)",
       }}
     >
-      <Container size="md">
+      <Container size={imageUrl ? "lg" : "md"}>
         <Stack gap={10}>
           {sectionHeader}
-          <div
-            className="rounded-xl border p-8 sm:p-10"
-            style={{
-              backgroundColor: "var(--card-bg, white)",
-              borderColor:     "var(--card-border)",
-              borderRadius:    "var(--card-radius)",
-            }}
-          >
-            <ContactDetails data={data} />
+          {/* With a photo the details card and the photo sit side by side. */}
+          <div className={imageUrl ? "grid gap-8 lg:grid-cols-2 lg:items-stretch" : undefined}>
+            <div
+              className="rounded-xl border p-8 sm:p-10"
+              style={{
+                backgroundColor: "var(--card-bg, white)",
+                borderColor:     "var(--card-border)",
+                borderRadius:    "var(--card-radius)",
+              }}
+            >
+              <ContactDetails data={data} />
+            </div>
+            {imageUrl && <ContactPhoto url={imageUrl} alt={imageAlt} />}
           </div>
           {mapUrl && <MapPanel mapUrl={mapUrl} />}
         </Stack>

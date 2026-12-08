@@ -51,6 +51,31 @@ fields:
                 type: textarea
                 display: Description
                 rows: 3
+            -
+              handle: image
+              field:
+                type: assets
+                display: Photo
+                instructions: 'Optional. A photo on top of the card.'
+                max_files: 1
+            -
+              handle: image_alt
+              field:
+                type: text
+                display: 'Photo description'
+                instructions: 'What the photo shows, for screen readers. Leave empty when it is decorative.'
+            -
+              handle: link_href
+              field:
+                type: text
+                display: 'Link'
+                instructions: 'Optional. A page on this site (/diensten) or a web address. Shows a "Lees meer" link under the card.'
+            -
+              handle: link_label
+              field:
+                type: text
+                display: 'Link text'
+                instructions: 'Optional. Replaces "Lees meer".'
   -
     handle: cta
     field:

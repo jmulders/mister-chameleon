@@ -53,6 +53,19 @@ fields:
       display: 'Map Embed URL'
       instructions: 'Google Maps or similar embed URL.'
   -
+    handle: image
+    field:
+      type: assets
+      display: Photo
+      instructions: 'Optional. A photo next to the details, for example the office building.'
+      max_files: 1
+  -
+    handle: image_alt
+    field:
+      type: text
+      display: 'Photo description'
+      instructions: 'What the photo shows, for screen readers.'
+  -
     handle: ctas
     field:
       type: grid

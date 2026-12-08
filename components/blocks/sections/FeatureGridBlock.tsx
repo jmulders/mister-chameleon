@@ -226,6 +226,26 @@ const DIVIDER_SECTION_STYLE = {
   borderBottomStyle: "solid" as const,
 };
 
+/**
+ * Optional photo on top of a feature card (content grids). Fills the card
+ * width at a fixed 16:10 ratio so cards in a row stay aligned.
+ */
+function FeatureImage({ feature }: { feature: { imageUrl?: string; imageAlt?: string } }) {
+  if (!feature.imageUrl) return null;
+  return (
+    <span data-part="feature-image" className="block overflow-hidden" style={{ borderRadius: "calc(var(--card-radius) * 0.75)" }}>
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img
+        src={feature.imageUrl}
+        alt={feature.imageAlt ?? ""}
+        loading="lazy"
+        className="block h-auto w-full object-cover"
+        style={{ aspectRatio: "16 / 10" }}
+      />
+    </span>
+  );
+}
+
 export function FeatureGridBlock({ data, variant: rawVariant, surface }: FeatureGridBlockProps) {
   const resolved = resolveBlockVariant("featureGrid", rawVariant) as FeatureGridVariant;
   const { heading, features, cta } = data;
@@ -316,6 +336,7 @@ export function FeatureGridBlock({ data, variant: rawVariant, surface }: Feature
                       boxShadow:  "var(--block-feature-card-shadow)",
                     }}
                   >
+                    <FeatureImage feature={feature} />
                     {feature.icon && (
                       <span
                         data-part="feature-icon"
@@ -455,6 +476,7 @@ export function FeatureGridBlock({ data, variant: rawVariant, surface }: Feature
                       borderRadius: "var(--card-radius)",
                     }}
                   >
+                    <FeatureImage feature={feature} />
                     {feature.icon && (
                       <span
                         data-part="feature-icon"
@@ -524,6 +546,7 @@ export function FeatureGridBlock({ data, variant: rawVariant, surface }: Feature
                       boxShadow:    "var(--block-feature-card-shadow)",
                     }}
                   >
+                    <FeatureImage feature={feature} />
                     {feature.icon && (
                       <span
                         data-part="feature-icon"
@@ -597,6 +620,7 @@ export function FeatureGridBlock({ data, variant: rawVariant, surface }: Feature
                       borderRadius: "var(--card-radius)",
                     }}
                   >
+                    <FeatureImage feature={feature} />
                     {feature.icon && (
                       <span
                         data-part="feature-icon"
@@ -667,6 +691,7 @@ export function FeatureGridBlock({ data, variant: rawVariant, surface }: Feature
                       boxShadow:    "0 1px 4px rgba(15,23,42,0.06)",
                     }}
                   >
+                    <FeatureImage feature={feature} />
                     {feature.icon && (
                       <span
                         data-part="feature-icon"
@@ -736,6 +761,7 @@ export function FeatureGridBlock({ data, variant: rawVariant, surface }: Feature
                     boxShadow:    "var(--block-feature-card-shadow)",
                   }}
                 >
+                  <FeatureImage feature={feature} />
                   {feature.icon && (isIconName(feature.icon) ? (
                     <div
                       data-part="feature-icon"
