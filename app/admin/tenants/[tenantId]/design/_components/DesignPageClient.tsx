@@ -36,7 +36,7 @@
 import { useState, useTransition } from "react";
 import { BlockTypeEffectsEditor } from "@/components/admin/effects/BlockTypeEffectsEditor";
 import type { CSSProperties }      from "react";
-import { useSearchParams }         from "next/navigation";
+import { useSearchParams, useRouter } from "next/navigation";
 import { PresetGallery }        from "./PresetGallery";
 import { PresetBuilder }        from "./PresetBuilder";
 import { LayoutVariantEditor }  from "./LayoutVariantEditor";
@@ -135,6 +135,14 @@ interface TabPanelProps {
   children: React.ReactNode;
 }
 
+/** Short, stable fingerprint of the saved design (djb2 over its JSON). */
+function designFingerprint(design: unknown): string {
+  const text = JSON.stringify(design) ?? "";
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
 function TabPanel({ id, active, children }: TabPanelProps) {
   // Plain section, not role="tabpanel": the strip that selects it is now a set
   // of navigation links in TenantSubNav, not an ARIA tablist, so a tabpanel
@@ -227,6 +235,8 @@ function FamilyTypographyPanel({
 }: FamilyTypographyPanelProps) {
   const [pending, startTransition] = useTransition();
   const [actionDone, setActionDone] = useState<"reset" | "toggled" | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const router = useRouter();
 
   // ── Derive active family (informational display only) ─────────────────────
   // The active family is derived from the applied theme preset. A preset with
@@ -257,29 +267,46 @@ function FamilyTypographyPanel({
     );
 
   // ── Handlers ─────────────────────────────────────────────────────────────
+  // Both used to show a tick whatever the save returned, and never refreshed,
+  // so the form stayed stale and re-enabling brought cleared fonts back.
   function handleToggle() {
     const next = !overrideEnabled;
     setActionDone(null);
+    setActionError(null);
     // Optimistic update — parent gate flips immediately, server persists async
     onOverrideChange(next);
     startTransition(async () => {
-      await saveVisualTokensAction(tenantId, {
+      const r = await saveVisualTokensAction(tenantId, {
         typographyOverrideEnabled: next,
       });
+      if (!r.ok) {
+        onOverrideChange(!next);
+        setActionError(r.errors?.join(", ") ?? "Could not save.");
+        return;
+      }
       setActionDone("toggled");
+      router.refresh();
     });
   }
 
   function handleReset() {
+    const before = overrideEnabled;
     setActionDone(null);
+    setActionError(null);
     // Optimistic update — disable override immediately
     onOverrideChange(false);
     startTransition(async () => {
-      await saveVisualTokensAction(tenantId, {
+      const r = await saveVisualTokensAction(tenantId, {
         ...ALL_TYPOGRAPHY_CLEAR,
         typographyOverrideEnabled: false,
       });
+      if (!r.ok) {
+        onOverrideChange(before);
+        setActionError(r.errors?.join(", ") ?? "Could not reset.");
+        return;
+      }
       setActionDone("reset");
+      router.refresh();
     });
   }
 
@@ -388,6 +415,10 @@ function FamilyTypographyPanel({
           <span style={{ fontSize: "0.75rem", color: "#9ca3af" }}>
             Fonts come from the applied preset
           </span>
+        )}
+
+        {actionError && !pending && (
+          <span style={{ fontSize: "0.6875rem", color: "#b91c1c", fontWeight: 500 }}>{actionError}</span>
         )}
 
         {/* Status confirmation */}
@@ -562,6 +593,27 @@ export function DesignPageClient({
     design.typographyOverrideEnabled === true,
   );
 
+  // ── Keep every tab in step with what is saved ─────────────────────────────
+  //
+  // All tabs stay mounted and each editor copies `design` into its own state.
+  // Before, applying a preset on Theme and then saving on Customize or Block
+  // styles wrote the old colours back over the preset. Now an inactive tab is
+  // keyed on the saved design, so it remounts from the fresh props after any
+  // save. The tab you are working in keeps the version it opened with, so its
+  // unsaved edits and "saved" message are not thrown away by its own refresh.
+  const designVersion = designFingerprint(design);
+  const [pinned, setPinned] = useState({ tab: activeTab, version: designVersion, flag: design.typographyOverrideEnabled === true });
+  if (pinned.tab !== activeTab) {
+    setPinned({ tab: activeTab, version: designVersion, flag: pinned.flag });
+  }
+  // A preset or reset changes the typography flag on the server; follow it.
+  const savedFlag = design.typographyOverrideEnabled === true;
+  if (pinned.flag !== savedFlag) {
+    setPinned({ ...pinned, flag: savedFlag });
+    setOverrideEnabled(savedFlag);
+  }
+  const panelKey = (id: DesignTab) => (id === activeTab ? `${id}-${pinned.version}` : `${id}-${designVersion}`);
+
   return (
     <div>
       {/* Reset design — visible on every tab so a stuck operator can always get
@@ -576,7 +628,7 @@ export function DesignPageClient({
       </p>
 
       {/* ── Theme (curated + gallery presets, colour explorer, applied) ─────── */}
-      <TabPanel id="theme" active={activeTab}>
+      <TabPanel key={panelKey("theme")} id="theme" active={activeTab}>
         <TabSectionHeader
           title="Design presets"
           description="Pick a ready-made look, grouped by category. Applying one sets the complete look (colours, typography, buttons, radius, chrome, and the site-wide block tokens the adaptive blocks inherit). For a fully custom look, use the Customize tab."
@@ -587,7 +639,7 @@ export function DesignPageClient({
       </TabPanel>
 
       {/* ── Customize (builder + token sets + advanced token editor) ────────── */}
-      <TabPanel id="customize" active={activeTab}>
+      <TabPanel key={panelKey("customize")} id="customize" active={activeTab}>
         {/* Preset builder — live custom look */}
         <TabSectionHeader
           title="Preset builder"
@@ -627,7 +679,7 @@ export function DesignPageClient({
       </TabPanel>
 
       {/* ── Layout ──────────────────────────────────────────────────────────── */}
-      <TabPanel id="layout" active={activeTab}>
+      <TabPanel key={panelKey("layout")} id="layout" active={activeTab}>
         <TabSectionHeader
           title="Layout variants"
           description="Choose the structural shape of the header and footer. Separate from color tokens. Color overrides live in the Customize tab."
@@ -652,7 +704,7 @@ export function DesignPageClient({
       </TabPanel>
 
       {/* ── Typography ──────────────────────────────────────────────────────── */}
-      <TabPanel id="typography" active={activeTab}>
+      <TabPanel key={panelKey("typography")} id="typography" active={activeTab}>
         <TabSectionHeader
           title="Typography"
           description="Fonts come from the applied preset. Enable the override toggle to customise individual font stacks for this tenant."
@@ -679,6 +731,7 @@ export function DesignPageClient({
           <DesignTokenEditor
             tenantId={tenantId}
             currentDesign={design}
+            customFonts={design.customFonts}
             visibleSections={["typography"]}
             hideHeader
           />
@@ -704,7 +757,7 @@ export function DesignPageClient({
       </TabPanel>
 
       {/* ── Block styles (site default + per-block token sets + effects) ─────── */}
-      <TabPanel id="block-styles" active={activeTab}>
+      <TabPanel key={panelKey("block-styles")} id="block-styles" active={activeTab}>
         <TabSectionHeader
           title="Site design tokens (flat per-block layer)"
           description="The flat, per-block token layer (design.defaultTokens). Set colors, typography, cards, buttons and more once here, and they apply to every content block and adaptive slot. This is a flat key-value layer, distinct from the grouped complete-look token sets on the Customize tab."

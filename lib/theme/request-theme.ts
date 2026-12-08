@@ -130,7 +130,10 @@ export const getRequestThemeDecision = cache(async (): Promise<RequestThemeDecis
       const themeTrace = resolveThemeDecision(storedConfig, effectiveThemeCtx, defaultThemeKey, sessionTheme, utmCampaign, sessionPresetId);
       trace = themeTrace;
 
-      if (!themeTrace.sessionLocked && !scenarioOverrides) {
+      // Lock only a theme a rule chose. A visitor on the default theme is not
+      // locked, so a lock in the cookie always means "a rule picked this", and
+      // a later change of the tenant's default never gets stuck behind it.
+      if (!themeTrace.sessionLocked && !scenarioOverrides && themeTrace.matchedRuleId) {
         // Freshly evaluated (no scenario) — lock the selection for this session.
         try {
           writeThemeSessionSelection(
@@ -144,9 +147,11 @@ export const getRequestThemeDecision = cache(async (): Promise<RequestThemeDecis
         }
       }
 
-      // Only promote when the engine picked a non-default theme that is NOT from
-      // a (possibly stale) session lock — see the long note in app/layout history.
-      if (!themeTrace.sessionLocked && themeTrace.resolvedTheme !== defaultThemeKey) {
+      // Promote a non-default curated theme, freshly picked or from the lock.
+      // It used to be promoted on the first page view only, so the visitor saw
+      // the default for the rest of the session. Locks are only written for a
+      // rule's pick (above), so a locked theme is never a stale default.
+      if (themeTrace.resolvedTheme !== defaultThemeKey) {
         contextualThemeKey = themeTrace.resolvedTheme;
       }
       // A gallery preset is purely contextual — apply it whenever resolved.

@@ -31,6 +31,7 @@ import { brandLayerFor }          from "@/lib/brand/brand-layer";
 import { schemeFor }              from "@/lib/theme/scheme";
 import { themeSignature }         from "@/lib/theme/theme-swap";
 import { ThemeSwapGuard }         from "@/components/themes/ThemeSwapGuard";
+import { generateCustomFontCss }  from "@/lib/custom-fonts";
 
 // ── Fonts ─────────────────────────────────────────────────────────────────────
 //
@@ -396,6 +397,8 @@ export default async function RootLayout({
     }
   }
   const fontRedirectCSS = fontRedirectParts.join("\n");
+  // Layer D: @font-face for the tenant's uploaded fonts (empty when none).
+  const customFontCSS = generateCustomFontCss(tenantSettings?.design?.customFonts);
 
   // Per-request font subset: only the CDN families this tenant's resolved theme
   // actually uses (extracted from the emitted base + override CSS). Empty string
@@ -600,6 +603,18 @@ export default async function RootLayout({
          * CDN-loaded fonts produce no redirect here — the raw font-stack in
          * Layer B is sufficient for browser resolution via @font-face.
          */}
+        {/*
+         * Uploaded fonts (Design → Typography): @font-face rules for the
+         * tenant's own woff2/woff files, so a font stack that names them
+         * resolves. Generated before but never emitted, so uploads never loaded.
+         */}
+        {customFontCSS && (
+          <style
+            data-custom-fonts
+            dangerouslySetInnerHTML={{ __html: safeStyleText(customFontCSS) }}
+          />
+        )}
+
         {fontRedirectCSS && (
           <style
             data-font-redirects

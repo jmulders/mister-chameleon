@@ -1070,6 +1070,7 @@ export function DesignTokenEditor({
 
   // ── Action state ───────────────────────────────────────────────────────────
   const [isPending, startTransition] = useTransition();
+  const router = useRouter();
   const [result, setResult]          = useState<SaveVisualTokensResult | null>(null);
 
   // ── JSON import state ──────────────────────────────────────────────────────
@@ -1409,6 +1410,8 @@ export function DesignTokenEditor({
       };
       const r = await saveVisualTokensAction(tenantId, fields);
       setResult(r);
+      // Refresh so the other Design tabs remount from what was saved.
+      if (r.ok) router.refresh();
     });
   }
 

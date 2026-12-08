@@ -151,7 +151,9 @@ function buildFromConfig(config: StoredRulesConfig, source: "db" | "runtime" | "
   //
   // Highlight-only rules leave the variant pass the same way: they only choose
   // plan.highlightKey, in their own first-match pass after the winner is known.
-  const variant   = sorted.filter((r) => r.webhookOnly !== true && r.highlightOnly !== true);
+  // Theme-only rules leave it too: the theme decision reads them from the
+  // config directly, so they switch the theme without serving content.
+  const variant   = sorted.filter((r) => r.webhookOnly !== true && r.highlightOnly !== true && r.themeOnly !== true);
   const webhook   = sorted.filter((r) => r.webhookOnly === true && !!r.plan.webhook?.url);
   const highlight = sorted.filter((r) => r.highlightOnly === true && !!r.plan.highlightKey);
   return {

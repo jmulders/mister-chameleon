@@ -27,6 +27,7 @@ import { getTenantById, saveTenant }      from "@/tenant/tenant-store";
 import type { CustomFontFace, TenantCustomFonts, TenantSettings } from "@/tenant/types";
 import type { FontRole, CustomFontWeight }                        from "./types";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
+import { isSafeFontName } from "@/lib/custom-fonts";
 
 // ── Constants ─────────────────────────────────────────────────────────────────
 
@@ -91,6 +92,9 @@ export async function uploadCustomFontAction(
   }
   if (!name) {
     return { ok: false, error: "Custom font name is required." };
+  }
+  if (!isSafeFontName(name)) {
+    return { ok: false, error: "Use letters, digits, spaces, dashes or underscores in the font name (max 64)." };
   }
 
   const ext = extensionOf(file.name);
@@ -245,6 +249,10 @@ export async function updateCustomFontNameAction(
 
   const trimmedName = name.trim();
   if (!trimmedName) return { ok: false, error: "Font name must not be empty." };
+  // The name is written into the site's CSS; keep it to plain characters.
+  if (!isSafeFontName(trimmedName)) {
+    return { ok: false, error: "Use letters, digits, spaces, dashes or underscores in the font name (max 64)." };
+  }
 
   const tenant = await getTenantById(tenantId);
   if (!tenant) return { ok: false, error: `Tenant "${tenantId}" not found.` };

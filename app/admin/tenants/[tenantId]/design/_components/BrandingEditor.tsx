@@ -12,6 +12,7 @@
  */
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { loadAssetsForPickerAction } from "@/lib/assets/asset-picker-action";
 import { uploadForPickerClient }      from "@/lib/assets/upload-for-picker-client";
 import { AssetPickerModal }           from "@/components/admin/AssetPickerModal";
@@ -127,6 +128,7 @@ export function BrandingEditor({
   const [status, setStatus]     = useState<"idle" | "saved" | "error">("idle");
   const [error, setError]       = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const router = useRouter();
 
   function save() {
     setStatus("idle");
@@ -143,6 +145,7 @@ export function BrandingEditor({
           return;
         }
         setStatus("saved");
+        router.refresh();
       } catch (e) {
         setStatus("error");
         setError(e instanceof Error ? e.message : String(e));

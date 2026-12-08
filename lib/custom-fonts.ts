@@ -69,11 +69,29 @@ function fontFormat(url: string): "woff2" | "woff" {
  *
  * Returns an empty string when `regularUrl` is absent (safe no-op).
  */
-function buildFontFaceRules(config: CustomFontFace): string {
-  if (!config.regularUrl?.trim()) return "";
+/** A font name we can put in CSS as-is: letters, digits, space, dash, underscore. */
+export function isSafeFontName(name: string | undefined): name is string {
+  return typeof name === "string" && /^[A-Za-z0-9][A-Za-z0-9 _-]{0,63}$/.test(name.trim());
+}
 
-  const { name } = config;
-  const quotedName = name.includes(" ") ? `'${name}'` : name;
+/** An https URL without characters that could end the CSS url('…') string. */
+export function isSafeFontUrl(url: string | undefined): url is string {
+  if (typeof url !== "string" || !url.trim()) return false;
+  if (/['"()\\\s<>]/.test(url.trim())) return false;
+  try {
+    return new URL(url.trim()).protocol === "https:";
+  } catch {
+    return false;
+  }
+}
+
+function buildFontFaceRules(config: CustomFontFace): string {
+  // Name and URLs come from tenant settings and end up inside a <style>
+  // element; anything outside the safe shapes is skipped, not escaped.
+  if (!isSafeFontUrl(config.regularUrl) || !isSafeFontName(config.name)) return "";
+
+  const name = config.name.trim();
+  const quotedName = `'${name}'`;
 
   const rules: string[] = [];
 
@@ -90,10 +108,10 @@ function buildFontFaceRules(config: CustomFontFace): string {
     );
   }
 
-  rules.push(rule(config.regularUrl, "400", "normal"));
-  if (config.mediumUrl?.trim())  rules.push(rule(config.mediumUrl,  "500", "normal"));
-  if (config.boldUrl?.trim())    rules.push(rule(config.boldUrl,    "700", "normal"));
-  if (config.italicUrl?.trim())  rules.push(rule(config.italicUrl,  "400", "italic"));
+  rules.push(rule(config.regularUrl.trim(), "400", "normal"));
+  if (isSafeFontUrl(config.mediumUrl))  rules.push(rule(config.mediumUrl.trim(),  "500", "normal"));
+  if (isSafeFontUrl(config.boldUrl))    rules.push(rule(config.boldUrl.trim(),    "700", "normal"));
+  if (isSafeFontUrl(config.italicUrl))  rules.push(rule(config.italicUrl.trim(),  "400", "italic"));
 
   return rules.join("");
 }

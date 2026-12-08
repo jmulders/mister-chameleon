@@ -35,6 +35,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { saveVisualTokensAction }  from "@/app/admin/tenants/[tenantId]/actions";
 import type { TenantDesignSettings } from "@/tenant/types";
 import type { HeaderVariant, FooterVariant, FooterDensity } from "@/tenant/types";
@@ -516,6 +517,7 @@ const NAV_TYPO_FIELDS: readonly NavTypographyField[] = [
 
 export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorProps) {
   const [pending,       startTransition] = useTransition();
+  const router = useRouter();
 
   // Local state mirrors the stored values; "auto" means "use family default"
   const [headerVal,     setHeaderVal]    = useState<HeaderVariant | "auto">(
@@ -614,6 +616,8 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
       });
       if (result.ok) {
         setSavedAt(Date.now());
+        // Refresh so the other Design tabs remount from what was saved.
+        router.refresh();
       } else {
         setError(result.errors?.join(", ") ?? "Failed to save layout settings.");
       }

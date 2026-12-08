@@ -53,7 +53,9 @@ import type {
   StarterContentMode,
   DeployStatamicResult,
   DeployStatamicStep,
+  VisualTokenFields as EditorVisualTokenFields,
 } from "./types";
+import { splitTokenFields } from "./visual-token-map";
 import type { SiteIntakeData } from "@/site/types";
 import { requireSuperAdminAction, requireTenantAction } from "@/lib/admin-auth/action-guard";
 import { isSafeWebhookUrl } from "@/lib/webhooks/webhook-url";
@@ -1234,45 +1236,9 @@ export async function createSiteAction(
  * Both the visual editor and the JSON upload flow write into the same
  * tokenOverrides model — they are fully compatible and additive.
  */
-export interface VisualTokenFields {
-  theme?:           ThemeKey;
-  // color group
-  colorPrimary?:        string;
-  colorPrimaryHover?:   string;
-  colorSecondary?:      string;
-  colorBackground?: string;
-  colorForeground?: string;
-  // typography group — base families
-  fontSans?:        string;
-  fontMono?:        string;
-  fontSerif?:       string;
-  baseFontSize?:    string;
-  lineHeightBase?:  string;
-  fontSansSource?:  string;
-  fontSerifSource?: string;
-  fontMonoSource?:  string;
-  // typography group — usage-role mappings
-  fontHeading?:       string;
-  fontBody?:          string;
-  fontUI?:            string;
-  fontCode?:          string;
-  fontHeadingSource?: string;
-  // component group
-  buttonRadius?:    string;
-  cardRadius?:      string;
-  cardPadding?:     string;
-  // spacing group
-  spacingMd?:       string;
-  spacingLg?:       string;
-  spacingXl?:       string;
-  // layout group — header & footer shell (color tokens)
-  headerBg?:         string;
-  headerBgScrolled?: string;
-  headerFg?:         string;
-  headerBorder?:     string;
-  footerBg?:         string;
-  footerFg?:         string;
-  footerBorder?:     string;
+export interface VisualTokenFields extends EditorVisualTokenFields {
+  // Every token field the editors send is in EditorVisualTokenFields (types.ts)
+  // and is mapped to its group in visual-token-map.ts.
   // layout group — navigation typography
   /** CSS size value for top-level nav links, e.g. "1rem", "0.9375rem". Maps to --nav-link-size. */
   navLinkSize?:         string;
@@ -1363,86 +1329,23 @@ export async function saveVisualTokensAction(
   // Empty string     → put the key into `*Clear` (removed from the group).
   // Undefined        → absent from both maps (left unchanged in store).
 
-  const colorSet:   Record<string, string> = {};
-  const colorClear: string[]               = [];
-  if (fields.colorPrimary      !== undefined) { if (fields.colorPrimary.trim())      colorSet.primary      = fields.colorPrimary.trim();      else colorClear.push("primary");      }
-  if (fields.colorPrimaryHover !== undefined) { if (fields.colorPrimaryHover.trim()) colorSet.primaryHover = fields.colorPrimaryHover.trim(); else colorClear.push("primaryHover"); }
-  if (fields.colorSecondary    !== undefined) { if (fields.colorSecondary.trim())    colorSet.secondary    = fields.colorSecondary.trim();    else colorClear.push("secondary");    }
-  if (fields.colorBackground !== undefined) { if (fields.colorBackground.trim()) colorSet.background = fields.colorBackground.trim(); else colorClear.push("background"); }
-  if (fields.colorForeground !== undefined) { if (fields.colorForeground.trim()) colorSet.foreground = fields.colorForeground.trim(); else colorClear.push("foreground"); }
-
-  const typoSet:   Record<string, string> = {};
-  const typoClear: string[]               = [];
-  if (fields.fontSans        !== undefined) { if (fields.fontSans.trim())        typoSet.fontSans        = fields.fontSans.trim();        else typoClear.push("fontSans");        }
-  if (fields.fontMono        !== undefined) { if (fields.fontMono.trim())        typoSet.fontMono        = fields.fontMono.trim();        else typoClear.push("fontMono");        }
-  if (fields.fontSerif       !== undefined) { if (fields.fontSerif.trim())       typoSet.fontSerif       = fields.fontSerif.trim();       else typoClear.push("fontSerif");       }
-  if (fields.baseFontSize    !== undefined) { if (fields.baseFontSize.trim())    typoSet.baseFontSize    = fields.baseFontSize.trim();    else typoClear.push("baseFontSize");    }
-  if (fields.lineHeightBase  !== undefined) { if (fields.lineHeightBase.trim())  typoSet.lineHeightBase  = fields.lineHeightBase.trim();  else typoClear.push("lineHeightBase");  }
-  if (fields.fontSansSource  !== undefined) { if (fields.fontSansSource.trim())  typoSet.fontSansSource  = fields.fontSansSource.trim();  else typoClear.push("fontSansSource");  }
-  if (fields.fontSerifSource !== undefined) { if (fields.fontSerifSource.trim()) typoSet.fontSerifSource = fields.fontSerifSource.trim(); else typoClear.push("fontSerifSource"); }
-  if (fields.fontMonoSource  !== undefined) { if (fields.fontMonoSource.trim())  typoSet.fontMonoSource  = fields.fontMonoSource.trim();  else typoClear.push("fontMonoSource");  }
-  // Font role mappings
-  if (fields.fontHeading       !== undefined) { if (fields.fontHeading.trim())       typoSet.fontHeading       = fields.fontHeading.trim();       else typoClear.push("fontHeading");       }
-  if (fields.fontBody          !== undefined) { if (fields.fontBody.trim())          typoSet.fontBody          = fields.fontBody.trim();          else typoClear.push("fontBody");          }
-  if (fields.fontUI            !== undefined) { if (fields.fontUI.trim())            typoSet.fontUI            = fields.fontUI.trim();            else typoClear.push("fontUI");            }
-  if (fields.fontCode          !== undefined) { if (fields.fontCode.trim())          typoSet.fontCode          = fields.fontCode.trim();          else typoClear.push("fontCode");          }
-  if (fields.fontHeadingSource !== undefined) { if (fields.fontHeadingSource.trim()) typoSet.fontHeadingSource = fields.fontHeadingSource.trim(); else typoClear.push("fontHeadingSource"); }
-
-  const componentSet:   Record<string, string> = {};
-  const componentClear: string[]               = [];
-  if (fields.buttonRadius !== undefined) { if (fields.buttonRadius.trim()) componentSet.buttonRadius = fields.buttonRadius.trim(); else componentClear.push("buttonRadius"); }
-  if (fields.cardRadius   !== undefined) { if (fields.cardRadius.trim())   componentSet.cardRadius   = fields.cardRadius.trim();   else componentClear.push("cardRadius");   }
-  if (fields.cardPadding  !== undefined) { if (fields.cardPadding.trim())  componentSet.cardPadding  = fields.cardPadding.trim();  else componentClear.push("cardPadding");  }
-
-  const spacingSet:   Record<string, string> = {};
-  const spacingClear: string[]               = [];
-  if (fields.spacingMd !== undefined) { if (fields.spacingMd.trim()) spacingSet.md = fields.spacingMd.trim(); else spacingClear.push("md"); }
-  if (fields.spacingLg !== undefined) { if (fields.spacingLg.trim()) spacingSet.lg = fields.spacingLg.trim(); else spacingClear.push("lg"); }
-  if (fields.spacingXl !== undefined) { if (fields.spacingXl.trim()) spacingSet.xl = fields.spacingXl.trim(); else spacingClear.push("xl"); }
-
-  // Layout group — header/footer shell tokens + navigation typography.
-  // Values are CSS strings; no separate validation pass needed
-  // (any non-empty value is accepted, same as the legacy primaryColor field).
-  const layoutSet:   Record<string, string> = {};
-  const layoutClear: string[]               = [];
-  if (fields.headerBg            !== undefined) { if (fields.headerBg.trim())            layoutSet.headerBg            = fields.headerBg.trim();            else layoutClear.push("headerBg");            }
-  if (fields.headerBgScrolled    !== undefined) { if (fields.headerBgScrolled.trim())    layoutSet.headerBgScrolled    = fields.headerBgScrolled.trim();    else layoutClear.push("headerBgScrolled");    }
-  if (fields.headerFg            !== undefined) { if (fields.headerFg.trim())            layoutSet.headerFg            = fields.headerFg.trim();            else layoutClear.push("headerFg");            }
-  if (fields.headerBorder        !== undefined) { if (fields.headerBorder.trim())        layoutSet.headerBorder        = fields.headerBorder.trim();        else layoutClear.push("headerBorder");        }
-  if (fields.footerBg            !== undefined) { if (fields.footerBg.trim())            layoutSet.footerBg            = fields.footerBg.trim();            else layoutClear.push("footerBg");            }
-  if (fields.footerFg            !== undefined) { if (fields.footerFg.trim())            layoutSet.footerFg            = fields.footerFg.trim();            else layoutClear.push("footerFg");            }
-  if (fields.footerBorder        !== undefined) { if (fields.footerBorder.trim())        layoutSet.footerBorder        = fields.footerBorder.trim();        else layoutClear.push("footerBorder");        }
-  // Navigation typography
-  if (fields.navLinkSize         !== undefined) { if (fields.navLinkSize.trim())         layoutSet.navLinkSize         = fields.navLinkSize.trim();         else layoutClear.push("navLinkSize");         }
-  if (fields.navLinkWeight       !== undefined) { if (fields.navLinkWeight.trim())       layoutSet.navLinkWeight       = fields.navLinkWeight.trim();       else layoutClear.push("navLinkWeight");       }
-  if (fields.navLinkTracking     !== undefined) { if (fields.navLinkTracking.trim())     layoutSet.navLinkTracking     = fields.navLinkTracking.trim();     else layoutClear.push("navLinkTracking");     }
-  if (fields.navDropdownItemSize !== undefined) { if (fields.navDropdownItemSize.trim()) layoutSet.navDropdownItemSize = fields.navDropdownItemSize.trim(); else layoutClear.push("navDropdownItemSize"); }
-  if (fields.footerNavSize       !== undefined) { if (fields.footerNavSize.trim())       layoutSet.footerNavSize       = fields.footerNavSize.trim();       else layoutClear.push("footerNavSize");       }
+  const { set: groupSet, clear: groupClear } = splitTokenFields(fields as unknown as Record<string, unknown>);
 
   // ── Validate non-empty "set" values ───────────────────────────────────────
   //
-  // Reuse the JSON-upload validator so both flows share identical rules.
-  // Clears are unconditionally safe and do not need validation.
+  // Reuse the JSON-upload validator so both flows share identical rules. This
+  // now covers every group, layout included (header/footer colours and nav
+  // sizes used to skip validation). Clears are unconditionally safe.
 
   const warnings: string[] = [];
 
-  const hasSetFields =
-    Object.keys(colorSet).length     > 0 ||
-    Object.keys(typoSet).length      > 0 ||
-    Object.keys(componentSet).length > 0 ||
-    Object.keys(spacingSet).length   > 0 ||
-    (fields.theme !== undefined);
+  const hasSetFields = Object.keys(groupSet).length > 0 || fields.theme !== undefined;
 
   if (hasSetFields) {
-    // Construct a grouped-format DesignTokenUploadInput containing only the
-    // non-empty values so the existing validator can check them.
-    const payload: DesignTokenUploadInput = {
-      ...(fields.theme                               ? { theme:      fields.theme }   : {}),
-      ...(Object.keys(colorSet).length     > 0       ? { color:      colorSet }       : {}),
-      ...(Object.keys(typoSet).length      > 0       ? { typography: typoSet }        : {}),
-      ...(Object.keys(componentSet).length > 0       ? { component:  componentSet }   : {}),
-      ...(Object.keys(spacingSet).length   > 0       ? { spacing:    spacingSet }     : {}),
-    };
+    const payload = {
+      ...(fields.theme ? { theme: fields.theme } : {}),
+      ...groupSet,
+    } as DesignTokenUploadInput;
     const validation = validateDesignTokenUpload(payload);
     if (!validation.ok) {
       return { ok: false, errors: validation.errors };
@@ -1456,51 +1359,20 @@ export async function saveVisualTokensAction(
   // keys intact.  When a group becomes completely empty after clearing, remove
   // it entirely (returning all its tokens to the active preset defaults).
 
-  function mergeGroup(
-    existing:  Readonly<Record<string, string>> | undefined,
-    setValues: Record<string, string>,
-    clearKeys: string[],
-  ): Record<string, string> | undefined {
-    const merged = { ...(existing ?? {}) };
-    for (const [k, v] of Object.entries(setValues)) merged[k] = v;
-    for (const k of clearKeys)                       delete merged[k];
-    return Object.keys(merged).length > 0 ? merged : undefined;
-  }
-
   const existingOverrides: TenantTokenOverrides = current.design.tokenOverrides ?? {};
-
-  const colorTouched     = Object.keys(colorSet).length     > 0 || colorClear.length     > 0;
-  const typoTouched      = Object.keys(typoSet).length      > 0 || typoClear.length      > 0;
-  const componentTouched = Object.keys(componentSet).length > 0 || componentClear.length > 0;
-  const spacingTouched   = Object.keys(spacingSet).length   > 0 || spacingClear.length   > 0;
-  const layoutTouched    = Object.keys(layoutSet).length    > 0 || layoutClear.length    > 0;
 
   // Work on a mutable copy so we can delete group keys when they become empty.
   const updatedOverrides: Record<string, unknown> = { ...existingOverrides };
 
-  if (colorTouched) {
-    const merged = mergeGroup(existingOverrides.color, colorSet, colorClear);
-    if (merged) updatedOverrides.color = merged; else delete updatedOverrides.color;
-  }
-  if (typoTouched) {
-    const merged = mergeGroup(existingOverrides.typography, typoSet, typoClear);
-    if (merged) updatedOverrides.typography = merged; else delete updatedOverrides.typography;
-  }
-  if (componentTouched) {
-    const merged = mergeGroup(existingOverrides.component, componentSet, componentClear);
-    if (merged) updatedOverrides.component = merged; else delete updatedOverrides.component;
-  }
-  if (spacingTouched) {
-    const merged = mergeGroup(existingOverrides.spacing, spacingSet, spacingClear);
-    if (merged) updatedOverrides.spacing = merged; else delete updatedOverrides.spacing;
-  }
-  if (layoutTouched) {
-    const merged = mergeGroup(
-      existingOverrides.layout as Readonly<Record<string, string>> | undefined,
-      layoutSet,
-      layoutClear,
-    );
-    if (merged) updatedOverrides.layout = merged; else delete updatedOverrides.layout;
+  const touchedGroups = new Set<string>([...Object.keys(groupSet), ...Object.keys(groupClear)]);
+  for (const group of touchedGroups) {
+    const merged: Record<string, string> = {
+      ...((existingOverrides as Record<string, Record<string, string> | undefined>)[group] ?? {}),
+      ...(groupSet[group as keyof typeof groupSet] ?? {}),
+    };
+    for (const k of groupClear[group as keyof typeof groupClear] ?? []) delete merged[k];
+    if (Object.keys(merged).length > 0) updatedOverrides[group] = merged;
+    else delete updatedOverrides[group];
   }
 
   const finalOverrides =
@@ -1586,6 +1458,20 @@ export async function saveVisualTokensAction(
 // ── saveRuleThemeKeyAction ────────────────────────────────────────────────────
 
 /**
+ * Theme actions write the whole rules config. When the saved row could not be
+ * read (getTenantRulesAction then returns the seed with seed "invalid"),
+ * writing would replace the tenant's real rules with the seed plus one
+ * mapping, so they refuse instead.
+ */
+const THEME_RULES_UNREADABLE =
+  "The saved rules cannot be read, so nothing was changed. Fix them in the Rules editor first.";
+
+/** Rules created by Theme switching itself (built-in triggers and Context Library mappings). */
+function isThemeMappingRuleId(id: string): boolean {
+  return id.startsWith("theme.builtin.") || id.startsWith("theme.ctx.");
+}
+
+/**
  * Patch plan.themeKey on a single StoredRule in the tenant's rules_config.
  *
  * Called by the ThemeRulesEditor when an operator assigns or clears a
@@ -1617,6 +1503,7 @@ export async function saveRuleThemeKeyAction(
   if (!current.ok) {
     return { ok: false, errors: [`Failed to load rules: ${current.error}`] };
   }
+  if (current.seed === "invalid") return { ok: false, errors: [THEME_RULES_UNREADABLE] };
 
   const rule = current.config.rules.find((r) => r.id === ruleId);
   if (!rule) {
@@ -1633,12 +1520,21 @@ export async function saveRuleThemeKeyAction(
     }
   }
 
-  // Patch the rule in-place
-  const updatedRules = current.config.rules.map((r) =>
-    r.id === ruleId
-      ? { ...r, plan: themeKey !== null ? { ...r.plan, themeKey } : (() => { const p = { ...r.plan }; delete p.themeKey; return p; })() }
-      : r,
-  );
+  // Patch the rule in place. Clearing removes BOTH theme fields (a gallery
+  // preset id would otherwise keep firing). A rule Theme switching created
+  // only for this theme is removed altogether, so it stops matching.
+  const updatedRules = themeKey === null && isThemeMappingRuleId(ruleId)
+    ? current.config.rules.filter((r) => r.id !== ruleId)
+    : current.config.rules.map((r) => {
+        if (r.id !== ruleId) return r;
+        const p = { ...r.plan };
+        delete p.themeKey;
+        delete p.themePresetId;
+        if (themeKey !== null) p.themeKey = themeKey;
+        const next: StoredRule = { ...r, plan: p };
+        if (themeKey === null) delete next.themeOnly;
+        return next;
+      });
 
   const updatedConfig = { ...current.config, rules: updatedRules };
   const saveResult = await saveTenantRulesAction(tenantId, updatedConfig);
@@ -1662,6 +1558,7 @@ export async function saveRuleThemeKeyAction(
   }
 
   revalidatePath(`/admin/tenants/${tenantId}/design`);
+  revalidatePath(`/admin/tenants/${tenantId}/theme-switching`);
 
   return { ok: true };
 }
@@ -1689,6 +1586,7 @@ export async function saveRuleThemeSelectionAction(
       typeof import("@/app/admin/tenants/[tenantId]/rules/actions");
   const current = await getTenantRulesAction(tenantId);
   if (!current.ok) return { ok: false, errors: [`Failed to load rules: ${current.error}`] };
+  if (current.seed === "invalid") return { ok: false, errors: [THEME_RULES_UNREADABLE] };
   const rule = current.config.rules.find((r) => r.id === ruleId);
   if (!rule) return { ok: false, errors: [`Rule "${ruleId}" not found.`] };
 
@@ -1727,6 +1625,7 @@ export async function saveRuleThemeSelectionAction(
   } catch { /* non-critical */ }
 
   revalidatePath(`/admin/tenants/${tenantId}/design`);
+  revalidatePath(`/admin/tenants/${tenantId}/theme-switching`);
   return { ok: true };
 }
 
@@ -1803,6 +1702,7 @@ export async function saveThemeRulesAction(
 
   revalidatePath(`/admin/tenants/${tenantId}`);
   revalidatePath(`/admin/tenants/${tenantId}/design`);
+  revalidatePath(`/admin/tenants/${tenantId}/theme-switching`);
 
   return { ok: true };
 }
@@ -1881,6 +1781,7 @@ export async function addThemeMappingAction(
   if (!current.ok) {
     return { ok: false, errors: [`Failed to load rules: ${current.error}`] };
   }
+  if (current.seed === "invalid") return { ok: false, errors: [THEME_RULES_UNREADABLE] };
 
   let updatedRules: StoredRule[];
   let targetRule:   StoredRule;
@@ -1907,8 +1808,9 @@ export async function addThemeMappingAction(
     const existing  = current.config.rules.find((r) => r.id === builtinId);
 
     if (existing) {
-      // Update themeKey on the existing rule
-      targetRule   = { ...existing, plan: { ...clearedPlan(existing.plan), ...themeFields } };
+      // Update the theme; an older mapping created as a content rule becomes
+      // theme-only, so it stops serving default content.
+      targetRule   = { ...existing, plan: { ...themeFields } as StoredRule["plan"], themeOnly: true };
       updatedRules = current.config.rules.map((r) => r.id === builtinId ? targetRule : r);
     } else {
       // Create a new StoredRule for this built-in condition.
@@ -1919,20 +1821,17 @@ export async function addThemeMappingAction(
       let priority = desiredPriority;
       while (usedPriorities.has(priority)) priority++;
 
-      const dp = current.config.defaultPlan;
+      // Theme-only: it switches the theme and takes no part in the content
+      // choice. It used to carry the default plan and win first-match.
       targetRule = {
         id:        builtinId,
         label:     BUILTIN_TEMPLATE_LABELS[templateId] ?? templateId,
         condition,
-        plan:      {
-          heroKey:  dp.heroKey,
-          proofKey: dp.proofKey,
-          ctaKey:   dp.ctaKey,
-          ...themeFields,
-        },
+        plan:      { ...themeFields } as StoredRule["plan"],
         priority,
         reason:    `Auto-created built-in theme mapping for "${templateId}"`,
         enabled:   true,
+        themeOnly: true,
       };
       updatedRules = [...current.config.rules, targetRule];
     }
@@ -1963,6 +1862,7 @@ export async function addThemeMappingAction(
   }
 
   revalidatePath(`/admin/tenants/${tenantId}/design`);
+  revalidatePath(`/admin/tenants/${tenantId}/theme-switching`);
 
   return {
     ok:   true,
@@ -1978,10 +1878,9 @@ export async function addThemeMappingAction(
 // ── removeThemeMappingAction ───────────────────────────────────────────────────
 
 /**
- * Remove a theme override from a rule (clears plan.themeKey).
- * Built-in auto-created rules (id starts with "theme.builtin.") are left in
- * place with no themeKey; they participate in variant decisions but no longer
- * affect the theme.
+ * Remove a theme override from a rule (clears plan.themeKey and
+ * plan.themePresetId). Rules Theme switching created for the mapping
+ * ("theme.builtin." and "theme.ctx.") are deleted, so they stop matching.
  */
 export async function removeThemeMappingAction(
   tenantId: string,
@@ -2017,6 +1916,7 @@ export async function setThemeMappingEnabledAction(
   if (!current.ok) {
     return { ok: false, errors: [`Failed to load rules: ${current.error}`] };
   }
+  if (current.seed === "invalid") return { ok: false, errors: [THEME_RULES_UNREADABLE] };
 
   const rule = current.config.rules.find((r) => r.id === ruleId);
   if (!rule) {
@@ -2048,6 +1948,7 @@ export async function setThemeMappingEnabledAction(
   }
 
   revalidatePath(`/admin/tenants/${tenantId}/design`);
+  revalidatePath(`/admin/tenants/${tenantId}/theme-switching`);
 
   return { ok: true };
 }
@@ -2077,6 +1978,8 @@ export async function setThemeMappingEnabledAction(
  *   label           — human-readable rule name shown in admin UI and debug panel
  *   priority        — evaluation order (lower = higher precedence); defaults to 80
  *   extraCondition  — optional raw condition to AND with the context match
+ *   extraSource     — CTX+ from the editor: "rule:<id>" or "builtin:<id>", resolved
+ *                     here to that rule's or built-in trigger's condition
  */
 export async function addContextLibraryThemeMappingAction(
   tenantId: string,
@@ -2088,6 +1991,7 @@ export async function addContextLibraryThemeMappingAction(
     label:           string;
     priority?:       number;
     extraCondition?: import("@/decision/rules/stored-rule").RuleCondition;
+    extraSource?:    string;
   },
 ): Promise<{
   ok:     boolean;
@@ -2096,7 +2000,7 @@ export async function addContextLibraryThemeMappingAction(
 }> {
   await requireTenantAction(tenantId);
 
-  const { contextIds, minConfidence, themeKey, themePresetId, label, extraCondition } = params;
+  const { contextIds, minConfidence, themeKey, themePresetId, label } = params;
   const priority = params.priority ?? 80;
 
   if (!tenantId) return { ok: false, errors: ["tenantId is required."] };
@@ -2123,6 +2027,23 @@ export async function addContextLibraryThemeMappingAction(
   const current = await getTenantRulesAction(tenantId);
   if (!current.ok) {
     return { ok: false, errors: [`Failed to load rules: ${current.error}`] };
+  }
+  if (current.seed === "invalid") return { ok: false, errors: [THEME_RULES_UNREADABLE] };
+
+  // CTX+: resolve the editor's extra source to a condition.
+  let extraCondition = params.extraCondition;
+  if (params.extraSource) {
+    if (params.extraSource.startsWith("rule:")) {
+      const src = current.config.rules.find((r) => r.id === params.extraSource!.slice(5));
+      if (!src) return { ok: false, errors: [`Rule "${params.extraSource.slice(5)}" not found.`] };
+      extraCondition = src.condition;
+    } else if (params.extraSource.startsWith("builtin:")) {
+      const c = BUILTIN_THEME_CONDITION_MAP[params.extraSource.slice(8)];
+      if (!c) return { ok: false, errors: [`Unknown built-in condition: "${params.extraSource.slice(8)}".`] };
+      extraCondition = c;
+    } else {
+      return { ok: false, errors: [`Unknown condition source: "${params.extraSource}".`] };
+    }
   }
 
   // Derive a stable rule ID from the context IDs
@@ -2151,15 +2072,16 @@ export async function addContextLibraryThemeMappingAction(
     ? { type: "group", logic: "and", conditions: [libCondition, extraCondition] }
     : libCondition;
 
-  const dp = current.config.defaultPlan;
+  // Theme-only, like the built-in mappings: no content, only the theme.
   const targetRule: StoredRule = {
     id:        ruleId,
     label:     label.trim(),
     condition,
-    plan:      { heroKey: dp.heroKey, proofKey: dp.proofKey, ctaKey: dp.ctaKey, ...themeFields },
+    plan:      { ...themeFields } as StoredRule["plan"],
     priority:  effectivePriority,
     reason:    `Context Library theme mapping for: ${contextIds.join(", ")}`,
     enabled:   true,
+    themeOnly: true,
   };
 
   const updatedConfig = { ...current.config, rules: [...current.config.rules, targetRule] };
@@ -2182,6 +2104,7 @@ export async function addContextLibraryThemeMappingAction(
   } catch { /* Non-critical */ }
 
   revalidatePath(`/admin/tenants/${tenantId}/design`);
+  revalidatePath(`/admin/tenants/${tenantId}/theme-switching`);
 
   return {
     ok:   true,
