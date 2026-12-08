@@ -30,10 +30,7 @@ const ROUTES: { path: string; id: string; exact?: boolean }[] = [
   { path: "/personalization/performance",       id: "performance" },
   { path: "/personalization/experiments",       id: "experiments" },
   { path: "/personalization/ai-logs",           id: "ai" },
-  { path: "/personalization/ai-policy",         id: "ai" },
   { path: "/personalization/ai",                id: "ai" },
-  { path: "/personalization/field-fill",        id: "ai" },
-  { path: "/personalization/context-variables", id: "ai" },
 
   { path: "/rules/attributes",                  id: "rules-attributes" },
   { path: "/rules/variables",                   id: "rules-variables" },

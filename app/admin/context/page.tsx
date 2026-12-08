@@ -57,6 +57,16 @@ export default async function ContextVariablesPage() {
         </p>
       </div>
 
+      {/* Honest scope: nothing at runtime reads the edited metadata yet. */}
+      <div className="mb-6 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
+        <p className="font-semibold">Reference only</p>
+        <p className="mt-0.5 text-amber-700">
+          Rules and AI read the variables from the built-in registry in code. The enabled state,
+          availability gates, labels and custom variables saved here are not read by any rule,
+          AI decision or site page yet, so changing them has no effect on visitors.
+        </p>
+      </div>
+
       {/* Interactive manager (client component) */}
       <ContextVariableManager initialVars={vars} />
     </div>
