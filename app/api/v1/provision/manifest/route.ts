@@ -23,6 +23,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getTenantBySiteKey } from "@/tenant/server";
 import { generateStatamicManifest } from "@/provisioning/generators/statamic";
+import { listDesignEffectSets } from "@/lib/design-effect-sets/effect-sets-store";
 import type { TokenOverrides } from "@/provisioning/tokens-css";
 import type { TenantSettings } from "@/tenant/types";
 import { logger } from "@/lib/logger";
@@ -92,7 +93,9 @@ export async function GET(request: NextRequest) {
         // Pass the tenant's named block token sets so the per-block
         // "Design token set" field renders as a dropdown of their names.
         const sets = (tenant.design?.blockTokenSets ?? []).map((s) => ({ key: s.key, name: s.name }));
-        const manifest = generateStatamicManifest(overrides, sets);
+        // And its effect sets, for the per-block "Effect set" dropdown.
+        const effectSets = (await listDesignEffectSets(tenant.tenantId)).map((s) => ({ key: s.key, name: s.name }));
+        const manifest = generateStatamicManifest(overrides, sets, effectSets);
         return NextResponse.json(manifest, { status: 200, headers: CORS_HEADERS });
       }
 

@@ -63,14 +63,14 @@ Een thema geldt direct op je live website. Zie je na "Apply" weinig verschil, da
 Op Customize bouw je een eigen look of stem je het thema tot in detail af.
 
 **Wat kun je hier doen**
-- Gebruik de "Preset builder". Kies bij "Start from" een vertrekpunt en pas kleuren, lettertypes, knoppen, afronding, header, ruimte en focusstijl aan. De "Live preview" laat meteen zien hoe het wordt. Klik "Save to tenant" om de look op te slaan.
+- Gebruik de "Preset builder". Hij begint bij je huidige look ("Current look"). Kies bij "Start from" eventueel een ander vertrekpunt en pas kleuren, lettertypes, knoppen, afronding, header, ruimte en focusstijl aan. De "Live preview" laat meteen zien hoe het wordt. Klik "Save to tenant" om de look op te slaan.
 - Importeer bij "Import theme preset (Figma / DTCG)" een JSON-bestand met "Choose preset JSON...". Dat kan een eerder bewaarde look zijn of een export uit Figma of Tokens Studio.
 - Bewaar je huidige look als herbruikbare set bij "Save current tokens as set" met "Save set".
 - Beheer je sets onder "Saved token sets" met "Apply", "Rename", "Update with current" en "Delete". Sets met het label "Platform" kun je toepassen maar niet wijzigen.
 - Stel in de "Advanced token editor" elke waarde los in, zoals kleuren, afronding, ruimte, randen, schaduwen, beweging, componenten en de kleuren van header en footer. Klik daarna "Save tokens". Elke waarde wordt gecontroleerd. Klopt er een niet, dan zie je dat en wordt er niets opgeslagen.
 
 **Let op**
-Een geïmporteerd bestand of een toegepaste set vervangt je huidige look in één keer. Bewaar je huidige look eerst als set als je terug wilt kunnen. Alles wat je hier opslaat, staat direct live.
+Een look uit de Preset builder, een geïmporteerd bestand of een toegepaste set vervangt je huidige look in één keer, net als een preset. Ook de stijl van je blokken wordt dan opnieuw uit die look afgeleid. Bewaar je huidige look eerst als set als je terug wilt kunnen. Alles wat je hier opslaat, staat direct live.
 
 ### Layout {#design-layout}
 
@@ -85,6 +85,8 @@ Op Layout kies je de vorm van je header en footer en stel je je logo's in. Kleur
 
 **Let op**
 Zonder donkere logovariant toont een donkere header of footer het lichte logo. Je logo's komen uit je [Assets](#content-assets).
+Een logo dat je hier instelt, gaat voor het logo in je CMS. Laat je beide leeg, dan toont de site het logo uit het CMS.
+"Auto" bij header en footer volgt de instelling in je CMS als die er is, anders de standaard van je thema. Een keuze hier, ook bij "Navigation typography", gaat altijd voor het CMS.
 
 ### Typography {#design-typography}
 

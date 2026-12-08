@@ -13,6 +13,7 @@ import path from "node:path";
 import { SLOT_DEFINITIONS, DEFINITIONS_VERSION, type SlotDef, type SlotFieldDef } from "@/provisioning/definitions";
 import { generateTokensCss, type TokenOverrides } from "@/provisioning/tokens-css";
 import { pickableTokenSets } from "@/design-system/theme/block-token-set";
+import { EFFECT_DEFINITIONS } from "@/design-system/effects/effect-defs";
 
 export interface ProvisionArtifact {
   /** Path relative to the Statamic project root. */
@@ -203,12 +204,14 @@ function readContentFieldsets(): ProvisionArtifact[] {
 }
 
 /**
- * Build the per-block "Design token set" fieldset. When the tenant has named
- * block token sets, emit a SELECT dropdown listing them by name (so authors pick
- * instead of typing a key); otherwise fall back to a free-text field.
+ * Build the per-block design fieldset: the "Design token set" dropdown plus the
+ * motion fields the mapper reads (readStatamicBlockEffectRef): a named effect
+ * set, a single effect, and a switch that turns effects off for the block.
+ * The motion fields used to be missing, so Statamic authors could not set them.
  */
 export function buildBlockDesignFieldset(
   sets: ReadonlyArray<{ key: string; name?: string }> = [],
+  effectSets: ReadonlyArray<{ key: string; name?: string }> = [],
 ): string {
   const header = `title: 'Mister Chameleon — Block Design'
 # Managed by the Mister Chameleon platform. Do not edit by hand — run
@@ -228,6 +231,27 @@ fields:
     .map((s) => `        ${s.key.trim()}: '${esc(s.name?.trim() || s.key.trim())}'`)
     .join("\n");
 
+  // Motion. Advanced effects (parallax, sticky, Ken Burns) stay out of the
+  // single-effect list; they belong in a named effect set made in the admin.
+  const validSets = effectSets.filter((s) => s.key && s.key.trim() && /^[a-z0-9][a-z0-9_-]*$/i.test(s.key.trim()));
+  const effectSetField = validSets.length > 0
+    ? `
+  -
+    handle: effect_set
+    field:
+      type: select
+      display: 'Effect set'
+      instructions: "Optional. A named set of motion effects for this block. Leave empty to use the default effects."
+      clearable: true
+      width: 50
+      options:
+${validSets.map((s) => `        ${s.key.trim()}: '${esc(s.name?.trim() || s.key.trim())}'`).join("\n")}`
+    : "";
+  const effectOptions = EFFECT_DEFINITIONS
+    .filter((d) => !d.defaultOff)
+    .map((d) => `        ${d.id}: '${esc(d.label)}'`)
+    .join("\n");
+
   return `${header}
       type: select
       display: 'Design token set'
@@ -235,7 +259,24 @@ fields:
       clearable: true
       width: 100
       options:
-${options}
+${options}${effectSetField}
+  -
+    handle: effect
+    field:
+      type: select
+      display: 'Effect'
+      instructions: "Optional. One motion effect for this block, used when no effect set is picked."
+      clearable: true
+      width: 50
+      options:
+${effectOptions}
+  -
+    handle: effect_disabled
+    field:
+      type: toggle
+      display: 'No effects'
+      instructions: "Turn all motion off for this block, whatever the defaults say."
+      width: 50
 `;
 }
 
@@ -243,6 +284,7 @@ ${options}
 export function generateStatamicManifest(
   tokenOverrides: TokenOverrides = {},
   blockTokenSets: ReadonlyArray<{ key: string; name?: string }> = [],
+  effectSets: ReadonlyArray<{ key: string; name?: string }> = [],
 ): ProvisionManifest {
   // Ship all content fieldsets verbatim EXCEPT mrc_block_design — that one is
   // generated per-tenant so its dropdown lists the tenant's own token sets.
@@ -269,7 +311,7 @@ export function generateStatamicManifest(
       // Per-tenant: dropdown of the tenant's own named block token sets.
       {
         path: "resources/fieldsets/mrc_block_design.yaml",
-        contents: buildBlockDesignFieldset(blockTokenSets),
+        contents: buildBlockDesignFieldset(blockTokenSets, effectSets),
       },
       // Content-block fieldsets (mrc_*) — shipped verbatim from the platform.
       ...contentFieldsets,

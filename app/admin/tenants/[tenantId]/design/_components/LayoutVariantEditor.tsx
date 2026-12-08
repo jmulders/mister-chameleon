@@ -558,7 +558,8 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
   // Effective defaults (used in "Auto" labels and status lines). When no featured
   // family is active these are the neutral hardcoded fallbacks.
   const defaultHeaderVariant: HeaderVariant = familyDefaults?.headerVariant ?? "flyout";
-  const defaultFooterVariant: FooterVariant = familyDefaults?.footerVariant ?? "minimal";
+  // Matches the footer the site renders without a family (Footer.tsx: "corporate").
+  const defaultFooterVariant: FooterVariant = familyDefaults?.footerVariant ?? "corporate";
   const defaultFooterDensity: FooterDensity = familyDefaults?.footerDensity ?? "compact";
   const familyLabel: string                 = familyDefaults?.familyLabel   ?? "";
   // Neutral wording for the status/reset affordances when there is no family.
@@ -633,7 +634,9 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
       <div data-tour="design-layout-header">
         <SectionLabel>Header variant</SectionLabel>
         <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0 0 0.75rem" }}>
-          Controls the navigation style and header background. "Auto" uses the default for the applied preset.
+          Controls the navigation style and header background. "Auto" uses the header set in the CMS
+          layout settings (Statamic: Globals → Layout settings) when there is one, otherwise the default
+          for the applied preset. A choice here wins over the CMS.
         </p>
 
         {/* Inherited / override status indicator */}
@@ -719,7 +722,9 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
       <div data-tour="design-layout-footer">
         <SectionLabel>Footer variant</SectionLabel>
         <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0 0 0.75rem" }}>
-          Controls the footer layout structure. Color tokens remain configurable separately on the Customize tab.
+          Controls the footer layout structure. "Auto" uses the footer set in the CMS layout settings when
+          there is one, otherwise the default for the applied preset. A choice here wins over the CMS.
+          Color tokens remain configurable separately on the Customize tab.
         </p>
 
         {/* Inherited / override status indicator */}
@@ -856,7 +861,8 @@ export function LayoutVariantEditor({ tenantId, design }: LayoutVariantEditorPro
         <SectionLabel>Navigation typography</SectionLabel>
         <p style={{ fontSize: "0.8125rem", color: "#6b7280", margin: "0 0 0.75rem" }}>
           Override font size, weight, and letter-spacing for header nav links and footer nav links.
-          Leave blank to use the applied preset's defaults.
+          A value here wins over the CMS layout settings. Leave blank to use the CMS value, or the
+          applied preset's default when the CMS sets none.
         </p>
 
         <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "0.75rem" }}>

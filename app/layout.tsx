@@ -419,13 +419,20 @@ export default async function RootLayout({
   //   --nav-link-tracking      header nav letter-spacing (layout_settings.nav_link_tracking)
   //   --nav-dropdown-item-size dropdown item font-size (layout_settings.dropdown_item_size)
   //   --footer-nav-size        footer link font-size   (layout_settings.footer_nav_size)
-  const navTypoEntries: [string, string][] = [
-    ...(cmsSettings?.navLinkSize      ? [["--nav-link-size",          cmsSettings.navLinkSize]]      as [string, string][] : []),
-    ...(cmsSettings?.navLinkWeight    ? [["--nav-link-weight",        cmsSettings.navLinkWeight]]    as [string, string][] : []),
-    ...(cmsSettings?.navLinkTracking  ? [["--nav-link-tracking",      cmsSettings.navLinkTracking]]  as [string, string][] : []),
-    ...(cmsSettings?.dropdownItemSize ? [["--nav-dropdown-item-size", cmsSettings.dropdownItemSize]] as [string, string][] : []),
-    ...(cmsSettings?.footerNavSize    ? [["--footer-nav-size",        cmsSettings.footerNavSize]]    as [string, string][] : []),
-  ];
+  //
+  // Same precedence as the header and footer variants: a value set in the admin
+  // (Design → Layout, stored in tokenOverrides.layout) wins, the CMS fills the
+  // rest. These rules come after the token overrides at the same specificity,
+  // so a CMS value used to beat the admin field whenever both were set.
+  const adminLayout = (tenantSettings?.design?.tokenOverrides?.layout ?? {}) as Record<string, string | undefined>;
+  const cmsNav = (adminKey: string, value: string | null | undefined) => (value && !adminLayout[adminKey] ? value : undefined);
+  const navTypoEntries: [string, string][] = ([
+    ["--nav-link-size",          cmsNav("navLinkSize",         cmsSettings?.navLinkSize)],
+    ["--nav-link-weight",        cmsNav("navLinkWeight",       cmsSettings?.navLinkWeight)],
+    ["--nav-link-tracking",      cmsNav("navLinkTracking",     cmsSettings?.navLinkTracking)],
+    ["--nav-dropdown-item-size", cmsNav("navDropdownItemSize", cmsSettings?.dropdownItemSize)],
+    ["--footer-nav-size",        cmsNav("footerNavSize",       cmsSettings?.footerNavSize)],
+  ] as [string, string | undefined][]).filter((e): e is [string, string] => !!e[1]);
   const navTypoCSS = navTypoEntries.length > 0
     ? `${SITE_SELECTOR}{${navTypoEntries.map(([k, v]) => `${k}:${v}`).join(";")}}`
     : "";

@@ -2,8 +2,10 @@
  * PresetBuilder
  *
  * Compose a custom design preset with friendly controls + a live preview, then
- * save it to the tenant. Saving routes through applyDesignTokensAction (grouped
- * format) so the upload validator runs (per-key allowlist + injection guard).
+ * save it to the tenant. It starts from the tenant's current look. Saving goes
+ * through applyCompleteLookAction: the upload validator runs (per-key allowlist
+ * + injection guard) and the result replaces the look, block tokens included,
+ * like applying a gallery preset.
  */
 
 "use client";
@@ -11,7 +13,7 @@
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { DESIGN_PRESET_GALLERY } from "@/tenant/design-presets-gallery";
-import { applyDesignTokensAction } from "@/app/admin/tenants/[tenantId]/actions";
+import { applyCompleteLookAction } from "@/app/admin/tenants/[tenantId]/actions";
 import type { TenantDesignSettings } from "@/tenant/types";
 
 interface Props {
@@ -42,10 +44,18 @@ const FONTS: [string, string][] = [
 ];
 
 const SEED = DESIGN_PRESET_GALLERY[0];
+/** "Start from" value for the tenant's own saved look. */
+const CURRENT = "__current";
 
-function seedFrom(presetId: string): Groups {
-  const p = DESIGN_PRESET_GALLERY.find((x) => x.id === presetId) ?? SEED;
-  const t = p.tokenOverrides as Record<string, Record<string, string> | undefined>;
+function hasOwnLook(design: TenantDesignSettings | undefined): boolean {
+  return !!design?.tokenOverrides && Object.keys(design.tokenOverrides).length > 0;
+}
+
+function seedFrom(presetId: string, design?: TenantDesignSettings): Groups {
+  const source = presetId === CURRENT && hasOwnLook(design)
+    ? design!.tokenOverrides
+    : (DESIGN_PRESET_GALLERY.find((x) => x.id === presetId) ?? SEED).tokenOverrides;
+  const t = source as unknown as Record<string, Record<string, string> | undefined>;
   return {
     color:      { ...t.color },
     typography: { ...t.typography },
@@ -92,17 +102,20 @@ const lbl: React.CSSProperties = { display: "block", fontSize: 12, fontWeight: 6
 const sel: React.CSSProperties = { width: "100%", fontSize: 13, padding: "7px 9px", border: "1px solid #e6e8ec", borderRadius: 8, background: "#fff" };
 const sub: React.CSSProperties = { fontSize: 11, fontWeight: 700, letterSpacing: ".04em", textTransform: "uppercase", color: "#94a3b8", margin: "16px 0 8px" };
 
-export function PresetBuilder({ tenantId }: Props) {
+export function PresetBuilder({ tenantId, design }: Props) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [base, setBase] = useState<string>(SEED.id);
-  const [g, setG] = useState<Groups>(() => seedFrom(SEED.id));
+  // Start from what the site shows now; it used to start from the first
+  // gallery card whatever the tenant had.
+  const startId = hasOwnLook(design) ? CURRENT : SEED.id;
+  const [base, setBase] = useState<string>(startId);
+  const [g, setG] = useState<Groups>(() => seedFrom(startId, design));
   const [msg, setMsg] = useState<{ text: string; ok: boolean } | null>(null);
 
   function set(group: keyof Groups, key: string, value: string) {
     setG((prev) => ({ ...prev, [group]: { ...prev[group], [key]: value } }));
   }
-  function pickBase(id: string) { setBase(id); setG(seedFrom(id)); setMsg(null); }
+  function pickBase(id: string) { setBase(id); setG(seedFrom(id, design)); setMsg(null); }
 
   // Header style derived control (light/dark/transparent) → layout colors.
   function setHeader(style: string) {
@@ -162,7 +175,7 @@ export function PresetBuilder({ tenantId }: Props) {
       focus: g.focus,
     };
     startTransition(async () => {
-      const r = await applyDesignTokensAction(tenantId, payload);
+      const r = await applyCompleteLookAction(tenantId, payload);
       if (r.ok) { setMsg({ text: "Saved ✓. View the public site.", ok: true }); router.refresh(); }
       else setMsg({ text: r.errors.join(" "), ok: false });
     });
@@ -175,6 +188,7 @@ export function PresetBuilder({ tenantId }: Props) {
         <div style={{ marginBottom: 8 }}>
           <label htmlFor="preset-start-from" style={lbl}>Start from</label>
           <select id="preset-start-from" style={sel} value={base} onChange={(e) => pickBase(e.target.value)}>
+            {hasOwnLook(design) && <option value={CURRENT}>Current look</option>}
             {DESIGN_PRESET_GALLERY.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
           </select>
         </div>
