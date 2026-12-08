@@ -1226,6 +1226,9 @@ export async function createSiteAction(
     siteInitializedAt: now,
     siteType,
     selectedTemplates,
+    // What this run wrote, so Setup step 4 checks these pages and not a list
+    // derived later from templates the site may no longer use.
+    siteInitializedSlugs: (await import("@/lib/site-builder/expected-pages")).expectedPageSlugs(selectedTemplates ?? [], siteType),
     ...(cmsProvisionedAt ? { cmsProvisionedAt } : {}),
     ...(selectedModules?.length ? { selectedModules } : {}),
   };
