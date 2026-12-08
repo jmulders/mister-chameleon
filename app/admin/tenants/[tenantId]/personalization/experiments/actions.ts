@@ -142,12 +142,16 @@ export async function updatePlanExperimentAction(
 
   if (!id) return { ok: false, error: "Experiment ID is required." };
 
+  // Only the fields an edit may change, checked here: the patch went straight
+  // into .update(), so a direct call could set tenant_id or id and move the
+  // experiment to another tenant.
+  const clean = sanitizeExperimentPatch(patch);
+  if (!clean.ok) return { ok: false, error: clean.error };
+
   // Set ended_at when transitioning to ended.
   const finalPatch: PlanExperimentUpdatePatch = {
-    ...patch,
-    ...(patch.status === "ended" && patch.ended_at === undefined
-      ? { ended_at: new Date().toISOString() }
-      : {}),
+    ...clean.patch,
+    ...(clean.patch.status === "ended" ? { ended_at: new Date().toISOString() } : {}),
   };
 
   const result = await updatePlanExperiment(tenantId, id, finalPatch);
@@ -175,4 +179,39 @@ export async function deletePlanExperimentAction(
   revalidatePath(`/admin/tenants/${tenantId}/personalization/experiments`);
   revalidatePath("/");
   return { ok: true };
+}
+
+const STATUSES = ["draft", "active", "paused", "ended"] as const;
+
+/** The editable fields of an experiment, validated. Anything else is dropped. */
+function sanitizeExperimentPatch(
+  patch: unknown,
+): { ok: true; patch: PlanExperimentUpdatePatch } | { ok: false; error: string } {
+  if (!patch || typeof patch !== "object") return { ok: false, error: "Nothing to update." };
+  const p = patch as Record<string, unknown>;
+  const out: { -readonly [K in keyof PlanExperimentUpdatePatch]: PlanExperimentUpdatePatch[K] } = {};
+  if (p.name !== undefined) {
+    if (typeof p.name !== "string" || !p.name.trim()) return { ok: false, error: "A name is required." };
+    out.name = p.name.trim().slice(0, 200);
+  }
+  if (p.rule_id !== undefined) {
+    if (typeof p.rule_id !== "string" || !p.rule_id.trim()) return { ok: false, error: "A rule is required." };
+    out.rule_id = p.rule_id.trim();
+  }
+  if (p.status !== undefined) {
+    if (!(STATUSES as readonly unknown[]).includes(p.status)) return { ok: false, error: "Unknown status." };
+    out.status = p.status as PlanExperimentUpdatePatch["status"];
+  }
+  if (p.traffic_fraction !== undefined) {
+    const t = Number(p.traffic_fraction);
+    if (!Number.isFinite(t) || t <= 0 || t > 1) return { ok: false, error: "Traffic must be more than 0 and at most 100%." };
+    out.traffic_fraction = t;
+  }
+  if (p.challenger_plan !== undefined) {
+    if (!p.challenger_plan || typeof p.challenger_plan !== "object" || Array.isArray(p.challenger_plan)) {
+      return { ok: false, error: "The challenger plan is not valid." };
+    }
+    out.challenger_plan = p.challenger_plan as PlanExperimentUpdatePatch["challenger_plan"];
+  }
+  return { ok: true, patch: out };
 }
