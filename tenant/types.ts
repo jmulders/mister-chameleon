@@ -2888,6 +2888,14 @@ export interface TenantSettings {
   readonly siteInitializedSlugs?: readonly string[];
 
   /**
+   * How this tenant works with the platform, chosen on Setup (lib/site-mode.ts):
+   * "hosted" (the platform builds and hosts the site), "embed" (own site, only
+   * adaptive blocks via the snippet or a CMS add-on) or "platform-cms". Absent
+   * for tenants that never chose: resolveSiteMode() derives it from the CMS.
+   */
+  readonly siteMode?: "hosted" | "embed" | "platform-cms";
+
+  /**
    * The site archetype chosen during initialization.
    *
    * Acts as a starter preset that drives the recommended template selection —

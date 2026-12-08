@@ -42,6 +42,10 @@ import { StatamicDeployPanel }      from "@/components/admin/StatamicDeployPanel
 import { TenantCmsDeployCard }      from "@/components/admin/TenantCmsDeployCard";
 import { StatamicSetupGuide }       from "@/components/admin/StatamicSetupGuide";
 import { TenantAvatarCard }            from "./_components/TenantAvatarCard";
+import { SiteModePicker }              from "@/components/admin/SiteModePicker";
+import { EmbedSetupFlow }              from "@/components/admin/EmbedSetupFlow";
+import { resolveSiteMode, isSiteMode } from "@/lib/site-mode";
+import { listAdaptiveBlocks }          from "@/lib/adaptive-blocks/adaptive-blocks-store";
 import { parseAvatarConfig }           from "@/components/admin/avatar-util";
 import type { TenantSettings } from "@/tenant/server";
 
@@ -87,7 +91,12 @@ export default async function TenantSetupPage({
   const forgeData            = platformForge.ok ? platformForge.data : null;
   const forgeIsConfigured    = Boolean(forgeData?.apiKey);
   const forgeDefaultServerId = forgeData ? forgeFlags(forgeData).defaultServerId : null;
-  const showDeployPanel      = tenant.cms?.provider === "statamic";
+  // A customer with their own site (mode "embed") gets three steps instead of
+  // the rollout route: nothing is built, hosted or deployed for them.
+  const siteMode             = resolveSiteMode(tenant);
+  const embed                = siteMode === "embed";
+  const showDeployPanel      = !embed && tenant.cms?.provider === "statamic";
+  const ownBlockCount        = embed ? (await listAdaptiveBlocks(tenantId, false)).length : 0;
 
   // ── The guided route (Statamic tenants) ───────────────────────────────────
   // The tenant's own demo host (what step 2 of the route maps), its domain row
@@ -153,11 +162,25 @@ export default async function TenantSetupPage({
       <div className="mb-6">
         <h1 className="text-xl font-semibold text-neutral-900">Setup</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          {showDeployPanel
+          {embed
+            ? "The customer keeps their own site. Three steps put adaptive blocks on it."
+            : showDeployPanel
             ? "Follow the steps to get the site running. Everything else is under Other settings."
             : "Complete the steps below to choose a theme, connect your CMS, initialise the site, and configure your custom domains."}
         </p>
       </div>
+
+      <SiteModePicker tenantId={tenantId} mode={siteMode} chosen={isSiteMode(tenant.siteMode)} />
+
+      {embed && (
+        <EmbedSetupFlow
+          tenantId={tenantId}
+          siteKey={tenant.snippet?.siteKey ?? null}
+          snippetEnabled={tenant.snippet?.enabled ?? false}
+          allowedOrigins={tenant.snippet?.allowedSnippetOrigins ?? []}
+          ownBlockCount={ownBlockCount}
+        />
+      )}
 
       {/* The guided route: one order, one button per step (Statamic tenants) */}
       {showDeployPanel && (
@@ -209,10 +232,10 @@ export default async function TenantSetupPage({
       )}
 
       {/* Everything else, folded away on a Statamic tenant */}
-      <OtherSettings folded={showDeployPanel}>
+      <OtherSettings folded={showDeployPanel || embed} embed={embed}>
 
       {/* 1 — Readiness checklist (the guided route shows this on a Statamic tenant) */}
-      {!showDeployPanel && (
+      {!showDeployPanel && !embed && (
         <div data-tour="setup-readiness">
           <TenantReadinessChecklist tenant={tenant} className="mb-8" />
         </div>
@@ -235,13 +258,18 @@ export default async function TenantSetupPage({
         className="mb-8 flex items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-white px-5 py-4 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
       >
         <div>
-          <p className="text-sm font-semibold text-neutral-900">Thema &amp; design</p>
+          <p className="text-sm font-semibold text-neutral-900">{embed ? "Look of the blocks" : "Theme and design"}</p>
           <p className="mt-0.5 text-xs text-neutral-500">
-            Choose a preset or build your own look in the Design section (presets, builder, typography, and tokens).
+            {embed
+              ? "How the adaptive blocks look on the customer's site: take over the site's own style (the Inherit host style look under Theme) or set colours and fonts."
+              : "Choose a preset or build your own look in the Design section (presets, builder, typography, and tokens)."}
           </p>
         </div>
         <span className="shrink-0 text-sm font-medium text-indigo-600">Open Design →</span>
       </Link>
+
+      {/* The rest builds, hosts or deploys a site: not for a customer's own site. */}
+      {!embed && (<>
 
       {/* 3 — Site-builder infrastructure gates (in the route on a Statamic tenant) */}
       {!showDeployPanel && (
@@ -310,20 +338,22 @@ export default async function TenantSetupPage({
         />
       </div>
 
+      </>)}
+
       </OtherSettings>
     </div>
   );
 }
 
 /** On a Statamic tenant the cards below the guided route fold away; elsewhere they show as before. */
-function OtherSettings({ folded, children }: { folded: boolean; children: React.ReactNode }) {
+function OtherSettings({ folded, embed = false, children }: { folded: boolean; embed?: boolean; children: React.ReactNode }) {
   if (!folded) return <>{children}</>;
   return (
     <details className="group rounded-xl border border-neutral-200 bg-white">
       <summary className="flex cursor-pointer list-none items-center gap-2 px-5 py-4 text-sm font-semibold text-neutral-800">
         <span aria-hidden="true" className="text-xs text-neutral-400 transition-transform group-open:rotate-90">▶</span>
         Other settings
-        <span className="text-xs font-normal text-neutral-500">Avatar, design, CMS keys, manual setup, redeploy and extra domains</span>
+        <span className="text-xs font-normal text-neutral-500">{embed ? "Avatar and design" : "Avatar, design, CMS keys, manual setup, redeploy and extra domains"}</span>
       </summary>
       <div className="border-t border-neutral-100 px-5 py-5">{children}</div>
     </details>

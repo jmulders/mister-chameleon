@@ -13,7 +13,7 @@ const page = read("app/admin/tenants/[tenantId]/setup/page.tsx");
 
 describe("Other settings on a Statamic tenant", () => {
   it("drops the readiness lists and Finalize, which the route covers", () => {
-    assert.match(page, /\{!showDeployPanel && \(\s*<div data-tour="setup-readiness">/);
+    assert.match(page, /\{!showDeployPanel && !embed && \(\s*<div data-tour="setup-readiness">/);
     assert.match(page, /\{!showDeployPanel && \(\s*<div data-tour="setup-site-builder">/);
     assert.doesNotMatch(page, /<TenantFinalizeCard/);
   });

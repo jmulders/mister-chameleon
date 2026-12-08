@@ -24,6 +24,7 @@
  * safe to run here because this page is only visited by admin operators.
  */
 
+import { resolveSiteMode } from "@/lib/site-mode";
 import Link        from "next/link";
 import { notFound } from "next/navigation";
 import { getTenantById }   from "@/tenant/server";
@@ -167,6 +168,8 @@ export default async function TenantContentPage({
 
   const tenant      = normalizeTenant(rawTenant);
   const isPlatformCms = (tenant.cms?.provider ?? "mock") === "platform";
+  // A customer with their own site only adds blocks to it: no pages here.
+  const embed = resolveSiteMode(tenant) === "embed";
 
   // Fetch platform variants for the Platform CMS AND for external-CMS tenants
   // (Storyblok / Statamic / Sanity): platform_cms_content resolves platform-first
@@ -248,8 +251,9 @@ export default async function TenantContentPage({
         <div>
           <h1 className="text-xl font-semibold text-neutral-900">Content</h1>
           <p className="mt-1 text-sm text-neutral-500">
-            CMS connection status and page inventory for{" "}
-            <code className="font-mono text-xs">{tenantId}</code>
+            {embed
+              ? "The customer's pages stay on their own site. Here: the CMS connection and the content the adaptive blocks use."
+              : <>CMS connection status and page inventory for{" "}<code className="font-mono text-xs">{tenantId}</code></>}
           </p>
         </div>
         <div className="flex flex-wrap items-start gap-2">
@@ -468,6 +472,11 @@ export default async function TenantContentPage({
             </div>
           )}
         </div>
+      ) : embed ? (
+        <div className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-600" data-testid="pages-own-site">
+          The pages stay on the customer&apos;s own site. Blocks go onto it with the snippet or the Statamic add-on, see{" "}
+          <a href={`${base}/setup`} className="font-medium text-brand-600 hover:underline">Setup</a>.
+        </div>
       ) : (
         <div className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-sm text-neutral-600" data-testid="pages-external-cms">
           The pages of this site are managed in {PROVIDER_PAGE_LABEL[cmsProvider] ?? "its CMS"}
@@ -578,7 +587,7 @@ export default async function TenantContentPage({
           hasStatamicBaseUrl={hasStatamicBaseUrl}
         />
       </div>
-      ) : cmsProvider === "statamic" ? (
+      ) : cmsProvider === "statamic" && !embed ? (
         <div id="cms-sync" data-tour="content-cms-sync" className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs text-neutral-600">
           This site&apos;s pages, menus and settings live in its CMS repo.{" "}
           <a href={`${base}/setup`} className="text-brand-600 hover:underline">Setup</a>{" "}

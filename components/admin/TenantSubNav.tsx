@@ -6,6 +6,7 @@ import { usePathname, useSearchParams } from "next/navigation";
 import { cn }      from "@/lib/utils";
 import { HelpLink } from "@/components/admin/help/HelpProvider";
 import { helpSectionFor } from "@/lib/help/help-sections";
+import { hiddenNavItems, type SiteMode } from "@/lib/site-mode";
 
 /**
  * TenantSubNav
@@ -47,6 +48,13 @@ interface TenantSubNavProps {
    * page-variants diagnostics, so the "Variants" item is hidden for them.
    */
   platformCms?: boolean;
+  /**
+   * The tenant's way of working (lib/site-mode.ts). Items that do nothing in
+   * that mode are left out: Pages on a site whose pages live in Statamic, or
+   * Layout and Theme switching for a customer that only adds blocks to their
+   * own site.
+   */
+  siteMode?: SiteMode;
   /**
    * The Users page is super-admin only (requireSuperAdmin), so the tab is
    * hidden for everyone else instead of leading to a redirect.
@@ -155,7 +163,7 @@ const ICONS = {
   ),
 };
 
-export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platformCms = false, isSuperAdmin = false }: TenantSubNavProps) {
+export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platformCms = false, siteMode, isSuperAdmin = false }: TenantSubNavProps) {
   const pathname     = usePathname();
   const searchParams = useSearchParams();
   const base         = `/admin/tenants/${tenantId}`;
@@ -343,17 +351,11 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
   const baseGroups = isSuperAdmin
     ? roleGroups
     : roleGroups.map((g) => ({ ...g, items: g.items.filter((it) => it.label !== "Users") }));
-  const groups = platformCms
+  const hidden = new Set<string>(hiddenNavItems(siteMode ?? (platformCms ? "platform-cms" : "hosted")));
+  if (!platformCms) hidden.add("personalization/Variants").add("content/Status");
+  const groups = isAdvertiser
     ? baseGroups
-    : baseGroups.map((g) => {
-        if (g.key === "personalization") {
-          return { ...g, items: g.items.filter((it) => it.label !== "Variants") };
-        }
-        if (g.key === "content") {
-          return { ...g, items: g.items.filter((it) => it.label !== "Status") };
-        }
-        return g;
-      });
+    : baseGroups.map((g) => ({ ...g, items: g.items.filter((it) => !hidden.has(`${g.key}/${it.label}`)) }));
 
   // ── Active group detection ─────────────────────────────────────────────────
 

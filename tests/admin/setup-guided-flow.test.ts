@@ -37,7 +37,7 @@ describe("the Setup page", () => {
   });
 
   it("folds everything else away and drops the old repo + Ploi button", () => {
-    assert.match(page, /<OtherSettings folded=\{showDeployPanel\}>/);
+    assert.match(page, /<OtherSettings folded=\{showDeployPanel \|\| embed\} embed=\{embed\}>/);
     assert.doesNotMatch(page, /TenantProvisionCard/);
   });
 });
