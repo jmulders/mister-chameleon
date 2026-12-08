@@ -37,8 +37,11 @@ import type {
   TenantGa4Settings,
   TenantLeadinfoSettings,
 } from "@/tenant/types";
+import { createClient } from "@supabase/supabase-js";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 import { isSuperAdmin } from "@/lib/admin-auth/authorization";
+import { changedTenantStages, setOrClear } from "@/lib/enrichment/stage-fallbacks";
+import { logger } from "@/lib/logger";
 
 // ── Result type ───────────────────────────────────────────────────────────────
 
@@ -49,6 +52,11 @@ export type SaveIntegrationsResult =
 // ── Input shape ───────────────────────────────────────────────────────────────
 
 /**
+ * Optional text fields follow one rule (setOrClear): undefined keeps the
+ * stored value, an empty string or null clears it, anything else replaces it.
+ * Before, a blank field was sent as undefined, so emptying a field never
+ * cleared it while the page said "saved".
+ *
  * The payload sent from the client component to save all integration settings
  * for a tenant in a single server action call.
  *
@@ -74,25 +82,28 @@ export interface TenantIntegrationsPayload {
     storyblokVersion?:  string;
     statamicBaseUrl?:   string;
   };
-  /** CRM usage flags — whether HubSpot enrichment is active for this tenant. */
-  crm: TenantCrmSettings;
-  /** AI decision layer config — mode, provider selection, model, threshold. */
+  /** CRM usage flags — whether HubSpot enrichment is active for this tenant. Merged onto the stored value. */
+  crm: Partial<TenantCrmSettings>;
+  /** AI decision layer config — mode, provider selection, model, threshold. null clears. */
   ai: {
     mode:                 "disabled" | "shadow" | "live";
-    confidenceThreshold?: number;
+    confidenceThreshold?: number | null;
     liveProvider?: {
       name:   TenantAiProviderName;
       model?: string;
-    };
+    } | null;
     shadowProvider?: {
       name:   TenantAiProviderName;
       model?: string;
-    };
+    } | null;
   };
-  /** Geo enrichment usage flags. */
-  enrichment: TenantEnrichmentSettings;
-  /** Vercel deployment mapping. */
-  domains: TenantDomainsSettings;
+  /**
+   * Enrichment flags, merged onto the stored value so flags this page does not
+   * show (such as the licence gate epLabelDisplayAllowed) survive a save.
+   */
+  enrichment: Partial<TenantEnrichmentSettings>;
+  /** Vercel deployment mapping. Merged onto the stored value. */
+  domains?: Partial<TenantDomainsSettings>;
   /**
    * Leadinfo client-side enrichment settings.
    *
@@ -130,8 +141,8 @@ export interface TenantIntegrationsPayload {
       enabled:              boolean;
       propertyId?:          string;
       visitorIdDimension?:  string;
-      lookbackDays?:        number;
-      cacheTtlMinutes?:     number;
+      lookbackDays?:        number | null;
+      cacheTtlMinutes?:     number | null;
       /** New service account JSON — send only when the operator pastes a new one. */
       serviceAccountJson?:  string;
     };
@@ -174,60 +185,49 @@ export async function saveTenantIntegrationsAction(
   }
 
   // ── CMS: merge non-secret fields, preserve writeToken ──────────────────────
-  const cms = {
-    ...stored.cms,
-    provider:        payload.cms.provider,
-    // Only overwrite non-secret per-tenant overrides when provided.
-    ...(payload.cms.projectId       !== undefined ? { projectId:        payload.cms.projectId       } : {}),
-    ...(payload.cms.dataset         !== undefined ? { dataset:          payload.cms.dataset         } : {}),
-    ...(payload.cms.storyblokRegion   !== undefined ? { storyblokRegion:   payload.cms.storyblokRegion   } : {}),
-    ...(payload.cms.storyblokVersion  !== undefined ? { storyblokVersion:  payload.cms.storyblokVersion  } : {}),
-    ...(payload.cms.statamicBaseUrl   !== undefined ? { statamicBaseUrl:   payload.cms.statamicBaseUrl   } : {}),
-    // writeToken is NOT touched here — preserved from stored.cms
-  };
+  let cms = { ...stored.cms, provider: payload.cms.provider };
+  cms = setOrClear(cms, "projectId",        payload.cms.projectId);
+  cms = setOrClear(cms, "dataset",          payload.cms.dataset);
+  cms = setOrClear(cms, "storyblokRegion",  payload.cms.storyblokRegion);
+  cms = setOrClear(cms, "storyblokVersion", payload.cms.storyblokVersion);
+  cms = setOrClear(cms, "statamicBaseUrl",  payload.cms.statamicBaseUrl);
+  // writeToken is NOT touched here — preserved from stored.cms
 
   // ── AI: merge non-secret fields, preserve per-tenant API keys ─────────────
-  const liveProvider = payload.ai.liveProvider
-    ? {
-        // Preserve any stored apiKey; update name + model only.
-        ...stored.ai?.liveProvider,
-        name:  payload.ai.liveProvider.name,
-        ...(payload.ai.liveProvider.model !== undefined
-          ? { model: payload.ai.liveProvider.model }
-          : {}),
-      }
-    : stored.ai?.liveProvider;
-
-  const shadowProvider = payload.ai.shadowProvider
-    ? {
-        ...stored.ai?.shadowProvider,
-        name:  payload.ai.shadowProvider.name,
-        ...(payload.ai.shadowProvider.model !== undefined
-          ? { model: payload.ai.shadowProvider.model }
-          : {}),
-      }
-    : stored.ai?.shadowProvider;
-
-  const ai = {
-    ...stored.ai,
-    mode:                 payload.ai.mode,
-    ...(payload.ai.confidenceThreshold !== undefined
-      ? { confidenceThreshold: payload.ai.confidenceThreshold }
-      : {}),
-    ...(liveProvider    ? { liveProvider    } : {}),
-    ...(shadowProvider  ? { shadowProvider  } : {}),
+  // A provider set to null ("use platform default") is removed; a stored
+  // apiKey is kept when only name or model change.
+  const mergeProvider = (
+    next:   { name: TenantAiProviderName; model?: string } | null | undefined,
+    before: { name: TenantAiProviderName; model?: string; apiKey?: string } | undefined,
+  ) => {
+    if (next === undefined) return before;
+    if (next === null) return undefined;
+    return setOrClear({ ...before, name: next.name }, "model", next.model);
   };
+  const liveProvider   = mergeProvider(payload.ai.liveProvider,   stored.ai?.liveProvider);
+  const shadowProvider = mergeProvider(payload.ai.shadowProvider, stored.ai?.shadowProvider);
+
+  const aiDraft: Record<string, unknown> = setOrClear(
+    { ...stored.ai, mode: payload.ai.mode } as Record<string, unknown>,
+    "confidenceThreshold",
+    payload.ai.confidenceThreshold,
+  );
+  delete aiDraft.liveProvider;
+  delete aiDraft.shadowProvider;
+  if (liveProvider)   aiDraft.liveProvider   = liveProvider;
+  if (shadowProvider) aiDraft.shadowProvider = shadowProvider;
+  const ai = aiDraft as unknown as NonNullable<typeof stored.ai>;
 
   // ── Leadinfo: merge all fields (no secrets involved) ─────────────────────────
   let leadinfo: TenantLeadinfoSettings | undefined = stored.leadinfo;
 
   if (payload.leadinfo !== undefined) {
-    leadinfo = {
+    leadinfo = setOrClear({
+      ...stored.leadinfo,
       enabled:         payload.leadinfo.enabled,
-      ...(payload.leadinfo.siteToken       !== undefined ? { siteToken:       payload.leadinfo.siteToken       } : {}),
       ...(payload.leadinfo.pushToDataLayer !== undefined ? { pushToDataLayer: payload.leadinfo.pushToDataLayer } : {}),
       ...(payload.leadinfo.storeInContext  !== undefined ? { storeInContext:  payload.leadinfo.storeInContext  } : {}),
-    };
+    }, "siteToken", payload.leadinfo.siteToken);
   }
 
   // ── GA4: merge non-secret fields, preserve apiSecret + serviceAccountJson ──
@@ -238,35 +238,35 @@ export async function saveTenantIntegrationsAction(
     const historyPayload  = payload.ga4.history;
 
     const tracking = trackingPayload
-      ? {
+      ? setOrClear(setOrClear({
           // Preserve existing stored apiSecret; only replace when a new one is sent.
           ...stored.ga4?.tracking,
           enabled:            trackingPayload.enabled,
-          ...(trackingPayload.measurementId     !== undefined ? { measurementId:      trackingPayload.measurementId     } : {}),
           ...(trackingPayload.sendMode          !== undefined ? { sendMode:           trackingPayload.sendMode          } : {}),
-          ...(trackingPayload.visitorIdParamName !== undefined ? { visitorIdParamName: trackingPayload.visitorIdParamName } : {}),
           // Only overwrite the stored secret when a new non-empty value is provided.
           ...(trackingPayload.apiSecret && trackingPayload.apiSecret.trim().length > 0
             ? { apiSecret: trackingPayload.apiSecret.trim() }
             : {}),
-        }
+        }, "measurementId", trackingPayload.measurementId), "visitorIdParamName", trackingPayload.visitorIdParamName)
       : stored.ga4?.tracking;
 
-    const history = historyPayload
+    let history = historyPayload
       ? {
           // Preserve existing stored serviceAccountJson; only replace when a new one is sent.
           ...stored.ga4?.history,
           enabled:             historyPayload.enabled,
-          ...(historyPayload.propertyId         !== undefined ? { propertyId:         historyPayload.propertyId         } : {}),
-          ...(historyPayload.visitorIdDimension !== undefined ? { visitorIdDimension: historyPayload.visitorIdDimension } : {}),
-          ...(historyPayload.lookbackDays       !== undefined ? { lookbackDays:       historyPayload.lookbackDays       } : {}),
-          ...(historyPayload.cacheTtlMinutes    !== undefined ? { cacheTtlMinutes:    historyPayload.cacheTtlMinutes    } : {}),
           // Only overwrite when a new non-empty value is provided.
           ...(historyPayload.serviceAccountJson && historyPayload.serviceAccountJson.trim().length > 0
             ? { serviceAccountJson: historyPayload.serviceAccountJson.trim() }
             : {}),
         }
       : stored.ga4?.history;
+    if (history && historyPayload) {
+      history = setOrClear(history, "propertyId",         historyPayload.propertyId);
+      history = setOrClear(history, "visitorIdDimension", historyPayload.visitorIdDimension);
+      history = setOrClear(history, "lookbackDays",       historyPayload.lookbackDays);
+      history = setOrClear(history, "cacheTtlMinutes",    historyPayload.cacheTtlMinutes);
+    }
 
     ga4 = {
       ...(tracking ? { tracking } : {}),
@@ -279,9 +279,17 @@ export async function saveTenantIntegrationsAction(
     ...stored,
     cms,
     ai,
-    crm:        payload.crm,
-    enrichment: payload.enrichment,
-    domains:    payload.domains,
+    // Merged, so flags this page does not show survive a save (epLabelDisplayAllowed
+    // is the legal licence gate for showing raw energy labels).
+    crm:        { enabled: false, useCrmEnrichment: false, ...stored.crm, ...payload.crm } as TenantCrmSettings,
+    enrichment: setOrClear(
+      { enabled: false, useGeoEnrichment: false, ...stored.enrichment, ...payload.enrichment } as TenantEnrichmentSettings,
+      "testIpAddress",
+      payload.enrichment.testIpAddress,
+    ),
+    ...(payload.domains !== undefined || stored.domains !== undefined
+      ? { domains: { ...stored.domains, ...payload.domains } as TenantDomainsSettings }
+      : {}),
     ...(leadinfo !== undefined ? { leadinfo } : {}),
     ...(ga4      !== undefined ? { ga4      } : {}),
     ...(payload.gtm !== undefined
@@ -293,6 +301,37 @@ export async function saveTenantIntegrationsAction(
 
   if (!result.ok) {
     return { ok: false, error: result.error };
+  }
+
+  // A Pipeline row overrides the Integrations switch. When a switch changes
+  // here, carry the change into an existing row, so the switch the admin just
+  // flipped is the one that runs.
+  const changed = changedTenantStages(stored, updated);
+  if (changed.length > 0) {
+    try {
+      const db = createClient(
+        process.env["NEXT_PUBLIC_SUPABASE_URL"]!,
+        process.env["SUPABASE_SERVICE_ROLE_KEY"]!,
+        { auth: { persistSession: false } },
+      );
+      for (const c of changed) {
+        const { error } = await db
+          .from("tenant_pipeline_stages")
+          .update({ enabled: c.enabled, updated_at: new Date().toISOString() })
+          .eq("tenant_id", tenantId)
+          .eq("stage_key", c.stageKey);
+        if (error && error.code !== "42P01") throw new Error(error.message);
+      }
+    } catch (err) {
+      logger.warn("[integrations] pipeline override not updated", {
+        tenantId, error: err instanceof Error ? err.message : String(err),
+      });
+      return {
+        ok: false,
+        error: "Settings saved, but a stage override on the Pipeline page could not be updated. Check the Pipeline page.",
+      };
+    }
+    revalidatePath(`/admin/tenants/${tenantId}/integrations/pipeline`);
   }
 
   // Revalidate relevant pages so the next visit is fresh.

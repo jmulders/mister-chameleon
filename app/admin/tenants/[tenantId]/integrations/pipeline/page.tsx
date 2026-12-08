@@ -3,8 +3,8 @@
  *
  * Accessible at /admin/tenants/[tenantId]/integrations/pipeline
  *
- * Lets platform admins configure the enrichment pipeline for a specific
- * tenant:
+ * Lets tenant and platform admins configure the enrichment pipeline for a
+ * specific tenant:
  *
  *   • Enable / disable individual stages
  *   • Reorder stages within their wave group (↑ / ↓ buttons)
@@ -62,12 +62,14 @@ export default async function TenantPipelinePage({
           <span className="font-medium text-neutral-700">
             {tenant.name || tenantId}
           </span>{" "}
-          and in what order. Stages run in parallel within each wave group.
+          and in what order. Stages run in parallel within each wave group. A stage you
+          leave alone follows its switch on Integrations; a stage you switch or move here
+          overrides that switch until you reset it.
         </p>
         {!pipelineConfig.fromDb && (
           <p className="mt-2 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
-            Using platform defaults. No custom configuration saved yet. Reorder
-            or toggle a stage to create a custom config for this tenant.
+            Every stage follows its switch on Integrations and the default order. Reorder
+            or toggle a stage here to override it for this tenant.
           </p>
         )}
       </div>

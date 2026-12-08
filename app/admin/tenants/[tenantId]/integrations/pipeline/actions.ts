@@ -7,8 +7,11 @@
  * stage configuration (ordering + activation state).
  *
  * Data is stored in `public.tenant_pipeline_stages` — one row per
- * (tenant_id, stage_key) pair.  When no rows exist for a tenant, callers
- * fall back to the default config from PIPELINE_STAGE_REGISTRY.
+ * (tenant_id, stage_key) pair. A row overrides the stage's switch on
+ * Integrations (or its platform setting). Without a row the stage follows
+ * that switch and the registry order, see lib/enrichment/stage-fallbacks.ts.
+ * Saves therefore only keep rows that differ from that, and Reset deletes
+ * them, so this page never silently overrules Integrations.
  */
 
 import { createClient }             from "@supabase/supabase-js";
@@ -16,13 +19,15 @@ import { revalidatePath }           from "next/cache";
 import { getRequiredAdminSession }  from "@/lib/admin-auth/authorization";
 import {
   PIPELINE_STAGE_REGISTRY,
-  getDefaultPipelineConfig,
   type PipelineStageDefinition,
 } from "@/lib/enrichment/pipeline-stage-registry";
 import {
   getPlatformFirstPartyCompanySettings,
+  getPlatformEnricherSettings,
   firstPartyCompanyFlags,
 } from "@/platform/platform-store";
+import { getTenantById } from "@/tenant/server";
+import { stageFallback, pipelineRowsToKeep, type PlatformStageFlags } from "@/lib/enrichment/stage-fallbacks";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 
 // ── First-party company-DB ToS toggles ────────────────────────────────────────
@@ -49,7 +54,7 @@ export interface PipelineConfig {
   tenantId: string;
   /** All 9 configurable stages, sorted by (wave, position). */
   stages:   PipelineStageRow[];
-  /** True when the config came from DB; false when using defaults. */
+  /** True when at least one stage has its own row; false when every stage follows Integrations. */
   fromDb:   boolean;
 }
 
@@ -166,6 +171,24 @@ export async function saveFirstPartyTogglesAction(
   return { ok: true };
 }
 
+// ── Effective state without a row ────────────────────────────────────────────
+
+/** What each stage does without a row: its Integrations switch or platform setting. */
+async function loadStageFallback(tenantId: string): Promise<(stageKey: string) => boolean> {
+  const [tenant, platform] = await Promise.all([
+    getTenantById(tenantId),
+    getPlatformEnricherSettings(),
+  ]);
+  const flag = (r: { ok: boolean; data?: unknown }) =>
+    Boolean(r.ok && (r.data as { enabled?: boolean } | undefined)?.enabled);
+  const platformFlags: PlatformStageFlags = {
+    reverseGeo:  flag(platform.reverseGeocode),
+    weather:     flag(platform.weather),
+    cbsLocation: flag(platform.cbsLocation),
+  };
+  return (stageKey) => stageFallback(stageKey, tenant, platformFlags);
+}
+
 // ── getPipelineConfig ─────────────────────────────────────────────────────────
 
 /**
@@ -186,13 +209,18 @@ export async function getPipelineConfigAction(
 
   const db = makeClient();
 
-  const { data, error } = await db
-    .from("tenant_pipeline_stages")
-    .select("stage_key, position, enabled")
-    .eq("tenant_id", tenantId)
-    .order("position", { ascending: true });
+  const [{ data, error }, fallback] = await Promise.all([
+    db
+      .from("tenant_pipeline_stages")
+      .select("stage_key, position, enabled")
+      .eq("tenant_id", tenantId)
+      .in("stage_key", PIPELINE_STAGE_REGISTRY.map((s) => s.key))
+      .order("position", { ascending: true }),
+    loadStageFallback(tenantId),
+  ]);
 
-  // 42P01 = table does not exist (migration not yet applied) — return defaults silently
+  // 42P01 = table does not exist (migration not yet applied) — return defaults silently.
+  // Only stage rows count; the first-party policy rows are not pipeline stages.
   const fromDb = !error && data !== null && data.length > 0;
 
   // Build a map of DB values for fast lookup
@@ -210,7 +238,8 @@ export async function getPipelineConfigAction(
     return {
       stageKey: def.key,
       position: dbRow?.position ?? def.defaultPosition,
-      enabled:  dbRow?.enabled  ?? def.defaultEnabled,
+      // Without a row the stage follows Integrations (or the platform), which is what runs.
+      enabled:  dbRow?.enabled  ?? fallback(def.key),
       meta:     def,
     };
   });
@@ -232,8 +261,10 @@ export async function getPipelineConfigAction(
 /**
  * Persist the enrichment pipeline config for a tenant.
  *
- * Upserts all 9 stage rows in a single call.  Existing rows are overwritten.
- * Stage keys not present in PIPELINE_STAGE_REGISTRY are silently dropped.
+ * Keeps a row only for stages that differ from what they do without one (their
+ * Integrations switch or platform setting, and the registry position); rows
+ * for the others are deleted so those stages keep following Integrations.
+ * Stage keys not present in PIPELINE_STAGE_REGISTRY are dropped.
  */
 export async function savePipelineConfigAction(
   tenantId: string,
@@ -249,25 +280,47 @@ export async function savePipelineConfigAction(
 
   // Validate: only known stage keys are allowed
   const validKeys = new Set(PIPELINE_STAGE_REGISTRY.map((s) => s.key));
-  const rows = stages
+  const cleaned = stages
     .filter((s) => validKeys.has(s.stageKey))
-    .map((s) => ({
-      tenant_id:  tenantId,
-      stage_key:  s.stageKey,
-      position:   Math.max(1, s.position),
-      enabled:    Boolean(s.enabled),
-      updated_at: new Date().toISOString(),
-    }));
+    .map((s) => ({ stageKey: s.stageKey, position: Math.max(1, Math.round(s.position)), enabled: Boolean(s.enabled) }));
 
-  if (rows.length === 0) {
+  if (cleaned.length === 0) {
     return { ok: false, error: "No valid stage keys provided." };
   }
 
+  const fallback = await loadStageFallback(tenantId);
+  const defaults = new Map(PIPELINE_STAGE_REGISTRY.map((s) => [s.key, s.defaultPosition]));
+  const keep = pipelineRowsToKeep(cleaned, defaults, fallback);
+  const keepKeys = new Set(keep.map((s) => s.stageKey));
+  const dropKeys = cleaned.map((s) => s.stageKey).filter((k) => !keepKeys.has(k));
+
   const db = makeClient();
 
-  const { error } = await db
-    .from("tenant_pipeline_stages")
-    .upsert(rows, { onConflict: "tenant_id,stage_key" });
+  if (dropKeys.length > 0) {
+    const { error: deleteError } = await db
+      .from("tenant_pipeline_stages")
+      .delete()
+      .eq("tenant_id", tenantId)
+      .in("stage_key", dropKeys);
+    if (deleteError) {
+      console.error("[pipeline/actions] savePipelineConfigAction delete error:", deleteError);
+      if (deleteError.code === "42P01") {
+        return { ok: false, error: "Pipeline stages table not found. Run `supabase db push` to apply migration 090, then reload." };
+      }
+      return { ok: false, error: deleteError.message };
+    }
+  }
+
+  const rows = keep.map((s) => ({
+    tenant_id:  tenantId,
+    stage_key:  s.stageKey,
+    position:   s.position,
+    enabled:    s.enabled,
+    updated_at: new Date().toISOString(),
+  }));
+  const { error } = rows.length > 0
+    ? await db.from("tenant_pipeline_stages").upsert(rows, { onConflict: "tenant_id,stage_key" })
+    : { error: null };
 
   if (error) {
     console.error("[pipeline/actions] savePipelineConfigAction error:", error);
@@ -288,10 +341,9 @@ export async function savePipelineConfigAction(
 // ── resetPipelineConfig ───────────────────────────────────────────────────────
 
 /**
- * Reset a tenant's pipeline config to the platform defaults.
- *
- * Deletes all rows for the tenant and re-inserts the default config from
- * PIPELINE_STAGE_REGISTRY.
+ * Reset a tenant's pipeline config: delete the stage rows, so every stage
+ * follows its Integrations switch (or platform setting) and the registry order
+ * again. It used to re-insert registry defaults, which overruled Integrations.
  */
 export async function resetPipelineConfigAction(
   tenantId: string,
@@ -325,25 +377,6 @@ export async function resetPipelineConfigAction(
       };
     }
     return { ok: false, error: deleteError.message };
-  }
-
-  // Insert defaults
-  const defaults = getDefaultPipelineConfig();
-  const rows = defaults.map((d) => ({
-    tenant_id:  tenantId,
-    stage_key:  d.stageKey,
-    position:   d.position,
-    enabled:    d.enabled,
-    updated_at: new Date().toISOString(),
-  }));
-
-  const { error: insertError } = await db
-    .from("tenant_pipeline_stages")
-    .insert(rows);
-
-  if (insertError) {
-    console.error("[pipeline/actions] resetPipelineConfigAction insert error:", insertError);
-    return { ok: false, error: insertError.message };
   }
 
   revalidatePath(`/admin/tenants/${tenantId}/integrations/pipeline`);

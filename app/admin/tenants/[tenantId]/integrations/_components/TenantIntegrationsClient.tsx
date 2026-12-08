@@ -62,7 +62,6 @@ export interface TenantIntegrationsClientProps {
 
   // ── CRM ─────────────────────────────────────────────────────────────────────
   crm: {
-    enabled:          boolean;
     useCrmEnrichment: boolean;
   };
   platformCrmAvailable: boolean;
@@ -84,8 +83,6 @@ export interface TenantIntegrationsClientProps {
 
   // ── Enrichment ────────────────────────────────────────────────────────────
   enrichment: {
-    enabled:                boolean;
-    useGeoEnrichment:       boolean;
     // Provider flags — optional for backward compat with older server data
     useIpinfoLite?:          boolean;
     useOpenKvK?:             boolean;
@@ -107,12 +104,8 @@ export interface TenantIntegrationsClientProps {
   platformEnrichmentAvailable: boolean;  // MaxMind key at platform level
 
   // ── Domains ───────────────────────────────────────────────────────────────
-  domains: {
-    vercelProjectId:   string;
-    primaryDomain:     string;
-    additionalDomains: string;   // newline-separated
-  };
-  platformDomainsAvailable: boolean;   // Vercel token at platform level
+  /** The tenant's public site, e.g. https://example.nl, or null when no domain is set. */
+  siteOrigin: string | null;
 
   // ── Leadinfo ──────────────────────────────────────────────────────────────
   leadinfo: {
@@ -560,7 +553,7 @@ function Toggle({
 const CMS_PROVIDERS: { value: CMSProviderName; label: string; note: string }[] = [
   { value: "sanity",    label: "Sanity",    note: "Requires SANITY_PROJECT_ID env var or platform config" },
   { value: "storyblok", label: "Storyblok", note: "Requires STORYBLOK_ACCESS_TOKEN env var or platform config" },
-  { value: "statamic",  label: "Statamic",  note: "Requires STATAMIC_API_URL env var or platform config" },
+  { value: "statamic",  label: "Statamic",  note: "Uses the Base URL below, set by a platform admin" },
   { value: "mock",      label: "Mock",      note: "In-memory dev data, no live CMS connection" },
 ];
 
@@ -573,10 +566,9 @@ const AI_MODES: { value: "disabled" | "shadow" | "live"; label: string; note: st
 ];
 
 const AI_PROVIDERS: { value: TenantAiProviderName | ""; label: string }[] = [
-  { value: "",       label: ": Use platform default, " },
+  { value: "",       label: "Use platform default" },
   { value: "claude", label: "Claude (Anthropic)" },
   { value: "openai", label: "OpenAI" },
-  { value: "gemini", label: "Gemini (Google), adapter pending" },
 ];
 
 // ── Root component ─────────────────────────────────────────────────────────────
@@ -587,7 +579,7 @@ export function TenantIntegrationsClient({
   crm:    initialCrm,
   ai:     initialAi,
   enrichment:  initialEnrichment,
-  domains:     initialDomains,
+  siteOrigin,
   leadinfo:    initialLeadinfo,
   gtm:         initialGtm,
   ga4:         initialGa4,
@@ -595,7 +587,6 @@ export function TenantIntegrationsClient({
   platformCrmAvailable,
   platformAiAvailable,
   platformEnrichmentAvailable,
-  platformDomainsAvailable,
 }: TenantIntegrationsClientProps) {
 
   // ── CMS state ──────────────────────────────────────────────────────────────
@@ -607,7 +598,6 @@ export function TenantIntegrationsClient({
   const [statamicBaseUrl,    setStatamicBaseUrl]    = useState(initialCms.statamicBaseUrl);
 
   // ── CRM state ──────────────────────────────────────────────────────────────
-  const [crmEnabled,         setCrmEnabled]         = useState(initialCrm.enabled);
   const [crmEnrichment,      setCrmEnrichment]      = useState(initialCrm.useCrmEnrichment);
 
   // ── AI state ───────────────────────────────────────────────────────────────
@@ -619,11 +609,9 @@ export function TenantIntegrationsClient({
   const [shadowProviderModel,setShadowProviderModel]= useState(initialAi.shadowProvider.model);
 
   // ── Enrichment state ───────────────────────────────────────────────────────
-  const [enrichmentEnabled,   setEnrichmentEnabled]   = useState(initialEnrichment.enabled);
-  const [useGeoEnrichment,    setUseGeoEnrichment]    = useState(initialEnrichment.useGeoEnrichment);
   const [useOpenKvK,          setUseOpenKvK]          = useState(initialEnrichment.useOpenKvK          ?? false);
   const [useLeadinfo,         setUseLeadinfo]         = useState(initialEnrichment.useLeadinfo         ?? false);
-  const [useSeasonalEvents,   setUseSeasonalEvents]   = useState(initialEnrichment.useSeasonalEvents   ?? false);
+  const [useSeasonalEvents,   setUseSeasonalEvents]   = useState(initialEnrichment.useSeasonalEvents   ?? true);
   const [testIpEnabled,       setTestIpEnabled]       = useState(initialEnrichment.testIpEnabled       ?? false);
   const [testIpAddress,       setTestIpAddress]       = useState(initialEnrichment.testIpAddress       ?? "");
   const [firmoFreshnessDays,  setFirmoFreshnessDays]  = useState(String(initialEnrichment.firmographicFreshnessDays ?? 30));
@@ -645,8 +633,6 @@ export function TenantIntegrationsClient({
   // ── GTM state ──────────────────────────────────────────────────────────────
   const [gtmContainerId,     setGtmContainerId]     = useState(initialGtm.containerId);
 
-  // ── Domains state ──────────────────────────────────────────────────────────
-  const [vercelProjectId,    setVercelProjectId]    = useState(initialDomains.vercelProjectId);
 
   // ── GA4 Tracking state ─────────────────────────────────────────────────────
   const [ga4TrackEnabled,    setGa4TrackEnabled]    = useState(initialGa4.tracking.enabled);
@@ -675,55 +661,43 @@ export function TenantIntegrationsClient({
   const showStatamicFields  = cmsProvider === "statamic";
 
   // ── Handlers ──────────────────────────────────────────────────────────────
-  function handleCrmEnabled(v: boolean) {
-    setCrmEnabled(v);
-    if (!v) setCrmEnrichment(false);
-  }
-
-  function handleEnrichmentEnabled(v: boolean) {
-    setEnrichmentEnabled(v);
-    if (!v) setUseGeoEnrichment(false);
-  }
-
   function handleSave() {
     startTransition(async () => {
       setSaveState({ mode: "saving" });
 
       const payload: TenantIntegrationsPayload = {
         cms: {
+          // A blank field is sent as "" so the server clears it.
           provider:        cmsProvider,
-          projectId:       cmsProjectId  || undefined,
-          dataset:         cmsDataset    || undefined,
-          storyblokRegion:   storyblokRegion  || undefined,
-          storyblokVersion:  storyblokVersion || undefined,
-          statamicBaseUrl:   statamicBaseUrl  || undefined,
+          projectId:       cmsProjectId.trim(),
+          dataset:         cmsDataset.trim(),
+          storyblokRegion:   storyblokRegion.trim(),
+          storyblokVersion:  storyblokVersion.trim(),
+          statamicBaseUrl:   statamicBaseUrl.trim(),
         },
         crm: {
-          enabled:          crmEnabled,
           useCrmEnrichment: crmEnrichment,
         },
         ai: {
           mode:                 aiMode,
-          confidenceThreshold:  aiThreshold ? parseFloat(aiThreshold) : undefined,
+          // null clears: a blank threshold or "platform default" provider is removed.
+          confidenceThreshold:  aiThreshold.trim() && !Number.isNaN(parseFloat(aiThreshold)) ? parseFloat(aiThreshold) : null,
           liveProvider:   liveProviderName
-            ? { name: liveProviderName, model: liveProviderModel || undefined }
-            : undefined,
+            ? { name: liveProviderName, model: liveProviderModel.trim() }
+            : null,
           shadowProvider: shadowProviderName
-            ? { name: shadowProviderName, model: shadowProviderModel || undefined }
-            : undefined,
+            ? { name: shadowProviderName, model: shadowProviderModel.trim() }
+            : null,
         },
         enrichment: {
-          enabled:                enrichmentEnabled,
-          useGeoEnrichment:       useGeoEnrichment,
+          // Merged onto the stored flags on the server, so flags without a
+          // control here (useIpinfoLite, epLabelDisplayAllowed, ...) stay as they are.
           useOpenKvK:             useOpenKvK,
           useSeasonalEvents:      useSeasonalEvents,
-          // Preserve existing values for flags without UI controls in this form
-          useIpinfoLite:          initialEnrichment.useIpinfoLite          ?? false,
           useLeadinfo:            useLeadinfo,
-          useIpCompanyEnrichment: initialEnrichment.useIpCompanyEnrichment ?? false,
           // Test IP override
           testIpEnabled,
-          testIpAddress:          testIpAddress.trim() || undefined,
+          testIpAddress:          testIpAddress.trim(),
           // Firmographics freshness window (days); clamp to a sane 1–365, default 30.
           firmographicFreshnessDays: Math.min(365, Math.max(1, parseInt(firmoFreshnessDays, 10) || 30)),
           leadScoreHotThreshold:     Math.min(100, Math.max(0, parseInt(hotThreshold, 10) || 60)),
@@ -738,12 +712,9 @@ export function TenantIntegrationsClient({
             decayHalfLifeDays: Math.min(365, Math.max(0, parseInt(decayHalfLife, 10) || 0)),
           },
         },
-        domains: {
-          vercelProjectId: vercelProjectId || undefined,
-        },
         leadinfo: {
           enabled:         liEnabled,
-          siteToken:       liSiteToken.trim() || undefined,
+          siteToken:       liSiteToken.trim(),
           pushToDataLayer: liPushToDataLayer,
           storeInContext:  liStoreInContext,
         },
@@ -753,18 +724,18 @@ export function TenantIntegrationsClient({
         ga4: {
           tracking: {
             enabled:            ga4TrackEnabled,
-            measurementId:      ga4MeasurementId || undefined,
+            measurementId:      ga4MeasurementId.trim(),
             sendMode:           ga4SendMode,
-            visitorIdParamName: ga4VisitorParam  || undefined,
+            visitorIdParamName: ga4VisitorParam.trim(),
             // Only include when a new value was entered — blank means "keep existing".
             ...(ga4ApiSecret.trim() ? { apiSecret: ga4ApiSecret.trim() } : {}),
           },
           history: {
             enabled:             ga4HistEnabled,
-            propertyId:          ga4PropertyId  || undefined,
-            visitorIdDimension:  ga4VisitorDim  || undefined,
-            lookbackDays:        ga4LookbackDays ? Number(ga4LookbackDays) : undefined,
-            cacheTtlMinutes:     ga4CacheTtl    ? Number(ga4CacheTtl)     : undefined,
+            propertyId:          ga4PropertyId.trim(),
+            visitorIdDimension:  ga4VisitorDim.trim(),
+            lookbackDays:        ga4LookbackDays.trim() ? Number(ga4LookbackDays) : null,
+            cacheTtlMinutes:     ga4CacheTtl.trim()     ? Number(ga4CacheTtl)     : null,
             // Only include when a new value was entered — blank means "keep existing".
             ...(ga4ServiceJson.trim() ? { serviceAccountJson: ga4ServiceJson.trim() } : {}),
           },
@@ -830,6 +801,30 @@ export function TenantIntegrationsClient({
           timedOut:            false,
           latencyMs:           0,
           error:               "Site Token is not configured. Enter a token and save settings before testing.",
+        },
+      });
+      return;
+    }
+
+    // The test loads "/" in a same-origin frame, which is the site on this admin
+    // address, not this tenant's own site. Only run it when they are the same.
+    if (!siteOrigin || siteOrigin !== window.location.origin) {
+      setLiTestState({
+        mode: "done",
+        result: {
+          providerInitialized: false,
+          identifyAttempted:   false,
+          cookiePresent:       false,
+          matched:             null,
+          companyName:         null,
+          companyDomain:       null,
+          companyCountry:      null,
+          dataLayerPushed:     null,
+          timedOut:            false,
+          latencyMs:           0,
+          error:               siteOrigin
+            ? `This test can only run on the tenant's own site. Open ${siteOrigin} in a browser and check the Leadinfo dashboard for the visit.`
+            : "This tenant has no domain yet, so there is no site to test on. Add one on the Setup page.",
         },
       });
       return;
@@ -977,7 +972,7 @@ export function TenantIntegrationsClient({
             </div>
             {initialCms.hasWriteToken && (
               <p className="text-[11px] text-green-600 font-medium">
-                ✓ Write token configured (managed in Platform → Integrations → CMS)
+                ✓ Write token configured (managed in Setup → CMS credentials)
               </p>
             )}
           </div>
@@ -1037,7 +1032,7 @@ export function TenantIntegrationsClient({
               value={statamicBaseUrl}
               onChange={setStatamicBaseUrl}
               placeholder="https://cms.example.com"
-              hint="Override the platform-level STATAMIC_API_URL for this tenant"
+              hint="The address of this tenant's CMS. Only a platform admin can change it."
             />
           </div>
         )}
@@ -1056,20 +1051,12 @@ export function TenantIntegrationsClient({
         )}
         <div className="space-y-2">
           <Toggle
-            id="crm-enabled"
-            checked={crmEnabled}
-            onChange={handleCrmEnabled}
-            disabled={!platformCrmAvailable}
-            label="Enable CRM integration"
-            description="Activates HubSpot company-by-domain lookup for this tenant's visitor traffic."
-          />
-          <Toggle
             id="crm-enrichment"
             checked={crmEnrichment}
             onChange={setCrmEnrichment}
-            disabled={!crmEnabled || !platformCrmAvailable}
+            disabled={!platformCrmAvailable}
             label="Use CRM data in decisioning"
-            description="Exposes CRM-derived fields (crmMatched, crmIsCustomer, crmIndustry…) to the rules engine and AI provider. Requires CRM enabled."
+            description="Runs the HubSpot company-by-domain lookup for this tenant's visitors and exposes CRM-derived fields (crmMatched, crmIsCustomer, crmIndustry…) to the rules engine and AI provider."
           />
         </div>
       </SectionCard>
@@ -1142,7 +1129,7 @@ export function TenantIntegrationsClient({
                   label="Model override"
                   value={liveProviderModel}
                   onChange={setLiveProviderModel}
-                  placeholder="e.g. claude-3-5-haiku-20241022"
+                  placeholder="Leave blank for the provider default"
                   hint="Leave blank to use the provider default"
                 />
               </div>
@@ -1202,8 +1189,9 @@ export function TenantIntegrationsClient({
         )}
 
         <p className="mt-3 text-[11px] text-neutral-400">
-          Per-tenant API key overrides (for clients providing their own keys) are
-          managed in the <a href={`/admin/tenants/${tenantId}`} className="text-brand-600 hover:underline">Overview</a> settings form.
+          Mode, threshold and providers can also be set in{" "}
+          <a href={`/admin/tenants/${tenantId}/settings#settings-ai-settings`} className="text-brand-600 hover:underline">Settings → AI Settings</a>;
+          both save the same values. Per-tenant API keys are set there too.
         </p>
       </SectionCard>
 
@@ -1220,35 +1208,23 @@ export function TenantIntegrationsClient({
           />
         )}
         <div className="space-y-2">
-          <Toggle
-            id="enrichment-enabled"
-            checked={enrichmentEnabled}
-            onChange={handleEnrichmentEnabled}
-            disabled={!platformEnrichmentAvailable}
-            label="Enable enrichment"
-            description="Activates the enrichment pipeline for this tenant. Without this, no IP or geo lookups are performed."
-          />
-          <Toggle
-            id="geo-enrichment"
-            checked={useGeoEnrichment}
-            onChange={setUseGeoEnrichment}
-            disabled={!enrichmentEnabled || !platformEnrichmentAvailable}
-            label="Use geo (MaxMind) enrichment"
-            description="Queries MaxMind GeoIP for visitor city, country, ISP, and VPN status. Populates geoCity, geoCountry, geoOrg, geoIsVpn context fields. Requires enrichment enabled."
-          />
+          <p className="text-[11px] text-neutral-500">
+            Geo lookups (country, city, network) run for every visitor with enrichment consent
+            whenever the platform has their credentials; they have no switch per tenant. The
+            stages below can be switched here, or overridden and reordered on the{" "}
+            <a href={`/admin/tenants/${tenantId}/integrations/pipeline`} className="text-brand-600 hover:underline">Pipeline</a> page.
+          </p>
           <Toggle
             id="openkvk-enrichment"
             checked={useOpenKvK}
             onChange={setUseOpenKvK}
-            disabled={!enrichmentEnabled || !platformEnrichmentAvailable}
             label="Use OpenKvK (Dutch company registry)"
-            description="Looks up Dutch companies by name from the public OpenKvK API. No API key required. Runs for NL visitors by default (configurable in Platform → Integrations → Enrichment). Requires enrichment enabled."
+            description="Looks up Dutch companies by name from the public OpenKvK API. No API key required. Runs for NL visitors by default (configurable in Platform → Integrations → Enrichment)."
           />
           <Toggle
             id="leadinfo-server-enrichment"
             checked={useLeadinfo}
             onChange={setUseLeadinfo}
-            disabled={!enrichmentEnabled || !platformEnrichmentAvailable}
             label="Use Leadinfo (server-side IP-to-company)"
             description="Server-side reverse-IP company identification via Leadinfo. Populates companyName, companyIndustry, companyDomain and companySize context fields (used by rules, lead-base and rule webhooks). Requires a platform Leadinfo key (Platform → Integrations → Enrichment) and enrichment consent; business (non-cloud) IPs only. This is separate from the client-side Leadinfo tracking script below."
           />
@@ -1256,7 +1232,6 @@ export function TenantIntegrationsClient({
             id="seasonal-events"
             checked={useSeasonalEvents}
             onChange={setUseSeasonalEvents}
-            disabled={!enrichmentEnabled}
             label="Use seasonal event detection"
             description="Detects public holidays (via Nager.Date) and business events (black-friday, cyber-monday) for the visitor's country and populates the seasonalEvent context variable. Enable the holiday provider in Platform → Integrations → Enrichment first."
           />
@@ -1281,7 +1256,6 @@ export function TenantIntegrationsClient({
             max={365}
             value={firmoFreshnessDays}
             onChange={(e) => setFirmoFreshnessDays(e.target.value)}
-            disabled={!enrichmentEnabled}
             className="mt-2 w-28 rounded-md border border-slate-300 px-2 py-1 text-sm disabled:bg-slate-100 disabled:text-slate-400"
           />
         </div>
@@ -1367,11 +1341,13 @@ export function TenantIntegrationsClient({
             Test IP Override
           </p>
           <p className="mb-3 text-xs text-amber-800">
-            Substitute a fixed IP address for the <strong>server-side</strong> enrichment pipeline on this tenant:
-            MaxMind GeoIP, IPinfo, Reverse Geocode, Weather, OpenKvK, and HubSpot CRM domain lookup.
+            Substitute a fixed IP address for the <strong>server-side</strong> enrichment pipeline on this
+            tenant&apos;s <strong>homepage</strong>: MaxMind GeoIP, IPinfo, Reverse Geocode, Weather, OpenKvK, and
+            HubSpot CRM domain lookup. Other pages and snippet sites keep the real IP.
             Useful for verifying geo-targeting rules without changing your network location.
             Only active in development mode or when{" "}
-            <code className="font-mono">ENABLE_DEBUG_IP_OVERRIDE=true</code> is set.
+            <code className="font-mono">ENABLE_DEBUG_IP_OVERRIDE=true</code> is set, and then it applies to
+            every homepage visitor, so switch it off when you are done.
           </p>
           <p className="mb-3 rounded border border-amber-300 bg-amber-100 px-2 py-1.5 text-xs text-amber-900">
             <strong>Leadinfo is not affected.</strong>{" "}
@@ -1387,7 +1363,7 @@ export function TenantIntegrationsClient({
                 if (!v) setTestIpAddress("");
               }}
               label="Enable test IP override"
-              description="When on, the IP address below replaces the real visitor IP for all enrichment stages on this tenant."
+              description="When on, the IP address below replaces the real visitor IP for the enrichment stages on this tenant's homepage."
             />
             <div className="mt-1">
               <label
@@ -1526,8 +1502,9 @@ export function TenantIntegrationsClient({
                     type="button"
                     onClick={() => {
                       const ip = testIpAddress.trim();
+                      // Open this tenant's own site; "/" on the admin host is the platform's site.
                       window.open(
-                        `/?_ip=${encodeURIComponent(ip)}&_ip_override=1&_sim=downstream`,
+                        `${siteOrigin ?? ""}/?_ip=${encodeURIComponent(ip)}&_ip_override=1&_sim=downstream`,
                         "_blank",
                         "noopener,noreferrer",
                       );
@@ -1835,56 +1812,18 @@ export function TenantIntegrationsClient({
       {/* ─────────────────────────── Domains ────────────────────────────── */}
       <SectionCard
         title="Domains"
-        description="Vercel deployment mapping for this tenant. Hostnames (primaryDomain, additionalDomains) are configured in the Overview settings. The Vercel API token is in Platform → Integrations → Domains."
+        description="The addresses this tenant's site answers on."
       >
-        {!platformDomainsAvailable && (
-          <PlatformMissingBanner
-            section="Domains (Vercel)"
-            href="/admin/platform/integrations/domains"
-          />
-        )}
-
-        <TextField
-          label="Vercel project ID"
-          value={vercelProjectId}
-          onChange={setVercelProjectId}
-          placeholder="e.g. my-project or prj_abc123"
-          hint="The Vercel project this tenant maps to for domain provisioning. Leave blank to use the platform default."
-          disabled={!platformDomainsAvailable}
-        />
-
-        {/* Domain summary (read-only) */}
-        {(initialDomains.primaryDomain || initialDomains.additionalDomains) && (
-          <div className="mt-4 rounded-md border border-neutral-100 bg-neutral-50 p-3">
-            <p className="mb-2 text-[11px] font-semibold text-neutral-500">Configured domains</p>
-            {initialDomains.primaryDomain && (
-              <div className="flex items-center gap-2 text-xs">
-                <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-neutral-200 text-neutral-600">
-                  primary
-                </span>
-                <code className="font-mono text-neutral-700">{initialDomains.primaryDomain}</code>
-              </div>
-            )}
-            {initialDomains.additionalDomains && (
-              <div className="mt-1.5 space-y-1">
-                {initialDomains.additionalDomains.split("\n").filter(Boolean).map((d) => (
-                  <div key={d} className="flex items-center gap-2 text-xs">
-                    <span className="rounded bg-white px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-neutral-200 text-neutral-500">
-                      alias
-                    </span>
-                    <code className="font-mono text-neutral-700">{d}</code>
-                  </div>
-                ))}
-              </div>
-            )}
-            <a
-              href={`/admin/tenants/${tenantId}`}
-              className="mt-2 inline-block text-[11px] text-brand-600 hover:underline"
-            >
-              Edit domains in Overview →
-            </a>
-          </div>
-        )}
+        <p className="text-xs text-neutral-600">
+          Domains are added, checked and made primary on the{" "}
+          <a href={`/admin/tenants/${tenantId}/setup`} className="text-brand-600 hover:underline">Setup</a> page.
+          {siteOrigin && (
+            <>
+              {" "}The site opens at{" "}
+              <a href={siteOrigin} target="_blank" rel="noopener noreferrer" className="font-mono text-brand-600 hover:underline">{siteOrigin.replace(/^https:\/\//, "")}</a>.
+            </>
+          )}
+        </p>
       </SectionCard>
 
       {/* ─────────────────────────── Save ───────────────────────────────── */}
