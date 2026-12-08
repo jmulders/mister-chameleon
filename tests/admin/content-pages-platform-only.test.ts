@@ -16,9 +16,9 @@ describe("content tab: pages only for platform-managed content", () => {
     assert.match(page, /\{isPlatformCms && missingRequired\.length > 0 && \(/);
   });
 
-  it("shows the page inventory only for the platform CMS, else says where pages live", () => {
-    assert.match(page, /\{isPlatformCms \? \(\s*<div(?: data-tour="[^"]*")?>\s*<div className="mb-3 flex items-center justify-between">/);
-    assert.match(page, /data-testid="pages-external-cms"/);
-    assert.match(page, /The pages of this site are managed in \{PROVIDER_PAGE_LABEL\[cmsProvider\]/);
+  it("shows the page inventory only for the platform CMS; the Pages card says where pages live", () => {
+    assert.match(page, /\{isPlatformCms \? \(\s*<div id="page-inventory"/);
+    assert.match(page, /sub:\s+`Written and published in \$\{PROVIDER_LABEL\[cmsProvider\]\}\.`/);
+    assert.match(page, /value: "Own site"/);
   });
 });

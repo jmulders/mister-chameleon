@@ -142,14 +142,14 @@ Onder Content beheer je alles rond de inhoud van je website. Denk aan de koppeli
 
 ### CMS {#content-cms}
 
-Op CMS zie je met welk CMS je website werkt en of de verbinding in orde is. Werk je met het ingebouwde CMS van het platform, dan beheer je hier ook je contentvarianten.
+Op Content zie je in een oogopslag welke content je site heeft: per soort een kaart met het aantal, en bovenaan met welk CMS je website werkt en of de verbinding in orde is. Werk je met het ingebouwde CMS van het platform, dan beheer je hier ook je contentvarianten.
 
 **Wat kun je hier doen**
-- Bekijk bij "CMS Provider" welk CMS gekoppeld is en of de status "Connected" of "Connection failed" is.
+- Bekijk op de regel "CMS" welk CMS gekoppeld is en of de status "Connected" of "Connection failed" is.
+- De kaarten tonen hoeveel pagina's, formulieren (met inzendingen in de laatste 30 dagen), e-mails, bestanden en adaptieve blokken er zijn. Klik een kaart aan om erheen te gaan.
 - Klik "Open CMS" om je externe CMS in een nieuw tabblad te openen.
 - Bij het ingebouwde CMS zie je onder "Page Inventory" je pagina's. Ontbreekt de homepage, /about of /contact, dan meldt "Missing required pages" dat. Via "Full content stats →" ga je naar [Status](#content-status).
 - Beheer de varianten per type, met de tabs "Hero", "Proof", "CTA", "Feature", "Conversion" en "Notification". Klik "+ New variant" om er een te maken, klik een variant aan om hem te bewerken en klik "Save". "Seed defaults" vult startvarianten aan.
-- Via "Open Adaptive blocks →" ga je naar [Adaptive blocks](#blocks).
 - Onder "CMS Sync" zet je startpagina's en startvarianten opnieuw in je CMS met "Sync CMS" of "Resync CMS". Het panel toont vooraf wat het schrijft.
 
 **Let op**

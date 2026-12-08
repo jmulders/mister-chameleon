@@ -272,12 +272,17 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "content-cms", version: 1, section: "content-cms", title: "Rondleiding door CMS",
+    id: "content-cms", version: 2, section: "content-cms", title: "Rondleiding door Content",
     steps: [
       {
         target: "content-cms-provider",
         title: "Je CMS",
         body: "Hier zie je welk CMS je site gebruikt en of de verbinding werkt. Bij een goede verbinding staat er Connected.",
+      },
+      {
+        target: "content-cms-overview",
+        title: "Al je content op een rij",
+        body: "Per soort content zie je hoeveel er is: pagina's, formulieren, e-mails, bestanden en adaptieve blokken. Klik een kaart aan om erheen te gaan.",
       },
       {
         target: "content-cms-pages", section: "content-status",
@@ -288,11 +293,6 @@ export const TOURS: readonly Tour[] = [
         target: "content-cms-variants",
         title: "Contentvarianten",
         body: "Kies een type, zoals Hero of CTA, en maak met + New variant een nieuwe variant. Klik een variant aan om hem te bewerken.",
-      },
-      {
-        target: "content-cms-blocks", section: "blocks",
-        title: "Adaptieve blokken",
-        body: "De blokken die per bezoeker wisselen, beheer je op een eigen pagina. Klik op Open Adaptive blocks.",
       },
       {
         target: "content-cms-sync",
