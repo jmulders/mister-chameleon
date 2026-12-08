@@ -162,6 +162,7 @@ export default async function TenantSetupPage({
           siteInitializedAt={tenant.siteInitializedAt ?? null}
           cmsProvisionedAt={tenant.cmsProvisionedAt ?? null}
           rolloutBlocked={rolloutBlocked}
+          canRollout={adminIsSuper}
           domain={flowDomain}
           dnsPoints={dnsPoints}
           pageCheck={pageCheck}

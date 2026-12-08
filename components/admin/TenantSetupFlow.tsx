@@ -23,6 +23,7 @@
 import { useRef, useState, useTransition, type ReactNode } from "react";
 import { copyText, selectText } from "@/lib/client/copy-text";
 import { useRouter } from "next/navigation";
+import { confirmDialog } from "@/components/admin/DialogHost";
 import { rolloutTenantSiteAction, type RolloutResult } from "@/app/admin/tenants/[tenantId]/actions";
 import { checkDomainDnsAction } from "@/app/admin/tenants/[tenantId]/domain-actions";
 
@@ -46,6 +47,8 @@ interface Props {
   cmsProvisionedAt?: string | null;
   /** Why step 2 must not run for this tenant (its CMS runs elsewhere), or null. */
   rolloutBlocked?:   string | null;
+  /** Whether this admin may run step 2 (the rollout is a platform admin action). */
+  canRollout?:       boolean;
   /** The tenant's demo/primary domain row, once step 2 has made it. */
   domain:            SetupFlowDomain | null;
   /** The DNS of the domain points at the platform (checked by the page, not the row status). */
@@ -128,7 +131,7 @@ function Copyable({ value }: { value: string }) {
 }
 
 export function TenantSetupFlow({
-  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, cmsProvisionedAt = null, rolloutBlocked = null, domain, dnsPoints, pageCheck = null, cmsWrite = null, expectedHost, cnameTarget, children,
+  tenantId, tenantName, packageLabel, statamicBaseUrl, siteInitializedAt, cmsProvisionedAt = null, rolloutBlocked = null, canRollout = true, domain, dnsPoints, pageCheck = null, cmsWrite = null, expectedHost, cnameTarget, children,
 }: Props) {
   const router = useRouter();
   const [rollout, setRollout] = useState<RolloutResult | null>(null);
@@ -160,7 +163,13 @@ export function TenantSetupFlow({
 
   const state = (done: boolean, open: boolean): StepState => (done ? "done" : open ? "current" : "locked");
 
-  function runRollout() {
+  async function runRollout() {
+    // Run again on a live site is not harmless: a new CP password, a new app
+    // key (editors are logged out) and two redeploys (the CMS is briefly down).
+    if (envExists && !(await confirmDialog(
+      "Run the rollout again? This sets a new CP password and a new app key (editors are logged out), and redeploys the CMS twice: it is briefly unavailable.",
+      { confirmLabel: "Run again", danger: true },
+    ))) return;
     setRollout(null);
     startRollout(async () => {
       const r = await rolloutTenantSiteAction(tenantId);
@@ -210,11 +219,13 @@ export function TenantSetupFlow({
             <p className="max-w-xl rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
               {rolloutBlocked}
             </p>
+          ) : !canRollout ? (
+            <p className="text-xs text-neutral-500">A platform admin sets up the environment.</p>
           ) : (
           <div className="flex flex-wrap items-center gap-3">
             <button
               type="button"
-              onClick={runRollout}
+              onClick={() => { void runRollout(); }}
               disabled={rolling}
               className={envExists
                 ? "rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50"

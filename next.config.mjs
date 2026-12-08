@@ -275,11 +275,17 @@ const nextConfig = {
       ["ad-sync",             "audience/retargeting"],
       ["behavior",            "audience/scoring"],
     ];
-    const adminMoves = moves.map(([from, to]) => ({
-      source:      `${t}/${from}/:path*`,
-      destination: `${t}/${to}/:path*`,
-      permanent:   true,
-    }));
+    const adminMoves = [
+      ...moves.map(([from, to]) => ({
+        source:      `${t}/${from}/:path*`,
+        destination: `${t}/${to}/:path*`,
+        permanent:   true,
+      })),
+      // The group roots have no page of their own (a typed or shortened URL
+      // gave a 404): they open the group's first page, as the tab does.
+      { source: `${t}/personalization`, destination: `${t}/personalization/blocks`, permanent: false },
+      { source: `${t}/audience`,        destination: `${t}/audience/interests`,     permanent: false },
+    ];
 
     // ── The marketing site ────────────────────────────────────────────────────
     //
