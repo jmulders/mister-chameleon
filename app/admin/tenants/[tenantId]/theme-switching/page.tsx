@@ -36,9 +36,23 @@ export default async function ThemeSwitchingPage({
         <h1 className="text-xl font-semibold text-neutral-900">Theme switching</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Map decision rules to themes. When a rule fires, the visitor sees the
-          paired theme for the duration of their session.
+          paired theme for the rest of their visit (up to four hours). A built-in
+          trigger or audience profile added here only switches the theme; it never
+          changes which content a visitor sees.
         </p>
       </div>
+
+      {!rulesResult.ok && (
+        <p className="mb-4 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700">
+          The rules could not be loaded, so no mappings are shown: {rulesResult.error}
+        </p>
+      )}
+      {rulesResult.ok && rulesResult.seed === "invalid" && (
+        <p className="mb-4 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+          The saved rules cannot be read, so theme mappings cannot be changed here until
+          they are fixed in the Rules editor.
+        </p>
+      )}
 
       <ThemeRulesEditor
         tenantId={tenantId}

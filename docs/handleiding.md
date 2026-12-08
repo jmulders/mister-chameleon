@@ -67,7 +67,7 @@ Op Customize bouw je een eigen look of stem je het thema tot in detail af.
 - Importeer bij "Import theme preset (Figma / DTCG)" een JSON-bestand met "Choose preset JSON...". Dat kan een eerder bewaarde look zijn of een export uit Figma of Tokens Studio.
 - Bewaar je huidige look als herbruikbare set bij "Save current tokens as set" met "Save set".
 - Beheer je sets onder "Saved token sets" met "Apply", "Rename", "Update with current" en "Delete". Sets met het label "Platform" kun je toepassen maar niet wijzigen.
-- Stel in de "Advanced token editor" elke waarde los in, zoals kleuren, afronding, ruimte, schaduwen, beweging, componenten en de kleuren van header en footer. Klik daarna "Save tokens".
+- Stel in de "Advanced token editor" elke waarde los in, zoals kleuren, afronding, ruimte, randen, schaduwen, beweging, componenten en de kleuren van header en footer. Klik daarna "Save tokens". Elke waarde wordt gecontroleerd. Klopt er een niet, dan zie je dat en wordt er niets opgeslagen.
 
 **Let op**
 Een geïmporteerd bestand of een toegepaste set vervangt je huidige look in één keer. Bewaar je huidige look eerst als set als je terug wilt kunnen. Alles wat je hier opslaat, staat direct live.
@@ -93,7 +93,7 @@ Op Typography bepaal je de lettertypes van je site. Standaard komen ze uit het a
 **Wat kun je hier doen**
 - Zet de schakelaar "Override typography" aan. Daarmee ontgrendel je de lettertype-editor.
 - Kies per rol een lettertype, bijvoorbeeld bij "Font sans", "Font serif", "Heading font" en "Body font". Als bron kies je een systeemlettertype, een Google Font of een eigen lettertype.
-- Upload een eigen lettertype per gewicht als woff2 of woff met "Upload". Met "Remove" haal je het weer weg.
+- Upload een eigen lettertype per gewicht als woff2 of woff met "Upload". Met "Remove" haal je het weer weg. Gebruik voor de naam alleen letters, cijfers, spaties, streepjes of lage streepjes. De site laadt het bestand zodra een lettertype-instelling die naam gebruikt.
 - Stel "Base font size" en "Line height base" in.
 - Klik "Save tokens" om je keuzes op te slaan.
 - Klik "Reset to theme defaults" om alle eigen lettertypes te wissen en de override uit te zetten.
@@ -129,6 +129,9 @@ Met Theme switching laat je bepaalde bezoekers een ander thema zien. Je koppelt 
 
 **Let op**
 Koppelingen werken meteen op je live site. Verwijderen gebeurt zonder extra bevestiging. Je eigen regels maak je op [Rules](#rules).
+Een ingebouwde voorwaarde of een bezoekersprofiel wisselt alleen het thema. De inhoud die een bezoeker ziet, blijft door je eigen regels bepaald. Koppel je een thema aan een van je eigen regels, dan bepaalt die regel beide.
+Verwijder je een koppeling met een ingebouwde voorwaarde of een bezoekersprofiel, dan verdwijnt ook de regel die daarvoor was aangemaakt.
+Kunnen je opgeslagen regels niet worden gelezen, dan kun je hier niets wijzigen. Herstel ze eerst op [Rules](#rules).
 
 ## Content {#content}
 

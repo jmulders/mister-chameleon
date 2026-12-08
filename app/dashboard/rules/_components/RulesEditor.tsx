@@ -1576,6 +1576,7 @@ function ruleUsesAdvanced(rule: StoredRule): boolean {
   if (p.setContext    && p.setContext.length > 0)                 return true;
   if (p.webhook?.url)                                             return true;
   if (rule.tagOnly)                                               return true;
+  if (rule.themeOnly)                                             return true;
   if (rule.highlightOnly || p.highlightKey)                       return true;
   if (rule.packId || rule.precedenceLevel)                       return true;
   return conditionHasNonFieldLeaf(rule.condition);
@@ -1677,6 +1678,14 @@ function RuleCard({
                 Tag-only
               </span>
             )}
+            {rule.themeOnly === true && (
+              <span
+                className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-2 py-0.5 text-[10px] font-medium text-violet-700"
+                title="Theme-only rule (switches the theme, does not set a variant). Managed on Theme switching."
+              >
+                Theme-only
+              </span>
+            )}
             <TierChip priority={rule.priority} precedenceLevel={rule.precedenceLevel} />
           </div>
           <p
@@ -1686,7 +1695,7 @@ function RuleCard({
             {conditionLabel}
           </p>
           {/* What the rule's audience changes on the pages (variant-setting rules only). */}
-          {!rule.tagOnly && !rule.webhookOnly && !rule.highlightOnly && (
+          {!rule.tagOnly && !rule.webhookOnly && !rule.highlightOnly && !rule.themeOnly && (
             <AudiencePagesLine heroKey={rule.plan?.heroKey} />
           )}
         </div>

@@ -303,8 +303,17 @@ export function ThemeRulesEditor({
   }
 
   function removeMapping(ruleId: string) {
+    const before = mappings;
     setMappings((prev) => prev.filter((m) => m.ruleId !== ruleId));
-    startTransition(async () => { await removeThemeMappingAction(tenantId, ruleId); });
+    startTransition(async () => {
+      const result = await removeThemeMappingAction(tenantId, ruleId);
+      if (!result.ok) {
+        // Put the row back and say why, instead of hiding a mapping that still fires.
+        setMappings(before);
+        setAddState("error");
+        setAddError(result.errors?.join("; ") ?? "The mapping could not be removed.");
+      }
+    });
   }
 
   // ── Add handlers ───────────────────────────────────────────────────────────
@@ -346,6 +355,7 @@ export function ThemeRulesEditor({
         themePresetId: sel.themePresetId ?? null,
         label:         effectiveLabel,
         priority:      ctxPriority,
+        ...(addMode === "context_plus" && ctxPlusSource ? { extraSource: ctxPlusSource } : {}),
       });
     }
 

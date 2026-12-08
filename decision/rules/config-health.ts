@@ -127,7 +127,7 @@ function referencedVariantKeys(config: StoredRulesConfig): { hero: Set<string>; 
     if (p.ctaKey)   cta.add(p.ctaKey);
   };
   // Webhook-only and tag-only rules serve no variant.
-  for (const r of config.rules) if (!r.webhookOnly && !r.tagOnly) add(r.plan);
+  for (const r of config.rules) if (!r.webhookOnly && !r.tagOnly && !r.themeOnly) add(r.plan);
   add(config.defaultPlan as StoredPlan);
   return { hero, proof, cta };
 }
@@ -230,7 +230,7 @@ export function analyzeRulesConfig(config: StoredRulesConfig, input: ConfigHealt
   // Evaluate in priority order (lower number first) among enabled variant rules.
   // Tag-only rules never stop evaluation, so they shadow nothing.
   const ordered = rules
-    .filter((r) => r.enabled !== false && !r.webhookOnly && !r.tagOnly)
+    .filter((r) => r.enabled !== false && !r.webhookOnly && !r.tagOnly && !r.themeOnly)
     .slice()
     .sort((a, b) => a.priority - b.priority || rules.indexOf(a) - rules.indexOf(b));
 

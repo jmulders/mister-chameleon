@@ -640,6 +640,16 @@ export interface StoredRule {
   tagOnly?: boolean;
 
   /**
+   * THEME-ONLY rule (a theme switch made on Design → Theme switching). When
+   * true, the rule takes no part in the variant first-match: it only switches
+   * the theme through the theme decision, so a theme mapping such as "any UTM
+   * campaign" never serves default content over campaign content rules.
+   * Requires plan.themeKey or plan.themePresetId; variant keys are ignored.
+   * Cannot be combined with tagOnly, webhookOnly or highlightOnly.
+   */
+  themeOnly?: boolean;
+
+  /**
    * HIGHLIGHT-ONLY rule. When true, this rule does not take part in the variant
    * first-match or in context writes. It only chooses `plan.highlightKey`, in
    * an independent pass that runs after the winner is known: the first matching
@@ -996,6 +1006,20 @@ export function validateStoredConfig(
       }
     }
 
+    // themeOnly (optional boolean — omitted means false)
+    if (r.themeOnly !== undefined && typeof r.themeOnly !== "boolean") {
+      errors.push({ ruleId: r.id as string, field: `${idx}.themeOnly`, message: "themeOnly must be a boolean." });
+    }
+    if (r.themeOnly === true) {
+      if (r.tagOnly === true || r.webhookOnly === true || r.highlightOnly === true) {
+        errors.push({ ruleId: r.id as string, field: `${idx}.themeOnly`, message: "a theme-only rule cannot also be tag-only, webhook-only or highlight-only." });
+      }
+      const tp = r.plan as { themeKey?: unknown; themePresetId?: unknown } | undefined;
+      if (!tp?.themeKey && !tp?.themePresetId) {
+        errors.push({ ruleId: r.id as string, field: `${idx}.plan.themeKey`, message: "a theme-only rule requires plan.themeKey or plan.themePresetId." });
+      }
+    }
+
     // highlightOnly (optional boolean — omitted means false)
     if (r.highlightOnly !== undefined && typeof r.highlightOnly !== "boolean") {
       errors.push({ ruleId: r.id as string, field: `${idx}.highlightOnly`, message: "highlightOnly must be a boolean." });
@@ -1015,7 +1039,7 @@ export function validateStoredConfig(
 
     // plan — a webhook-only rule needs a webhook, not variant keys; a tag-only
     // rule serves no variant, so its keys are not checked either.
-    validatePlan(r.plan as Record<string, unknown>, idx, r.id as string | undefined, errors, allowedHeroKeys, allowedProofKeys, allowedCtaKeys, r.webhookOnly === true, r.tagOnly === true || r.highlightOnly === true);
+    validatePlan(r.plan as Record<string, unknown>, idx, r.id as string | undefined, errors, allowedHeroKeys, allowedProofKeys, allowedCtaKeys, r.webhookOnly === true, r.tagOnly === true || r.highlightOnly === true || r.themeOnly === true);
   }
 
   return errors;
