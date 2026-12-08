@@ -56,6 +56,7 @@ import type {
 } from "./types";
 import type { SiteIntakeData } from "@/site/types";
 import { requireSuperAdminAction, requireTenantAction } from "@/lib/admin-auth/action-guard";
+import { isSafeWebhookUrl } from "@/lib/webhooks/webhook-url";
 import { keptBrandLayer } from "@/lib/brand/brand-layer";
 
 // ── API key preservation ───────────────────────────────────────────────────────
@@ -144,6 +145,12 @@ export async function saveTenantAction(
       return { ok: false, error: "Only a platform admin can change the package." };
     }
     incoming = formKeysOnly(payload);
+    // The CMS provider and its address stay as stored: the platform sends its
+    // Statamic key to that address, so a tenant admin must not be able to
+    // point it at a server of their own.
+    if (stored.cms) {
+      incoming = { ...incoming, cms: { ...incoming.cms, provider: stored.cms.provider, statamicBaseUrl: stored.cms.statamicBaseUrl } };
+    }
   }
 
   const tenant: TenantSettings = stored
@@ -2540,7 +2547,9 @@ export async function deployStatamicSiteAction(
   domain:   string,
   serverId?: number,
 ): Promise<DeployStatamicResult> {
-  await requireTenantAction(tenantId);
+  // Creates sites on the platform's Forge account and re-points the tenant's
+  // CMS address: a platform admin's job, like the Ploi rollout.
+  await requireSuperAdminAction();
 
   const completedSteps: DeployStatamicStep[] = [];
 
@@ -2779,8 +2788,9 @@ export async function saveTenantDeployHookAction(
   await getRequiredAdminSession();
   try {
     const url = String(formData.get("cmsDeployHookUrl") ?? "").trim();
-    if (url && !/^https:\/\/.+/i.test(url)) {
-      return { ok: false, error: "Enter a valid https:// deploy webhook URL (or leave empty to clear)." };
+    // The server POSTs to this URL: only https to a public host.
+    if (url && !isSafeWebhookUrl(url)) {
+      return { ok: false, error: "Enter an https deploy webhook URL on a public host (or leave empty to clear)." };
     }
     const tenant = await getTenantById(tenantId);
     if (!tenant) return { ok: false, error: `Tenant '${tenantId}' not found.` };

@@ -38,6 +38,7 @@ import type {
   TenantLeadinfoSettings,
 } from "@/tenant/types";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
+import { isSuperAdmin } from "@/lib/admin-auth/authorization";
 
 // ── Result type ───────────────────────────────────────────────────────────────
 
@@ -152,12 +153,24 @@ export async function saveTenantIntegrationsAction(
   tenantId: string,
   payload:  TenantIntegrationsPayload,
 ): Promise<SaveIntegrationsResult> {
-  await requireTenantAction(tenantId);
+  const session = await requireTenantAction(tenantId);
 
   const stored = await getTenantById(tenantId);
 
   if (!stored) {
     return { ok: false, error: `Tenant "${tenantId}" not found.` };
+  }
+
+  // Which CMS the platform talks to, and where, is the platform's call: the
+  // platform sends its Statamic key to that address (page renders, search,
+  // Initialize site). A tenant admin pointing it at their own server would
+  // receive the key, which can write to every tenant's CMS.
+  const superAdmin = isSuperAdmin(session);
+  if (!superAdmin && (
+    payload.cms.provider !== stored.cms?.provider ||
+    (payload.cms.statamicBaseUrl !== undefined && (payload.cms.statamicBaseUrl || undefined) !== (stored.cms?.statamicBaseUrl || undefined))
+  )) {
+    return { ok: false, error: "Only a platform admin can change the CMS provider or its address." };
   }
 
   // ── CMS: merge non-secret fields, preserve writeToken ──────────────────────
