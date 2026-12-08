@@ -37,6 +37,7 @@ import { resolveBlockVariant } from "@/page-config/block-variants";
 import type { ContactSectionVariant } from "@/page-config/block-variants";
 import type { ContactSectionBlockData } from "@/page-config";
 import { resolveSurface, type BlockSurface } from "@/lib/surface";
+import { ContactDetailLabel } from "./ContactDetailLabel";
 
 interface ContactSectionBlockProps {
   data:     ContactSectionBlockData;
@@ -88,7 +89,7 @@ function DetailItem({
   href,
 }: {
   icon:   React.ReactNode;
-  label:  string;
+  label:  React.ReactNode;
   value:  string;
   href?:  string;
 }) {
@@ -101,7 +102,9 @@ function DetailItem({
         {icon}
       </div>
       <div>
-        <Text variant="caption" color="muted" className="uppercase tracking-wider mb-0.5">
+        {/* block: the caption is a span, so without it the label ran into the
+            value ("PHONE0318…"). */}
+        <Text variant="caption" color="muted" className="block uppercase tracking-wider mb-0.5">
           {label}
         </Text>
         {href ? (
@@ -127,10 +130,10 @@ function ContactDetails({ data }: { data: ContactSectionBlockData }) {
   const { address, phone, email, hours, ctas } = data;
   return (
     <Stack gap={5}>
-      {address  && <DetailItem icon={<AddressIcon />} label="Address" value={address} />}
-      {phone    && <DetailItem icon={<PhoneIcon />}   label="Phone"   value={phone}   href={`tel:${phone.replace(/\s/g, "")}`} />}
-      {email    && <DetailItem icon={<EmailIcon />}   label="Email"   value={email}   href={`mailto:${email}`} />}
-      {hours    && <DetailItem icon={<ClockIcon />}   label="Hours"   value={hours} />}
+      {address  && <DetailItem icon={<AddressIcon />} label={<ContactDetailLabel field="address" />} value={address} />}
+      {phone    && <DetailItem icon={<PhoneIcon />}   label={<ContactDetailLabel field="phone" />}   value={phone}   href={`tel:${phone.replace(/\s/g, "")}`} />}
+      {email    && <DetailItem icon={<EmailIcon />}   label={<ContactDetailLabel field="email" />}   value={email}   href={`mailto:${email}`} />}
+      {hours    && <DetailItem icon={<ClockIcon />}   label={<ContactDetailLabel field="openingHours" />} value={hours} />}
       {ctas && ctas.length > 0 && (
         <div className="pt-2">
           <CTAGroup ctas={ctas} size="md" />
