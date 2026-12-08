@@ -232,7 +232,7 @@ export function CmsCredentialsPanel({
                 No CMS address yet
               </p>
               <p className="mt-1">
-                Run <strong>Provision</strong> and then <strong>Finalize</strong> below on this page. That
+                Roll out the CMS in <strong>Setup</strong>, step 2 (Statamic environment). That
                 sets the address of this tenant&apos;s CMS. Until then the shared settings under{" "}
                 <Link href="/admin/platform/cms" className="font-medium text-indigo-600 hover:underline">
                   Platform → CMS settings

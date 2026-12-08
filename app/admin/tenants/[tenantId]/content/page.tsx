@@ -220,6 +220,11 @@ export default async function TenantContentPage({
 
   // ── Derived values ─────────────────────────────────────────────────────────
   const cmsProvider  = tenant.cms?.provider ?? "mock";
+  // Sync / repair and the seed only make sense for Sanity and Storyblok. On a
+  // Statamic tenant the site lives in its CMS repo (Setup rolls it out and the
+  // site builder writes pages), and the old sync rewrote the home page with
+  // empty anchors; mock has nothing to sync and platform CMS cannot provision.
+  const syncAvailable = cmsProvider === "sanity" || cmsProvider === "storyblok";
   const cmsLink      = getCmsAdminLink(cmsProvider, tenant.cms?.projectId, tenantStatamicUrl ?? platformStatamicUrl);
   const provisionedAt = tenant.cmsProvisionedAt
     ? formatDate(tenant.cmsProvisionedAt)
@@ -259,12 +264,14 @@ export default async function TenantContentPage({
               <span aria-hidden="true">↗</span>
             </a>
           )}
-          <a
-            href="#cms-sync"
-            className="inline-flex h-8 items-center rounded-md border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
-          >
-            Sync CMS ↓
-          </a>
+          {syncAvailable && (
+            <a
+              href="#cms-sync"
+              className="inline-flex h-8 items-center rounded-md border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-700 hover:bg-neutral-50 transition-colors"
+            >
+              Sync CMS ↓
+            </a>
+          )}
           <RefreshCmsCacheButton tenantId={tenantId} />
         </div>
       </div>
@@ -319,9 +326,9 @@ export default async function TenantContentPage({
             {!provisionedAt && (
               <p className="text-xs text-neutral-400">
                 Not yet provisioned,{" "}
-                <a href="#cms-sync" className="text-brand-600 hover:underline">
-                  sync below
-                </a>
+                {syncAvailable
+                  ? <a href="#cms-sync" className="text-brand-600 hover:underline">sync below</a>
+                  : <a href={`${base}/setup`} className="text-brand-600 hover:underline">set it up in Setup</a>}
                 .
               </p>
             )}
@@ -519,6 +526,7 @@ export default async function TenantContentPage({
       {/* Credentials panel (write token) + sync panel live here so operators
           can manage and repair CMS content in one place.
           For first-time tenant bootstrap use "Initialize site" on the Setup tab. */}
+      {syncAvailable ? (
       <div id="cms-sync" data-tour="content-cms-sync" className="space-y-4 pt-4 border-t border-neutral-100">
         <div>
           <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">
@@ -570,6 +578,14 @@ export default async function TenantContentPage({
           hasStatamicBaseUrl={hasStatamicBaseUrl}
         />
       </div>
+      ) : cmsProvider === "statamic" ? (
+        <div id="cms-sync" data-tour="content-cms-sync" className="rounded-lg border border-neutral-200 bg-white px-4 py-3 text-xs text-neutral-600">
+          This site&apos;s pages, menus and settings live in its CMS repo.{" "}
+          <a href={`${base}/setup`} className="text-brand-600 hover:underline">Setup</a>{" "}
+          rolls it out and builds the pages (step 4: house style and sitemap). After the CMS deploys,
+          press <span className="font-medium">Refresh CMS cache</span> above.
+        </div>
+      ) : null}
 
       {/* Footer note */}
       <p className="text-[11px] text-neutral-400">
