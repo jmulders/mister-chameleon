@@ -58,7 +58,6 @@ import type {
 } from "@/tenant";
 import { THEME_CATALOG } from "@/design-system/theme/presets";
 import { BlockCatalogue }  from "./_components/BlockCatalogue";
-import { BlockTypeEffectsEditor } from "@/components/admin/effects/BlockTypeEffectsEditor";
 import { useFieldLabel } from "@/components/admin/use-field-label";
 
 // ── Local aliases ──────────────────────────────────────────────────────────────
@@ -650,6 +649,11 @@ function toggleItem<T>(arr: readonly T[], val: T): T[] {
 
 // ── Atoms ─────────────────────────────────────────────────────────────────────
 
+/** The anchor of a settings section: "CMS Settings" → settings-cms-settings. */
+function sectionAnchor(title: string): string {
+  return `settings-${title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+}
+
 function SectionCard({
   title,
   badge,
@@ -682,7 +686,11 @@ function SectionCard({
       <CardContent>{children}</CardContent>
     </Card>
   );
-  return tourTarget ? <div data-tour={tourTarget}>{card}</div> : card;
+  return (
+    <div id={sectionAnchor(title)} className="scroll-mt-20" {...(tourTarget ? { "data-tour": tourTarget } : {})}>
+      {card}
+    </div>
+  );
 }
 
 function Field({
@@ -1083,6 +1091,18 @@ export function TenantSettingsForm({
     }));
   }
 
+  // ── Unsaved changes ────────────────────────────────────────────────────────
+  // The form as it was last loaded or saved; anything else is unsaved. Leaving
+  // the page with unsaved changes asks first.
+  const [baseline, setBaseline] = useState(() => JSON.stringify(form));
+  const dirty = JSON.stringify(form) !== baseline;
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (e: BeforeUnloadEvent) => { e.preventDefault(); };
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [dirty]);
+
   // ── Save ───────────────────────────────────────────────────────────────────
 
   function handleSave() {
@@ -1096,6 +1116,7 @@ export function TenantSettingsForm({
             : { ok: false, message: result.error },
         );
         if (result.ok) {
+          setBaseline(JSON.stringify(form));
           // Re-render the server shell so the page header badges (package
           // tier, active status) immediately reflect the saved values.
           // This does not reset form state — only server components refresh.
@@ -1532,6 +1553,8 @@ export function TenantSettingsForm({
       </SectionCard>
 
       {/* ── Languages ─────────────────────────────────────────────────────── */}
+      {/* Languages drive Statamic sites.yaml; other CMSes have their own. */}
+      {form.cms.provider === "statamic" && (
       <SectionCard
         title="Languages"
         hint="Configure the languages for this tenant. Multi-lingual support requires Statamic. The language list is used to generate resources/sites.yaml on sync."
@@ -1746,33 +1769,24 @@ export function TenantSettingsForm({
           </div>
         </div>
       </SectionCard>
+      )}
 
       {/* ── Design ────────────────────────────────────────────────────────── */}
-      <SectionCard title="Design">
+      <SectionCard title="Design" hint="The look (theme, colours, fonts, block styles) is set in the Design section.">
         <div className="space-y-4">
-          <Field label="Theme preset">
-            <select
-              value={form.design.theme}
-              onChange={(e) =>
-                setForm((f) => ({
-                  ...f,
-                  design: { ...f.design, theme: e.target.value as ThemeKey },
-                }))
-              }
-              className={selectCls}
-            >
-              {pkgDef.allowedThemes.map((t) => {
-                const hint = themeHint(t, pkgDef.allowedThemes);
-                return (
-                  <option key={t} value={t}>
-                    {themeLabel(t)}
-                    {hint ? `: ${hint}` : ""}
-                  </option>
-                );
-              })}
-            </select>
-          </Field>
-
+          <p className="text-sm text-neutral-700">
+            Theme: <span className="font-medium">{themeLabel(form.design.theme)}</span>{" "}
+            <a href={`/admin/tenants/${tenant.tenantId}/design`} className="text-xs text-brand-600 hover:underline">
+              Change in Design → Theme
+            </a>
+          </p>
+          <details className="group rounded-lg border border-neutral-200 px-3 py-2">
+            <summary className="cursor-pointer list-none text-xs font-medium text-neutral-600">
+              <span aria-hidden="true" className="mr-1.5 inline-block text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+              Legacy fields
+              <span className="ml-1 font-normal text-neutral-400">(the colour is still the accent of the emails; the font applies only with a typography override in Design)</span>
+            </summary>
+            <div className="pt-3">
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Primary colour" hint="Any valid CSS colour value.">
               <input
@@ -1804,6 +1818,8 @@ export function TenantSettingsForm({
               />
             </Field>
           </div>
+            </div>
+          </details>
         </div>
       </SectionCard>
 
@@ -1839,19 +1855,12 @@ export function TenantSettingsForm({
           contentBlockHints={CONTENT_BLOCK_HINTS}
         />
 
-        {/* Per-block-type default motion effects. Saves independently of this
-            form (its own focused action), like the Design effects editor. */}
-        <div className="mt-6 border-t border-neutral-200 pt-5">
-          <p className="text-sm font-medium text-neutral-800">Default motion per block type</p>
-          <p className="mt-0.5 mb-3 text-xs text-neutral-500 max-w-5xl">
-            Give every block of a type the same entrance or emphasis effect by default. A block with
-            its own effect overrides this; empty falls back to the tenant-wide default.
-          </p>
-          <BlockTypeEffectsEditor
-            tenantId={tenant.tenantId}
-            initial={tenant.design?.blockTypeEffects ?? {}}
-          />
-        </div>
+        <p className="mt-6 border-t border-neutral-200 pt-4 text-xs text-neutral-500">
+          Default motion per block type is set in{" "}
+          <a href={`/admin/tenants/${tenant.tenantId}/design?tab=block-styles`} className="text-brand-600 hover:underline">
+            Design → Block styles
+          </a>.
+        </p>
 
         {/* Statamic Blueprint Sync — only visible when the tenant uses Statamic */}
         {form.cms.provider === "statamic" && (
@@ -1907,26 +1916,23 @@ export function TenantSettingsForm({
       {/* ── Features ──────────────────────────────────────────────────────── */}
       <SectionCard title="Features" hint={featuresSectionHint} tourTarget="settings-features">
         <div>
-          <ToggleRow
-            label="Experiments"
-            hint="Enable A/B testing via the experiment decision provider."
-            blockedHint={!canUseExperiments ? "Growth or Pro" : undefined}
-            checked={form.features.experiments}
-            disabled={!canUseExperiments}
-            onChange={(v) =>
-              setForm((f) => ({ ...f, features: { ...f.features, experiments: v } }))
-            }
-          />
-          <ToggleRow
-            label="AI"
-            hint="Allow the AI decision layer to run in shadow or live mode."
-            blockedHint={!canUseAi ? "Growth or Pro" : undefined}
-            checked={form.features.ai}
-            disabled={!canUseAi}
-            onChange={(v) =>
-              setForm((f) => ({ ...f, features: { ...f.features, ai: v } }))
-            }
-          />
+          {/* Experiments and AI are switched where they are configured: the
+              old toggles here (features.experiments / features.ai) were read
+              by no visitor-facing code and misled. */}
+          <p className="py-2 text-sm text-neutral-700">
+            Experiments{" "}
+            <a href={`/admin/tenants/${tenant.tenantId}/personalization/experiments`} className="text-xs text-brand-600 hover:underline">
+              are switched on in Personalization → Experiments
+            </a>
+            {!canUseExperiments && <span className="ml-1 text-xs text-neutral-400">(Growth or Pro)</span>}
+          </p>
+          <p className="py-2 text-sm text-neutral-700">
+            AI decisions{" "}
+            <a href={`/admin/tenants/${tenant.tenantId}/personalization/ai`} className="text-xs text-brand-600 hover:underline">
+              are set in Personalization → AI
+            </a>
+            {!canUseAi && <span className="ml-1 text-xs text-neutral-400">(Growth or Pro)</span>}
+          </p>
           <ToggleRow
             label="Analytics"
             hint="Enable event tracking and served-variant logging."
@@ -1939,7 +1945,10 @@ export function TenantSettingsForm({
       </SectionCard>
 
       {/* ── Save ──────────────────────────────────────────────────────────── */}
-      <div data-tour="settings-save" className="flex flex-wrap items-start gap-4 pb-8 pt-2">
+      <div
+        data-tour="settings-save"
+        className="sticky bottom-0 z-20 -mx-4 flex flex-wrap items-center gap-4 border-t border-neutral-200 bg-white/95 px-4 py-3 backdrop-blur"
+      >
         <button
           type="button"
           onClick={handleSave}
@@ -1953,6 +1962,18 @@ export function TenantSettingsForm({
         >
           {isPending ? "Saving…" : "Save changes"}
         </button>
+        {dirty && !isPending && (
+          <span className="text-xs font-medium text-amber-700">Unsaved changes</span>
+        )}
+        {dirty && !isPending && (
+          <button
+            type="button"
+            onClick={() => { setForm(JSON.parse(baseline)); setSaveResult(null); }}
+            className="text-xs text-neutral-500 underline hover:text-neutral-700"
+          >
+            Discard
+          </button>
+        )}
 
         {saveResult && (
           <div className="space-y-1">

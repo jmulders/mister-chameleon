@@ -34,6 +34,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import { BlockTypeEffectsEditor } from "@/components/admin/effects/BlockTypeEffectsEditor";
 import type { CSSProperties }      from "react";
 import { useSearchParams }         from "next/navigation";
 import { PresetGallery }        from "./PresetGallery";
@@ -731,6 +732,20 @@ export function DesignPageClient({
           />
           <EffectsEditor tenantId={tenantId} effectSets={effectSets} defaultEffects={design.defaultEffects} />
         </div>
+
+        {/* Moved here from Admin → Settings, where its ~48 rows (each with its
+            own save) made up most of that page. */}
+        <details data-tour="design-block-styles-type-effects" className="group" style={{ marginTop: "2rem" }}>
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium text-neutral-800">
+            <span aria-hidden="true" className="text-xs text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+            Default motion per block type
+          </summary>
+          <p className="mt-1 mb-3 text-xs text-neutral-500 max-w-3xl">
+            Give every block of a type the same entrance or emphasis effect by default. A block with its own
+            effect overrides this; empty falls back to the defaults above. Each row saves on its own.
+          </p>
+          <BlockTypeEffectsEditor tenantId={tenantId} initial={design.blockTypeEffects ?? {}} />
+        </details>
       </TabPanel>
     </div>
   );

@@ -137,6 +137,27 @@ export default async function TenantSettingsPage({
         </p>
       </div>
 
+      {/* Jump to a section: the page is long. */}
+      <nav aria-label="Settings sections" className="sticky top-0 z-20 -mx-4 mb-4 flex flex-wrap gap-1.5 border-b border-neutral-200 bg-white/95 px-4 py-2 backdrop-blur sm:-mx-8 sm:px-8">
+        {[
+          ["settings-identity", "Identity"],
+          ["settings-package", "Package"],
+          ["settings-ai-settings", "AI"],
+          ["settings-cms-settings", "CMS"],
+          ...(tenant.cms?.provider === "statamic" ? [["settings-languages", "Languages"]] : []),
+          ["settings-design", "Design"],
+          ["settings-allowed-blocks", "Blocks"],
+          ["settings-features", "Features"],
+          ["settings-access", "Access"],
+          ["settings-data", "Data"],
+          ...(adminIsSuper ? [["settings-danger", "Danger zone"]] : []),
+        ].map(([id, label]) => (
+          <a key={id} href={`#${id}`} className="rounded-full border border-neutral-200 px-2.5 py-1 text-xs text-neutral-600 hover:border-neutral-300 hover:bg-neutral-50">
+            {label}
+          </a>
+        ))}
+      </nav>
+
       {/* ── Group: Configuration ──────────────────────────────────────────── */}
       <GroupHeading
         title="Configuration"
@@ -155,6 +176,7 @@ export default async function TenantSettingsPage({
       </div>
 
       {/* ── Group: Access ─────────────────────────────────────────────────── */}
+      <div id="settings-access" className="scroll-mt-20" />
       <GroupHeading
         title="Access"
         description="Let the tenant manage their own workspace."
@@ -168,6 +190,7 @@ export default async function TenantSettingsPage({
       </div>
 
       {/* ── Group: Data & lifecycle ───────────────────────────────────────── */}
+      <div id="settings-data" className="scroll-mt-20" />
       <GroupHeading
         title="Data & lifecycle"
         description="Retention after termination, and destructive actions."
@@ -182,7 +205,7 @@ export default async function TenantSettingsPage({
 
       {/* Danger zone — super-admin only */}
       {adminIsSuper && (
-        <div className="mt-6">
+        <div id="settings-danger" className="mt-6 scroll-mt-20">
           <DeleteTenantPanel
             tenantId={tenant.tenantId}
             tenantName={tenant.name ?? ""}
