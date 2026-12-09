@@ -40,7 +40,8 @@ test("segments reuse the rules' conditions", () => {
 test("apply writes blocks (with the tenant's CMS host), segments and interests, keeping what exists", () => {
   const src = readFileSync(new URL("../../blueprints/apply-blueprint.ts", import.meta.url), "utf8");
   assert.match(src, /JSON\.stringify\(value\)\.split\("\{\{cms\}\}"\)\.join\(cmsBase\)/);
-  assert.match(src, /if \(have\.has\(block\.key\) && !force\) continue;/);
+  // An existing block is kept, unless force or an unedited sitemap placeholder.
+  assert.match(src, /if \(current && !force && !isUntouchedScaffold\(current, scaffolds\[block\.key\]\)\) continue;/);
   assert.match(src, /createAudienceSegment\(/);
   assert.match(src, /createInterestProfile\(/);
 });

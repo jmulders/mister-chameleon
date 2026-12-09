@@ -121,16 +121,23 @@ export async function sitemapAction(
     });
     if (!commit.ok) return { ok: true, applied: false, steps, ...preview };
 
-    // 2. Hero blocks that do not exist yet.
+    // 2. Hero blocks that do not exist yet. Each is a placeholder (the page
+    //    title, no audience variants): its fingerprint is recorded, so a sector
+    //    starter applied later replaces it while nobody has edited it.
     const { getAdaptiveBlockByKey, upsertAdaptiveBlock } = await import("@/lib/adaptive-blocks/adaptive-blocks-store");
     const { parseImportBundle } = await import("@/lib/adaptive-blocks/import-bundle");
+    const { blockFingerprint } = await import("@/lib/adaptive-blocks/scaffold");
     const parsed = parseImportBundle(JSON.stringify(build.heroBundle));
+    const scaffolds: Record<string, string> = {};
     if (parsed.ok) {
       const created: string[] = [], kept: string[] = [], failed: string[] = [];
       for (const block of parsed.bundle.blocks) {
         if (await getAdaptiveBlockByKey(block.key, tenantId)) { kept.push(block.key); continue; }
         const res = await upsertAdaptiveBlock({ ...block, tenantId });
         (res.ok ? created : failed).push(block.key);
+        // The block as stored, so the starter compares like with like.
+        const stored = res.ok ? await getAdaptiveBlockByKey(block.key, tenantId) : null;
+        if (stored) scaffolds[block.key] = blockFingerprint(stored);
       }
       steps.push({
         label: "Create hero blocks", ok: failed.length === 0,
@@ -163,6 +170,9 @@ export async function sitemapAction(
       // The pages this sitemap wrote (last path segment = Statamic slug), so
       // step 4 no longer checks the template pages of an earlier Initialize run.
       siteInitializedSlugs: sitemapSlugs(sitemap.pages.map((p) => p.path)),
+      ...(Object.keys(scaffolds).length
+        ? { sitemapHeroScaffolds: { ...(fresh.sitemapHeroScaffolds ?? {}), ...scaffolds } }
+        : {}),
     });
     steps.push({
       label: sitemap.modules.length ? "Add functionality modules, mark the site initialised" : "Mark the site initialised",
