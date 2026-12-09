@@ -32,7 +32,7 @@ export function SiteContentPanel({ tenantId }: { tenantId: string }) {
     <div className="space-y-3 text-xs" data-testid="site-content-panel">
       <p className="text-neutral-500">
         Upload the copy per page, after the sitemap: a YAML file per page (its address, SEO and the blocks with their
-        text), the collection entries (cases, vacancies, team) and the site settings. A page is matched by its address;
+        text), the collection entries (cases, vacancies, team), the taxonomy terms they use and the site settings. A page is matched by its address;
         settings are merged, the logos and favicon stay as set in House style.
       </p>
       <div className="flex flex-wrap items-center gap-2">
@@ -62,6 +62,7 @@ export function SiteContentPanel({ tenantId }: { tenantId: string }) {
         <div className="space-y-1 rounded border border-neutral-200 bg-white p-2" data-testid="site-content-result">
           <p className="text-neutral-700">
             {result.pages.length} pages ({result.pages.filter((p) => p.created).length} new), {result.entries.length} collection entries,{" "}
+            {result.terms.length ? `${result.terms.length} taxonomy terms, ` : ""}
             {result.settings.length} settings files. {result.commitUrl ? <a href={result.commitUrl} target="_blank" rel="noreferrer" className="underline">Commit</a> : null}
             {" "}Shows after the CMS deploys (Ploi), then Refresh CMS cache.
           </p>

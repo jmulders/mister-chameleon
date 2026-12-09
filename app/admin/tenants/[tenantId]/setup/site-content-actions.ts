@@ -20,6 +20,7 @@ export type UploadSiteContentResult =
       pages: { uri: string; created: boolean }[];
       entries: { path: string; collection: string }[];
       settings: { path: string; keys: number }[];
+      terms: { path: string; taxonomy: string }[];
       skipped: { name: string; reason: string }[];
       commitUrl: string | null;
     }
@@ -57,7 +58,7 @@ export async function uploadSiteContentAction(tenantId: string, inputs: ContentI
     const plan = planContentWrite(inputs, current);
     const pages = plan.pages.map((p) => ({ uri: p.uri, created: p.created }));
     if (Object.keys(plan.files).length === 0) {
-      return { ok: true, pages, entries: plan.entries, settings: plan.settings, skipped: plan.skipped, commitUrl: null };
+      return { ok: true, pages, entries: plan.entries, settings: plan.settings, terms: plan.terms, skipped: plan.skipped, commitUrl: null };
     }
 
     const repoPaths = await listRepoPaths({ token, owner, repo });
@@ -68,7 +69,7 @@ export async function uploadSiteContentAction(tenantId: string, inputs: ContentI
     });
     if (!commit.ok) return { ok: false, error: commit.error };
     revalidatePath(`/admin/tenants/${tenantId}/setup`);
-    return { ok: true, pages, entries: plan.entries, settings: plan.settings, skipped: plan.skipped, commitUrl: commit.url };
+    return { ok: true, pages, entries: plan.entries, settings: plan.settings, terms: plan.terms, skipped: plan.skipped, commitUrl: commit.url };
   } catch (err) {
     rethrowNextInternal(err);
     return { ok: false, error: err instanceof Error ? err.message : String(err) };
