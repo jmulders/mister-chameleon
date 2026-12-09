@@ -48,6 +48,8 @@ import type { ContentBlockKey }                  from "@/tenant/types";
 import { getTenantById, saveTenant }             from "@/tenant/server";
 import { findBlueprintByKey }                    from "./blueprint-registry";
 import { listAdaptiveBlocks, upsertAdaptiveBlock } from "@/lib/adaptive-blocks/adaptive-blocks-store";
+import { contextTypeOfKey }                      from "@/lib/adaptive-blocks/context-types";
+import { ensureContextTypes }                    from "@/lib/adaptive-blocks/ensure-context-types";
 import { createAudienceSegment, listAudienceSegments } from "@/audience-segments/repository";
 import { createInterestProfile, listAllInterestProfilesForTenant } from "@/interest-profiles/repository";
 import { writeBlueprintPagesToStatamic }         from "./write-cms-pages";
@@ -381,6 +383,10 @@ async function applyStarterExtras(
       const res = await upsertAdaptiveBlock({ ...fillCmsHost(block, cmsBase), tenantId });
       if (res.ok) out.blocks++;
     }
+    // The block types must be switched on, or the features, quotes and
+    // notifications never render (frissel-test: "feature" was off).
+    const types = await ensureContextTypes(tenantId, blueprint.adaptiveBlocks.map((b) => contextTypeOfKey(b.key)));
+    if (types.notInPackage.length) console.warn(`[apply-blueprint] ${tenantId}: package lacks context types ${types.notInPackage.join(", ")}`);
   }
 
   if (blueprint.segments?.length) {

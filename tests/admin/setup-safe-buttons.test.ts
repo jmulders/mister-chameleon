@@ -22,7 +22,7 @@ describe("setup safety", () => {
     assert.match(read("app/admin/tenants/[tenantId]/setup/page.tsx"), /canRollout=\{adminIsSuper\}/);
   });
   it("a sitemap build marks the site initialised", () => {
-    assert.match(read("app/admin/tenants/[tenantId]/setup/sitemap-actions.ts"), /siteInitializedAt: tenant\.siteInitializedAt \?\? new Date\(\)\.toISOString\(\)/);
+    assert.match(read("app/admin/tenants/[tenantId]/setup/sitemap-actions.ts"), /siteInitializedAt: fresh\.siteInitializedAt \?\? new Date\(\)\.toISOString\(\)/);
   });
   it("the bare group roots redirect to their first page", () => {
     const cfg = read("next.config.mjs");
