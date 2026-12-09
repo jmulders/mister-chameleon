@@ -35,3 +35,9 @@ test("a recent session opens with the live monitor, and the list refreshes itsel
   assert.match(client, /LIVE_RECENT_MS = 30 \* 60 \* 1000/);
   assert.match(client, /setInterval\(\(\) => \{\s*void fetchRecentJourneySessionsAction\(tenantId, 50\)/);
 });
+
+test("entry page and source fall back to the events and the behaviour row", () => {
+  assert.match(actions, /from\("visitor_journey_events"\)[\s\S]*?\.select\("session_id, page_path, occurred_at"\)/);
+  assert.match(actions, /entryPage:\s+meta\?\.pathname \?\? firstPage\.get\(String\(row\.session_id\)\) \?\? null/);
+  assert.match(actions, /source:\s+meta\?\.source \?\? row\.last_source \?\? null/);
+});
