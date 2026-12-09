@@ -13,9 +13,9 @@
 
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { DESIGN_PRESET_GALLERY, type DesignPresetCard } from "@/tenant/design-presets-gallery";
+import { DESIGN_PRESET_GALLERY, findActiveDesignPreset, presetCardId, type DesignPresetCard } from "@/tenant/design-presets-gallery";
 import { applyDesignPresetAction } from "@/app/admin/tenants/[tenantId]/actions";
 import type { TenantDesignSettings } from "@/tenant/types";
 import { PalettePreview } from "./PalettePreview";
@@ -98,7 +98,19 @@ export function PresetGallery({ tenantId, design, onSelect, selectedId = null, d
   const [msg, setMsg] = useState<{ id: string; text: string; ok: boolean } | null>(null);
 
   // Best-effort "currently applied" detection: compare the stored primary colour.
-  const activePrimary = selectMode ? undefined : design?.tokenOverrides?.color?.primary?.toLowerCase();
+  const activeId = selectMode ? null : findActiveDesignPreset(design)?.id ?? null;
+
+  // Setup links to a preset as #preset-<id>: open its category and scroll to it
+  // once the cards are on the page.
+  useEffect(() => {
+    const hash = window.location.hash.slice(1);
+    if (!hash.startsWith("preset-")) return;
+    const card = document.getElementById(hash);
+    if (!card) return;
+    const cat = card.closest("details");
+    if (cat) (cat as HTMLDetailsElement).open = true;
+    card.scrollIntoView({ block: "center" });
+  }, []);
 
   function apply(id: string) {
     if (onSelect) { onSelect(id); return; }
@@ -137,11 +149,13 @@ export function PresetGallery({ tenantId, design, onSelect, selectedId = null, d
   const renderCard = (p: DesignPresetCard) => {
           const isActive = selectMode
             ? selectedId === p.id
-            : !!activePrimary && p.swatch.primary.toLowerCase() === activePrimary;
+            : p.id === activeId;
           return (
             <div
               key={p.id}
+              id={presetCardId(p.id)}
               style={{
+                scrollMarginTop: 96,
                 border: isActive ? "2px solid #4f46e5" : "1px solid #e6e8ec",
                 borderRadius: 12,
                 overflow: "hidden",
@@ -188,9 +202,7 @@ export function PresetGallery({ tenantId, design, onSelect, selectedId = null, d
   // the long scroll. No active match → open the first category.
   const activeCat = selectMode
     ? DESIGN_PRESET_GALLERY.find((p) => p.id === selectedId)?.category ?? null
-    : activePrimary
-      ? DESIGN_PRESET_GALLERY.find((p) => p.swatch.primary.toLowerCase() === activePrimary)?.category ?? null
-      : null;
+    : DESIGN_PRESET_GALLERY.find((p) => p.id === activeId)?.category ?? null;
   const defaultOpenCat = activeCat ?? categories[0];
 
   function setAllOpen(open: boolean) {

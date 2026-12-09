@@ -36,7 +36,9 @@ import { SiteBuilderReadiness }     from "@/components/admin/SiteBuilderReadines
 import { CmsCredentialsPanel }      from "@/components/admin/CmsCredentialsPanel";
 import { CreateSitePanel }          from "@/components/admin/CreateSitePanel";
 import { SitemapPanel }             from "@/components/admin/SitemapPanel";
-import { HouseStylePanel }          from "@/components/admin/HouseStylePanel";
+import { HouseStylePanel, PresetSwatch } from "@/components/admin/HouseStylePanel";
+import { getHouseStyleSummary }    from "@/lib/admin/house-style-summary";
+import { findActiveDesignPreset, designPresetHref } from "@/tenant/design-presets-gallery";
 import { TenantDomainsPanel }       from "@/components/admin/TenantDomainsPanel";
 import { StatamicDeployPanel }      from "@/components/admin/StatamicDeployPanel";
 import { TenantCmsDeployCard }      from "@/components/admin/TenantCmsDeployCard";
@@ -130,8 +132,12 @@ export default async function TenantSetupPage({
   }
   // Step 2 is done when the CMS can take pages, not when it merely has an
   // address: right after a redeploy it answers Ploi's 503 page for a while.
-  const cmsWrite: CmsWriteState | null =
-    showDeployPanel && tenant.cms?.statamicBaseUrl ? await probeCmsWrite(tenant.cms.statamicBaseUrl) : null;
+  const [cmsWrite, houseStyle]: [CmsWriteState | null, Awaited<ReturnType<typeof getHouseStyleSummary>> | null] = await Promise.all([
+    showDeployPanel && tenant.cms?.statamicBaseUrl ? probeCmsWrite(tenant.cms.statamicBaseUrl) : Promise.resolve(null),
+    // What the house style is now (preset, logos, favicon) for the route's panel.
+    showDeployPanel ? getHouseStyleSummary(tenant).catch(() => null) : Promise.resolve(null),
+  ]);
+  const activePreset = findActiveDesignPreset(tenant.design);
 
   // Step 4 is done when the chosen pages are really in the CMS, not merely when
   // Initialize site has run: it ran on frissel while the CMS refused every write.
@@ -206,7 +212,7 @@ export default async function TenantSetupPage({
               House style: a preset, a token file or a website, plus logo and favicon
             </summary>
             <div className="border-t border-neutral-100 p-3">
-              <HouseStylePanel tenantId={tenantId} />
+              <HouseStylePanel tenantId={tenantId} summary={houseStyle} />
             </div>
           </details>
           <QuickSiteInit tenantId={tenantId} cmsReady={cmsWrite === "ready"} />
@@ -251,9 +257,9 @@ export default async function TenantSetupPage({
         />
       </div>
 
-      {/* 2 — Theme & design (lives in the Design section) */}
+      {/* 2 — Theme & design (lives in the Design section); names the preset in use */}
       <Link
-        href={`/admin/tenants/${tenantId}/design`}
+        href={activePreset ? designPresetHref(tenantId, activePreset.id) : `/admin/tenants/${tenantId}/design`}
         data-tour="setup-design"
         className="mb-8 flex items-center justify-between gap-4 rounded-xl border border-neutral-200 bg-white px-5 py-4 transition-colors hover:border-indigo-300 hover:bg-indigo-50/40"
       >
@@ -264,8 +270,15 @@ export default async function TenantSetupPage({
               ? "How the adaptive blocks look on the customer's site: take over the site's own style (the Inherit host style look under Theme) or set colours and fonts."
               : "Choose a preset or build your own look in the Design section (presets, builder, typography, and tokens)."}
           </p>
+          <p className="mt-1.5 flex items-center gap-2 text-xs text-neutral-700" data-testid="setup-design-preset">
+            {activePreset ? (
+              <>Preset: <PresetSwatch colours={[activePreset.swatch.primary, activePreset.swatch.accent, activePreset.swatch.background, activePreset.swatch.foreground]} /><span className="font-medium">{activePreset.name}</span></>
+            ) : (
+              <>Own look, not from a preset</>
+            )}
+          </p>
         </div>
-        <span className="shrink-0 text-sm font-medium text-indigo-600">Open Design →</span>
+        <span className="shrink-0 text-sm font-medium text-indigo-600">{activePreset ? "Open preset →" : "Open Design →"}</span>
       </Link>
 
       {/* The rest builds, hosts or deploys a site: not for a customer's own site. */}
