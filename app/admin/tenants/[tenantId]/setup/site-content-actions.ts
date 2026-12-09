@@ -10,7 +10,7 @@ import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 import { rethrowNextInternal } from "@/lib/server-action-guard";
 import { getTenantById } from "@/tenant/server";
 import { commitFilesToRepo, listRepoPaths, withSeedMirror } from "@/lib/site-builder/github-commit";
-import { pathsToRead, planContentWrite, type ContentInputFile } from "@/lib/site-builder/content-upload";
+import { missingTerms, pathsToRead, planContentWrite, type ContentInputFile } from "@/lib/site-builder/content-upload";
 
 const MAX_TOTAL_CHARS = 3_000_000;
 
@@ -21,6 +21,8 @@ export type UploadSiteContentResult =
       entries: { path: string; collection: string }[];
       settings: { path: string; keys: number }[];
       terms: { path: string; taxonomy: string }[];
+      /** Terms the entries use that the site does not have ("location: midden-nederland"). */
+      missingTerms: string[];
       skipped: { name: string; reason: string }[];
       commitUrl: string | null;
     }
@@ -57,11 +59,12 @@ export async function uploadSiteContentAction(tenantId: string, inputs: ContentI
 
     const plan = planContentWrite(inputs, current);
     const pages = plan.pages.map((p) => ({ uri: p.uri, created: p.created }));
+    const repoPaths = await listRepoPaths({ token, owner, repo });
+    const missing = missingTerms(plan, repoPaths);
     if (Object.keys(plan.files).length === 0) {
-      return { ok: true, pages, entries: plan.entries, settings: plan.settings, terms: plan.terms, skipped: plan.skipped, commitUrl: null };
+      return { ok: true, pages, entries: plan.entries, settings: plan.settings, terms: plan.terms, missingTerms: missing, skipped: plan.skipped, commitUrl: null };
     }
 
-    const repoPaths = await listRepoPaths({ token, owner, repo });
     const commit = await commitFilesToRepo({
       token, owner, repo,
       files: withSeedMirror(plan.files, repoPaths),
@@ -69,7 +72,7 @@ export async function uploadSiteContentAction(tenantId: string, inputs: ContentI
     });
     if (!commit.ok) return { ok: false, error: commit.error };
     revalidatePath(`/admin/tenants/${tenantId}/setup`);
-    return { ok: true, pages, entries: plan.entries, settings: plan.settings, terms: plan.terms, skipped: plan.skipped, commitUrl: commit.url };
+    return { ok: true, pages, entries: plan.entries, settings: plan.settings, terms: plan.terms, missingTerms: missing, skipped: plan.skipped, commitUrl: commit.url };
   } catch (err) {
     rethrowNextInternal(err);
     return { ok: false, error: err instanceof Error ? err.message : String(err) };

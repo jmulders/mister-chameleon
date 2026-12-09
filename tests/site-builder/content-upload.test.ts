@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse as parseYaml } from "yaml";
-import { planContentWrite, pathsToRead, pageKeyForUri } from "@/lib/site-builder/content-upload";
+import { planContentWrite, pathsToRead, pageKeyForUri, missingTerms } from "@/lib/site-builder/content-upload";
 
 const PAGE = [
   "title: Installatie", "uri: /installatie", "seo_title: Installatie | Frissel",
@@ -87,4 +87,25 @@ test("a term with an unusable folder or file name is skipped", () => {
 test("a vacancy chosen without its folder still goes to vacancies", () => {
   const plan = planContentWrite([{ name: "servicemonteur.yaml", text: "id: servicemonteur\nblueprint: vacancies\ntitle: Servicemonteur\n" }], {});
   assert.deepEqual(plan.entries, [{ path: "content/collections/vacancies/nl/servicemonteur.md", collection: "vacancies" }]);
+});
+
+test("the upload names the terms the entries use that the site lacks", () => {
+  const plan = planContentWrite([
+    { name: "inhoud/collecties/vacancies/servicemonteur.yaml", text: "id: servicemonteur\nblueprint: vacancies\ntitle: Servicemonteur\nlocation:\n  - midden-nederland\nemployment_type: fulltime\neducation_level: hbo\nsalary_min: 3100\n" },
+    { name: "inhoud/taxonomieen/education_level/hbo.yaml", text: "title: hbo\n" },
+  ], {});
+  const repo = new Set([
+    "content/taxonomies/location.yaml", "content/taxonomies/employment_type.yaml", "content/taxonomies/education_level.yaml",
+    "content/taxonomies/employment_type/fulltime.yaml",
+  ]);
+  // fulltime is in the repo, hbo comes with the upload, salary_min is no taxonomy.
+  assert.deepEqual(missingTerms(plan, repo), ["location: midden-nederland"]);
+  assert.deepEqual(missingTerms(plan, null), [], "without a file list nothing is claimed");
+});
+
+test("the action returns the missing terms and the panel shows them", () => {
+  const action = readFileSync(new URL("../../app/admin/tenants/[tenantId]/setup/site-content-actions.ts", import.meta.url), "utf8");
+  assert.match(action, /const missing = missingTerms\(plan, repoPaths\);/);
+  const panel = readFileSync(new URL("../../components/admin/SiteContentPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /result\.missingTerms\.length > 0/);
 });

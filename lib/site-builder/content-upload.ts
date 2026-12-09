@@ -180,3 +180,33 @@ export function planContentWrite(
   }
   return plan;
 }
+
+/**
+ * Terms the uploaded entries use that the site does not have: neither in the
+ * repo nor in this upload. A missing term shows as its slug on the site
+ * ("midden-nederland" for "Midden-Nederland"), and only someone looking at the
+ * page notices, so the upload says which ones. A field counts when a taxonomy
+ * with its name exists (content/taxonomies/<field>.yaml). Terms are not made
+ * up: the platform cannot know a term's real spelling from its slug.
+ */
+export function missingTerms(plan: ContentPlan, repoPaths: ReadonlySet<string> | null): string[] {
+  if (!repoPaths) return [];
+  const taxonomies = new Set<string>();
+  for (const p of repoPaths) {
+    const m = p.match(/^content\/taxonomies\/([^/]+)\.yaml$/);
+    if (m) taxonomies.add(m[1]!);
+  }
+  const missing = new Set<string>();
+  for (const { path } of plan.entries) {
+    const fm = frontMatterOf(plan.files[path] ?? "") ?? {};
+    for (const [field, value] of Object.entries(fm)) {
+      if (!taxonomies.has(field)) continue;
+      for (const term of Array.isArray(value) ? value : [value]) {
+        if (typeof term !== "string" || !term) continue;
+        const termPath = `content/taxonomies/${field}/${term}.yaml`;
+        if (!repoPaths.has(termPath) && !(termPath in plan.files)) missing.add(`${field}: ${term}`);
+      }
+    }
+  }
+  return [...missing].sort();
+}

@@ -66,6 +66,12 @@ export function SiteContentPanel({ tenantId }: { tenantId: string }) {
             {result.settings.length} settings files. {result.commitUrl ? <a href={result.commitUrl} target="_blank" rel="noreferrer" className="underline">Commit</a> : null}
             {" "}Shows after the CMS deploys (Ploi), then Refresh CMS cache.
           </p>
+          {result.missingTerms.length > 0 && (
+            <p className="text-amber-700" data-testid="site-content-missing-terms">
+              The entries use terms the site does not have, so they show as their slug: {result.missingTerms.join(", ")}.
+              Add each as taxonomieen/&lt;taxonomy&gt;/&lt;term&gt;.yaml with a title, or create it in Statamic under Taxonomies.
+            </p>
+          )}
           {result.pages.some((p) => p.created) && (
             <p className="text-amber-700">Not in the sitemap, so created without a menu place: {result.pages.filter((p) => p.created).map((p) => p.uri).join(", ")}</p>
           )}
