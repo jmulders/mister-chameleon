@@ -20,6 +20,7 @@
  *   { ok: false, error: string }        on validation / auth error
  */
 
+import { checkStorageQuota } from "@/lib/assets/storage-quota";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient }               from "@supabase/supabase-js";
 import {
@@ -97,6 +98,11 @@ export async function POST(req: NextRequest) {
         },
         { status: 415 },
       );
+    }
+
+    const quota = await checkStorageQuota(tenantId, file.size);
+    if (!quota.ok) {
+      return NextResponse.json({ ok: false, error: quota.error }, { status: 413 });
     }
 
     const altText = (formData.get("altText") as string | null)?.trim() || undefined;

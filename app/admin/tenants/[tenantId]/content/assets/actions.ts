@@ -1,5 +1,6 @@
 "use server";
 
+import { checkStorageQuota } from "@/lib/assets/storage-quota";
 import { rethrowNextInternal } from "@/lib/server-action-guard";
 
 /**
@@ -133,6 +134,9 @@ export async function uploadAssetAction(
       };
     }
 
+    const quota = await checkStorageQuota(tenantId, file.size);
+    if (!quota.ok) return { success: false, error: quota.error };
+
     // ── Metadata from form ────────────────────────────────────────────────────
     const title   = (formData.get("title")   as string | null)?.trim() || null;
     const altText = (formData.get("altText") as string | null)?.trim() || undefined;
@@ -232,6 +236,9 @@ export async function createAssetUploadUrlAction(input: {
         error:   `File too large (${(fileSize / 1024 / 1024).toFixed(1)} MB). Maximum is 200 MB.`,
       };
     }
+
+    const quota = await checkStorageQuota(tenantId, fileSize);
+    if (!quota.ok) return { success: false, error: quota.error };
 
     // Direct upload is implemented for Supabase Storage only.
     const adapter = await getActiveStorageAdapterForTenant(tenantId);

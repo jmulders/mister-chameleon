@@ -3177,6 +3177,8 @@ export interface TenantStorageSettings {
    * null or absent = use platform default.
    */
   activeProvider?: "cloudflare_r2" | "supabase_storage" | "sanity_assets" | null;
+  /** Own storage quota in bytes, instead of the package's maxStorageBytes. */
+  quotaBytes?: number;
 }
 
 // ── Snippet settings ───────────────────────────────────────────────────────────
