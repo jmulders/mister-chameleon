@@ -315,6 +315,30 @@ export function getDesignPreset(id: string): DesignPresetCard | undefined {
   return DESIGN_PRESET_GALLERY.find((p) => p.id === id);
 }
 
+/**
+ * The gallery preset a tenant's look came from, or null for an own look.
+ * Applying a preset does not store its id, so this matches the stored primary
+ * colour against the preset swatches (the same test the Presets tab uses to
+ * mark a card "Active").
+ */
+export function findActiveDesignPreset(
+  design: { readonly tokenOverrides?: TenantTokenOverrides | null } | null | undefined,
+): DesignPresetCard | null {
+  const primary = design?.tokenOverrides?.color?.primary?.toLowerCase();
+  if (!primary) return null;
+  return DESIGN_PRESET_GALLERY.find((p) => p.swatch.primary.toLowerCase() === primary) ?? null;
+}
+
+/** The element id of a preset card on the Presets tab (link target). */
+export function presetCardId(presetId: string): string {
+  return `preset-${presetId}`;
+}
+
+/** Link to a preset's card on the Design page, so the operator lands on it. */
+export function designPresetHref(tenantId: string, presetId: string): string {
+  return `/admin/tenants/${tenantId}/design?tab=theme#${presetCardId(presetId)}`;
+}
+
 // ── Curated → gallery bridge ──────────────────────────────────────────────────
 //
 // The contextual theme model has two shapes: curated `themeKey`s (the original

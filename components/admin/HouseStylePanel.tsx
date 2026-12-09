@@ -14,6 +14,7 @@ import {
   type ExtractHouseStyleResult, type UploadBrandAssetsResult,
 } from "@/app/admin/tenants/[tenantId]/setup/house-style-actions";
 import { confirmDialog } from "@/components/admin/DialogHost";
+import type { HouseStyleAsset, HouseStyleSummary } from "@/lib/admin/house-style-summary";
 
 type ApplyResult = Awaited<ReturnType<typeof applyHouseStyleAction>>;
 
@@ -28,7 +29,40 @@ function ApplyMessage({ result }: { result: ApplyResult | null }) {
   );
 }
 
-export function HouseStylePanel({ tenantId }: { tenantId: string }) {
+/** Small row of colour chips for a preset. */
+export function PresetSwatch({ colours }: { colours: readonly string[] }) {
+  return (
+    <span className="inline-flex overflow-hidden rounded border border-neutral-200" aria-hidden="true">
+      {colours.map((c, i) => <span key={i} className="inline-block h-4 w-3" style={{ background: c }} />)}
+    </span>
+  );
+}
+
+/** What is set now for one logo slot: a thumbnail and where it comes from. */
+function CurrentAsset({ label, asset, dark, tenantId }: { label: string; asset: HouseStyleAsset | null; dark?: boolean; tenantId: string }) {
+  return (
+    <div className="flex items-center gap-2 text-xs text-neutral-700" data-testid="house-style-current-asset">
+      <span className="w-48">{label}</span>
+      {asset ? (
+        <>
+          <span className={`inline-flex h-10 min-w-10 items-center justify-center rounded border px-2 ${dark ? "border-neutral-800 bg-neutral-900" : "border-neutral-200 bg-white"}`}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- remote CMS or asset URL, any size */}
+            <img src={asset.url} alt={asset.alt ?? label} className="max-h-7 max-w-32 object-contain" />
+          </span>
+          <span className="text-neutral-500">
+            {asset.source === "design"
+              ? <Link href={`/admin/tenants/${tenantId}/design?tab=layout`} className="text-indigo-600 hover:underline">Design → Layout</Link>
+              : "CMS site settings"}
+          </span>
+        </>
+      ) : (
+        <span className="text-neutral-400">Not set</span>
+      )}
+    </div>
+  );
+}
+
+export function HouseStylePanel({ tenantId, summary }: { tenantId: string; summary?: HouseStyleSummary | null }) {
   const [pending, start] = useTransition();
   const [url, setUrl] = useState("");
   const [extracted, setExtracted] = useState<ExtractHouseStyleResult | null>(null);
@@ -45,10 +79,24 @@ export function HouseStylePanel({ tenantId }: { tenantId: string }) {
       {/* 1. Preset */}
       <section>
         <h4 className="text-xs font-semibold text-neutral-800">A preset</h4>
-        <p className="mt-0.5 text-xs text-neutral-500">
-          Pick a ready look in{" "}
-          <Link href={`/admin/tenants/${tenantId}/design`} className="text-indigo-600 hover:underline">Design → Theme</Link>.
-        </p>
+        {summary?.preset ? (
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-700" data-testid="house-style-preset">
+            Now:
+            <Link href={summary.preset.href} className="inline-flex items-center gap-1.5 rounded-md border border-neutral-200 px-2 py-1 font-medium text-indigo-700 hover:border-indigo-300 hover:bg-indigo-50">
+              <PresetSwatch colours={summary.preset.swatch} />
+              {summary.preset.name}
+            </Link>
+            <span className="text-neutral-500">
+              Another look? Pick one in{" "}
+              <Link href={`/admin/tenants/${tenantId}/design`} className="text-indigo-600 hover:underline">Design → Theme</Link>.
+            </span>
+          </p>
+        ) : (
+          <p className="mt-0.5 text-xs text-neutral-500">
+            {summary ? "Now: an own look, not from a preset. " : ""}Pick a ready look in{" "}
+            <Link href={`/admin/tenants/${tenantId}/design`} className="text-indigo-600 hover:underline">Design → Theme</Link>.
+          </p>
+        )}
       </section>
 
       {/* 2. Token file */}
@@ -126,6 +174,18 @@ export function HouseStylePanel({ tenantId }: { tenantId: string }) {
         <p className="mt-0.5 text-xs text-neutral-500">
           Straight into the CMS site settings. SVG (letters as outlines) or PNG; the favicon square, at least 96 by 96.
         </p>
+        {summary && (
+          <div className="mt-2 space-y-1.5 rounded-lg border border-neutral-100 bg-neutral-50/60 p-2">
+            <p className="text-[11px] font-medium uppercase tracking-wide text-neutral-400">Now on the site</p>
+            <CurrentAsset label="Logo" asset={summary.logo} tenantId={tenantId} />
+            <CurrentAsset label="Logo for dark backgrounds" asset={summary.logoDark} dark tenantId={tenantId} />
+            <CurrentAsset label="Favicon" asset={summary.favicon} tenantId={tenantId} />
+            {(summary.logo?.source === "design" || summary.logoDark?.source === "design") && (
+              <p className="text-[11px] text-neutral-500">A logo set under Design → Layout wins over one uploaded to the CMS here.</p>
+            )}
+          </div>
+        )}
+        {summary && <p className="mt-2 text-[11px] font-medium uppercase tracking-wide text-neutral-400">Replace</p>}
         <form
           className="mt-1.5 space-y-1.5"
           action={(form) => start(async () => setUpload(await uploadBrandAssetsAction(tenantId, form)))}
