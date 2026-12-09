@@ -20,7 +20,7 @@
  *   8. Matched Sequences  — detected behavioral patterns
  */
 
-import { FlaskIcon, SearchIcon, SproutIcon } from "@/components/admin/icons";
+import { FlaskIcon, SproutIcon } from "@/components/admin/icons";
 import React, { useState, useEffect, useTransition } from "react";
 import type {
   JourneySessionSummary,
@@ -348,10 +348,13 @@ function SessionSelector({
   const [mySessionId, setMySessionId] = useState<string | null>(null);
   const [isPending,   startTransition] = useTransition();
 
-  // Read the visitor's own mc_session_id cookie client-side (runs once on mount).
+  // Your own session, for "Load my session". The mc_session_id cookie is
+  // httpOnly, so /api/journey/state reads it server-side and echoes it back.
   React.useEffect(() => {
-    const match = document.cookie.match(/(?:^|;\s*)mc_session_id=([^;]+)/);
-    if (match?.[1]) setMySessionId(match[1]);
+    fetch("/api/journey/state", { credentials: "include" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data: { sessionId?: string } | null) => { if (data?.sessionId) setMySessionId(data.sessionId); })
+      .catch(() => {/* offline */});
   }, []);
 
   // ── Compact mode: inline dropdown to switch sessions ─────────────────────
@@ -375,8 +378,10 @@ function SessionSelector({
   }
 
   const filtered = sessions.filter((s) => {
+    const q = search.trim().toLowerCase();
     const matchesSearch =
-      !search.trim() || s.sessionId.toLowerCase().includes(search.toLowerCase());
+      !q || [s.sessionId, s.entryPage, s.source, s.device, s.location, s.company, s.referrer, s.campaign]
+        .some((v) => v?.toLowerCase().includes(q));
     const matchesStage =
       stageFilter === "all" || s.funnelStage === stageFilter;
     return matchesSearch && matchesStage;
@@ -434,7 +439,7 @@ function SessionSelector({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Paste a session ID, or filter the list below…"
+            placeholder="Paste a session ID, or filter by page, source, device, location or company…"
             className="flex-1 border border-neutral-200 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500"
           />
           <button
@@ -497,61 +502,75 @@ function SessionSelector({
             )}
           </div>
         ) : (
-          <div data-tour="journey-sessions" className="space-y-2 max-h-80 overflow-y-auto pr-1">
+          <div data-tour="journey-sessions" className="space-y-2">
             <p className="text-xs text-neutral-400 font-medium uppercase tracking-wide">
               {filtered.length} session{filtered.length !== 1 ? "s" : ""}
               {stageFilter !== "all" ? ` · ${STAGE_LABELS[stageFilter as JourneyFunnelStage]}` : ""}
             </p>
-            {filtered.map((s) => {
-              const srcColor = SOURCE_COLOR[s.source ?? "unknown"] ?? SOURCE_COLOR["unknown"];
-              const srcIcon  = SOURCE_ICON[s.source ?? "unknown"]  ?? "?";
-              const devIcon  = DEVICE_ICON[s.device ?? ""]         ?? "";
-              return (
-                <button
-                  key={s.sessionId}
-                  onClick={() => onSelect(s.sessionId)}
-                  className={[
-                    "w-full text-left border rounded-lg px-4 py-3 transition-all hover:border-indigo-300 hover:bg-indigo-50",
-                    selectedId === s.sessionId
-                      ? "border-indigo-400 bg-indigo-50 ring-1 ring-indigo-300"
-                      : "border-neutral-200 bg-white",
-                  ].join(" ")}
-                >
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2 mb-1">
-                        {/* Source badge */}
-                        <span className={`inline-flex items-center text-[10px] font-bold px-1.5 py-0.5 rounded border leading-none ${srcColor}`}>
-                          {srcIcon}
-                        </span>
-                        {/* Device icon */}
-                        {devIcon && (
-                          <span className="text-xs leading-none" title={s.device ?? ""}>{devIcon}</span>
-                        )}
-                        <span className="font-mono text-xs text-neutral-500 truncate">{s.sessionId}</span>
-                      </div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${STAGE_RING[s.funnelStage as JourneyFunnelStage] ?? "bg-neutral-100 text-neutral-500"} ring-1`}>
-                          {STAGE_LABELS[s.funnelStage as JourneyFunnelStage] ?? s.funnelStage}
-                        </span>
-                        <span className={`text-xs px-2 py-0.5 rounded-full border ${BAND_COLOR[s.confidenceBand as ConfidenceBand]}`}>
-                          {BAND_LABEL[s.confidenceBand as ConfidenceBand]}
-                        </span>
-                        {s.frictionScore >= 40 && (
-                          <span className="text-xs px-2 py-0.5 rounded-full bg-red-50 text-red-600 border border-red-200">
-                            ⚠ friction
+            <div className="max-h-[32rem] overflow-auto rounded-lg border border-neutral-200">
+              <table className="w-full text-left text-xs" data-testid="journey-session-table">
+                <thead className="sticky top-0 z-10 bg-neutral-50 text-[11px] uppercase tracking-wide text-neutral-500">
+                  <tr>
+                    <th className="px-3 py-2 font-medium">Date &amp; time</th>
+                    <th className="px-3 py-2 font-medium">Entry page</th>
+                    <th className="px-3 py-2 font-medium">Source</th>
+                    <th className="px-3 py-2 font-medium">Device</th>
+                    <th className="px-3 py-2 font-medium">Location / company</th>
+                    <th className="px-3 py-2 text-right font-medium">Pages</th>
+                    <th className="px-3 py-2 font-medium">Stage</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100 bg-white">
+                  {filtered.map((s) => {
+                    const srcColor = SOURCE_COLOR[s.source ?? "unknown"] ?? SOURCE_COLOR["unknown"];
+                    const srcIcon  = SOURCE_ICON[s.source ?? "unknown"]  ?? "?";
+                    const devIcon  = DEVICE_ICON[s.device ?? ""]         ?? "";
+                    const where    = [s.location, s.company].filter(Boolean).join(" · ");
+                    return (
+                      <tr
+                        key={s.sessionId}
+                        onClick={() => onSelect(s.sessionId)}
+                        onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(s.sessionId); } }}
+                        tabIndex={0}
+                        title={`Session ${s.sessionId}`}
+                        className={[
+                          "cursor-pointer align-top transition-colors hover:bg-indigo-50 focus:bg-indigo-50 focus:outline-none",
+                          selectedId === s.sessionId ? "bg-indigo-50" : "",
+                        ].join(" ")}
+                      >
+                        <td className="whitespace-nowrap px-3 py-2.5">
+                          <div className="font-medium text-neutral-800">{fmtTime(s.lastSeenAt)}</div>
+                          <div className="text-[11px] text-neutral-400">{fmtRelative(s.lastSeenAt)}</div>
+                        </td>
+                        <td className="max-w-[16rem] px-3 py-2.5">
+                          <div className="truncate font-mono text-neutral-700">{s.entryPage ?? "·"}</div>
+                          {s.campaign && <div className="truncate text-[11px] text-neutral-400">{s.campaign}</div>}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5">
+                          <span className={`inline-flex items-center rounded border px-1.5 py-0.5 text-[10px] font-bold leading-none ${srcColor}`}>{srcIcon}</span>
+                          <span className="ml-1.5 text-neutral-600">{s.source ?? "·"}</span>
+                          {s.referrer && <div className="max-w-[12rem] truncate text-[11px] text-neutral-400">{s.referrer}</div>}
+                        </td>
+                        <td className="whitespace-nowrap px-3 py-2.5 text-neutral-600">
+                          {devIcon && <span className="mr-1">{devIcon}</span>}{s.device ?? "·"}
+                        </td>
+                        <td className="max-w-[14rem] px-3 py-2.5">
+                          <div className="truncate text-neutral-700">{where || <span className="text-neutral-300">·</span>}</div>
+                        </td>
+                        <td className="px-3 py-2.5 text-right tabular-nums text-neutral-700">{s.pageViewCount}</td>
+                        <td className="whitespace-nowrap px-3 py-2.5">
+                          <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ring-1 ${STAGE_RING[s.funnelStage as JourneyFunnelStage] ?? "bg-neutral-100 text-neutral-500"}`}>
+                            {STAGE_LABELS[s.funnelStage as JourneyFunnelStage] ?? s.funnelStage}
                           </span>
-                        )}
-                      </div>
-                    </div>
-                    <div className="text-right shrink-0">
-                      <div className="text-xs text-neutral-400">{fmtRelative(s.lastSeenAt)}</div>
-                      <div className="text-xs text-neutral-400 mt-0.5">{s.pageViewCount} pages</div>
-                    </div>
-                  </div>
-                </button>
-              );
-            })}
+                          {s.frictionScore >= 40 && <span className="ml-1 text-[11px] text-red-600" title="Friction">⚠</span>}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+            <p className="text-[11px] text-neutral-400">Location and company are known for visitors who gave consent and were recognised. Click a row to open its journey.</p>
           </div>
         )}
       </div>
@@ -1920,6 +1939,10 @@ function NoDataState({ sessionId }: { sessionId: string }) {
 // ── Live poll interval ────────────────────────────────────────────────────────
 
 const LIVE_POLL_MS = 3000;
+/** The session list refreshes this often while no session is open. */
+const LIST_POLL_MS = 15000;
+/** A session seen this recently opens with the live monitor running. */
+const LIVE_RECENT_MS = 30 * 60 * 1000;
 
 // ── Delta tracker ─────────────────────────────────────────────────────────────
 // Records which numeric journey fields changed in the last poll so we can
@@ -2036,25 +2059,26 @@ export function JourneyInsightClient({ tenantId, initialSessions }: Props) {
   // ── Preselect session on mount ───────────────────────────────────────────
   // Priority 1: a ?session=<id> query param (deep-link from the Leads page or a
   //             pasted link) — load that exact session, no live polling.
-  // Priority 2: the visitor's own session — /api/journey/state reads the
-  //             httpOnly mc_session_id cookie server-side and echoes it back.
+  // Otherwise the page opens on the session list (owner, 9 Dec 2026): it used
+  // to jump into the admin's own session, so the list was never seen. Your own
+  // session stays one click away ("Load my session").
   React.useEffect(() => {
     const fromUrl =
       typeof window !== "undefined"
         ? new URLSearchParams(window.location.search).get("session")?.trim()
         : null;
-    if (fromUrl) {
-      handleSelectSession(fromUrl, false);
-      return;
-    }
-    fetch("/api/journey/state", { credentials: "include" })
-      .then((r) => r.ok ? r.json() : null)
-      .then((data: { sessionId?: string } | null) => {
-        if (data?.sessionId) handleSelectSession(data.sessionId, true);
-      })
-      .catch(() => {/* offline */});
+    if (fromUrl) handleSelectSession(fromUrl, false);
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // ── Keep the session list fresh while it is on screen ────────────────────
+  React.useEffect(() => {
+    if (selectedId) return;
+    const t = setInterval(() => {
+      void fetchRecentJourneySessionsAction(tenantId, 50).then((rows) => { if (rows.length) setSessions(rows); }).catch(() => {});
+    }, LIST_POLL_MS);
+    return () => clearInterval(t);
+  }, [selectedId, tenantId]);
 
   // ── Silent refresh (poll tick) ────────────────────────────────────────────
   async function silentRefresh() {
@@ -2130,7 +2154,12 @@ export function JourneyInsightClient({ tenantId, initialSessions }: Props) {
           tenantId={tenantId}
           sessions={sessions}
           selectedId={selectedId}
-          onSelect={(id) => handleSelectSession(id, false)}
+          onSelect={(id) => {
+            // A session that is (or was just) active opens with the live monitor on.
+            const seen = sessions.find((x) => x.sessionId === id)?.lastSeenAt;
+            const recent = seen ? Date.now() - new Date(seen).getTime() < LIVE_RECENT_MS : false;
+            handleSelectSession(id, recent);
+          }}
         />
       ) : (
         <div className="flex items-center gap-3">
@@ -2225,20 +2254,6 @@ export function JourneyInsightClient({ tenantId, initialSessions }: Props) {
         </div>
       )}
 
-      {/* Initial prompt */}
-      {!isPending && !selectedId && (
-        <div className="border border-dashed border-neutral-200 rounded-xl p-10 text-center">
-          <SearchIcon className="mx-auto mb-3 size-8 text-neutral-400" />
-          <div className="font-semibold text-neutral-700 mb-2">
-            Select a session to begin
-          </div>
-          <p className="text-sm text-neutral-400 max-w-md mx-auto">
-            Pick a visitor session from the list above to see a full behavioral breakdown:
-            journey stage, confidence, friction, why they're seeing the experience they are,
-            and what they'd need to unlock stronger personalization.
-          </p>
-        </div>
-      )}
     </div>
   );
 }

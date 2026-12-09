@@ -53,6 +53,16 @@ export interface JourneySessionSummary {
   source:          string | null;
   /** Device class from the originating sessions row: "mobile" | "desktop" */
   device:          string | null;
+  /** First page of the session (sessions.pathname), to recognise a visit. */
+  entryPage:       string | null;
+  /** Referring host, e.g. "www.google.com", or null for a direct visit. */
+  referrer:        string | null;
+  /** UTM campaign of the session, when tagged. */
+  campaign:        string | null;
+  /** Region and/or country from the visitor profile (consented visitors only). */
+  location:        string | null;
+  /** Company from the visitor profile (IP enrichment), when known. */
+  company:         string | null;
 }
 
 export interface SessionJourneyPayload {
@@ -87,6 +97,7 @@ export async function fetchRecentJourneySessionsAction(
 
     type Row = {
       session_id:        string;
+      visitor_id?:       string | null;
       funnel_stage:      string;
       intent_score:      number;
       friction_score?:   number | null;
@@ -101,6 +112,7 @@ export async function fetchRecentJourneySessionsAction(
       .from("visitor_behavior_state")
       .select([
         "session_id",
+        "visitor_id",
         "funnel_stage",
         "intent_score",
         "friction_score",
@@ -127,18 +139,38 @@ export async function fetchRecentJourneySessionsAction(
     // the session UUIDs we already have.  Ignore failures (sessions may not
     // exist for older behavior rows written before the sessions table).
     const sessionIds = res.data.map((r) => r.session_id);
-    type SessionRow = { id: string; source: string; device: string };
+    type SessionRow = {
+      id: string; source: string; device: string;
+      pathname?: string | null; referrer?: string | null; utm_campaign?: string | null;
+    };
     const sessionMeta: Map<string, SessionRow> = new Map();
     try {
       const metaRes = (await db
         .from("sessions")
-        .select("id, source, device")
+        .select("id, source, device, pathname, referrer, utm_campaign")
         .in("id", sessionIds)) as { data: SessionRow[] | null; error: unknown };
       if (metaRes.data) {
         for (const s of metaRes.data) sessionMeta.set(s.id, s);
       }
     } catch {
       // Non-fatal: older rows may have no sessions entry
+    }
+
+    // ── Visitor profile: location and company (consented visitors only) ───────
+    type ProfileRow = { visitor_key: string; geo_region: string | null; geo_country: string | null; company_name: string | null };
+    const profiles: Map<string, ProfileRow> = new Map();
+    const visitorIds = [...new Set(res.data.map((r) => r.visitor_id).filter((v): v is string => Boolean(v)))];
+    if (visitorIds.length > 0) {
+      try {
+        const profRes = (await db
+          .from("visitor_profiles")
+          .select("visitor_key, geo_region, geo_country, company_name")
+          .eq("tenant_id", tenantId)
+          .in("visitor_key", visitorIds)) as { data: ProfileRow[] | null; error: unknown };
+        for (const p of profRes.data ?? []) profiles.set(p.visitor_key, p);
+      } catch {
+        // Non-fatal: the list works without location.
+      }
     }
 
     return res.data.map((row): JourneySessionSummary => {
@@ -152,6 +184,8 @@ export async function fetchRecentJourneySessionsAction(
         fc >= 0.35 ? "medium" : "low";
 
       const meta = sessionMeta.get(row.session_id);
+      const prof = row.visitor_id ? profiles.get(row.visitor_id) : undefined;
+      const location = [prof?.geo_region, prof?.geo_country].filter(Boolean).join(", ") || null;
 
       return {
         sessionId:        row.session_id,
@@ -165,6 +199,11 @@ export async function fetchRecentJourneySessionsAction(
         matchedSequences: row.matched_sequences ?? [],
         source:           meta?.source ?? null,
         device:           meta?.device ?? null,
+        entryPage:        meta?.pathname ?? null,
+        referrer:         referrerHost(meta?.referrer),
+        campaign:         meta?.utm_campaign ?? null,
+        location,
+        company:          prof?.company_name ?? null,
       };
     });
   } catch (err) {
@@ -178,6 +217,13 @@ export async function fetchRecentJourneySessionsAction(
 }
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+/** "https://www.google.com/search?q=x" → "www.google.com"; empty → null. */
+function referrerHost(ref: string | null | undefined): string | null {
+  const r = ref?.trim();
+  if (!r) return null;
+  try { return new URL(r).host || null; } catch { return r.slice(0, 60); }
+}
 
 /**
  * Fetches ALL journey events for a session (no row limit).

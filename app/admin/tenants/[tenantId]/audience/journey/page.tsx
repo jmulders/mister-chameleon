@@ -26,7 +26,7 @@ export default async function JourneyInsightPage({
   const tenant = await getTenantById(tenantId);
   if (!tenant) return notFound();
 
-  const initialSessions = await fetchRecentJourneySessionsAction(tenantId, 20);
+  const initialSessions = await fetchRecentJourneySessionsAction(tenantId, 50);
 
   return (
     <div className="p-4 sm:p-8 space-y-6">

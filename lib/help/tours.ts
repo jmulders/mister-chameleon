@@ -852,17 +852,17 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "journey", version: 1, section: "journey", title: "Rondleiding door Journey",
+    id: "journey", version: 2, section: "journey", title: "Rondleiding door Journey",
     steps: [
       {
         target: "journey-lookup",
         title: "Een sessie opzoeken",
-        body: "Plak een sessiecode en klik Look up. Typ je maar een deel van de code, dan filtert de lijst eronder mee.",
+        body: "Plak een sessiecode en klik Look up. Of typ een deel van een pagina, bron, apparaat, plaats of bedrijf, dan filtert de lijst eronder mee.",
       },
       {
         target: "journey-sessions",
         title: "Recente sessies",
-        body: "Klik op een sessie om het bezoek te bekijken, of filter eerst op fase met de knoppen erboven. Je ziet alleen bezoekers die je cookiemelding hebben geaccepteerd.",
+        body: "De lijst toont per sessie de datum en tijd, de eerste pagina, de bron, het apparaat en, als die bekend is, de locatie of het bedrijf. Klik op een rij om het bezoek te bekijken. Een sessie van het afgelopen halfuur opent met de live monitor aan. Je ziet alleen bezoekers die je cookiemelding hebben geaccepteerd.",
       },
       {
         target: "journey-live",

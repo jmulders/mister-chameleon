@@ -571,7 +571,8 @@ Met Journey kijk je mee met één bezoek. Je ziet in welke fase de bezoeker zit,
 
 **Wat kun je hier doen**
 
-- Een recente sessie kiezen uit de lijst, filteren op fase of een sessiecode plakken en "Look up" klikken. Met "Load my session" bekijk je je eigen bezoek.
+- Een sessie kiezen uit de lijst. Per sessie zie je de datum en tijd, de eerste pagina, de bron, het apparaat en, als die bekend is, de locatie of het bedrijf. De lijst werkt zichzelf elke 15 seconden bij. Filter op fase, typ een deel van een pagina, bron, plaats of bedrijf, of plak een sessiecode en klik "Look up". Met "Load my session" bekijk je je eigen bezoek.
+- Een sessie van het afgelopen halfuur opent met de live monitor aan.
 - Wisselen naar een andere sessie met de keuzelijst "Switch session…" of terug naar de lijst met "Change session".
 - De gegevens bijwerken met "Refresh". Met "Pause" en "Resume" stop of start je het automatisch bijwerken.
 - Bekijken wat de bezoeker deed onder "Recent Journey Events".
