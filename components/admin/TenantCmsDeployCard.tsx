@@ -8,6 +8,10 @@
  * stored per tenant (tenant_settings.deploy.cmsDeployHookUrl) and never sent
  * back to the client.
  *
+ * A tenant the platform rolled out on Ploi Cloud needs no webhook: the rollout
+ * keeps the Ploi application id and the deploy goes through the Ploi Cloud API
+ * (viaPloiApi). A webhook, when set, still wins.
+ *
  * Only rendered for Statamic tenants (Sanity/Storyblok are hosted SaaS — there
  * is no instance to redeploy).
  */
@@ -21,9 +25,12 @@ import {
 export function TenantCmsDeployCard({
   tenantId,
   configured,
+  viaPloiApi = false,
 }: {
   tenantId: string;
   configured: boolean;
+  /** The rollout stored the Ploi application id, so deploys work without a webhook. */
+  viaPloiApi?: boolean;
 }) {
   const [isPending, startTransition] = useTransition();
   const [hasHook, setHasHook] = useState(configured);
@@ -50,7 +57,8 @@ export function TenantCmsDeployCard({
       <p className="mt-1 text-xs text-neutral-500">
         Redeploys this tenant&apos;s Statamic instance: <code className="font-mono">git pull</code> +{" "}
         <code className="font-mono">composer install</code> +{" "}
-        <code className="font-mono">php please mc:sync</code> + cache clear, via its Ploi deploy webhook.
+        <code className="font-mono">php please mc:sync</code> + cache clear,{" "}
+        {viaPloiApi && !hasHook ? "through the Ploi Cloud API (no webhook needed)." : "via its Ploi deploy webhook."}
       </p>
 
       <form action={save} className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center">
@@ -73,12 +81,12 @@ export function TenantCmsDeployCard({
         <button
           type="button"
           onClick={deploy}
-          disabled={isPending || !hasHook}
+          disabled={isPending || !(hasHook || viaPloiApi)}
           className="rounded-md bg-neutral-800 px-3 py-1.5 text-xs font-semibold text-white hover:bg-neutral-700 disabled:opacity-50"
         >
           {isPending ? "Working…" : "Deploy CMS now"}
         </button>
-        {!hasHook && (
+        {!hasHook && !viaPloiApi && (
           <span className="text-xs text-amber-700">Add this tenant&apos;s Ploi deploy webhook URL first.</span>
         )}
       </div>
@@ -96,7 +104,9 @@ export function TenantCmsDeployCard({
       )}
 
       <p className="mt-3 text-[11px] text-neutral-400">
-        Find it in Ploi → Application → Settings → Deploy Webhook (per instance).
+        {viaPloiApi
+          ? "Optional: a webhook from Ploi → Application → Settings → Deploy Webhook replaces the API deploy."
+          : "Find it in Ploi → Application → Settings → Deploy Webhook (per instance)."}
       </p>
     </section>
   );

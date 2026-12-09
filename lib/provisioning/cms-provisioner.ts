@@ -568,6 +568,8 @@ export interface ApplyInfraResult {
   message:      string;
   changes?:     string[];
   deploymentId?: number;
+  /** The application the YAML created or updated (documented in the apply response). */
+  applicationId?: number;
   raw?:         unknown;
 }
 
@@ -611,6 +613,7 @@ export async function applyPloiInfrastructure(opts: {
     changes?: string[];
     errors?: string[];
     deployment_id?: number;
+    application_id?: number;
     message?: string;
   };
 
@@ -624,8 +627,32 @@ export async function applyPloiInfrastructure(opts: {
     message:      dryRun ? "Dry run OK — no changes applied." : "Infrastructure applied.",
     changes:      body.changes ?? [],
     deploymentId: body.deployment_id,
+    ...(typeof body.application_id === "number" ? { applicationId: body.application_id } : {}),
     raw:          body,
   };
+}
+
+/**
+ * Deploy an existing Ploi Cloud application: POST /applications/{id}/deploy,
+ * as Ploi Cloud documents it ("trigger a deployment using the deploy endpoint").
+ * The rollout stores the id from the apply response, so no webhook is needed.
+ */
+export async function deployPloiApplication(opts: { token: string; applicationId: number }): Promise<ProvisionResult> {
+  if (!opts.token) return { ok: false, message: "Ploi Cloud API token is not configured." };
+  try {
+    const res = await fetch(`${PLOI_API}/applications/${encodeURIComponent(String(opts.applicationId))}/deploy`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${opts.token}`, Accept: "application/json", "User-Agent": "mister-chameleon-provisioner" },
+      cache: "no-store",
+    });
+    if (!res.ok) {
+      const body = await res.json().catch(() => ({})) as { message?: string };
+      return { ok: false, message: body.message ?? `Ploi Cloud returned HTTP ${res.status}.` };
+    }
+    return { ok: true, message: "Deployment started on Ploi Cloud." };
+  } catch (err) {
+    return { ok: false, message: `Network error reaching Ploi Cloud: ${err instanceof Error ? err.message : String(err)}` };
+  }
 }
 
 // ── sites.yaml: point the primary site at the tenant's own domain ────────────────
@@ -853,6 +880,44 @@ function readPloiHost(app: Record<string, unknown>): string | undefined {
   return undefined;
 }
 
+/** The application called `appName` in the Ploi Cloud listing, or why not. */
+async function findPloiApplication(token: string, appName: string): Promise<{ app?: Record<string, unknown>; message: string }> {
+  let body: unknown;
+  try {
+    const res = await fetch(`${PLOI_API}/applications`, {
+      headers: { Authorization: `Bearer ${token}`, Accept: "application/json", "User-Agent": "mister-chameleon-provisioner" },
+      cache: "no-store",
+    });
+    if (!res.ok) return { message: `Ploi returned HTTP ${res.status} listing applications.` };
+    body = await res.json();
+  } catch (err) {
+    return { message: `Network error reaching Ploi: ${err instanceof Error ? err.message : String(err)}` };
+  }
+  // Ploi wraps collections in { data: [...] }; tolerate a bare array too.
+  const list = Array.isArray(body)
+    ? body
+    : (body && typeof body === "object" && Array.isArray((body as { data?: unknown }).data)
+        ? (body as { data: unknown[] }).data
+        : []);
+  const app = list.find((a): a is Record<string, unknown> =>
+    Boolean(a) && typeof a === "object" && (a as Record<string, unknown>)["name"] === appName);
+  return app ? { app, message: "found" } : { message: `Application '${appName}' not found in the Ploi listing yet.` };
+}
+
+/**
+ * The Ploi Cloud id of the application called `appName`, for a tenant rolled
+ * out before the rollout kept the id (frissel-test, 9 Dec 2026).
+ */
+export async function findPloiApplicationId(opts: { token: string; appName: string }): Promise<{ ok: boolean; message: string; applicationId?: number }> {
+  if (!opts.token) return { ok: false, message: "Ploi Cloud API token is not configured." };
+  const found = await findPloiApplication(opts.token, opts.appName);
+  if (!found.app) return { ok: false, message: found.message };
+  const id = found.app["id"];
+  return typeof id === "number"
+    ? { ok: true, message: "found", applicationId: id }
+    : { ok: false, message: `Ploi listed '${opts.appName}' without a numeric id.` };
+}
+
 /**
  * Ask Ploi which host it gave an application.
  *
@@ -870,31 +935,9 @@ export async function fetchPloiApplicationHost(opts: {
   if (!token)   return { ok: false, message: "Ploi Cloud API token is not configured." };
   if (!appName) return { ok: false, message: "appName is required." };
 
-  const headers = {
-    Authorization: `Bearer ${token}`,
-    Accept:        "application/json",
-    "User-Agent":  "mister-chameleon-provisioner",
-  };
-
-  let body: unknown;
-  try {
-    const res = await fetch(`${PLOI_API}/applications`, { headers, cache: "no-store" });
-    if (!res.ok) return { ok: false, message: `Ploi returned HTTP ${res.status} listing applications.` };
-    body = await res.json();
-  } catch (err) {
-    return { ok: false, message: `Network error reaching Ploi: ${err instanceof Error ? err.message : String(err)}` };
-  }
-
-  // Ploi wraps collections in { data: [...] }; tolerate a bare array too.
-  const list = Array.isArray(body)
-    ? body
-    : (body && typeof body === "object" && Array.isArray((body as { data?: unknown }).data)
-        ? (body as { data: unknown[] }).data
-        : []);
-
-  const app = list.find((a): a is Record<string, unknown> =>
-    Boolean(a) && typeof a === "object" && (a as Record<string, unknown>)["name"] === appName);
-  if (!app) return { ok: false, message: `Application '${appName}' not found in the Ploi listing yet.` };
+  const found = await findPloiApplication(token, appName);
+  if (!found.app) return { ok: false, message: found.message };
+  const app = found.app;
 
   const host = readPloiHost(app);
   if (!host) return { ok: false, message: `Application '${appName}' has no host assigned yet.` };

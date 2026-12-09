@@ -3196,6 +3196,12 @@ export interface TenantDeploySettings {
    * + `php please mc:sync` + cache clear).
    */
   cmsDeployHookUrl?: string;
+  /**
+   * The Ploi Cloud application id of this tenant's CMS (from the rollout's
+   * infrastructure apply). Lets "Deploy CMS" deploy through the Ploi Cloud API
+   * when no webhook is set (POST /applications/{id}/deploy).
+   */
+  ploiApplicationId?: number;
 }
 
 export interface TenantSnippetSettings {

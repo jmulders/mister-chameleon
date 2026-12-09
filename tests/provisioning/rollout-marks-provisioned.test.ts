@@ -33,6 +33,6 @@ describe("one-click rollout marks the CMS as provisioned", () => {
     const pending = src.indexOf('status: "host-pending"');
     assert.ok(pending > 0);
     const before = src.slice(Math.max(0, pending - 1200), pending);
-    assert.match(before, /if \(cmsProvisionedAt\) await saveTenant\(\{ \.\.\.tenant, cmsProvisionedAt \}\);/);
+    assert.match(before, /if \(cmsProvisionedAt \|\| applied\.applicationId\) await saveTenant\(\{ \.\.\.tenant, \.\.\.\(cmsProvisionedAt \? \{ cmsProvisionedAt \} : \{\}\), \.\.\.deployId \}\);/);
   });
 });

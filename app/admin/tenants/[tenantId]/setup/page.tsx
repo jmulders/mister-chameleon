@@ -356,6 +356,7 @@ export default async function TenantSetupPage({
         <TenantCmsDeployCard
           tenantId={tenantId}
           configured={Boolean(tenant.deploy?.cmsDeployHookUrl)}
+          viaPloiApi={Boolean(tenant.deploy?.ploiApplicationId)}
         />
       )}
 
