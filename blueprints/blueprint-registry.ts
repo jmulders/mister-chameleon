@@ -21,6 +21,7 @@ import { darkAiSaasBlueprint }           from "./definitions/dark-ai-saas";
 import { cleanCorporateSaasBlueprint }   from "./definitions/clean-corporate-saas";
 import { structuredSaasBlueprint }       from "./definitions/structured-saas";
 import { climateInstallerBlueprint }     from "./definitions/climate-installer";
+import { manufacturingPartsBlueprint }   from "./definitions/manufacturing-parts";
 
 // ── Registry ──────────────────────────────────────────────────────────────────
 
@@ -49,6 +50,9 @@ export const ALL_BLUEPRINTS: readonly Blueprint[] = [
 
   // ── Installation / trades ─────────────────────────────────────────────────
   climateInstallerBlueprint,
+
+  // ── Manufacturing ─────────────────────────────────────────────────────────
+  manufacturingPartsBlueprint,
 ] as const;
 
 // ── Lookup helpers ────────────────────────────────────────────────────────────
