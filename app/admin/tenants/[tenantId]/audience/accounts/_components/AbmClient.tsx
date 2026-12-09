@@ -142,7 +142,9 @@ export function AbmClient({
   const [msg, setMsg]       = useState<string | null>(null);
   const [pending, start]    = useTransition();
 
-  // ── Add form (top) ──────────────────────────────────────────────────────────
+  // ── New lead panel: closed, the fields, or a CSV import ─────────────────────
+  // The list comes first, like Segments; "+ New lead" opens this panel.
+  const [adding, setAdding] = useState<null | "form" | "csv">(null);
   const [addForm, setAddForm] = useState<FormState>(EMPTY);
   const addSet: SetField = (k, v) => setAddForm((f) => ({ ...f, [k]: v }));
 
@@ -216,7 +218,8 @@ export function AbmClient({
       if (!res.ok) { setMsg(res.error); return; }
       setLeads((cur) => [res.lead, ...cur.filter((l) => l.id !== res.lead.id)]);
       setAddForm(EMPTY);
-      setMsg("Saved.");
+      setAdding(null);
+      setMsg("Lead added.");
     });
   }
 
@@ -245,47 +248,90 @@ export function AbmClient({
       const fresh = await listAbmLeadsAction(tenantId);
       setLeads(fresh);
       setCsv("");
+      setAdding(null);
       setMsg(`Imported ${res.created} lead(s)${res.errors.length ? ` (${res.errors.length} skipped)` : ""}.`);
     });
   }
 
   return (
     <div className="space-y-8">
-      {/* ── Add ────────────────────────────────────────────────────── */}
-      <section data-tour="accounts-add" className="rounded-lg border border-neutral-200 p-5 space-y-4">
-        <h2 className="text-sm font-semibold text-neutral-900">Add a lead</h2>
-        <LeadFields form={addForm} set={addSet} segments={segments} />
-        <div className="flex items-center gap-3">
-          <button onClick={saveAdd} disabled={pending} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
-            {pending ? "Saving…" : "Add lead"}
-          </button>
-          {msg && <span className="text-xs text-neutral-500">{msg}</span>}
+      {/* ── Header: count, message and "+ New lead" (as on Segments) ─── */}
+      <div className="space-y-4">
+        <div className="flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 text-sm text-neutral-500">
+            <span>{leads.length === 0 ? "No leads yet." : `${leads.length} lead${leads.length === 1 ? "" : "s"}`}</span>
+            {msg && !adding && <span className="text-xs text-emerald-700">{msg}</span>}
+          </div>
+          {!adding && (
+            <button
+              type="button"
+              onClick={() => { setAdding("form"); setMsg(null); }}
+              data-tour="accounts-add"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-brand-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-brand-700"
+            >
+              <span>+</span>
+              New lead
+            </button>
+          )}
         </div>
-      </section>
 
-      {/* ── Import ─────────────────────────────────────────────────── */}
-      <section data-tour="accounts-import" className="rounded-lg border border-neutral-200 p-5 space-y-3">
-        <h2 className="text-sm font-semibold text-neutral-900">Import leads (CSV)</h2>
-        <p className="text-xs text-neutral-500">
-          Paste any CSV with these columns: First name, Last name, Email, Company, Title,
-          Industry, Company size, Profile URL. Columns are auto-detected (comma,
-          semicolon, or tab-separated); a link is generated per row. Email is optional
-          but recommended: it&apos;s the dedup key when syncing contacts to your CRM.
-        </p>
-        <textarea className={`${INPUT} font-mono text-xs`} rows={5} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={"First Name,Last Name,Company,Title\nJohn,Doe,Acme BV,Head of Growth"} />
-        <div className="flex items-end gap-3">
-          <div className="flex-1"><label className={LABEL}>Target page for all imported leads</label><input className={INPUT} value={importTarget} onChange={(e) => setImportTarget(e.target.value)} placeholder="/pricing" /></div>
-          <button onClick={runImport} disabled={pending || !csv.trim()} className="rounded-md border border-neutral-300 bg-white px-4 py-2 text-sm font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">
-            {pending ? "Importing…" : "Import"}
-          </button>
-        </div>
-      </section>
+        {adding && (
+          <section className="space-y-4 rounded-lg border border-neutral-200 bg-neutral-50 p-5" data-testid="abm-new-lead">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-sm font-semibold text-neutral-800">New lead</p>
+              <div role="tablist" aria-label="How to add" className="inline-flex rounded-lg border border-neutral-200 bg-white p-0.5 text-xs">
+                {([["form", "Fill in the fields"], ["csv", "Import leads (CSV)"]] as const).map(([id, label]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    role="tab"
+                    aria-selected={adding === id}
+                    onClick={() => setAdding(id)}
+                    className={`rounded-md px-3 py-1.5 font-medium ${adding === id ? "bg-brand-600 text-white" : "text-neutral-600 hover:text-neutral-900"}`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {adding === "form" ? (
+              <>
+                <LeadFields form={addForm} set={addSet} segments={segments} />
+                <div className="flex items-center gap-3">
+                  <button onClick={saveAdd} disabled={pending} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+                    {pending ? "Saving…" : "Add lead"}
+                  </button>
+                  <button type="button" onClick={() => setAdding(null)} className="text-sm text-neutral-500 hover:text-neutral-900">Cancel</button>
+                  {msg && <span className="text-xs text-red-600">{msg}</span>}
+                </div>
+              </>
+            ) : (
+              <div className="space-y-3">
+                <p className="text-xs text-neutral-500">
+                  Paste any CSV with these columns: First name, Last name, Email, Company, Title,
+                  Industry, Company size, Profile URL. Columns are auto-detected (comma,
+                  semicolon, or tab-separated); a link is generated per row. Email is optional
+                  but recommended: it&apos;s the dedup key when syncing contacts to your CRM.
+                </p>
+                <textarea className={`${INPUT} font-mono text-xs`} rows={5} value={csv} onChange={(e) => setCsv(e.target.value)} placeholder={"First Name,Last Name,Company,Title\nJohn,Doe,Acme BV,Head of Growth"} />
+                <div className="flex items-end gap-3">
+                  <div className="flex-1"><label className={LABEL}>Target page for all imported leads</label><input className={INPUT} value={importTarget} onChange={(e) => setImportTarget(e.target.value)} placeholder="/pricing" /></div>
+                  <button onClick={runImport} disabled={pending || !csv.trim()} className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50">
+                    {pending ? "Importing…" : "Import"}
+                  </button>
+                  <button type="button" onClick={() => setAdding(null)} className="pb-2 text-sm text-neutral-500 hover:text-neutral-900">Cancel</button>
+                </div>
+              </div>
+            )}
+          </section>
+        )}
+      </div>
 
       {/* ── Leads ──────────────────────────────────────────────────── */}
       <section data-tour="accounts-list" className="space-y-2">
-        <h2 className="text-sm font-semibold text-neutral-900">Leads ({leads.length})</h2>
         {leads.length === 0 ? (
-          <p className="text-sm text-neutral-500">No leads yet. Add one above or import a CSV.</p>
+          <p className="text-sm text-neutral-500">Add a lead with + New lead: fill in the fields, or import a CSV.</p>
         ) : (
           <>
           <div className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
