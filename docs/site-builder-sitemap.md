@@ -71,7 +71,11 @@ seo_title, seo_description). Blocks as in the text format, with or without
 | `form`, `formulier` | form | the form: `contact`, `afspraak`, `sollicitatie`, `nieuwsbrief` |
 | `contact` | contact details | |
 | `listing`, `overzicht` | collection listing | the collection: `vacatures`, `cases`, `blog`, `team` |
-| `video` | video | |
+| `video` | video | `contained`, `full-width` |
+| `galerij`, `slider` | photo and video slider | `listing_slider`, `listing_cards`, … |
+| `prijzen`, `pakketten` | pricing tiers | |
+| `related`, `gerelateerd` | related cases or pages | |
+| `zwevend-contact` | floating contact button | |
 | `adaptief`, `adaptive` | an adaptive block on another place than the hero | the place: `features`, `testimonials` (`citaten`), `cta` (`afsluiter`); `blok=<key>` names the block, else `<place>_page_<page>` |
 
 The Statamic set handles (`feature_grid`, `process_steps`, …) work as written.
