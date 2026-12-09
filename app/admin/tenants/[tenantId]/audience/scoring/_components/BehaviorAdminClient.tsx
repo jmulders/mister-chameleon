@@ -29,7 +29,7 @@ import type {
   DecayProfile,
 } from "@/lib/journey/types";
 import type { ScoringRuleInput, SequencePatternInput } from "../actions";
-import { checkScoringRuleDependenciesAction } from "../actions";
+import { checkScoringRuleDependenciesAction, getScoringRulesAction, getSequencePatternsAction } from "../actions";
 import { SEED_SCORING_RULES }     from "@/behavior-scoring/seed";
 // Count of seed sequences — must stay in sync with the inline array in actions.ts
 const SEED_SEQUENCE_COUNT = 3;
@@ -565,6 +565,9 @@ function ScoringRulesTab({
         decayProfile: editing.decayProfile,
       });
       if (res.ok) {
+        // The saved rule must show up in the list without a reload: it only
+        // said "Saved successfully" above "No scoring rules yet" (9 Dec 2026).
+        setRules(await getScoringRulesAction(tenantId));
         setEditing(null);
         setStatus({ msg: "Saved successfully.", isError: false });
       } else {
@@ -723,11 +726,11 @@ function ScoringRulesTab({
       {seedAction && rules.length === 0 && (
         <div className="mb-6 rounded-xl border-2 border-dashed border-indigo-200 bg-indigo-50/40 px-6 py-6">
           <p className="text-sm font-semibold text-indigo-900 mb-1">Start with preset scoring rules</p>
-          <p className="text-xs text-indigo-700 mb-4 max-w-lg">
+          <p className="text-xs text-indigo-700 mb-4">
             Install {SEED_SCORING_RULES.length} production-ready rules covering pricing page views,
             form submissions, CTA clicks, engagement signals, and friction detection.
           </p>
-          <div className="mb-4 grid grid-cols-2 gap-x-6 gap-y-1 max-w-md">
+          <div className="mb-4 grid grid-cols-1 gap-x-10 gap-y-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {SEED_SCORING_RULES.slice(0, 8).map((r) => (
               <div key={r.key} className="flex items-center justify-between text-xs text-indigo-800">
                 <span className="truncate">{r.label}</span>
@@ -737,7 +740,7 @@ function ScoringRulesTab({
               </div>
             ))}
             {SEED_SCORING_RULES.length > 8 && (
-              <p className="text-xs text-indigo-500 col-span-2 mt-1">
+              <p className="text-xs text-indigo-500 col-span-full mt-1">
                 + {SEED_SCORING_RULES.length - 8} more rules…
               </p>
             )}
@@ -1094,6 +1097,7 @@ function SequencePatternsTab({
         score:         editing.score,
       });
       if (res.ok) {
+        setPatterns(await getSequencePatternsAction(tenantId));
         setEditing(null);
         setStatus({ msg: "Saved successfully.", isError: false });
       } else {

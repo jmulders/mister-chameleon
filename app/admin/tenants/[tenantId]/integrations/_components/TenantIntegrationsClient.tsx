@@ -591,6 +591,7 @@ export function TenantIntegrationsClient({
 
   // ── CMS state ──────────────────────────────────────────────────────────────
   const [cmsProvider,        setCmsProvider]        = useState<CMSProviderName>(initialCms.provider);
+  const [cmsOpen,            setCmsOpen]            = useState(false);
   const [cmsProjectId,       setCmsProjectId]       = useState(initialCms.projectId);
   const [cmsDataset,         setCmsDataset]         = useState(initialCms.dataset);
   const [storyblokRegion,    setStoryblokRegion]    = useState(initialCms.storyblokRegion);
@@ -917,8 +918,31 @@ export function TenantIntegrationsClient({
       <SectionCard
         title="CMS"
         tourTarget="integrations-cms"
-        description="Which content management system this tenant uses. Provider-specific non-secret config (project ID, dataset, region) can be overridden here from the platform defaults. Write tokens and access tokens are managed in Platform → Integrations → CMS."
+        description="The content management system this tenant uses. Provider-specific non-secret config (project ID, dataset, region) can be overridden from the platform defaults; write and access tokens are managed in Platform → Integrations → CMS."
       >
+        {/* The CMS is chosen when the tenant is set up (Setup). Here it is a
+            summary; "Change" opens the provider settings (owner, 9 Dec 2026). */}
+        {!cmsOpen ? (
+          <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3" data-testid="integrations-cms-summary">
+            <div className="text-sm text-neutral-700">
+              <span className="font-medium">{CMS_PROVIDERS.find((o) => o.value === cmsProvider)?.label ?? cmsProvider}</span>
+              {cmsProvider === "statamic" && statamicBaseUrl && (
+                <span className="ml-2 font-mono text-xs text-neutral-500">{statamicBaseUrl}</span>
+              )}
+              <span className="ml-2 text-xs text-neutral-500">
+                Chosen in{" "}
+                <a href={`/admin/tenants/${tenantId}/setup`} className="text-brand-600 hover:underline">Setup</a>.
+              </span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setCmsOpen(true)}
+              className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-700 hover:bg-neutral-50"
+            >
+              Change
+            </button>
+          </div>
+        ) : (<>
         {/* Provider selection */}
         <div className="mb-4 grid gap-2 sm:grid-cols-2">
           {CMS_PROVIDERS.map((opt) => (
@@ -1036,6 +1060,7 @@ export function TenantIntegrationsClient({
             />
           </div>
         )}
+        </>)}
       </SectionCard>
 
       {/* ─────────────────────────── CRM ────────────────────────────────── */}
