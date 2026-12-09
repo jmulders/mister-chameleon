@@ -35,7 +35,8 @@ export type BlueprintIndustry =
   | "professional_services"
   | "recruitment"
   | "media"
-  | "installation_services";
+  | "installation_services"
+  | "manufacturing";
 
 // ── Page template ─────────────────────────────────────────────────────────────
 
