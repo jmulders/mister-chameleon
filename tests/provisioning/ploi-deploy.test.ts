@@ -6,7 +6,7 @@
 import { describe, it, afterEach } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { deployPloiApplication, findPloiApplicationId, applyPloiInfrastructure } from "../../lib/provisioning/cms-provisioner.ts";
+import { deployPloiApplication, findPloiApplicationId, applyPloiInfrastructure, canDeployViaPloiApi } from "../../lib/provisioning/cms-provisioner.ts";
 
 const realFetch = globalThis.fetch;
 afterEach(() => { globalThis.fetch = realFetch; });
@@ -71,6 +71,23 @@ describe("rollout and deploy wiring", () => {
   it("only looks up an app this platform rolled out", () => {
     const start = actions.indexOf("async function deployTenantViaPloiApi(");
     const src = actions.slice(start, actions.indexOf("\nexport async function ", start));
-    assert.match(src, /rolloutReuseConflict\(\{ appName, statamicBaseUrl: baseUrl \}\)\) return null;[\s\S]{0,120}findPloiApplicationId/);
+    assert.match(src, /if \(!canDeployViaPloiApi\(\{ tenantId: tenant\.tenantId, statamicBaseUrl: tenant\.cms\?\.statamicBaseUrl \}\)\) return null;[\s\S]{0,120}findPloiApplicationId/);
+  });
+});
+
+describe("canDeployViaPloiApi (the Deploy CMS button)", () => {
+  it("is on with a stored application id", () => {
+    assert.equal(canDeployViaPloiApi({ tenantId: "acme", ploiApplicationId: 5 }), true);
+  });
+  it("is on for an older rollout whose CMS host is the platform's app", () => {
+    assert.equal(canDeployViaPloiApi({ tenantId: "frissel-test", statamicBaseUrl: "https://mc-cms-frissel-test-2wg2edy9.ams1-t.preview.ploi.it" }), true);
+  });
+  it("stays off for a CMS that runs elsewhere, or without a CMS URL", () => {
+    assert.equal(canDeployViaPloiApi({ tenantId: "statamic", statamicBaseUrl: "https://cms.misterchameleon.nl" }), false);
+    assert.equal(canDeployViaPloiApi({ tenantId: "acme" }), false);
+  });
+  it("the setup page uses it for the button", () => {
+    const page = readFileSync("app/admin/tenants/[tenantId]/setup/page.tsx", "utf8");
+    assert.match(page, /viaPloiApi=\{canDeployViaPloiApi\(\{/);
   });
 });
