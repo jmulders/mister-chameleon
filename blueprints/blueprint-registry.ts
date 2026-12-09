@@ -20,6 +20,7 @@ import { careersPlatformBlueprint }      from "./definitions/careers-platform";
 import { darkAiSaasBlueprint }           from "./definitions/dark-ai-saas";
 import { cleanCorporateSaasBlueprint }   from "./definitions/clean-corporate-saas";
 import { structuredSaasBlueprint }       from "./definitions/structured-saas";
+import { climateInstallerBlueprint }     from "./definitions/climate-installer";
 
 // ── Registry ──────────────────────────────────────────────────────────────────
 
@@ -45,6 +46,9 @@ export const ALL_BLUEPRINTS: readonly Blueprint[] = [
 
   // ── Recruitment ───────────────────────────────────────────────────────────
   careersPlatformBlueprint,
+
+  // ── Installation / trades ─────────────────────────────────────────────────
+  climateInstallerBlueprint,
 ] as const;
 
 // ── Lookup helpers ────────────────────────────────────────────────────────────

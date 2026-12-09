@@ -19,6 +19,7 @@
  *   every generated piece after activation without restrictions.
  */
 
+import type { ImportBlock } from "@/lib/adaptive-blocks/import-bundle";
 import type { StoredRule, StoredRulesConfig }    from "@/decision/rules/stored-rule";
 import type { ThemePresetKey }                    from "@/design-system/theme/presets";
 import type { SiteModelKey }                      from "./site-models/types";
@@ -33,7 +34,8 @@ export type BlueprintIndustry =
   | "marketplace"
   | "professional_services"
   | "recruitment"
-  | "media";
+  | "media"
+  | "installation_services";
 
 // ── Page template ─────────────────────────────────────────────────────────────
 
@@ -128,6 +130,32 @@ export interface Blueprint {
 
   // ── Sequence patterns ─────────────────────────────────────────────────────
   sequencePatterns:  BlueprintSequencePattern[];
+
+  // ── Sector starter (optional) ─────────────────────────────────────────────
+  /**
+   * Adaptive blocks with their variants, in the import bundle format. Image
+   * URLs may use `{{cms}}` for the tenant's CMS host; apply fills it in.
+   * Upserted by key: a block the tenant already has is kept unless force.
+   */
+  adaptiveBlocks?:   ImportBlock[];
+  /** Audience segments; a key the tenant already has is skipped. */
+  segments?:         BlueprintSegment[];
+  /** Interest profiles for the tenant; a key it already has is skipped. */
+  interests?:        BlueprintInterest[];
+}
+
+export interface BlueprintSegment {
+  key:          string;
+  label:        string;
+  description?: string;
+  criteria:     Record<string, unknown>;
+}
+
+export interface BlueprintInterest {
+  key:          string;
+  name:         string;
+  description?: string;
+  tags:         { keyword: string; weight: number }[];
 }
 
 // ── Apply options ─────────────────────────────────────────────────────────────
@@ -166,4 +194,8 @@ export interface ApplyBlueprintResult {
   scoringRulesCreated: number;
   sequencesCreated:    number;
   themeApplied:        boolean;
+  /** Sector starter extras (absent for a blueprint without them). */
+  adaptiveBlocksCreated?: number;
+  segmentsCreated?:       number;
+  interestsCreated?:      number;
 }
