@@ -104,6 +104,8 @@ export function HouseStylePanel({ tenantId, summary }: { tenantId: string; summa
         <h4 className="text-xs font-semibold text-neutral-800">A token file</h4>
         <p className="mt-0.5 text-xs text-neutral-500">
           The house style as design tokens: a Figma Variables or Tokens Studio export, W3C (DTCG) tokens, or our own format.
+          Our format may also carry <code className="font-mono">brandLayer</code> (decoration, e.g. soft-shapes) and{" "}
+          <code className="font-mono">blockTypeEffects</code> (an effect per block type, e.g. stats count up).
         </p>
         <label className="mt-1.5 inline-block cursor-pointer rounded border border-neutral-300 px-2 py-1 text-xs text-neutral-700 hover:bg-neutral-50">
           Upload tokens (.json)
