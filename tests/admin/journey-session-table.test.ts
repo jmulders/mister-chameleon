@@ -41,3 +41,9 @@ test("entry page and source fall back to the events and the behaviour row", () =
   assert.match(actions, /entryPage:\s+meta\?\.pathname \?\? firstPage\.get\(String\(row\.session_id\)\) \?\? null/);
   assert.match(actions, /source:\s+meta\?\.source \?\? row\.last_source \?\? null/);
 });
+
+test("the entry-page lookup reads newest first, so one long session cannot crowd out today's", () => {
+  const ev = actions.slice(actions.indexOf('from("visitor_journey_events")'), actions.indexOf("Visitor profile: location"));
+  assert.match(ev, /\.order\("occurred_at", \{ ascending: false \}\)/);
+  assert.match(ev, /if \(e\.page_path\) firstPage\.set\(String\(e\.session_id\), e\.page_path\);/);
+});
