@@ -6,7 +6,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { parse as parseYaml } from "yaml";
-import { planContentWrite, pathsToRead, pageKeyForUri } from "@/lib/site-builder/content-upload";
+import { planContentWrite, pathsToRead, pageKeyForUri, missingTerms } from "@/lib/site-builder/content-upload";
 
 const PAGE = [
   "title: Installatie", "uri: /installatie", "seo_title: Installatie | Frissel",
@@ -60,4 +60,52 @@ test("the action and the panel are wired into Setup", () => {
   assert.match(action, /withSeedMirror\(plan\.files, repoPaths\)/);
   const page = readFileSync(new URL("../../app/admin/tenants/[tenantId]/setup/page.tsx", import.meta.url), "utf8");
   assert.match(page, /<SiteContentPanel tenantId=\{tenantId\} \/>/);
+});
+
+test("a taxonomy term goes to its taxonomy, so an entry shows its title, not its slug", () => {
+  // Third frissel-test rollout: the vacancy cards read "midden-nederland"
+  // because the location term was never uploaded.
+  const plan = planContentWrite([
+    { name: "inhoud/taxonomieen/location/midden-nederland.yaml", text: "title: Midden-Nederland\n" },
+    { name: "inhoud/taxonomieen/employment_type/fulltime-leer-werktraject.yaml", text: "title: 'Fulltime, leer-werktraject'\n" },
+  ], {});
+  assert.deepEqual(plan.terms, [
+    { path: "content/taxonomies/location/midden-nederland.yaml", taxonomy: "location" },
+    { path: "content/taxonomies/employment_type/fulltime-leer-werktraject.yaml", taxonomy: "employment_type" },
+  ]);
+  assert.equal((parseYaml(plan.files["content/taxonomies/location/midden-nederland.yaml"]!) as { title: string }).title, "Midden-Nederland");
+  assert.deepEqual(plan.entries, [], "a term is not a collection entry");
+  assert.deepEqual(plan.pages, []);
+});
+
+test("a term with an unusable folder or file name is skipped", () => {
+  const plan = planContentWrite([{ name: "inhoud/taxonomieen/Locatie/Midden Nederland.yaml", text: "title: Midden-Nederland\n" }], {});
+  assert.deepEqual(plan.terms, []);
+  assert.equal(plan.skipped.length, 1);
+});
+
+test("a vacancy chosen without its folder still goes to vacancies", () => {
+  const plan = planContentWrite([{ name: "servicemonteur.yaml", text: "id: servicemonteur\nblueprint: vacancies\ntitle: Servicemonteur\n" }], {});
+  assert.deepEqual(plan.entries, [{ path: "content/collections/vacancies/nl/servicemonteur.md", collection: "vacancies" }]);
+});
+
+test("the upload names the terms the entries use that the site lacks", () => {
+  const plan = planContentWrite([
+    { name: "inhoud/collecties/vacancies/servicemonteur.yaml", text: "id: servicemonteur\nblueprint: vacancies\ntitle: Servicemonteur\nlocation:\n  - midden-nederland\nemployment_type: fulltime\neducation_level: hbo\nsalary_min: 3100\n" },
+    { name: "inhoud/taxonomieen/education_level/hbo.yaml", text: "title: hbo\n" },
+  ], {});
+  const repo = new Set([
+    "content/taxonomies/location.yaml", "content/taxonomies/employment_type.yaml", "content/taxonomies/education_level.yaml",
+    "content/taxonomies/employment_type/fulltime.yaml",
+  ]);
+  // fulltime is in the repo, hbo comes with the upload, salary_min is no taxonomy.
+  assert.deepEqual(missingTerms(plan, repo), ["location: midden-nederland"]);
+  assert.deepEqual(missingTerms(plan, null), [], "without a file list nothing is claimed");
+});
+
+test("the action returns the missing terms and the panel shows them", () => {
+  const action = readFileSync(new URL("../../app/admin/tenants/[tenantId]/setup/site-content-actions.ts", import.meta.url), "utf8");
+  assert.match(action, /const missing = missingTerms\(plan, repoPaths\);/);
+  const panel = readFileSync(new URL("../../components/admin/SiteContentPanel.tsx", import.meta.url), "utf8");
+  assert.match(panel, /result\.missingTerms\.length > 0/);
 });

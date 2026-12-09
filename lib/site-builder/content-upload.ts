@@ -9,12 +9,15 @@
  *                              seo_description, page_blocks (the blocks of the
  *                              page in order, with their text)
  *   collecties/<collection>/<entry>.yaml   one entry (a case, a vacancy, …)
- *   site_settings.yaml, footer.yaml        site-wide settings
+ *   taxonomieen/<taxonomy>/<term>.yaml     one taxonomy term (a location, an
+ *                                          employment type, …) the entries use
+ *   site_settings.yaml, footer.yaml, layout_settings.yaml   site-wide settings
  *
  * A page is matched by its address to the entry the sitemap made
  * (`/installatie` → pages/nl/installatie.md) and gets the uploaded fields; its
  * id, blueprint and place in the tree stay. A page the sitemap did not make is
- * created. Settings are merged key by key, except the logos and the favicon,
+ * created. A term is written as given: without it an entry shows the term's
+ * slug ("midden-nederland") where the site means its title. Settings are merged key by key, except the logos and the favicon,
  * which the house style step owns. Pure, for the tests: the server action reads
  * the current files and commits what this returns.
  */
@@ -33,6 +36,7 @@ export interface ContentPlan {
   readonly pages: { path: string; uri: string; created: boolean }[];
   readonly entries: { path: string; collection: string }[];
   readonly settings: { path: string; keys: number }[];
+  readonly terms:    { path: string; taxonomy: string }[];
   readonly skipped: { name: string; reason: string }[];
 }
 
@@ -41,10 +45,15 @@ const SITE = "nl";
 const HOUSE_STYLE_KEYS = new Set(["logo", "logo_dark", "logo_light", "favicon"]);
 const GLOBALS = new Set(["site_settings", "footer", "layout_settings", "search_settings"]);
 const BLUEPRINT_COLLECTION: Readonly<Record<string, string>> = {
-  case_study: "case_studies", vacancy: "vacancies", team_member: "team_members",
+  case_study: "case_studies", vacancy: "vacancies", vacancies: "vacancies", team_member: "team_members",
   testimonial: "testimonials", article: "blog", blog: "blog", faq_item: "faq_items",
 };
 const PAGE_FIELDS = ["title", "excerpt", "overview_image", "seo_title", "seo_description", "page_blocks"] as const;
+
+/** Folder names that hold taxonomy terms: taxonomieen/<taxonomy>/<term>.yaml. */
+const TAXONOMY_FOLDERS = new Set(["taxonomieen", "taxonomies"]);
+/** A taxonomy or term handle as Statamic writes them. */
+const HANDLE = /^[a-z0-9][a-z0-9_-]*$/;
 
 /** The entry key of a page address, as the sitemap names it: "/" → home, "/a/b" → b. */
 export function pageKeyForUri(uri: string): string {
@@ -81,6 +90,7 @@ type Classified =
   | { kind: "page"; data: Record<string, unknown>; uri: string }
   | { kind: "entry"; data: Record<string, unknown>; collection: string; slug: string }
   | { kind: "global"; data: Record<string, unknown>; handle: string }
+  | { kind: "term"; data: Record<string, unknown>; taxonomy: string; slug: string }
   | { kind: "skip"; reason: string };
 
 function classify(f: ContentInputFile): Classified | null {
@@ -92,6 +102,13 @@ function classify(f: ContentInputFile): Classified | null {
   const d = data as Record<string, unknown>;
   const stem = file.replace(/\.ya?ml$/i, "");
   if (GLOBALS.has(stem)) return { kind: "global", data: d, handle: stem };
+  // A taxonomy term: its folder is the taxonomy, the file name the term.
+  const segs = f.name.split(/[\\/]/);
+  if (segs.length >= 3 && TAXONOMY_FOLDERS.has(segs[segs.length - 3]!)) {
+    const taxonomy = segs[segs.length - 2]!;
+    if (!HANDLE.test(taxonomy) || !HANDLE.test(stem)) return { kind: "skip", reason: "a taxonomy term needs a lowercase taxonomy folder and file name" };
+    return { kind: "term", data: d, taxonomy, slug: stem };
+  }
   // A collection entry first: cases and vacancies carry page_blocks too.
   const parts = f.name.split(/[\\/]/);
   const folder = parts.length >= 2 ? parts[parts.length - 2] : undefined;
@@ -112,7 +129,7 @@ export function planContentWrite(
   current: Readonly<Record<string, string | null>>,
 ): ContentPlan {
   const files: Record<string, string> = {};
-  const plan: ContentPlan = { files, pages: [], entries: [], settings: [], skipped: [] };
+  const plan: ContentPlan = { files, pages: [], entries: [], settings: [], terms: [], skipped: [] };
 
   for (const f of inputs) {
     const c = classify(f);
@@ -140,6 +157,13 @@ export function planContentWrite(
       continue;
     }
 
+    if (c.kind === "term") {
+      const path = `content/taxonomies/${c.taxonomy}/${c.slug}.yaml`;
+      files[path] = stringify(c.data, { lineWidth: 0 });
+      plan.terms.push({ path, taxonomy: c.taxonomy });
+      continue;
+    }
+
     // Settings: merge key by key; the house style keeps its logos and favicon.
     const path = `content/globals/${SITE}/${c.handle}.yaml`;
     let have: Record<string, unknown> = {};
@@ -155,4 +179,34 @@ export function planContentWrite(
     plan.settings.push({ path, keys });
   }
   return plan;
+}
+
+/**
+ * Terms the uploaded entries use that the site does not have: neither in the
+ * repo nor in this upload. A missing term shows as its slug on the site
+ * ("midden-nederland" for "Midden-Nederland"), and only someone looking at the
+ * page notices, so the upload says which ones. A field counts when a taxonomy
+ * with its name exists (content/taxonomies/<field>.yaml). Terms are not made
+ * up: the platform cannot know a term's real spelling from its slug.
+ */
+export function missingTerms(plan: ContentPlan, repoPaths: ReadonlySet<string> | null): string[] {
+  if (!repoPaths) return [];
+  const taxonomies = new Set<string>();
+  for (const p of repoPaths) {
+    const m = p.match(/^content\/taxonomies\/([^/]+)\.yaml$/);
+    if (m) taxonomies.add(m[1]!);
+  }
+  const missing = new Set<string>();
+  for (const { path } of plan.entries) {
+    const fm = frontMatterOf(plan.files[path] ?? "") ?? {};
+    for (const [field, value] of Object.entries(fm)) {
+      if (!taxonomies.has(field)) continue;
+      for (const term of Array.isArray(value) ? value : [value]) {
+        if (typeof term !== "string" || !term) continue;
+        const termPath = `content/taxonomies/${field}/${term}.yaml`;
+        if (!repoPaths.has(termPath) && !(termPath in plan.files)) missing.add(`${field}: ${term}`);
+      }
+    }
+  }
+  return [...missing].sort();
 }
