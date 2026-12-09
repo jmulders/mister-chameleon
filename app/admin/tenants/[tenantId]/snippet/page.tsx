@@ -17,6 +17,7 @@
 
 import { notFound }          from "next/navigation";
 import { getTenantById }     from "@/tenant/server";
+import { resolveSiteMode }   from "@/lib/site-mode";
 import { SnippetTabs }       from "./_components/SnippetTabs";
 import { resolveRequestBaseUrl } from "@/lib/base-url";
 
@@ -71,6 +72,16 @@ export default async function SnippetPage({
           <code className="font-mono text-xs bg-neutral-100 px-1 py-0.5 rounded">data-mc-attr-&lt;name&gt;</code>.
         </p>
       </div>
+
+      {/* A site the platform serves itself does not use the snippet: "Off"
+          there is right, not a fault (owner asked, 9 Dec 2026). */}
+      {resolveSiteMode(tenant) !== "embed" && (
+        <div className="mb-6 rounded-lg border border-blue-100 bg-blue-50 px-4 py-3 text-xs text-blue-800" data-testid="snippet-not-needed">
+          <strong>This site does not need the snippet.</strong> The platform serves it and personalises it on the server,
+          so the adaptive blocks already work there. Use the snippet only to show adaptive blocks on another site, such as
+          a separate shop or landing pages.
+        </div>
+      )}
 
       <SnippetTabs
         tenantId={tenantId}
