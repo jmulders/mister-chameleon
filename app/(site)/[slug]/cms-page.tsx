@@ -85,6 +85,9 @@ import fs                            from "fs";
 import nodePath                      from "path";
 import { parse as parseYaml }        from "yaml";
 import { ownCanonical, ownOpenGraph } from "@/lib/seo/page-metadata";
+import { after }                     from "next/server";
+import { recordCmsPageSession }      from "@/lib/analytics/cms-page-session";
+import { isFeatureEnabled }          from "@/tenant/server";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -395,6 +398,24 @@ export async function renderCmsPage(slug: string, sp: SearchParams, parent?: str
       : `http://${headerStore.get("host") ?? "localhost"}/${ownPath}`,
     { headers: headerStore },
   );
+
+  // ── Session row for this visit (entry page, source, device) ──────────────
+  // Only the homepage wrote it, so visits to CMS pages had none and Journey
+  // could not say where a visitor came from or on what device (9 Dec 2026).
+  // Not for a Live Preview draft or the CMS preview: that is the editor.
+  if (!preview && !sp["_mc_draft"] && tenant && isFeatureEnabled(tenant, "analytics")) {
+    const query = new URLSearchParams();
+    for (const [k, v] of Object.entries(sp)) if (typeof v === "string" && k.startsWith("utm_")) query.set(k, v);
+    const qs = query.toString();
+    const sessionUrl = `${request.url}${qs ? `?${qs}` : ""}`;
+    after(() => recordCmsPageSession({
+      url:          sessionUrl,
+      cookieHeader,
+      userAgent:    headerStore.get("user-agent"),
+      referrer:     headerStore.get("referer"),
+      tenant,
+    }).catch(() => undefined));
+  }
 
   // ── Skip decision engine for Statamic CP Live Preview ─────────────────────
   //
