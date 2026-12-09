@@ -11,6 +11,9 @@ import { FUNCTIONALITY_MODULES } from "@/page-config/functionality-modules";
 /** A block word → the Statamic set handle (and a fixed target where the word implies one). */
 export const BLOCK_WORDS: Readonly<Record<string, { type: string; target?: string }>> = {
   hero:            { type: "context_slot", target: "hero" },
+  // An adaptive block on another place than the hero: [adaptief:cta blok=cta_page_home].
+  adaptief:        { type: "context_slot", target: "adaptive" },
+  adaptive:        { type: "context_slot", target: "adaptive" },
   banner:          { type: "context_slot", target: "hero" },
   text:            { type: "text_section" },
   tekst:           { type: "text_section" },
@@ -63,6 +66,15 @@ export const STATAMIC_SETS: readonly string[] = [
   "team_section", "process_steps", "timeline", "cta_section", "form_section",
   "contact_section", "floating_contact", "collection_listing", "listing", "related_content",
 ];
+
+/** The place of an adaptive block → the context slot type. */
+export const SLOT_WORDS: Readonly<Record<string, string>> = {
+  hero: "hero",
+  features: "feature", feature: "feature", usps: "feature", diensten: "feature",
+  testimonials: "proof", proof: "proof", citaten: "proof", referenties: "proof", reviews: "proof",
+  cta: "cta", afsluiter: "cta",
+  notification: "notification", melding: "notification",
+};
 
 /** Hero styles → the hero layout variant of the page's hero block. */
 export const HERO_STYLES: Readonly<Record<string, string>> = {

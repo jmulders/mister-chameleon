@@ -51,6 +51,17 @@ function stableId(seed: string): string {
   return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-a${h.slice(17, 20)}-${h.slice(20, 32)}`;
 }
 
+/**
+ * The adaptive block a slot shows: the page's hero block, or for another place
+ * the block named with blok= (feature_page_home), else <slot>_page_<page>.
+ */
+export function adaptiveKeyFor(page: Pick<SitemapPage, "key">, block: Pick<SitemapBlock, "target" | "options">): string {
+  const slot = block.target ?? "hero";
+  if (slot === "hero") return heroKeyFor(page);
+  const named = block.options["blok"] ?? block.options["block"];
+  return named?.trim() || `${slot}_page_${page.key.replace(/-/g, "_")}`;
+}
+
 /** The hero block key of a page: hero_page_home, hero_page_werken_bij. */
 export function heroKeyFor(page: Pick<SitemapPage, "key">): string {
   return `hero_page_${page.key.replace(/-/g, "_")}`;
@@ -62,9 +73,10 @@ function frontMatter(data: Record<string, unknown>): string {
 
 function blockEntry(page: SitemapPage, block: SitemapBlock, index: number, fill: boolean): Record<string, unknown> {
   if (block.type === "context_slot") {
+    const slot = block.target ?? "hero";
     return {
-      id: `ctx-${block.target ?? "hero"}-${page.key}`, type: "context_slot",
-      slot_type: block.target ?? "hero", variant_key: heroKeyFor(page), is_active: true, enabled: true,
+      id: slot === "hero" ? `ctx-hero-${page.key}` : `ctx-${slot}-${page.key}-${index + 1}`, type: "context_slot",
+      slot_type: slot, variant_key: adaptiveKeyFor(page, block), is_active: true, enabled: true,
     };
   }
   const starter = fill ? getBlockStarterContent(block.type, block.variant) : {};
@@ -155,7 +167,7 @@ export function sitemapToStatamic(sitemap: Sitemap, options: SitemapBuildOptions
     let heroSeen = false;
     const pageBlocks: Record<string, unknown>[] = [];
     page.blocks.forEach((block, i) => {
-      if (block.type === "context_slot") {
+      if (block.type === "context_slot" && (block.target ?? "hero") === "hero") {
         if (heroSeen) return;
         heroSeen = true;
         heroes.push(heroBlock(page, block, options.cmsBaseUrl));
