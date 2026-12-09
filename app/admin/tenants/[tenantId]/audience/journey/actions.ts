@@ -106,6 +106,8 @@ export async function fetchRecentJourneySessionsAction(
       first_seen_at:     string | null;
       last_seen_at:      string | null;
       matched_sequences: string[];
+      last_source?:      string | null;
+      last_campaign?:    string | null;
     };
 
     const res = (await db
@@ -121,6 +123,8 @@ export async function fetchRecentJourneySessionsAction(
         "first_seen_at",
         "last_seen_at",
         "matched_sequences",
+        "last_source",
+        "last_campaign",
       ].join(", "))
       .eq("tenant_id", tenantId)
       // NULLS LAST: Postgres puts NULL first in a descending order, and a
@@ -154,6 +158,27 @@ export async function fetchRecentJourneySessionsAction(
       }
     } catch {
       // Non-fatal: older rows may have no sessions entry
+    }
+
+    // ── Entry page from the events ────────────────────────────────────────────
+    // The sessions table is only written on a platform-rendered homepage visit,
+    // so a visit to CMS pages has no row there (none since 4 Dec 2026 on
+    // statamic). The first page_view event of the session is its entry page.
+    const firstPage: Map<string, string> = new Map();
+    try {
+      const evRes = (await db
+        .from("visitor_journey_events")
+        .select("session_id, page_path, occurred_at")
+        .eq("tenant_id", tenantId)
+        .in("session_id", sessionIds)
+        .not("page_path", "is", null)
+        .order("occurred_at", { ascending: true })
+        .limit(3000)) as { data: { session_id: string; page_path: string | null }[] | null; error: unknown };
+      for (const e of evRes.data ?? []) {
+        if (e.page_path && !firstPage.has(String(e.session_id))) firstPage.set(String(e.session_id), e.page_path);
+      }
+    } catch {
+      // Non-fatal: the list works without it.
     }
 
     // ── Visitor profile: location and company (consented visitors only) ───────
@@ -197,11 +222,11 @@ export async function fetchRecentJourneySessionsAction(
         firstSeenAt:      row.first_seen_at ?? null,
         lastSeenAt:       row.last_seen_at ?? null,
         matchedSequences: row.matched_sequences ?? [],
-        source:           meta?.source ?? null,
+        source:           meta?.source ?? row.last_source ?? null,
         device:           meta?.device ?? null,
-        entryPage:        meta?.pathname ?? null,
+        entryPage:        meta?.pathname ?? firstPage.get(String(row.session_id)) ?? null,
         referrer:         referrerHost(meta?.referrer),
-        campaign:         meta?.utm_campaign ?? null,
+        campaign:         meta?.utm_campaign ?? row.last_campaign ?? null,
         location,
         company:          prof?.company_name ?? null,
       };
