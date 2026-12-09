@@ -163,6 +163,7 @@ function resolvePackageSafe(key: unknown): PackageDefinition {
       maxSites:           Infinity,
       maxExperiments:     Infinity,
       maxVariantsPerSlot: Infinity,
+      maxStorageBytes:    1 * 1024 ** 3,
     },
     pricing: {
       monthlyPriceIndicative: null,

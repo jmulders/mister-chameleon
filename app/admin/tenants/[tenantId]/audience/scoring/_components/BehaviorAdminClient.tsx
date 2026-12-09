@@ -667,7 +667,8 @@ function ScoringRulesTab({
       const { ruleId, action } = pendingDepCheck;
       const rule = rules.find((r) => r.id === ruleId);
       if (action === "delete") {
-        if (!(await confirmDialog("Delete this scoring rule?", { confirmLabel: "Delete", danger: true }))) { setPendingDepCheck(null); return; }
+        // "Delete anyway" in the warning is the confirmation: a second dialog
+        // after it looked like a hang ("Deleting…", 9 Dec 2026).
         doDelete(ruleId);
       } else if (action === "deactivate" && rule) {
         doDeactivate(rule);

@@ -16,6 +16,7 @@
  *   <AssetPickerModal uploadAsset={uploadForPickerAction} ... />
  */
 
+import { checkStorageQuota } from "@/lib/assets/storage-quota";
 import { createClient }           from "@supabase/supabase-js";
 import {
   getRequiredAdminSession,
@@ -82,6 +83,9 @@ export async function uploadForPickerAction(
         error: `File type "${file.type}" is not allowed. Accepted: JPEG, PNG, WebP, GIF, SVG.`,
       };
     }
+
+    const quota = await checkStorageQuota(tenantId, file.size);
+    if (!quota.ok) return { ok: false, error: quota.error };
 
     const altText = (formData.get("altText") as string | null)?.trim() || undefined;
     const bytes   = await file.arrayBuffer();

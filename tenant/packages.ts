@@ -111,6 +111,13 @@ export interface PackageLimits {
   readonly maxExperiments:            number;
   readonly maxVariantsPerExperiment?: number;
   readonly maxVariantsPerSlot:        number;
+  /**
+   * Bytes a tenant may keep in the asset library. Every storage option runs on
+   * the platform's accounts, so this caps what a tenant costs in storage.
+   * starter=1 GB, growth=5 GB, pro=25 GB. A tenant can carry its own
+   * storage.quotaBytes instead.
+   */
+  readonly maxStorageBytes:           number;
 }
 
 // ── PackagePricingMeta ────────────────────────────────────────────────────────
@@ -337,6 +344,7 @@ export const STARTER_PACKAGE: PackageDefinition = {
     maxSites:            1,
     maxExperiments:      Infinity,
     maxVariantsPerSlot:  2,
+    maxStorageBytes:     1 * 1024 ** 3,
   },
 
   pricing: {
@@ -429,6 +437,7 @@ export const GROWTH_PACKAGE: PackageDefinition = {
     maxExperiments:           Infinity,
     maxVariantsPerExperiment: 3,
     maxVariantsPerSlot:       4,
+    maxStorageBytes:          5 * 1024 ** 3,
   },
 
   pricing: {
@@ -542,6 +551,7 @@ export const PRO_PACKAGE: PackageDefinition = {
     maxExperiments:      Infinity,
     // maxVariantsPerExperiment: absent — no platform-enforced cap on Pro
     maxVariantsPerSlot:  Infinity,
+    maxStorageBytes:     25 * 1024 ** 3,
   },
 
   pricing: {
