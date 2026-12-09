@@ -188,7 +188,14 @@ export function QuickSiteInit({ tenantId, cmsReady = true, blueprints = [] }: { 
       {blueprintResult && (
         <p className={`rounded-md border px-3 py-2 text-xs ${blueprintResult.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`} data-testid="quick-init-blueprint-result">
           {blueprintResult.ok
-            ? `Industry setup: ${blueprintResult.rulesCreated} rules, ${blueprintResult.scoringRulesCreated} scoring rules and ${blueprintResult.sequencesCreated} sequences added${blueprintResult.rulesSkipped ? ` (${blueprintResult.rulesSkipped} rules you already had were kept)` : ""}.`
+            ? `Industry setup: ${[
+                `${blueprintResult.rulesCreated} rules`,
+                `${blueprintResult.scoringRulesCreated} scoring rules`,
+                `${blueprintResult.sequencesCreated} sequences`,
+                ...(blueprintResult.adaptiveBlocksCreated ? [`${blueprintResult.adaptiveBlocksCreated} adaptive blocks`] : []),
+                ...(blueprintResult.segmentsCreated ? [`${blueprintResult.segmentsCreated} segments`] : []),
+                ...(blueprintResult.interestsCreated ? [`${blueprintResult.interestsCreated} interests`] : []),
+              ].join(", ")} added${blueprintResult.rulesSkipped ? ` (${blueprintResult.rulesSkipped} rules you already had were kept)` : ""}.`
             : `Industry setup failed: ${blueprintResult.error}`}
         </p>
       )}

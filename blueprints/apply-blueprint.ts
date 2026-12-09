@@ -47,8 +47,12 @@ import { REGISTERED_CONTENT_BLOCK_TYPES }        from "@/page-config";
 import type { ContentBlockKey }                  from "@/tenant/types";
 import { getTenantById, saveTenant }             from "@/tenant/server";
 import { findBlueprintByKey }                    from "./blueprint-registry";
+import { listAdaptiveBlocks, upsertAdaptiveBlock } from "@/lib/adaptive-blocks/adaptive-blocks-store";
+import { createAudienceSegment, listAudienceSegments } from "@/audience-segments/repository";
+import { createInterestProfile, listAllInterestProfilesForTenant } from "@/interest-profiles/repository";
 import { writeBlueprintPagesToStatamic }         from "./write-cms-pages";
 import type {
+  Blueprint,
   ApplyBlueprintOptions,
   ApplyBlueprintResult,
   BlueprintScoringRule,
@@ -90,6 +94,9 @@ export async function applyBlueprint(
   let scoringRulesCreated = 0;
   let sequencesCreated    = 0;
   let pagesCreated        = 0;
+  let adaptiveBlocksCreated = 0;
+  let segmentsCreated       = 0;
+  let interestsCreated      = 0;
   let themeApplied        = false;
 
   const db = dbAny();
@@ -313,6 +320,20 @@ export async function applyBlueprint(
     console.warn("[apply-blueprint] pages error:", err);
   }
 
+  // ── Step 5b: Sector starter: adaptive blocks, segments, interests ──────────
+  //
+  // A starter such as Koel- en klimaattechniek brings the blocks its rules
+  // show, plus segments and interests for the same audiences. Non-destructive:
+  // an existing block, segment or interest key is kept unless force.
+  try {
+    const extra = await applyStarterExtras(tenantId, blueprint, force);
+    adaptiveBlocksCreated = extra.blocks;
+    segmentsCreated       = extra.segments;
+    interestsCreated      = extra.interests;
+  } catch (err) {
+    console.warn("[apply-blueprint] starter extras error:", err);
+  }
+
   // ── Step 6: Revalidate admin pages ────────────────────────────────────────
 
   revalidatePath(`/admin/tenants/${tenantId}/content/blueprints`);
@@ -329,7 +350,68 @@ export async function applyBlueprint(
     scoringRulesCreated,
     sequencesCreated,
     themeApplied,
+    adaptiveBlocksCreated,
+    segmentsCreated,
+    interestsCreated,
   };
+}
+
+// ── Sector starter extras ─────────────────────────────────────────────────────
+
+/** Put the tenant's CMS host where a starter's block says {{cms}}. */
+function fillCmsHost<T>(value: T, cmsBase: string): T {
+  return JSON.parse(JSON.stringify(value).split("{{cms}}").join(cmsBase)) as T;
+}
+
+async function applyStarterExtras(
+  tenantId:  string,
+  blueprint: Blueprint,
+  force:     boolean,
+): Promise<{ blocks: number; segments: number; interests: number }> {
+  const out = { blocks: 0, segments: 0, interests: 0 };
+  if (!blueprint.adaptiveBlocks?.length && !blueprint.segments?.length && !blueprint.interests?.length) return out;
+
+  const tenant  = await getTenantById(tenantId);
+  const cmsBase = (tenant?.cms?.statamicBaseUrl ?? "").trim().replace(/\/+$/, "");
+
+  if (blueprint.adaptiveBlocks?.length) {
+    const have = new Set((await listAdaptiveBlocks(tenantId, false)).map((b) => b.key));
+    for (const block of blueprint.adaptiveBlocks) {
+      if (have.has(block.key) && !force) continue;
+      const res = await upsertAdaptiveBlock({ ...fillCmsHost(block, cmsBase), tenantId });
+      if (res.ok) out.blocks++;
+    }
+  }
+
+  if (blueprint.segments?.length) {
+    const existing = await listAudienceSegments(tenantId);
+    const have = new Set(existing.ok ? existing.data.map((s) => s.key) : []);
+    for (const s of blueprint.segments) {
+      if (have.has(s.key)) continue;
+      const res = await createAudienceSegment({
+        tenantId, key: s.key, label: s.label, description: s.description ?? null,
+        criteria: s.criteria as never, isActive: true,
+      });
+      if (res.ok) out.segments++;
+    }
+  }
+
+  if (blueprint.interests?.length) {
+    const existing = await listAllInterestProfilesForTenant(tenantId);
+    const have = new Set(existing.ok ? existing.data.filter((p) => p.tenantId === tenantId).map((p) => p.key) : []);
+    for (const i of blueprint.interests) {
+      if (have.has(i.key)) continue;
+      const res = await createInterestProfile({
+        tenant_id: tenantId, key: i.key, name: i.name, description: i.description ?? null, tags: i.tags, is_active: true,
+      });
+      if (res.ok) out.interests++;
+    }
+  }
+
+  revalidatePath(`/admin/tenants/${tenantId}/personalization/blocks`);
+  revalidatePath(`/admin/tenants/${tenantId}/audience/segments`);
+  revalidatePath(`/admin/tenants/${tenantId}/audience/interests`);
+  return out;
 }
 
 // ── Row builders ──────────────────────────────────────────────────────────────
