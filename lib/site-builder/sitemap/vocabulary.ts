@@ -57,6 +57,16 @@ export const BLOCK_WORDS: Readonly<Record<string, { type: string; target?: strin
   overzicht:       { type: "collection_listing" },
   related:         { type: "related_content" },
   gerelateerd:     { type: "related_content" },
+  prijzen:         { type: "pricing_section" },
+  pricing:         { type: "pricing_section" },
+  pakketten:       { type: "pricing_section" },
+  tarieven:        { type: "pricing_section" },
+  // "listing" is the collection listing; the photo and video slider is
+  // the listing set, reached by these words.
+  galerij:         { type: "listing" },
+  gallery:         { type: "listing" },
+  slider:          { type: "listing" },
+  "zwevend-contact": { type: "floating_contact" },
 };
 
 /** The Statamic set handles of mc_page_blocks, accepted as written. */
@@ -65,6 +75,7 @@ export const STATAMIC_SETS: readonly string[] = [
   "testimonial_section", "logo_strip", "stats", "feature_grid", "faq_section",
   "team_section", "process_steps", "timeline", "cta_section", "form_section",
   "contact_section", "floating_contact", "collection_listing", "listing", "related_content",
+  "pricing_section",
 ];
 
 /** The place of an adaptive block → the context slot type. */
