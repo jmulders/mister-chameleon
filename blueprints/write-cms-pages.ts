@@ -3,20 +3,21 @@
  *
  * Creates real page entries in a tenant's external Statamic CMS from a
  * blueprint's page list, so activation scaffolds pages that render on the live
- * site (not just platform page-store records).
+ * site (not just platform page-store records). Each page carries a
+ * `page_blocks` Replicator built from the canonical context-slot anchors
+ * (hero/proof/cta, so the blueprint's personalization rules have targets) plus
+ * the blueprint's content blocks with Dutch starter copy.
  *
- * Mechanism: POST to the tenant CMS app's custom write route via
- * StatamicClient.upsertEntry("pages", slug, data) — the same primitive
- * StatamicProvider.provisionSite() uses. Each page entry carries a `page_blocks`
- * Replicator built from the canonical context-slot anchors (hero/proof/cta, so
- * the blueprint's personalization rules have targets) plus the blueprint's
- * content blocks with Dutch starter copy.
+ * A tenant with its own CMS repo gets the pages in ONE commit on main, like the
+ * sitemap, and a page whose file is already in the repo is skipped unless
+ * `force`. See blueprints/cms-page-files.ts for why not the CMS write route: a
+ * write there lands on `cms-content` and wins over main on every deploy.
  *
- * Non-destructive: a page whose slug already exists in the CMS is skipped unless
- * `force` is set (upsertEntry overwrites in place on force). Fail-open per page —
- * one failed write is collected as a warning and never aborts the rest.
+ * A tenant without its own repo (the shared CMS) still goes through the write
+ * route, StatamicClient.upsertEntry("pages", slug, data), with the live CMS as
+ * the existence check. Fail-open per page: a failed write is a warning.
  *
- * Server-only. See docs/lead-base-design.md / blueprints/apply-blueprint.ts.
+ * Server-only. See blueprints/apply-blueprint.ts.
  */
 
 import "server-only";
@@ -24,47 +25,76 @@ import "server-only";
 import { StatamicClient }                 from "@/cms/providers/statamic-client";
 import { createCMSProviderAsync }         from "@/cms/providers/create-cms-provider";
 import { getPlatformStatamicSettings }    from "@/platform/platform-store";
-import { blockKeyToStatamicType, getBlockStarterContent } from "@/cms/seed/statamic-block-starter";
 import { logger }                         from "@/lib/logger";
+import { commitFilesToRepo, listRepoPaths, withSeedMirror } from "@/lib/site-builder/github-commit";
 import type { TenantSettings }            from "@/tenant/types";
-import type { Blueprint, BlueprintPage }  from "./blueprint-types";
+import type { Blueprint }                 from "./blueprint-types";
+import {
+  buildBlueprintPageBlocks, cmsPageKey, cmsPagePath, planBlueprintPageFiles, PAGES_TREE_PATH,
+} from "./cms-page-files";
 
 const PAGES_COLLECTION = "pages";
-
-/** Core adaptive slots given to every scaffolded page, in canonical order. */
-const CONTEXT_SLOTS = ["hero", "proof", "cta"] as const;
 
 export interface WriteCmsPagesResult {
   created:  number;
   skipped:  number;
   warnings: string[];
+  /** The commit, when the pages went to the tenant's repo. */
+  commitUrl?: string;
 }
 
-/** Blueprint slug ("/" → homepage) → Statamic entry slug ("home" / "pricing"). */
-function toCmsSlug(blueprintSlug: string): string {
-  const s = blueprintSlug.replace(/^\//, "").trim();
-  return s === "" ? "home" : s;
+interface TenantRepo { token: string; owner: string; repo: string; paths: Set<string> }
+
+/** The tenant's own CMS repo and its file list, or null when it has none (or it cannot be read). */
+async function tenantRepo(tenantId: string): Promise<TenantRepo | null> {
+  const { getPlatformGithubSettings, githubFlags, resolveGithubToken } = await import("@/platform/platform-store");
+  const { provisioningSlug } = await import("@/lib/provisioning/cms-provisioner");
+  const ghRes = await getPlatformGithubSettings();
+  if (!ghRes.ok) return null;
+  const gh = githubFlags(ghRes.data);
+  const token = resolveGithubToken(ghRes.data);
+  if (!gh || !token) return null;
+  const repo = `${gh.templateRepo}-${provisioningSlug(tenantId)}`;
+  const paths = await listRepoPaths({ token, owner: gh.repoOwner, repo });
+  return paths ? { token, owner: gh.repoOwner, repo, paths } : null;
 }
 
-/** Build the page_blocks Replicator array: context-slot anchors + content blocks. */
-function buildPageBlocks(page: BlueprintPage): Record<string, unknown>[] {
-  const blocks: Record<string, unknown>[] = CONTEXT_SLOTS.map((slotId) => ({
-    id:          `ctx_${slotId}`,
-    type:        "context_slot",
-    slot_type:   slotId,
-    variant_key: `${slotId}_default`,
-    is_active:   true,
-  }));
-
-  for (const b of page.blocks) {
-    const statamicType = blockKeyToStatamicType(b.type);
-    blocks.push({
-      type:    statamicType,
-      enabled: true,
-      ...getBlockStarterContent(statamicType),
+async function readRepoFile(r: TenantRepo, path: string): Promise<string | null> {
+  try {
+    const res = await fetch(`https://api.github.com/repos/${r.owner}/${r.repo}/contents/${path}?ref=main`, {
+      headers: { Authorization: `Bearer ${r.token}`, Accept: "application/vnd.github.raw+json" }, cache: "no-store",
     });
+    return res.ok ? await res.text() : null;
+  } catch { return null; }
+}
+
+async function writeToRepo(r: TenantRepo, blueprint: Blueprint, force: boolean): Promise<WriteCmsPagesResult> {
+  const currentTree = r.paths.has(PAGES_TREE_PATH) ? await readRepoFile(r, PAGES_TREE_PATH) : null;
+  const currentFiles: Record<string, string> = {};
+  if (force) {
+    for (const page of blueprint.pages) {
+      const path = cmsPagePath(cmsPageKey(page.slug));
+      if (page.slug.includes("[") || !r.paths.has(path)) continue;
+      const text = await readRepoFile(r, path);
+      if (text) currentFiles[path] = text;
+    }
   }
-  return blocks;
+  const plan = planBlueprintPageFiles({ pages: blueprint.pages, repoPaths: r.paths, currentTree, currentFiles, force });
+  const result: WriteCmsPagesResult = { created: 0, skipped: plan.skipped.length, warnings: [] };
+  if (Object.keys(plan.files).length === 0) return result;
+
+  const commit = await commitFilesToRepo({
+    token: r.token, owner: r.owner, repo: r.repo,
+    files: withSeedMirror(plan.files, r.paths),
+    message: `Starter "${blueprint.name}": ${plan.created.length} pages added${plan.replaced.length ? `, ${plan.replaced.length} replaced` : ""}`,
+  });
+  if (!commit.ok) {
+    result.warnings.push(`Pages not written to the CMS repo: ${commit.error}`);
+    return result;
+  }
+  result.created = plan.created.length + plan.replaced.length;
+  result.commitUrl = commit.url;
+  return result;
 }
 
 /**
@@ -78,8 +108,17 @@ export async function writeBlueprintPagesToStatamic(
 ): Promise<WriteCmsPagesResult> {
   const result: WriteCmsPagesResult = { created: 0, skipped: 0, warnings: [] };
 
+  // The tenant's own repo first: one commit on main, existence by file.
   try {
-    // Resolve base URL + write credential (tenant override → platform settings).
+    const repo = await tenantRepo(tenant.tenantId);
+    if (repo) return await writeToRepo(repo, blueprint, force);
+  } catch (err) {
+    result.warnings.push(`Pages not written to the CMS repo: ${err instanceof Error ? err.message : String(err)}`);
+    return result;
+  }
+
+  try {
+    // No own repo (the shared CMS): the write route. Resolve base URL + write credential (tenant override → platform settings).
     const platform = await getPlatformStatamicSettings();
     const platformData = platform.ok ? platform.data : undefined;
     const baseUrl =
@@ -104,7 +143,7 @@ export async function writeBlueprintPagesToStatamic(
     for (const page of blueprint.pages) {
       // Skip dynamic route templates (e.g. "/vacatures/[slug]") — not real pages.
       if (page.slug.includes("[")) continue;
-      const slug   = toCmsSlug(page.slug);
+      const slug   = cmsPageKey(page.slug);
       const isHome = slug === "home";
 
       // Non-destructive: keep an existing page unless force.
@@ -123,7 +162,7 @@ export async function writeBlueprintPagesToStatamic(
           blueprint:       "pages",
           template:        isHome ? "home" : "default",
           seo_description: "",
-          page_blocks:     buildPageBlocks(page),
+          page_blocks:     buildBlueprintPageBlocks(page, slug),
         });
         result.created++;
       } catch (err) {
