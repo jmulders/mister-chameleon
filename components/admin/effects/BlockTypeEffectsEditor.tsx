@@ -16,6 +16,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { BlockEffectConfig } from "@/design-system/effects/effect-ref";
 import { EffectListEditor } from "@/components/admin/effects/EffectListEditor";
+import { withPendingEffect } from "@/components/admin/effects/effect-list-ops";
+import { effectDefinition } from "@/design-system/effects/effect-defs";
 import { setBlockTypeEffectsAction } from "@/app/admin/tenants/[tenantId]/design/effect-set-actions";
 import { getAllBlockDefinitions } from "@/page-config/registry";
 
@@ -67,12 +69,19 @@ function TypeRow({
   const router = useRouter();
   const [pending, start] = useTransition();
   const [effects, setEffects] = useState<BlockEffectConfig[]>([...initial]);
+  // An effect chosen in the dropdown but not added yet: Save adds it, so
+  // "choose, then Save" stores what was chosen instead of reporting success.
+  const [pendingId, setPendingId] = useState<string | null>(null);
 
   function save() {
+    const { list, added } = withPendingEffect(effects, pendingId);
+    if (added) setEffects(list);
     start(async () => {
-      const r = await setBlockTypeEffectsAction(tenantId, blockType, effects);
-      if (r.ok) { onSaved({ kind: "ok", text: `Saved default effects for ${label}.` }); router.refresh(); }
-      else onSaved({ kind: "error", text: r.error });
+      const r = await setBlockTypeEffectsAction(tenantId, blockType, list);
+      if (r.ok) {
+        onSaved({ kind: "ok", text: added ? `Added ${added} and saved default effects for ${label}.` : `Saved default effects for ${label}.` });
+        router.refresh();
+      } else onSaved({ kind: "error", text: r.error });
     });
   }
 
@@ -84,7 +93,12 @@ function TypeRow({
           {pending ? "Saving..." : "Save"}
         </button>
       </div>
-      <EffectListEditor value={effects} onChange={setEffects} />
+      <EffectListEditor value={effects} onChange={setEffects} onPendingChange={setPendingId} />
+      {pendingId && (
+        <div style={{ fontSize: 12, color: "#b45309", marginTop: 4 }}>
+          {effectDefinition(pendingId)?.label ?? pendingId} is selected but not added yet. Save adds it.
+        </div>
+      )}
     </div>
   );
 }
