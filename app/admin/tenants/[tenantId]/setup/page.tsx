@@ -37,6 +37,7 @@ import { SiteBuilderReadiness }     from "@/components/admin/SiteBuilderReadines
 import { CmsCredentialsPanel }      from "@/components/admin/CmsCredentialsPanel";
 import { CreateSitePanel }          from "@/components/admin/CreateSitePanel";
 import { SitemapPanel }             from "@/components/admin/SitemapPanel";
+import { SiteImagesPanel }          from "@/components/admin/SiteImagesPanel";
 import { HouseStylePanel, PresetSwatch } from "@/components/admin/HouseStylePanel";
 import { getHouseStyleSummary }    from "@/lib/admin/house-style-summary";
 import { findActiveDesignPreset, designPresetHref } from "@/tenant/design-presets-gallery";
@@ -239,6 +240,15 @@ export default async function TenantSetupPage({
             </summary>
             <div className="border-t border-neutral-100 p-3">
               <SitemapPanel tenantId={tenantId} />
+            </div>
+          </details>
+          <details className="group mt-2 rounded-lg border border-neutral-200 bg-white">
+            <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-600">
+              <span aria-hidden="true" className="text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>
+              Upload the photos the sitemap names
+            </summary>
+            <div className="border-t border-neutral-100 p-3">
+              <SiteImagesPanel tenantId={tenantId} />
             </div>
           </details>
         </TenantSetupFlow>

@@ -84,6 +84,10 @@ The modules are added to the tenant.
 
 ## Images
 
-The check lists every file named with `beeld=`. Upload them to the CMS assets
-under that name before going live. Use a new name for a changed file
-(`hero-v2.jpg`): assets are cached for a year.
+The check lists every file named with `beeld=`. Upload them under that name in
+Setup → step 4 → **Upload the photos the sitemap names**: choose the files or a
+folder, optionally paste the sitemap and the copy so only the images they name
+go up. Photos are shrunk to 2400 px in the browser and written to the CMS's
+`public/assets/` in one commit per batch (at most 3 MB a file, 200 MB per site).
+Videos go to the platform's asset library instead, never into the CMS repo. Use
+a new name for a changed file (`hero-v2.jpg`): assets are cached for a year.
