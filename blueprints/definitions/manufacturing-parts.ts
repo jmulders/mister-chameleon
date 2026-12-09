@@ -7,7 +7,7 @@
  * assembly and engineering, selling to technical buyers across Europe and
  * recruiting production staff. What it brings besides pages:
  *
- *   - 28 adaptive blocks (manufacturing-parts.data.ts): the home page's hero,
+ *   - 29 adaptive blocks (manufacturing-parts.data.ts): the home page's hero,
  *     features, quotes and closer with 6 variants each, Werken bij with 3 to 4,
  *     a hero for every other page, and four notifications. Images point at
  *     {{cms}}/assets/…; applying the starter puts in the tenant's CMS host.
@@ -53,6 +53,7 @@ export const manufacturingPartsBlueprint: Blueprint = {
     { slug: "/engineering",          title: "Engineering en maatwerk", blocks: [{ type: "hero" }, { type: "features" }] },
     { slug: "/kwaliteit",            title: "Kwaliteit",            blocks: [{ type: "hero" }, { type: "features" }, { type: "faq" }] },
     { slug: "/cases",                title: "Cases",                blocks: [{ type: "hero" }] },
+    { slug: "/kennisbank",           title: "Kennisbank",           blocks: [{ type: "hero" }] },
     { slug: "/werken-bij",           title: "Werken bij",           blocks: [{ type: "hero" }, { type: "testimonials" }, { type: "cta" }] },
     { slug: "/contact",              title: "Contact",              blocks: [{ type: "hero" }, { type: "form" }] },
     { slug: "/offerte-aanvragen",    title: "Offerte aanvragen",    blocks: [{ type: "hero" }, { type: "form" }] },

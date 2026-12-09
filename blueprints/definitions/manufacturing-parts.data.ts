@@ -1285,6 +1285,30 @@ const data: unknown = {
       "adaptiveVariants": []
     },
     {
+      "key": "hero_page_kennisbank",
+      "label": "Pagina Kennisbank",
+      "isActive": true,
+      "defaultVariant": {
+        "tag": "Kennisbank",
+        "title": "Kennis van de werkvloer",
+        "subtitle": "Praktische artikelen over toleranties, materialen en kostprijs, geschreven door onze engineers.",
+        "ctas": [
+          {
+            "label": "Plan een technisch gesprek",
+            "href": "/technisch-gesprek"
+          }
+        ],
+        "layoutVariant": "hero_page_banner",
+        "media": {
+          "kind": "image",
+          "url": "{{cms}}/assets/korvex-engineering-v1.jpg",
+          "alt": "Engineer met een 3D-model op het scherm",
+          "fit": "cover"
+        }
+      },
+      "adaptiveVariants": []
+    },
+    {
       "key": "hero_page_over_ons",
       "label": "Pagina Over ons",
       "isActive": true,

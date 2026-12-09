@@ -12,7 +12,7 @@ import { parseImportBundle } from "@/lib/adaptive-blocks/import-bundle";
 
 test("it is registered and carries the demo's blocks, rules and audiences", () => {
   assert.equal(findBlueprintByKey("manufacturing_parts")?.name, "Maakindustrie: precisie-onderdelen");
-  assert.equal(bp.adaptiveBlocks?.length, 28);
+  assert.equal(bp.adaptiveBlocks?.length, 29);
   assert.equal(bp.rules.length, 16);
   assert.equal(bp.segments?.length, 8);
   assert.equal(bp.interests?.length, 6);
