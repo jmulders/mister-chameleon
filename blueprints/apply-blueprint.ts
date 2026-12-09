@@ -11,7 +11,9 @@
  *   4. Theme preset      → written to tenant_settings (when applyTheme=true)
  *   5. Pages             → for Statamic tenants, real page entries are written to
  *                          the CMS (writeBlueprintPagesToStatamic) so they render
- *                          on the live site. For other tenants they are scaffolded
+ *                          on the live site: one commit on the tenant's CMS repo,
+ *                          or the CMS write route for a tenant without its own
+ *                          repo. For other tenants they are scaffolded
  *                          into the platform page-store (getPagesByTenant/savePage).
  *                          Non-destructive by slug (unless force).
  *
@@ -277,7 +279,8 @@ export async function applyBlueprint(
       // Initialize site wrote the pages; the blueprint adds personalisation only.
     } else if (tenant && tenant.cms?.provider === "statamic") {
       // External Statamic CMS: write real page entries so they render on the
-      // live site. Non-destructive by slug (unless force).
+      // live site. Non-destructive: a page file already in the repo (or, without
+      // an own repo, a page in the CMS) is kept unless force.
       const res = await writeBlueprintPagesToStatamic(tenant, blueprint, force);
       pagesCreated = res.created;
       if (res.warnings.length > 0) {
