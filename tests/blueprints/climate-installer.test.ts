@@ -44,3 +44,9 @@ test("apply writes blocks (with the tenant's CMS host), segments and interests, 
   assert.match(src, /createAudienceSegment\(/);
   assert.match(src, /createInterestProfile\(/);
 });
+
+test("a sequence row carries its key (NOT NULL in the table)", () => {
+  const src = readFileSync(new URL("../../blueprints/apply-blueprint.ts", import.meta.url), "utf8");
+  const row = src.slice(src.indexOf("function buildSequenceRow"), src.indexOf("function buildSequenceRow") + 600);
+  assert.match(row, /key:\s+p\.slug,/);
+});

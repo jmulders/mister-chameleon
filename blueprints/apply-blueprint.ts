@@ -441,6 +441,9 @@ function buildSequenceRow(
 ): Record<string, unknown> {
   return {
     tenant_id:        tenantId,
+    // `key` is NOT NULL (unique per tenant); without it every insert failed
+    // with a 400 and no blueprint ever added its sequences (seen 9 Dec 2026).
+    key:              p.slug,
     slug:             p.slug,
     label:            p.label,
     sequence:         JSON.stringify(p.sequence),
