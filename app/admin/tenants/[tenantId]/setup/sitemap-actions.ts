@@ -6,7 +6,8 @@
  *      in one commit on main;
  *   2. creates a platform hero block for every page with a hero, unless the
  *      tenant has one with that key already (edited copy is never replaced);
- *   3. adds the sitemap's functionality modules to the tenant.
+ *   3. switches on the block types of its adaptive places (feature, proof, …);
+ *   4. adds the sitemap's functionality modules to the tenant.
  * Nothing is deleted: a page in the CMS that the sitemap leaves out stays.
  * The site shows the new pages after the CMS deploys (Ploi, or on push).
  */
@@ -22,6 +23,7 @@ import { parseSitemap }          from "@/lib/site-builder/sitemap/parse";
 import { sitemapToStatamic, keepOtherPages } from "@/lib/site-builder/sitemap/to-statamic";
 import { commitFilesToRepo, listRepoPaths, withSeedMirror } from "@/lib/site-builder/github-commit";
 import type { SitemapIssue }     from "@/lib/site-builder/sitemap/types";
+import type { ContextBlockKey }  from "@/tenant/types";
 
 export interface SitemapPreviewPage {
   title:   string;
@@ -138,13 +140,26 @@ export async function sitemapAction(
       steps.push({ label: "Create hero blocks", ok: false, note: parsed.errors.join("; ") });
     }
 
-    // 3. Functionality modules, and the site counts as initialised (Setup
-    //    step 4 is done, step 5 opens).
-    const modules = [...new Set([...(tenant.selectedModules ?? []), ...sitemap.modules])];
+    // 3. The block types of the adaptive places, so a [adaptief:features]
+    //    block renders without a trip to Settings. Within the package.
+    const { ensureContextTypes } = await import("@/lib/adaptive-blocks/ensure-context-types");
+    const slotTypes = sitemap.pages.flatMap((p) => p.blocks.filter((b) => b.type === "context_slot").map((b) => (b.target ?? "hero") as ContextBlockKey));
+    const types = await ensureContextTypes(tenantId, slotTypes);
+    if (types.added.length || types.notInPackage.length || !types.ok) {
+      steps.push({
+        label: "Switch on block types", ok: types.ok && types.notInPackage.length === 0,
+        note: [types.added.length ? `on: ${types.added.join(", ")}` : "", types.notInPackage.length ? `not in the package: ${types.notInPackage.join(", ")}` : "", types.error ?? ""].filter(Boolean).join(", "),
+      });
+    }
+
+    // 4. Functionality modules, and the site counts as initialised (Setup
+    //    step 4 is done, step 5 opens). Re-read: step 3 may have saved.
+    const fresh = (await getTenantById(tenantId)) ?? tenant;
+    const modules = [...new Set([...(fresh.selectedModules ?? []), ...sitemap.modules])];
     const saved = await saveTenant({
-      ...tenant,
+      ...fresh,
       ...(sitemap.modules.length ? { selectedModules: modules } : {}),
-      siteInitializedAt: tenant.siteInitializedAt ?? new Date().toISOString(),
+      siteInitializedAt: fresh.siteInitializedAt ?? new Date().toISOString(),
       // The pages this sitemap wrote (last path segment = Statamic slug), so
       // step 4 no longer checks the template pages of an earlier Initialize run.
       siteInitializedSlugs: sitemapSlugs(sitemap.pages.map((p) => p.path)),

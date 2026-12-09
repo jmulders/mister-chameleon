@@ -71,3 +71,19 @@ export function isSwapTargetDisabled(
   );
   return candGroup !== undefined && occupiedElsewhere.has(candGroup);
 }
+
+/**
+ * The list a Save should store when an effect is still selected in the
+ * dropdown but not added. Choosing an effect and pressing Save meant "save
+ * this effect", yet Save stored the list without it and said "Saved"
+ * (frissel-test, 9 Dec 2026: the count-up on stats). The pending effect is
+ * added by the same one-per-group rule; `added` names it for the message.
+ */
+export function withPendingEffect(
+  list: BlockEffectConfig[],
+  pendingId: string | null,
+): { list: BlockEffectConfig[]; added: string | null } {
+  if (!pendingId) return { list, added: null };
+  const { next } = addEffectToList(list, pendingId);
+  return next === list ? { list, added: null } : { list: next, added: effectDefinition(pendingId)?.label ?? pendingId };
+}

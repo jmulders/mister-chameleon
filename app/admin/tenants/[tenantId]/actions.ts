@@ -2776,6 +2776,43 @@ export async function saveTenantDeployHookAction(
 }
 
 /**
+ * Deploy a tenant's CMS through the Ploi Cloud API: POST /applications/{id}/deploy.
+ * The id comes from the rollout; a tenant rolled out before that is looked up
+ * by its app name (mc-cms-<slug>) when its CMS host shows it is that app, and
+ * the id is kept for next time. Returns
+ * null when Ploi has no application for this tenant, so the caller can explain
+ * the webhook route instead.
+ */
+async function deployTenantViaPloiApi(
+  tenant: NonNullable<Awaited<ReturnType<typeof getTenantById>>>,
+): Promise<{ ok: boolean; error?: string; detail?: string } | null> {
+  const { deployPloiApplication, findPloiApplicationId, demoNaming, rolloutReuseConflict } = await import("@/lib/provisioning/cms-provisioner");
+  const { getPlatformPloiSettings, resolvePloiToken } = await import("@/platform/platform-store");
+  const ploi = await getPlatformPloiSettings();
+  const token = ploi.ok ? resolvePloiToken(ploi.data) : "";
+  if (!token) return tenant.deploy?.ploiApplicationId
+    ? { ok: false, error: "No Ploi Cloud API token configured. Add one in Platform → Integrations → Provisioning." }
+    : null;
+
+  let applicationId = tenant.deploy?.ploiApplicationId;
+  if (!applicationId) {
+    // Only an app this platform rolled out: its CMS host starts with the app
+    // name. The live Mister Chameleon CMS runs elsewhere and is never looked up.
+    const appName = demoNaming(tenant.tenantId, "").appName;
+    const baseUrl = tenant.cms?.statamicBaseUrl;
+    if (!baseUrl || rolloutReuseConflict({ appName, statamicBaseUrl: baseUrl })) return null;
+    const found = await findPloiApplicationId({ token, appName });
+    if (!found.applicationId) return null;
+    applicationId = found.applicationId;
+    await saveTenant({ ...tenant, deploy: { ...tenant.deploy, ploiApplicationId: applicationId } });
+  }
+  const r = await deployPloiApplication({ token, applicationId });
+  return r.ok
+    ? { ok: true, detail: "CMS deploy started on Ploi Cloud. Give it a few minutes, then Refresh CMS cache." }
+    : { ok: false, error: r.message };
+}
+
+/**
  * Trigger a redeploy of this tenant's Statamic instance via its Ploi deploy
  * webhook (git pull + composer install + `php please mc:sync` + cache clear).
  */
@@ -2787,9 +2824,15 @@ export async function triggerTenantCmsDeployAction(
   await getRequiredAdminSession();
   try {
     const tenant = await getTenantById(tenantId);
-    const url = tenant?.deploy?.cmsDeployHookUrl?.trim();
+    if (!tenant) return { ok: false, error: "Tenant not found." };
+    const url = tenant.deploy?.cmsDeployHookUrl?.trim();
+    if (!url && tenant.cms?.provider === "statamic") {
+      // No webhook: deploy the tenant's Ploi Cloud application through the API.
+      const r = await deployTenantViaPloiApi(tenant);
+      if (r) return r;
+    }
     if (!url) {
-      return { ok: false, error: "No deploy webhook configured for this tenant. Add the Ploi deploy webhook URL first." };
+      return { ok: false, error: "No deploy webhook configured, and no Ploi Cloud application found for this tenant. Add the Ploi deploy webhook URL first." };
     }
     const res = await fetch(url, { method: "POST", cache: "no-store" });
     if (!res.ok) return { ok: false, error: `Deploy webhook returned HTTP ${res.status}.` };
@@ -3663,7 +3706,8 @@ export async function provisionTenantSiteAction(
       // Not a failure: everything above is built and the operator can finish
       // with Finalize once the host appears. Returning the credentials matters —
       // the password exists nowhere else.
-      if (cmsProvisionedAt) await saveTenant({ ...tenant, cmsProvisionedAt });
+      const deployId = applied.applicationId ? { deploy: { ...tenant.deploy, ploiApplicationId: applied.applicationId } } : {};
+      if (cmsProvisionedAt || applied.applicationId) await saveTenant({ ...tenant, ...(cmsProvisionedAt ? { cmsProvisionedAt } : {}), ...deployId });
       revalidatePath(`/admin/tenants/${tenantId}/setup`);
       steps.push({ label: "Ploi host", ok: false, note: hostResult.message });
       return {
@@ -3692,6 +3736,10 @@ export async function provisionTenantSiteAction(
       cms: { ...tenant.cms, statamicBaseUrl: cmsBaseUrl } as TenantCmsSettings,
       languages: languagesOrTemplateDefault(tenant),
       ...(cmsProvisionedAt ? { cmsProvisionedAt } : {}),
+      // Kept so Deploy CMS can deploy through the Ploi Cloud API later; the
+      // rollout set no webhook, so the CMS could not be deployed from the
+      // platform at all (frissel-test, 9 Dec 2026).
+      ...(applied.applicationId ? { deploy: { ...tenant.deploy, ploiApplicationId: applied.applicationId } } : {}),
     });
     steps.push({ label: "statamicBaseUrl", ok: savedTenant.ok, note: savedTenant.ok ? cmsBaseUrl : (savedTenant.error ?? "failed") });
 

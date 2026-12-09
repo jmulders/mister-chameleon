@@ -8,7 +8,7 @@
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
 import {
-  addEffectToList, swapEffectInList, isSwapTargetDisabled,
+  addEffectToList, swapEffectInList, isSwapTargetDisabled, withPendingEffect,
 } from "../../components/admin/effects/effect-list-ops.ts";
 import type { BlockEffectConfig } from "../../design-system/effects/effect-ref.ts";
 
@@ -89,5 +89,31 @@ describe("isSwapTargetDisabled — protects one-per-group in the dropdown", () =
   });
   it("enables an effect in a group no other card occupies", () => {
     assert.equal(isSwapTargetDisabled(list, "reveal", "parallax"), false); // continuous, free
+  });
+});
+
+describe("withPendingEffect (choose, then Save)", () => {
+  it("adds the effect still selected in the dropdown", () => {
+    const r = withPendingEffect([], "reveal");
+    assert.deepEqual(r.list, [{ effect: "reveal" }]);
+    assert.equal(r.added, "Reveal (fade + rise)");
+  });
+  it("replaces the same-group effect, like Add does", () => {
+    const r = withPendingEffect([{ effect: "fade-in" }], "reveal");
+    assert.deepEqual(r.list, [{ effect: "reveal" }]);
+  });
+  it("changes nothing without a pending pick, or when it is in the list", () => {
+    const list: BlockEffectConfig[] = [{ effect: "reveal" }];
+    assert.equal(withPendingEffect(list, null).list, list);
+    assert.equal(withPendingEffect(list, "reveal").added, null);
+  });
+});
+
+describe("BlockTypeEffectsEditor saves a pending pick", async () => {
+  const { readFileSync } = await import("node:fs");
+  const src = readFileSync("components/admin/effects/BlockTypeEffectsEditor.tsx", "utf8");
+  it("listens for the pending pick and saves through withPendingEffect", () => {
+    assert.match(src, /onPendingChange=\{setPendingId\}/);
+    assert.match(src, /withPendingEffect\(effects, pendingId\)[\s\S]{0,200}setBlockTypeEffectsAction\(tenantId, blockType, list\)/);
   });
 });

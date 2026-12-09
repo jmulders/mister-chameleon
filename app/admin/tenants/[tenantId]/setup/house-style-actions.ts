@@ -14,7 +14,7 @@
 import { revalidatePath }      from "next/cache";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 import { rethrowNextInternal } from "@/lib/server-action-guard";
-import { getTenantById }       from "@/tenant/server";
+import { getTenantById, saveTenant } from "@/tenant/server";
 import { importDesignPresetAction } from "@/app/admin/tenants/[tenantId]/actions";
 import { commitFilesToRepo, listRepoPaths, withSeedMirror } from "@/lib/site-builder/github-commit";
 import { setTopLevelKeys }     from "@/lib/site-builder/site-settings-yaml";
@@ -45,13 +45,58 @@ export async function extractHouseStyleAction(tenantId: string, url: string): Pr
   }
 }
 
-/** Apply tokens (grouped, DTCG, Figma Variables or Tokens Studio JSON) to the tenant. Replaces its token overrides. */
+/**
+ * Apply tokens (grouped, DTCG, Figma Variables or Tokens Studio JSON) to the
+ * tenant. Replaces its token overrides. A `brandLayer` and `blockTypeEffects`
+ * next to the token groups are applied after the tokens (house-style-extras.ts).
+ */
 export async function applyHouseStyleAction(tenantId: string, tokensJson: string) {
   await requireTenantAction(tenantId);
-  const res = await importDesignPresetAction(tenantId, tokensJson);
+  let parsed: unknown;
+  try { parsed = JSON.parse(tokensJson); } catch { parsed = null; }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    // Let the import explain what is wrong with the file.
+    return importDesignPresetAction(tenantId, tokensJson);
+  }
+
+  const { splitHouseStyleExtras } = await import("@/lib/design/house-style-extras");
+  const { isRegisteredBlockType } = await import("@/page-config/registry");
+  const isEffectBlockType = (t: string) => (CONTEXT_EFFECT_TYPES as readonly string[]).includes(t) || isRegisteredBlockType(t);
+  const { tokens, extras, warnings } = splitHouseStyleExtras(parsed as Record<string, unknown>, isEffectBlockType);
+
+  const res = await importDesignPresetAction(tenantId, JSON.stringify(tokens));
+  if (res.ok && (extras.brandLayer || extras.blockTypeEffects)) {
+    try {
+      const tenant = await getTenantById(tenantId);
+      if (tenant) {
+        const saved = await saveTenant({
+          ...tenant,
+          design: {
+            ...tenant.design,
+            ...(extras.brandLayer ? { brandLayer: extras.brandLayer } : {}),
+            ...(extras.blockTypeEffects ? { blockTypeEffects: { ...(tenant.design?.blockTypeEffects ?? {}), ...extras.blockTypeEffects } } : {}),
+          },
+        });
+        if (saved.ok) {
+          if (extras.brandLayer) res.appliedKeys.push("brandLayer");
+          if (extras.blockTypeEffects) res.appliedKeys.push(`blockTypeEffects (${Object.keys(extras.blockTypeEffects).join(", ")})`);
+        } else {
+          warnings.push(`Decoration and effects not saved: ${saved.error ?? "save failed"}.`);
+        }
+      }
+    } catch (err) {
+      rethrowNextInternal(err);
+      warnings.push(`Decoration and effects not saved: ${err instanceof Error ? err.message : String(err)}.`);
+    }
+  }
+  if (res.ok) res.warnings.push(...warnings);
   revalidatePath(`/admin/tenants/${tenantId}/setup`);
+  revalidatePath(`/admin/tenants/${tenantId}/design`);
   return res;
 }
+
+/** Adaptive slot types that can carry a per-type effect (as in design/effect-set-actions.ts). */
+const CONTEXT_EFFECT_TYPES = ["hero", "proof", "cta", "feature", "conversion", "notification"] as const;
 
 // ── Logo and favicon ─────────────────────────────────────────────────────────
 
