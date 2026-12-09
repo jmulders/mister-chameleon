@@ -24,7 +24,7 @@ import { isVercelConfigured, getVercelRecommendedCname, loadVercelCredentials } 
 import { TenantSetupFlow, type SetupFlowDomain } from "@/components/admin/TenantSetupFlow";
 import { QuickSiteInit } from "@/components/admin/QuickSiteInit";
 import { ALL_BLUEPRINTS } from "@/blueprints/blueprint-registry";
-import { DEMO_DOMAIN_SUFFIX, demoNaming, provisioningSlug, rolloutReuseConflict } from "@/lib/provisioning/cms-provisioner";
+import { DEMO_DOMAIN_SUFFIX, canDeployViaPloiApi, demoNaming, provisioningSlug, rolloutReuseConflict } from "@/lib/provisioning/cms-provisioner";
 import { getPackageDefinition } from "@/tenant/packages";
 import { dnsPointsAtVercel } from "@/lib/dns-points-at-vercel";
 import { missingPageSlugs } from "@/lib/site-builder/expected-pages";
@@ -356,7 +356,11 @@ export default async function TenantSetupPage({
         <TenantCmsDeployCard
           tenantId={tenantId}
           configured={Boolean(tenant.deploy?.cmsDeployHookUrl)}
-          viaPloiApi={Boolean(tenant.deploy?.ploiApplicationId)}
+          viaPloiApi={canDeployViaPloiApi({
+            tenantId,
+            ploiApplicationId: tenant.deploy?.ploiApplicationId,
+            statamicBaseUrl:   tenant.cms?.statamicBaseUrl,
+          })}
         />
       )}
 

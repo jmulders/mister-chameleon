@@ -2786,7 +2786,7 @@ export async function saveTenantDeployHookAction(
 async function deployTenantViaPloiApi(
   tenant: NonNullable<Awaited<ReturnType<typeof getTenantById>>>,
 ): Promise<{ ok: boolean; error?: string; detail?: string } | null> {
-  const { deployPloiApplication, findPloiApplicationId, demoNaming, rolloutReuseConflict } = await import("@/lib/provisioning/cms-provisioner");
+  const { deployPloiApplication, findPloiApplicationId, demoNaming, canDeployViaPloiApi } = await import("@/lib/provisioning/cms-provisioner");
   const { getPlatformPloiSettings, resolvePloiToken } = await import("@/platform/platform-store");
   const ploi = await getPlatformPloiSettings();
   const token = ploi.ok ? resolvePloiToken(ploi.data) : "";
@@ -2798,10 +2798,8 @@ async function deployTenantViaPloiApi(
   if (!applicationId) {
     // Only an app this platform rolled out: its CMS host starts with the app
     // name. The live Mister Chameleon CMS runs elsewhere and is never looked up.
-    const appName = demoNaming(tenant.tenantId, "").appName;
-    const baseUrl = tenant.cms?.statamicBaseUrl;
-    if (!baseUrl || rolloutReuseConflict({ appName, statamicBaseUrl: baseUrl })) return null;
-    const found = await findPloiApplicationId({ token, appName });
+    if (!canDeployViaPloiApi({ tenantId: tenant.tenantId, statamicBaseUrl: tenant.cms?.statamicBaseUrl })) return null;
+    const found = await findPloiApplicationId({ token, appName: demoNaming(tenant.tenantId, "").appName });
     if (!found.applicationId) return null;
     applicationId = found.applicationId;
     await saveTenant({ ...tenant, deploy: { ...tenant.deploy, ploiApplicationId: applicationId } });

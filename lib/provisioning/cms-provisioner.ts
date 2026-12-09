@@ -1005,6 +1005,25 @@ export function demoNaming(tenantId: string, templateRepo: string): DemoNaming {
 }
 
 /**
+ * Whether Deploy CMS can go through the Ploi Cloud API for this tenant: the
+ * rollout kept the application id, or the CMS host shows the app is the one
+ * the rollout names (mc-cms-<slug>-…), so the id can be looked up by name. A
+ * tenant rolled out before the id was kept (frissel-test) had the button
+ * switched off and never got to the lookup. The live Mister Chameleon CMS
+ * runs elsewhere and stays on its webhook.
+ */
+export function canDeployViaPloiApi(input: {
+  tenantId:           string;
+  ploiApplicationId?: number;
+  statamicBaseUrl?:   string | null;
+}): boolean {
+  if (input.ploiApplicationId) return true;
+  const url = input.statamicBaseUrl?.trim();
+  if (!url) return false;
+  return rolloutReuseConflict({ appName: demoNaming(input.tenantId, "").appName, statamicBaseUrl: url }) === null;
+}
+
+/**
  * Why rolling out again would hit something this button did not build, or null
  * when it is safe.
  *
