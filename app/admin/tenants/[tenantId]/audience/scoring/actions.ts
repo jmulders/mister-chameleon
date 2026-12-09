@@ -271,12 +271,14 @@ export async function saveSequencePatternAction(
 
   if (data.id) {
     const res = asVoid(
-      await db.from("behavior_sequence_patterns").update(row).eq("id", data.id).eq("tenant_id", sessionTenantId),
+      await db.from("behavior_sequence_patterns").update({ ...row, name: data.label }).eq("id", data.id).eq("tenant_id", sessionTenantId),
     );
     if (res.error) return { ok: false, error: res.error.message };
   } else {
+    // key and name are NOT NULL (migration 034, mirrors of slug and label), as
+    // the seed below sets them; without them a new sequence failed with a 400.
     const res = asVoid(
-      await db.from("behavior_sequence_patterns").insert(row),
+      await db.from("behavior_sequence_patterns").insert({ ...row, key: data.slug, name: data.label }),
     );
     if (res.error) return { ok: false, error: res.error.message };
   }

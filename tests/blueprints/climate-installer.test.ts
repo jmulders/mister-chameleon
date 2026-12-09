@@ -45,8 +45,20 @@ test("apply writes blocks (with the tenant's CMS host), segments and interests, 
   assert.match(src, /createInterestProfile\(/);
 });
 
-test("a sequence row carries its key (NOT NULL in the table)", () => {
+test("a sequence row carries every NOT NULL column, typed by the table", () => {
   const src = readFileSync(new URL("../../blueprints/apply-blueprint.ts", import.meta.url), "utf8");
-  const row = src.slice(src.indexOf("function buildSequenceRow"), src.indexOf("function buildSequenceRow") + 600);
+  const start = src.indexOf("function buildSequenceRow");
+  const row = src.slice(start, start + 900);
+  // key and name are NOT NULL without a default (migration 034); the row is
+  // typed by the generated Insert type, so tsc fails when one goes missing.
+  assert.match(row, /\): SequenceInsert \{/);
   assert.match(row, /key:\s+p\.slug,/);
+  assert.match(row, /name:\s+p\.label,/);
+  // jsonb gets the array, not a JSON string (detect-sequences reads the steps).
+  assert.doesNotMatch(row, /JSON\.stringify\(p\.sequence\)/);
+});
+
+test("a new sequence from the Scoring screen carries key and name", () => {
+  const src = readFileSync(new URL("../../app/admin/tenants/[tenantId]/audience/scoring/actions.ts", import.meta.url), "utf8");
+  assert.match(src, /insert\(\{ \.\.\.row, key: data\.slug, name: data\.label \}\)/);
 });
