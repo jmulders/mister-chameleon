@@ -777,7 +777,7 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "accounts", version: 1, section: "accounts", title: "Rondleiding door Target accounts",
+    id: "accounts", version: 2, section: "accounts", title: "Rondleiding door Target accounts",
     steps: [
       {
         target: "accounts-dashboard",
@@ -787,12 +787,7 @@ export const TOURS: readonly Tour[] = [
       {
         target: "accounts-add",
         title: "Een contact toevoegen",
-        body: "Vul de gegevens in, kies een Target page en klik Add lead. Het contact krijgt dan een eigen link naar die pagina.",
-      },
-      {
-        target: "accounts-import",
-        title: "Veel contacten tegelijk",
-        body: "Plak een CSV, kies de pagina voor alle contacten en klik Import. Per regel wordt een link gemaakt.",
+        body: "Met + New lead vul je de gegevens in, kies je een Target page en klik je Add lead. Het contact krijgt dan een eigen link naar die pagina. Veel contacten tegelijk? Kies daar Import leads (CSV): per regel wordt een link gemaakt.",
       },
       {
         target: "accounts-list",

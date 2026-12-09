@@ -487,8 +487,8 @@ Hier beheer je de bedrijven en contactpersonen die je zelf actief benadert. Elk 
 
 **Wat kun je hier doen**
 
-- Een contact toevoegen onder "Add a lead". Vul gegevens in zoals "First name", "Company" en "Role", kies een "Target page", eventueel een "Vanity path" en een "Audience segment", en klik "Add lead".
-- Veel contacten tegelijk toevoegen onder "Import leads (CSV)". Plak een CSV, bijvoorbeeld een export uit Sales Navigator, kies de "Target page for all imported leads" en klik "Import". Per regel wordt een link gemaakt.
+- Een contact toevoegen met "+ New lead" rechtsboven de lijst. Vul gegevens in zoals "First name", "Company" en "Role", kies een "Target page", eventueel een "Vanity path" en een "Audience segment", en klik "Add lead".
+- Veel contacten tegelijk toevoegen: kies na "+ New lead" de optie "Import leads (CSV)". Plak een CSV, bijvoorbeeld een export uit Sales Navigator, kies de "Target page for all imported leads" en klik "Import". Per regel wordt een link gemaakt.
 - De link kopiëren met "Copy link" of een contact wijzigen met "Edit" en "Update lead". Met "Status" zet je een link op active, paused of expired.
 - Met het pijltje voor een contact zie je welke pagina's hij heeft bezocht.
 - Het "Account dashboard" openen. Daar zie je per account de score, de bezoeken en of het al in HubSpot staat. Je kunt filteren en downloaden met "Export CSV".
