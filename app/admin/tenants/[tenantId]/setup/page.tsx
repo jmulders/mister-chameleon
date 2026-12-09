@@ -132,11 +132,12 @@ export default async function TenantSetupPage({
   }
   // Step 2 is done when the CMS can take pages, not when it merely has an
   // address: right after a redeploy it answers Ploi's 503 page for a while.
-  const [cmsWrite, houseStyle]: [CmsWriteState | null, Awaited<ReturnType<typeof getHouseStyleSummary>> | null] = await Promise.all([
-    showDeployPanel && tenant.cms?.statamicBaseUrl ? probeCmsWrite(tenant.cms.statamicBaseUrl) : Promise.resolve(null),
-    // What the house style is now (preset, logos, favicon) for the route's panel.
-    showDeployPanel ? getHouseStyleSummary(tenant).catch(() => null) : Promise.resolve(null),
-  ]);
+  // What the house style is now (preset, logos, favicon) for the route's panel;
+  // started first so it runs alongside the write probe.
+  const houseStylePending = showDeployPanel ? getHouseStyleSummary(tenant).catch(() => null) : Promise.resolve(null);
+  const cmsWrite: CmsWriteState | null =
+    showDeployPanel && tenant.cms?.statamicBaseUrl ? await probeCmsWrite(tenant.cms.statamicBaseUrl) : null;
+  const houseStyle = await houseStylePending;
   const activePreset = findActiveDesignPreset(tenant.design);
 
   // Step 4 is done when the chosen pages are really in the CMS, not merely when
