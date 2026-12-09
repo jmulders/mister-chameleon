@@ -138,14 +138,14 @@ export function SnippetPageClient({
           <div className={`size-2.5 rounded-full ${enabled && siteKey ? "bg-green-400" : "bg-neutral-300"}`} />
           <div>
             <p className="text-sm font-medium text-neutral-900">
-              {enabled && siteKey ? "Active" : !siteKey ? "Not configured" : "Disabled"}
+              {enabled && siteKey ? "Active" : !siteKey ? "Not configured" : "Off"}
             </p>
             <p className="text-xs text-neutral-500">
               {!siteKey
                 ? "Generate a site key to start"
                 : enabled
                 ? "The snippet is personalising visitors on your site"
-                : "Integration is paused. Generate a key and enable to start"}
+                : "The site key is ready. Switch it on to show adaptive blocks on a site with the script tag below."}
             </p>
           </div>
         </div>
