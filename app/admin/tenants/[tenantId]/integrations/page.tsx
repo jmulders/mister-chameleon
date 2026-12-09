@@ -80,6 +80,7 @@ export default async function TenantIntegrationsPage({
   if (!rawTenant) notFound();
 
   const tenant = normalizeTenant(rawTenant);
+  const calendarOn = Boolean(rawTenant.calendar?.enabled && rawTenant.calendar?.calendarId?.trim());
 
   // ── Platform availability flags (no secrets cross the boundary) ───────────
 
@@ -227,6 +228,23 @@ export default async function TenantIntegrationsPage({
           <span className="text-sm font-medium text-neutral-900">Calendar booking →</span>
           <span className="block text-xs text-neutral-500">
             Let visitors book appointments into this tenant&apos;s own Google Calendar.
+          </span>
+          {/* What is connected now, so nobody has to open the page to find out. */}
+          <span className="mt-1.5 block text-xs" data-testid="integrations-calendar-status">
+            {calendarOn ? (
+              <>
+                <span className="font-medium text-emerald-700">On</span>
+                <span className="text-neutral-600">
+                  {" "}· <span className="font-mono">{rawTenant.calendar?.calendarId}</span>
+                  {" "}· {rawTenant.calendar?.bookingHoursStart ?? 9}:00 to {rawTenant.calendar?.bookingHoursEnd ?? 17}:00
+                  {" "}({rawTenant.calendar?.bookingTimezone ?? "Europe/Amsterdam"})
+                </span>
+              </>
+            ) : (
+              <span className="text-neutral-500">
+                <span className="font-medium text-neutral-700">Off</span> · bookings use the platform calendar
+              </span>
+            )}
           </span>
         </Link>
 
