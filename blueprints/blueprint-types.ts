@@ -147,6 +147,12 @@ export interface ApplyBlueprintOptions {
    * Default: true.
    */
   applyTheme?:     boolean;
+  /**
+   * When true, leave pages alone: only rules, scoring and sequences (and the
+   * theme, per applyTheme). Initialize site builds the pages itself and adds a
+   * blueprint for the personalisation on top.
+   */
+  skipPages?:      boolean;
 }
 
 // ── Apply result ──────────────────────────────────────────────────────────────
