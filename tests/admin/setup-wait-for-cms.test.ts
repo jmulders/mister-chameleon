@@ -38,7 +38,7 @@ describe("the route", () => {
   it("probes on the Setup page and before Initialize site writes", () => {
     const page = read("app/admin/tenants/[tenantId]/setup/page.tsx");
     assert.match(page, /await probeCmsWrite\(tenant\.cms\.statamicBaseUrl\)/);
-    assert.match(page, /<QuickSiteInit tenantId=\{tenantId\} cmsReady=\{cmsWrite === "ready"\} \/>/);
+    assert.match(page, /<QuickSiteInit tenantId=\{tenantId\} cmsReady=\{cmsWrite === "ready"\}/);
     const quick = read("components/admin/QuickSiteInit.tsx");
     assert.match(quick, /const ready = await checkCmsWriteReadyAction\(tenantId\);/);
     assert.match(quick, /if \(!ready\.ok \|\| ready\.state !== "ready"\) \{/);

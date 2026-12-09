@@ -23,7 +23,7 @@ test("applyBlueprint can leave pages alone", () => {
 });
 
 test("Setup passes the blueprints; the Content menu no longer lists them", () => {
-  assert.match(read("app/admin/tenants/[tenantId]/setup/page.tsx"), /blueprints=\{ALL_BLUEPRINTS\.map/);
+  assert.match(read("app/admin/tenants/[tenantId]/setup/page.tsx"), /blueprintChoices = ALL_BLUEPRINTS\.map/);
   assert.doesNotMatch(read("components/admin/TenantSubNav.tsx"), /label: "Blueprints"/);
   assert.match(read("app/admin/tenants/[tenantId]/content/blueprints/page.tsx"), /← Setup/);
 });
