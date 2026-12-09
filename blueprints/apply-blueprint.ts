@@ -38,6 +38,7 @@
 "use server";
 
 import { getDb }                                 from "@/data/db";
+import type { Database }                         from "@/data/database.types";
 import { loadTenantRulesConfig, tenantRulesConfigKey, tenantRulesCacheTag } from "@/decision/rules/load-tenant-rules";
 import { buildBlueprintRulesConfig }             from "./build-rules-config";
 import { requireTenantAction }                   from "@/lib/admin-auth/action-guard";
@@ -225,13 +226,15 @@ export async function applyBlueprint(
       if (toInsert.length > 0) {
         const rows = toInsert.map((p) => buildSequenceRow(tenantId, p));
         const insertRes = asVoid(await db.from("behavior_sequence_patterns").insert(rows));
-        if (!insertRes.error) sequencesCreated = rows.length;
+        if (insertRes.error) console.warn("[apply-blueprint] sequences insert error:", insertRes.error.message);
+        else sequencesCreated = rows.length;
       }
     } else {
       await db.from("behavior_sequence_patterns").delete().eq("tenant_id", tenantId);
       const rows = blueprint.sequencePatterns.map((p) => buildSequenceRow(tenantId, p));
       const insertRes = asVoid(await db.from("behavior_sequence_patterns").insert(rows));
-      if (!insertRes.error) sequencesCreated = rows.length;
+      if (insertRes.error) console.warn("[apply-blueprint] sequences insert error:", insertRes.error.message);
+      else sequencesCreated = rows.length;
     }
   } catch (err) {
     console.warn("[apply-blueprint] sequences error:", err);
@@ -441,18 +444,25 @@ function buildScoringRuleRow(
   };
 }
 
+/** Typed by the generated table, so a NOT NULL column it lacks fails the build. */
+type SequenceInsert = Database["public"]["Tables"]["behavior_sequence_patterns"]["Insert"];
+
 function buildSequenceRow(
   tenantId: string,
   p: BlueprintSequencePattern,
-): Record<string, unknown> {
+): SequenceInsert {
   return {
     tenant_id:        tenantId,
-    // `key` is NOT NULL (unique per tenant); without it every insert failed
-    // with a 400 and no blueprint ever added its sequences (seen 9 Dec 2026).
+    // `key` and `name` are NOT NULL (migration 034, mirrors of slug and
+    // label); without them every insert failed with a 400 and no blueprint
+    // ever added its sequences (seen 9 Dec 2026).
     key:              p.slug,
+    name:             p.label,
     slug:             p.slug,
     label:            p.label,
-    sequence:         JSON.stringify(p.sequence),
+    // jsonb: the array itself. A stringified array is stored as a JSON string,
+    // and detect-sequences reads pattern.sequence as the steps.
+    sequence:         p.sequence as unknown as SequenceInsert["sequence"],
     max_gap_minutes:  p.max_gap_minutes,
     score:            p.score,
   };
