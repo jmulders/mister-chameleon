@@ -170,10 +170,10 @@ Elke sectie slaat apart op, dus klik per sectie op de eigen opslaanknop. Een nie
 
 ### Blueprints {#content-blueprints}
 
-Blueprints zijn kant-en-klare opzetten per branche. Eén blueprint zet in één keer pagina's, gedragsregels, scoreregels en reeksen voor je klaar.
+Blueprints zijn kant-en-klare opzetten per branche. Eén blueprint zet in één keer pagina's, gedragsregels, scoreregels en reeksen voor je klaar. Je kiest er een bij het opzetten van de site: Setup › Initialize the site › "Industry setup". Deze pagina staat niet meer in het Content-menu. Je opent hem vanuit die stap met "Compare the blueprints".
 
 **Wat kun je hier doen**
-- Blader door de "Blueprint Marketplace" en klik een blueprint aan voor een voorbeeld.
+- Blader door "Industry blueprints" en klik een blueprint aan voor een voorbeeld.
 - Bekijk in het voorbeeld welke "Pages", "Behavioral Rules" en "Scoring Rules" erin zitten.
 - Klik "Activate Blueprint". Na de vraag "Are you sure?" bevestig je met "Yes, apply blueprint" of stop je met "Cancel".
 - Vink "Force overwrite (replaces existing rules and scoring rules)" aan als je bestaande regels en scoreregels wilt laten vervangen.
@@ -860,6 +860,7 @@ Op deze pagina loop je de stappen door om je website live te zetten. Je ziet wat
 - Bij "Site builder readiness" controleren of templates, blokken en CMS goed zijn ingesteld.
 - Een schrijfsleutel voor je CMS toevoegen met "Add write token".
 - Je site voor het eerst vullen met "Initialize site". Kies daarbij of je alleen ontbrekende inhoud toevoegt, alleen de opbouw maakt of alles vervangt.
+- Bij "Industry setup" een blueprint kiezen. Die zet de gedragsregels, scoreregels en reeksen van die branche erbij. De pagina's komen uit je keuze bij "What kind of site?". Regels die je al had, blijven staan.
 - Bij "Custom Domains" een domein toevoegen met "Add". Zet daarna de getoonde DNS-records bij je domeinregistrar en controleer ze met "Check".
 - Een domein als hoofddomein instellen met "Set primary" of weghalen met "Remove".
 

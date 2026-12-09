@@ -18,10 +18,27 @@ import { useRouter } from "next/navigation";
 import { createSiteAction, checkCmsWriteReadyAction } from "@/app/admin/tenants/[tenantId]/actions";
 import type { CreateSiteResult, StarterContentMode } from "@/app/admin/tenants/[tenantId]/types";
 import { QUICK_KINDS, quickPlan, type QuickKind } from "@/lib/site-builder/quick-plan";
+import { applyBlueprint } from "@/blueprints/apply-blueprint";
+import type { ApplyBlueprintResult } from "@/blueprints/blueprint-types";
 
-export function QuickSiteInit({ tenantId, cmsReady = true }: { tenantId: string; cmsReady?: boolean }) {
+/** A blueprint as Initialize site offers it: what it adds besides pages. */
+export interface BlueprintChoice {
+  key:          string;
+  name:         string;
+  industry:     string;
+  ruleCount:    number;
+  scoringCount: number;
+  sequenceCount: number;
+}
+
+export function QuickSiteInit({ tenantId, cmsReady = true, blueprints = [] }: { tenantId: string; cmsReady?: boolean; blueprints?: BlueprintChoice[] }) {
   const router = useRouter();
   const [kind, setKind] = useState<QuickKind>("company");
+  // The industry setup: a blueprint's rules, scoring and sequences on top of the
+  // pages (moved here from Content › Blueprints, owner 9 Dec 2026). Defaults to
+  // the starter that belongs to the kind of site; "" = none.
+  const [blueprintKey, setBlueprintKey] = useState<string>(QUICK_KINDS.company.blueprint ?? "");
+  const [blueprintResult, setBlueprintResult] = useState<ApplyBlueprintResult | null>(null);
   const [withCareers, setWithCareers] = useState(true);
   const [content, setContent] = useState<StarterContentMode>("none");
   const [result, setResult] = useState<CreateSiteResult | null>(null);
@@ -37,6 +54,7 @@ export function QuickSiteInit({ tenantId, cmsReady = true }: { tenantId: string;
     if (running.current) return;
     running.current = true;
     setResult(null);
+    setBlueprintResult(null);
     setNotReady(null);
     const plan = quickPlan(kind, withCareers);
     start(async () => {
@@ -66,6 +84,12 @@ export function QuickSiteInit({ tenantId, cmsReady = true }: { tenantId: string;
           plan.modules,
         );
         setResult(res);
+        // The blueprint's personalisation (rules, scoring, sequences). The run
+        // above passed the key too, but without intake data the server skipped
+        // it, so a quick Initialize site never added them.
+        if (res.ok && blueprintKey) {
+          setBlueprintResult(await applyBlueprint({ tenantId, blueprintKey, applyTheme: false, skipPages: true }));
+        }
         if (res.ok) router.refresh();
       } finally {
         running.current = false;
@@ -85,7 +109,7 @@ export function QuickSiteInit({ tenantId, cmsReady = true }: { tenantId: string;
         <div className="grid gap-2 sm:grid-cols-3">
           {(Object.keys(QUICK_KINDS) as QuickKind[]).map((k) => (
             <label key={k} className={option(kind === k)}>
-              <input type="radio" name="quick-kind" className="mt-0.5" checked={kind === k} onChange={() => setKind(k)} />
+              <input type="radio" name="quick-kind" className="mt-0.5" checked={kind === k} onChange={() => { setKind(k); setBlueprintKey(QUICK_KINDS[k].blueprint ?? ""); }} />
               <span>
                 <span className="block text-sm font-medium text-neutral-900">{QUICK_KINDS[k].label}</span>
                 <span className="block text-[11px] text-neutral-500">{QUICK_KINDS[k].description}</span>
@@ -100,6 +124,28 @@ export function QuickSiteInit({ tenantId, cmsReady = true }: { tenantId: string;
           </label>
         )}
       </fieldset>
+
+      {blueprints.length > 0 && (
+        <fieldset className="space-y-1.5" data-testid="quick-init-blueprint">
+          <legend className="mb-1 text-xs font-semibold text-neutral-700">Industry setup</legend>
+          <select
+            value={blueprintKey}
+            onChange={(e) => setBlueprintKey(e.target.value)}
+            className="w-full rounded-md border border-neutral-300 bg-white px-2 py-1.5 text-sm"
+          >
+            <option value="">None: pages only</option>
+            {blueprints.map((b) => (
+              <option key={b.key} value={b.key}>
+                {b.name} ({b.industry}) · {b.ruleCount} rules, {b.scoringCount} scoring, {b.sequenceCount} sequences
+              </option>
+            ))}
+          </select>
+          <p className="text-[11px] text-neutral-500">
+            Adds the blueprint&apos;s personalisation rules, scoring and sequences. The pages come from the choice above.{" "}
+            <a href={`/admin/tenants/${tenantId}/content/blueprints`} className="text-indigo-600 hover:underline">Compare the blueprints →</a>
+          </p>
+        </fieldset>
+      )}
 
       <fieldset className="space-y-2">
         <legend className="mb-1 text-xs font-semibold text-neutral-700">Starter text</legend>
@@ -137,6 +183,14 @@ export function QuickSiteInit({ tenantId, cmsReady = true }: { tenantId: string;
 
       {notReady && (
         <p className="rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">{notReady}</p>
+      )}
+
+      {blueprintResult && (
+        <p className={`rounded-md border px-3 py-2 text-xs ${blueprintResult.ok ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-700"}`} data-testid="quick-init-blueprint-result">
+          {blueprintResult.ok
+            ? `Industry setup: ${blueprintResult.rulesCreated} rules, ${blueprintResult.scoringRulesCreated} scoring rules and ${blueprintResult.sequencesCreated} sequences added${blueprintResult.rulesSkipped ? ` (${blueprintResult.rulesSkipped} rules you already had were kept)` : ""}.`
+            : `Industry setup failed: ${blueprintResult.error}`}
+        </p>
       )}
 
       {result && !result.ok && (

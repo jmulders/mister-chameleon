@@ -27,10 +27,12 @@ export default async function BlueprintsPage({ params }: Props) {
   return (
     <div className="p-4 sm:p-8">
       <div data-tour="content-blueprints-intro" className="mb-6">
-        <h1 className="text-xl font-semibold text-neutral-900">Blueprint Marketplace</h1>
+        <a href={`/admin/tenants/${tenantId}/setup`} className="text-xs text-neutral-500 hover:text-neutral-800">← Setup</a>
+        <h1 className="mt-2 text-xl font-semibold text-neutral-900">Industry blueprints</h1>
         <p className="mt-1 text-sm text-neutral-500">
-          Activate a pre-built industry setup to instantly scaffold pages, rules,
-          scoring, and sequences. Existing customizations are preserved by default.
+          What each blueprint sets up: pages, rules, scoring and sequences. You pick one when you initialize the site
+          (Setup › Initialize the site › Industry setup). Activate one here to add it to a site that already runs.
+          Existing customizations are preserved by default.
         </p>
       </div>
 

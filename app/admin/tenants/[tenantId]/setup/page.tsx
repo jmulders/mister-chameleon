@@ -23,6 +23,7 @@ import { listDomainsForTenant } from "@/tenant/domain-store";
 import { isVercelConfigured, getVercelRecommendedCname, loadVercelCredentials } from "@/lib/vercel-domains";
 import { TenantSetupFlow, type SetupFlowDomain } from "@/components/admin/TenantSetupFlow";
 import { QuickSiteInit } from "@/components/admin/QuickSiteInit";
+import { ALL_BLUEPRINTS } from "@/blueprints/blueprint-registry";
 import { DEMO_DOMAIN_SUFFIX, demoNaming, provisioningSlug, rolloutReuseConflict } from "@/lib/provisioning/cms-provisioner";
 import { getPackageDefinition } from "@/tenant/packages";
 import { dnsPointsAtVercel } from "@/lib/dns-points-at-vercel";
@@ -139,6 +140,11 @@ export default async function TenantSetupPage({
     showDeployPanel && tenant.cms?.statamicBaseUrl ? await probeCmsWrite(tenant.cms.statamicBaseUrl) : null;
   const houseStyle = await houseStylePending;
   const activePreset = findActiveDesignPreset(tenant.design);
+  // The industry blueprints Initialize site offers (rules, scoring, sequences).
+  const blueprintChoices = ALL_BLUEPRINTS.map((b) => ({
+    key: b.key, name: b.name, industry: String(b.industry),
+    ruleCount: b.rules.length, scoringCount: b.scoringRules.length, sequenceCount: b.sequencePatterns.length,
+  }));
 
   // Step 4 is done when the chosen pages are really in the CMS, not merely when
   // Initialize site has run: it ran on frissel while the CMS refused every write.
@@ -216,7 +222,7 @@ export default async function TenantSetupPage({
               <HouseStylePanel tenantId={tenantId} summary={houseStyle} />
             </div>
           </details>
-          <QuickSiteInit tenantId={tenantId} cmsReady={cmsWrite === "ready"} />
+          <QuickSiteInit tenantId={tenantId} cmsReady={cmsWrite === "ready"} blueprints={blueprintChoices} />
           <details className="group mt-4 rounded-lg border border-neutral-200 bg-white">
             <summary className="flex cursor-pointer list-none items-center gap-2 px-3 py-2 text-xs font-medium text-neutral-600">
               <span aria-hidden="true" className="text-[10px] text-neutral-400 transition-transform group-open:rotate-90">▶</span>

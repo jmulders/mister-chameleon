@@ -72,7 +72,7 @@ export async function applyBlueprint(
   // tenant's rules, scoring, pages and theme.
   await requireTenantAction(options?.tenantId);
 
-  const { tenantId, blueprintKey, force = false, applyTheme = true } = options;
+  const { tenantId, blueprintKey, force = false, applyTheme = true, skipPages = false } = options;
 
   // The blueprint is looked up here, by key. The page used to send a summary
   // of it (rules without condition or plan), so every activation failed
@@ -259,9 +259,11 @@ export async function applyBlueprint(
   // (Statamic/Sanity/Storyblok) they are real, editable page records in the
   // platform, but the public site continues to render from that external CMS.
   try {
-    const tenant = await getTenantById(tenantId);
+    const tenant = skipPages ? null : await getTenantById(tenantId);
 
-    if (tenant && tenant.cms?.provider === "statamic") {
+    if (skipPages) {
+      // Initialize site wrote the pages; the blueprint adds personalisation only.
+    } else if (tenant && tenant.cms?.provider === "statamic") {
       // External Statamic CMS: write real page entries so they render on the
       // live site. Non-destructive by slug (unless force).
       const res = await writeBlueprintPagesToStatamic(tenant, blueprint, force);
