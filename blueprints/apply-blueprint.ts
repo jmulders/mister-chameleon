@@ -52,6 +52,7 @@ import { getTenantById, saveTenant }             from "@/tenant/server";
 import { findBlueprintByKey }                    from "./blueprint-registry";
 import { listAdaptiveBlocks, upsertAdaptiveBlock } from "@/lib/adaptive-blocks/adaptive-blocks-store";
 import { contextTypeOfKey }                      from "@/lib/adaptive-blocks/context-types";
+import { isUntouchedScaffold }                   from "@/lib/adaptive-blocks/scaffold";
 import { ensureContextTypes }                    from "@/lib/adaptive-blocks/ensure-context-types";
 import { createAudienceSegment, listAudienceSegments } from "@/audience-segments/repository";
 import { createInterestProfile, listAllInterestProfilesForTenant } from "@/interest-profiles/repository";
@@ -332,7 +333,8 @@ export async function applyBlueprint(
   //
   // A starter such as Koel- en klimaattechniek brings the blocks its rules
   // show, plus segments and interests for the same audiences. Non-destructive:
-  // an existing block, segment or interest key is kept unless force.
+  // an existing block, segment or interest key is kept unless force. The one
+  // exception is a hero the sitemap put down as a placeholder and nobody edited.
   try {
     const extra = await applyStarterExtras(tenantId, blueprint, force);
     adaptiveBlocksCreated = extra.blocks;
@@ -383,11 +385,23 @@ async function applyStarterExtras(
   const cmsBase = (tenant?.cms?.statamicBaseUrl ?? "").trim().replace(/\/+$/, "");
 
   if (blueprint.adaptiveBlocks?.length) {
-    const have = new Set((await listAdaptiveBlocks(tenantId, false)).map((b) => b.key));
+    const have = new Map((await listAdaptiveBlocks(tenantId, false)).map((b) => [b.key, b]));
+    // A hero the sitemap put down as a placeholder, unedited since, gives way to
+    // the starter's real one (lib/adaptive-blocks/scaffold.ts).
+    const scaffolds: Record<string, string> = { ...(tenant?.sitemapHeroScaffolds ?? {}) };
+    let replacedScaffold = false;
     for (const block of blueprint.adaptiveBlocks) {
-      if (have.has(block.key) && !force) continue;
+      const current = have.get(block.key);
+      if (current && !force && !isUntouchedScaffold(current, scaffolds[block.key])) continue;
       const res = await upsertAdaptiveBlock({ ...fillCmsHost(block, cmsBase), tenantId });
-      if (res.ok) out.blocks++;
+      if (res.ok) {
+        out.blocks++;
+        if (block.key in scaffolds) { delete scaffolds[block.key]; replacedScaffold = true; }
+      }
+    }
+    if (replacedScaffold) {
+      const fresh = await getTenantById(tenantId);
+      if (fresh) await saveTenant({ ...fresh, sitemapHeroScaffolds: scaffolds });
     }
     // The block types must be switched on, or the features, quotes and
     // notifications never render (frissel-test: "feature" was off).

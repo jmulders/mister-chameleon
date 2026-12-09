@@ -2888,6 +2888,14 @@ export interface TenantSettings {
   readonly siteInitializedSlugs?: readonly string[];
 
   /**
+   * Hero blocks the sitemap created as placeholders, block key → fingerprint
+   * of their content at creation (lib/adaptive-blocks/scaffold.ts). A sector
+   * starter replaces such a block while it still matches, so its real heroes
+   * win over placeholders whatever ran first; an edited hero is kept.
+   */
+  readonly sitemapHeroScaffolds?: Readonly<Record<string, string>>;
+
+  /**
    * How this tenant works with the platform, chosen on Setup (lib/site-mode.ts):
    * "hosted" (the platform builds and hosts the site), "embed" (own site, only
    * adaptive blocks via the snippet or a CMS add-on) or "platform-cms". Absent
