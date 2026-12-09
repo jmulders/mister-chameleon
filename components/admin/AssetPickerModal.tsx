@@ -16,6 +16,8 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { TenantAsset }                          from "@/lib/assets/tenant-assets";
 import type { PickerUploadResult }                   from "@/lib/assets/upload-for-picker-action";
+import { listCmsAssetsAction }                       from "@/lib/assets/cms-assets-action";
+import type { CmsAsset }                             from "@/lib/assets/cms-assets-types";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -40,7 +42,7 @@ interface AssetPickerModalProps {
   mode?:       "image" | "video";
 }
 
-type Tab = "library" | "upload" | "external";
+type Tab = "library" | "cms" | "upload" | "external";
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
@@ -109,6 +111,49 @@ export function AssetPickerModal({
       (a.altText  ?? "").toLowerCase().includes(q)
     );
   });
+
+  // ── CMS files (Statamic's asset container) ───────────────────────────────
+  // Most block images are files on the CMS host, not library uploads; the
+  // picker shows both so you choose in one place (owner, 9 Dec 2026).
+  const [cmsAvailable, setCmsAvailable] = useState<boolean | null>(null);
+  const [cmsItems,     setCmsItems]     = useState<CmsAsset[]>([]);
+  const [cmsTotal,     setCmsTotal]     = useState(0);
+  const [cmsError,     setCmsError]     = useState<string | null>(null);
+  const [cmsLoading,   setCmsLoading]   = useState(false);
+  const [cmsSearch,    setCmsSearch]    = useState("");
+
+  const fetchCms = useCallback(async (q: string) => {
+    setCmsLoading(true);
+    try {
+      const r = await listCmsAssetsAction(tenantId, q);
+      setCmsAvailable(r.available);
+      if (r.available) { setCmsItems(r.items); setCmsTotal(r.total); setCmsError(r.error ?? null); }
+    } catch {
+      setCmsAvailable(false);
+    } finally {
+      setCmsLoading(false);
+    }
+  }, [tenantId]);
+
+  // Ask once per open whether this tenant has a CMS with files.
+  useEffect(() => {
+    if (open && cmsAvailable === null) void fetchCms("");
+  }, [open, cmsAvailable, fetchCms]);
+
+  const cmsShown = cmsItems.filter((a) => (isVideo ? a.kind === "video" : a.kind === "image"));
+
+  function handleSelectCmsAsset(asset: CmsAsset) {
+    onSelect({
+      publicUrl: asset.url,
+      altText:   asset.alt ?? "",
+      title:     asset.title,
+      mimeType:  null,
+      width:     asset.width,
+      height:    asset.height,
+      assetId:   "",
+    });
+    setOpen(false);
+  }
 
   function handleSelectAsset(asset: TenantAsset) {
     onSelect({
@@ -207,6 +252,7 @@ export function AssetPickerModal({
 
   const tabs: Array<{ key: Tab; label: string }> = [
     { key: "library",  label: "Library" },
+    ...(cmsAvailable ? [{ key: "cms" as Tab, label: "CMS files" }] : []),
     ...(uploadAsset ? [{ key: "upload" as Tab, label: "Upload" }] : []),
     { key: "external", label: "URL" },
   ];
@@ -388,6 +434,67 @@ export function AssetPickerModal({
                   >
                     Manage assets →
                   </a>
+                </div>
+              </div>
+            )}
+
+            {/* ── CMS files tab ─────────────────────────────────────────── */}
+            {tab === "cms" && (
+              <div className="flex flex-col flex-1 overflow-hidden" data-testid="asset-picker-cms">
+                <form
+                  className="flex items-center gap-2 px-5 py-3 border-b border-neutral-100 shrink-0"
+                  onSubmit={(e) => { e.preventDefault(); void fetchCms(cmsSearch); }}
+                >
+                  <input
+                    type="search"
+                    value={cmsSearch}
+                    onChange={(e) => setCmsSearch(e.target.value)}
+                    placeholder="Search file names in the CMS…"
+                    className="flex-1 rounded border border-neutral-200 px-3 py-1.5 text-xs text-neutral-800 focus:outline-none focus:ring-1 focus:ring-brand-500"
+                  />
+                  <button type="submit" className="rounded-md border border-neutral-200 bg-white px-3 py-1.5 text-xs font-medium text-neutral-600 hover:border-brand-400 hover:text-brand-600">Search</button>
+                </form>
+                <div className="flex-1 overflow-y-auto p-4">
+                  {cmsLoading ? (
+                    <div className="flex items-center justify-center h-32 text-xs text-neutral-400">Loading CMS files…</div>
+                  ) : cmsError ? (
+                    <div className="flex items-center justify-center h-32 text-xs text-red-600">{cmsError}</div>
+                  ) : cmsShown.length === 0 ? (
+                    <div className="flex items-center justify-center h-32 text-xs text-neutral-400">
+                      {cmsSearch ? "No CMS files match your search." : isVideo ? "No videos in the CMS." : "No images in the CMS."}
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                      {cmsShown.map((asset) => (
+                        <button
+                          key={asset.id}
+                          onClick={() => handleSelectCmsAsset(asset)}
+                          className={[
+                            "group relative rounded-lg border-2 overflow-hidden text-left transition-all hover:border-brand-400 focus:outline-none focus:ring-2 focus:ring-brand-400",
+                            currentUrl === asset.url ? "border-brand-500 ring-1 ring-brand-300" : "border-neutral-200",
+                          ].join(" ")}
+                          title={asset.title}
+                        >
+                          <div className="relative w-full aspect-square bg-neutral-100">
+                            {asset.kind === "image" ? (
+                              /* eslint-disable-next-line @next/next/no-img-element -- CMS host, any size */
+                              <img src={asset.url} alt={asset.alt ?? asset.title} loading="lazy" decoding="async" className="absolute inset-0 h-full w-full object-cover" />
+                            ) : (
+                              <div className="flex items-center justify-center h-full bg-neutral-900 text-[10px] text-neutral-400 px-1 text-center">{asset.title}</div>
+                            )}
+                          </div>
+                          <div className="px-2 py-1.5">
+                            <p className="text-[11px] font-medium text-neutral-700 truncate">{asset.title}</p>
+                            {asset.width && asset.height && <p className="text-[10px] text-neutral-400">{asset.width} × {asset.height}</p>}
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+                <div className="flex items-center justify-between px-5 py-3 border-t border-neutral-100 text-xs text-neutral-400 shrink-0">
+                  <span>{cmsShown.length} shown{cmsTotal > cmsItems.length ? ` of ${cmsTotal} (search to narrow)` : ""}</span>
+                  <span>Files live in the CMS; add new ones there or upload to the Library.</span>
                 </div>
               </div>
             )}
