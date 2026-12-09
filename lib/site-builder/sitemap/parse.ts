@@ -36,7 +36,7 @@
 import type { Sitemap, SitemapBlock, SitemapIssue, SitemapMenu, SitemapPage } from "./types";
 import {
   BLOCK_WORDS, COLLECTION_WORDS, FORM_WORDS, HERO_STYLES, MEDIA_KEYS, MENU_WORDS,
-  MODULE_FOR_BLOCK, MODULE_WORDS, STATAMIC_SETS,
+  MODULE_FOR_BLOCK, MODULE_WORDS, SLOT_WORDS, STATAMIC_SETS,
 } from "./vocabulary";
 
 /** A page as read, before it is checked. */
@@ -111,6 +111,14 @@ export function parseBlock(token: string, line: number, issues: SitemapIssue[]):
   const variant = variantRaw?.toLowerCase() || undefined;
   const base = { written: nameRaw, type: word.type, options, ...(media ? { media } : {}) };
 
+  if (word.type === "context_slot" && word.target === "adaptive") {
+    const slot = SLOT_WORDS[variant ?? ""];
+    if (!slot) {
+      issues.push({ level: "error", line, message: `An adaptive block needs its place, e.g. [adaptief:cta], [adaptief:features] or [adaptief:testimonials].` });
+      return null;
+    }
+    return { ...base, target: slot };
+  }
   if (word.type === "context_slot") {
     const style = variant ?? "";
     if (style && !HERO_STYLES[style]) {

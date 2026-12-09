@@ -72,6 +72,7 @@ seo_title, seo_description). Blocks as in the text format, with or without
 | `contact` | contact details | |
 | `listing`, `overzicht` | collection listing | the collection: `vacatures`, `cases`, `blog`, `team` |
 | `video` | video | |
+| `adaptief`, `adaptive` | an adaptive block on another place than the hero | the place: `features`, `testimonials` (`citaten`), `cta` (`afsluiter`); `blok=<key>` names the block, else `<place>_page_<page>` |
 
 The Statamic set handles (`feature_grid`, `process_steps`, …) work as written.
 
@@ -91,3 +92,19 @@ go up. Photos are shrunk to 2400 px in the browser and written to the CMS's
 `public/assets/` in one commit per batch (at most 3 MB a file, 200 MB per site).
 Videos go to the platform's asset library instead, never into the CMS repo. Use
 a new name for a changed file (`hero-v2.jpg`): assets are cached for a year.
+
+## Copy
+
+After the sitemap, Setup → step 4 → **Upload the copy per page** writes the
+text of the blocks. Pick the copy folder or its files (YAML):
+
+- `paginas/<nn>-<page>.yaml`: `title`, `uri`, `excerpt`, `overview_image`,
+  `seo_title`, `seo_description` and `page_blocks` (the blocks in page order,
+  with their fields as in Statamic). Matched to the sitemap's page by `uri`;
+  a page the sitemap did not make is created, without a menu place.
+- `collecties/<collection>/<entry>.yaml`: one entry (case, vacancy, team member).
+- `site_settings.yaml`, `footer.yaml`: merged key by key. The logos and the
+  favicon stay as set in House style.
+
+Everything goes into one commit. `tools/frissel/uitrol.py` in the Frissel CMS
+repo writes this format from a site as built.
