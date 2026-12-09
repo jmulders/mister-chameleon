@@ -172,10 +172,14 @@ export async function fetchRecentJourneySessionsAction(
         .eq("tenant_id", tenantId)
         .in("session_id", sessionIds)
         .not("page_path", "is", null)
-        .order("occurred_at", { ascending: true })
+        // Newest first: one long session (hundreds of old events) filled the
+        // whole window oldest-first and pushed today's sessions out of it.
+        // Walking newest to oldest and overwriting leaves the earliest page
+        // per session in the window.
+        .order("occurred_at", { ascending: false })
         .limit(3000)) as { data: { session_id: string; page_path: string | null }[] | null; error: unknown };
       for (const e of evRes.data ?? []) {
-        if (e.page_path && !firstPage.has(String(e.session_id))) firstPage.set(String(e.session_id), e.page_path);
+        if (e.page_path) firstPage.set(String(e.session_id), e.page_path);
       }
     } catch {
       // Non-fatal: the list works without it.
