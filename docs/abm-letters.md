@@ -5,8 +5,10 @@ opent de persoonlijke link van de lead (`/go/{identifier}`), dus de pagina
 personaliseert voor dat account. Elke scan telt voor de campagne waar de brief
 bij hoort. Bouwt voort op [abm-personalized-urls.md](abm-personalized-urls.md).
 
-Admin: **Audience › Target accounts › Letters**
-(`/admin/tenants/{tenantId}/audience/accounts/letters`).
+Admin: **Content › Letters** (`/admin/tenants/{tenantId}/content/letters`),
+naast Email en Forms. Het oude adres onder Target accounts stuurt door. Op
+Target accounts staat een knop naar Letters, want daar beheer je de leads en
+hun adressen.
 
 ## Fase 1: campagne, QR en printbestand
 

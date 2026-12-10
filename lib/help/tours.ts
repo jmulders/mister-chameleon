@@ -407,6 +407,31 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
+    id: "content-letters", version: 1, section: "content-letters", title: "Rondleiding door Letters",
+    steps: [
+      {
+        target: "content-letters-campaigns",
+        title: "Campagnes",
+        body: "Een campagne is één verzending. De code komt in de QR-link, zo telt elke scan voor deze campagne.",
+      },
+      {
+        target: "content-letters-add", section: "accounts",
+        title: "Leads toevoegen",
+        body: "Voeg target accounts toe. Een brief gaat alleen naar een actieve lead met een volledig postadres.",
+      },
+      {
+        target: "content-letters-print",
+        title: "Het printbestand",
+        body: "Een zip met de adressen, een QR-code per brief en een leesmij. Daarmee kan elke drukker aan de slag.",
+      },
+      {
+        target: "content-letters-tabs",
+        title: "Tekst, versturen en resultaten",
+        body: "Stel per variant de tekst in, verstuur via Stannp en zie wie er scande en converteerde.",
+      },
+    ],
+  },
+  {
     id: "content-assets", version: 1, section: "content-assets", title: "Rondleiding door Assets",
     steps: [
       {

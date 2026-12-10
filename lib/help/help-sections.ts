@@ -21,6 +21,7 @@ const ROUTES: { path: string; id: string; exact?: boolean }[] = [
   { path: "/content/blueprints",                id: "content-blueprints" },
   { path: "/content/forms",                     id: "content-forms" },
   { path: "/content/email",                     id: "content-email" },
+  { path: "/content/letters",                   id: "content-letters" },
   { path: "/content/assets",                    id: "content-assets" },
   { path: "/content/status",                    id: "content-status" },
   { path: "/content",                           id: "content-cms" },

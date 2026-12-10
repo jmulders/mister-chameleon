@@ -44,7 +44,7 @@ export default async function AbmPage({
         actions={
           <div className="flex gap-2">
             <Link
-              href={`/admin/tenants/${tenantId}/audience/accounts/letters`}
+              href={`/admin/tenants/${tenantId}/content/letters`}
               className="rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50"
             >
               Letters

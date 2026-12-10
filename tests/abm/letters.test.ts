@@ -179,7 +179,7 @@ describe("wiring", () => {
     assert.match(read("app/api/abm/qr/[token]/route.ts"), /if \(!lead\) return notFound/);
   });
   it("the letter actions check the tenant first", () => {
-    const src = read("app/admin/tenants/[tenantId]/audience/accounts/letters/actions.ts");
+    const src = read("app/admin/tenants/[tenantId]/content/letters/actions.ts");
     const fns = src.split("export async function").slice(1);
     assert.ok(fns.length >= 5);
     for (const fn of fns) assert.match(fn, /await requireTenantAction\(tenantId\)/);
@@ -391,5 +391,20 @@ describe("closing the loop: wiring", () => {
   it("the follow-up email is the letter_followup template, once per letter", () => {
     assert.match(read("lib/email/adaptive-email.ts"), /letter_followup:\s+\{ label: "Letter follow-up"/);
     assert.match(read("lib/abm/letters/letter-results.ts"), /dedupeKey: `letter-followup:\$\{r\.id\}`/);
+  });
+});
+
+describe("Letters lives under Content", () => {
+  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  it("has its own item in the Content menu, right after Email", () => {
+    const nav = read("components/admin/TenantSubNav.tsx");
+    const email = nav.indexOf('label: "Email"');
+    const letters = nav.indexOf('label: "Letters"');
+    assert.ok(email > 0 && letters > email && letters - email < 200);
+    assert.match(nav, /href: `\$\{base\}\/content\/letters`/);
+  });
+  it("the old address under Target accounts redirects to it", () => {
+    assert.match(read("app/admin/tenants/[tenantId]/audience/accounts/letters/page.tsx"), /redirect\(`\/admin\/tenants\/\$\{encodeURIComponent\(tenantId\)\}\/content\/letters`\)/);
+    assert.match(read("app/admin/tenants/[tenantId]/audience/accounts/page.tsx"), /\/content\/letters`/);
   });
 });

@@ -106,7 +106,7 @@ export function LettersClient({
   return (
     <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
       {/* ── Campaign list ─────────────────────────────────────────── */}
-      <aside className="space-y-3">
+      <aside className="space-y-3" data-tour="content-letters-campaigns">
         <div className="flex items-center justify-between">
           <p className="text-sm font-semibold text-neutral-800">Campaigns</p>
           {!creating && <button type="button" onClick={() => setCreating(true)} className="text-xs font-medium text-brand-700 hover:text-brand-900">+ New</button>}
@@ -217,7 +217,7 @@ function CampaignPanel({
         )}
       </div>
 
-      <div role="tablist" aria-label="Campaign" className="flex gap-1 border-b border-neutral-200">
+      <div role="tablist" aria-label="Campaign" data-tour="content-letters-tabs" className="flex gap-1 border-b border-neutral-200">
         {TABS.map(([id, label]) => (
           <button
             key={id}
@@ -300,9 +300,11 @@ function LettersTab({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <button type="button" onClick={() => setPicking((p) => !p)} className={BTN2}>{picking ? "Close" : "+ Add leads"}</button>
+        <button type="button" onClick={() => setPicking((p) => !p)} data-tour="content-letters-add" className={BTN2}>{picking ? "Close" : "+ Add leads"}</button>
+        <span data-tour="content-letters-print" className="inline-flex flex-wrap gap-2">
         <a href={`${printBase}`} className={`${BTN2} ${ready === 0 ? "pointer-events-none opacity-50" : ""}`} aria-disabled={ready === 0}>Download print file (CSV)</a>
         <a href={`${printBase}?sep=semicolon`} className={`${BTN2} ${ready === 0 ? "pointer-events-none opacity-50" : ""}`} aria-disabled={ready === 0}>Download for Excel (NL)</a>
+        </span>
         {checked.size > 0 && <button type="button" onClick={removeChecked} disabled={busy || pending} className="text-xs text-red-500 hover:text-red-700">Remove {checked.size} selected</button>}
         {note && <span className="text-xs text-emerald-700">{note}</span>}
       </div>
