@@ -31,7 +31,8 @@ export default async function LettersPage({ params }: { params: Promise<{ tenant
   }));
 
   return (
-    <div className="p-4 sm:p-8 space-y-6">
+    // pb-24: room to scroll the last row out from under the floating assistant button.
+    <div className="space-y-6 p-4 pb-24 sm:p-8 sm:pb-24">
       <AdminPageHeader
         eyebrow="Content"
         title="Letters"

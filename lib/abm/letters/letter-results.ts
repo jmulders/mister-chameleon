@@ -10,6 +10,7 @@ import { getDb }  from "@/data/db";
 import { logger } from "@/lib/logger";
 import { getAbmNotifySettings, getAbmLeadById, listAbmAccountActivity } from "../abm-store";
 import { normaliseCampaignCode } from "./letter-core";
+import { orValue } from "@/data/postgrest-filter";
 import { campaignFunnel, dueForFollowUp, CONVERTED_STATUSES, type CampaignFunnel, type FunnelRecipient } from "./letter-funnel";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -31,17 +32,42 @@ async function postSlack(url: string, text: string): Promise<void> {
 
 // ── The first scan ───────────────────────────────────────────────────────────
 
+/** How long after a letter went out a visit without campaign code still counts for it. */
+const TYPED_LINK_DAYS = 90;
+
 /**
- * Called after a /go visit with a campaign code. Sets first_scan_at on the
- * lead's letter in that campaign, once (the update only matches while it is
+ * The campaign a visit without ?c= belongs to: someone typed the short link
+ * from the letter. The newest campaign whose letter to this lead went out in
+ * the last 90 days and was not scanned yet. Null when there is none.
+ */
+async function campaignForTypedLink(tenantId: string, leadId: string): Promise<{ id: string; name: string } | null> {
+  const since = new Date(Date.now() - TYPED_LINK_DAYS * 86_400_000).toISOString();
+  const { data } = await db().from("abm_campaign_recipients")
+    .select("campaign_id, exported_at, sent_at")
+    .eq("tenant_id", tenantId).eq("lead_id", leadId).is("first_scan_at", null)
+    .or(`exported_at.gte.${orValue(since)},sent_at.gte.${orValue(since)}`);
+  const rows = ((data ?? []) as { campaign_id: string; exported_at: string | null; sent_at: string | null }[])
+    .map((r) => ({ id: r.campaign_id, at: Date.parse(r.sent_at ?? r.exported_at ?? "") }))
+    .filter((r) => Number.isFinite(r.at))
+    .sort((a, b) => b.at - a.at);
+  if (!rows.length) return null;
+  const { data: c } = await db().from("abm_campaigns").select("id, name").eq("tenant_id", tenantId).eq("id", rows[0].id).maybeSingle();
+  return c ?? null;
+}
+
+/**
+ * Called after every /go visit of a lead. With a campaign code (the QR code):
+ * that campaign. Without one (the short link typed from the letter): the
+ * newest campaign whose letter went out to this lead lately. Sets
+ * first_scan_at on that letter, once (the update only matches while it is
  * still empty), and on that first time posts a Slack alert. Never throws.
  */
 export async function recordLetterScan(tenantId: string, leadId: string, rawCode: string | null): Promise<boolean> {
   const code = normaliseCampaignCode(rawCode);
-  if (!code) return false;
   try {
-    const { data: campaign } = await db().from("abm_campaigns").select("id, name")
-      .eq("tenant_id", tenantId).eq("code", code).maybeSingle();
+    const campaign = code
+      ? (await db().from("abm_campaigns").select("id, name").eq("tenant_id", tenantId).eq("code", code).maybeSingle()).data as { id: string; name: string } | null
+      : await campaignForTypedLink(tenantId, leadId);
     if (!campaign) return false;
     const now = new Date().toISOString();
     const { data: rows } = await db().from("abm_campaign_recipients")

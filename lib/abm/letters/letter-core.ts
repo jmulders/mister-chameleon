@@ -160,7 +160,7 @@ export function fillLetterFields(text: string, profile: AbmLeadProfile, links: P
     industry:   profile.industry?.trim() || "uw branche",
     // On paper without "https://": shorter to read and to type.
     link:       printedUrl(links.purl),
-    vanityLink: printedUrl(links.vanityUrl || links.purl),
+    vanityLink: printedUrl(links.vanityUrl || links.purl),  // a caption without a short link is replaced earlier (letterTextsFor)
   };
   return text.replace(/\{(\w+)\}/g, (whole, key: string) => (key in values ? values[key] : whole))
     // "Beste ," when the first name is unknown → "Beste,"
@@ -225,3 +225,17 @@ export function skipReasonFor(lead: AbmLead | null, suppressed: boolean, now = D
   return null;
 }
 
+
+// ── Before you print ─────────────────────────────────────────────────────────
+
+/** What is still missing before the letters of a campaign can be printed (the admin checklist). */
+export function readiness(
+  settings: { sender: string; dataSource: string; optOut: string }, ready: number, total: number,
+): { sender: boolean; privacy: boolean; letters: boolean; allReady: boolean } {
+  return {
+    sender:   settings.sender.trim().length > 0,
+    privacy:  settings.dataSource.trim().length > 0 && settings.optOut.trim().length > 0,
+    letters:  ready > 0,
+    allReady: total > 0 && ready === total,
+  };
+}

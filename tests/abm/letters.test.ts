@@ -223,7 +223,8 @@ describe("letter variants", () => {
     assert.equal(t.headline, "Hallo Acme BV");
     assert.equal(t.salutation, "Beste Mike,");
     assert.ok(t.body.includes("Acme BV"));
-    assert.equal(t.qrCaption, "Scan de code, of ga naar a/go/x");
+    // No short link: "scan the code", not the long /go/ address (usability round).
+    assert.equal(t.qrCaption, "Scan de code met de camera van uw telefoon.");
   });
   it("conditions are validated like a rule's", () => {
     assert.deepEqual(validateRuleCondition(cond("logistiek")), []);
@@ -385,7 +386,7 @@ describe("campaign results", () => {
 describe("closing the loop: wiring", () => {
   const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
   it("a scan with a campaign code marks the letter once and alerts", () => {
-    assert.match(read("app/go/[token]/route.ts"), /if \(campaignCode\) await recordLetterScan\(tenantId, lead\.id, campaignCode\)/);
+    assert.match(read("app/go/[token]/route.ts"), /await recordLetterScan\(tenantId, lead\.id, campaignCode\)/);
     assert.match(read("lib/abm/letters/letter-results.ts"), /\.is\("first_scan_at", null\)/);
   });
   it("the follow-up email is the letter_followup template, once per letter", () => {
@@ -406,5 +407,62 @@ describe("Letters lives under Content", () => {
   it("the old address under Target accounts redirects to it", () => {
     assert.match(read("app/admin/tenants/[tenantId]/audience/accounts/letters/page.tsx"), /redirect\(`\/admin\/tenants\/\$\{encodeURIComponent\(tenantId\)\}\/content\/letters`\)/);
     assert.match(read("app/admin/tenants/[tenantId]/audience/accounts/page.tsx"), /\/content\/letters`/);
+  });
+});
+
+// ── Usability round (Dec 2026) ───────────────────────────────────────────────
+
+import { slugForLead, pickShortLink, RESERVED_SLUGS } from "../../lib/abm/letters/short-link.ts";
+import { QR_CAPTION_NO_LINK, STANDARD_PRIORITY, isStandardVariant } from "../../lib/abm/letters/letter-template.ts";
+import { readiness } from "../../lib/abm/letters/letter-core.ts";
+
+describe("short link for the letter", () => {
+  it("is made from the company name, without the legal form", () => {
+    assert.equal(slugForLead({ company: "Steets B.V." }), "steets");
+    assert.equal(slugForLead({ company: "Café de Kroon BV" }), "cafe-de-kroon");
+    assert.equal(slugForLead({ company: "Jansen & Zn Holding" }), "jansen-en-zn");
+    assert.equal(slugForLead({ name: "Mike Smith" }), "mike-smith");
+    assert.equal(slugForLead({}), "");
+  });
+  it("skips the app's own routes and links other leads already have", () => {
+    assert.equal(pickShortLink({ company: "Steets" }, new Set()), "/steets");
+    assert.equal(pickShortLink({ company: "Steets" }, new Set(["/steets", "/steets-2"])), "/steets-3");
+    assert.ok(RESERVED_SLUGS.has("admin"));
+    assert.equal(pickShortLink({ company: "Admin" }, new Set()), "/admin-2");
+    assert.equal(pickShortLink({ company: "X" }, new Set()), null);
+    assert.equal(pickShortLink({}, new Set()), null);
+  });
+  it("without a short link the letter says 'scan the code' instead of a long /go/ address", () => {
+    const t = letterTextsFor(DEFAULT_LETTER, lead().profile, { purl: "https://a.nl/go/form_5a96bd0a26ac5981?c=q4", vanityUrl: "" });
+    assert.equal(t.qrCaption, QR_CAPTION_NO_LINK);
+    const withLink = letterTextsFor(DEFAULT_LETTER, lead().profile, { purl: "https://a.nl/go/x?c=q4", vanityUrl: "https://a.nl/steets" });
+    assert.equal(withLink.qrCaption, "Scan de code, of ga naar a.nl/steets");
+  });
+});
+
+describe("the tenant's own standard letter", () => {
+  const std = { id: "s", campaignId: null, label: "Standaardbrief", priority: STANDARD_PRIORITY, condition: null,
+    headline: "Onze eigen kop", salutation: "", body: "", closing: "", qrCaption: "" };
+  it("is recognised and comes after every other variant", () => {
+    assert.ok(isStandardVariant(std));
+    assert.ok(!isStandardVariant({ ...std, priority: 100 }));
+    const other = { ...std, id: "o", label: "Logistiek", priority: 10, condition: { type: "field", field: "companyIndustry", operator: "contains", value: "x" } as RuleCondition };
+    assert.equal(selectLetterVariant([std, other], "c1", () => true).label, "Logistiek");
+    assert.equal(selectLetterVariant([std, other], "c1", () => false).label, "Standaardbrief");
+  });
+});
+
+describe("before you print", () => {
+  it("lists what is missing", () => {
+    assert.deepEqual(readiness({ sender: "", dataSource: "Sales Navigator", optOut: "" }, 0, 2), { sender: false, privacy: false, letters: false, allReady: false });
+    assert.deepEqual(readiness({ sender: "Acme", dataSource: "x", optOut: "y" }, 2, 2), { sender: true, privacy: true, letters: true, allReady: true });
+  });
+  it("status words instead of internal states, one download button, and room on a phone", () => {
+    const src = readFileSync(new URL("../../app/admin/tenants/[tenantId]/content/letters/_components/LettersClient.tsx", import.meta.url), "utf8");
+    assert.match(src, /selected:\s+"To print"/);
+    assert.match(src, /Download print file \(zip\)/);
+    assert.doesNotMatch(src, /Download for Excel \(NL\)</);
+    assert.match(src, /overflow-x-auto[^"]*border-b/);
+    assert.match(src, /hidden px-3 py-2 font-medium sm:table-cell/);
   });
 });

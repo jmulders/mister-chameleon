@@ -75,8 +75,9 @@ export async function GET(
   after(async () => {
     await recordAbmVisit(lead.id, target, campaignCode);
     await fireAbmVisitWebhook(lead, target, campaignCode);
-    // A letter's QR code: the first scan is noted on the letter and alerts sales.
-    if (campaignCode) await recordLetterScan(tenantId, lead.id, campaignCode);
+    // A letter: the QR code (with ?c=) or the short link typed from it. The
+    // first scan is noted on the letter and alerts sales.
+    await recordLetterScan(tenantId, lead.id, campaignCode);
   });
 
   return res;

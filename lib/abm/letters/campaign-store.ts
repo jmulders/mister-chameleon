@@ -118,6 +118,44 @@ export async function createCampaign(
   } catch (err) { warn("createCampaign failed", err); return { ok: false, error: "Save failed." }; }
 }
 
+/**
+ * Rename a campaign. The code may change only while no letter of it has gone
+ * out and nobody visited with it: printed QR codes point at the old code.
+ */
+export async function renameCampaign(
+  tenantId: string, id: string, name: string, code: string | null,
+): Promise<{ ok: true; campaign: AbmCampaign } | { ok: false; error: string }> {
+  if (!name.trim()) return { ok: false, error: "Give the campaign a name." };
+  try {
+    const current = await getCampaign(tenantId, id);
+    if (!current) return { ok: false, error: "Campaign not found." };
+    const row: Record<string, unknown> = { name: name.trim(), updated_at: new Date().toISOString() };
+    const wanted = code === null ? current.code : normaliseCampaignCode(code);
+    if (!wanted) return { ok: false, error: "The code may only contain lowercase letters, digits and dashes." };
+    if (wanted !== current.code) {
+      if (await campaignCodeInUse(tenantId, id, current.code)) {
+        return { ok: false, error: "Letters of this campaign are already out, so its code stays: the printed QR codes use it." };
+      }
+      row.code = wanted;
+    }
+    const { data, error } = await db().from("abm_campaigns").update(row).eq("tenant_id", tenantId).eq("id", id).select("*").maybeSingle();
+    if (error || !data) {
+      return { ok: false, error: /duplicate|unique/i.test(error?.message ?? "") ? "That code is already in use." : "Save failed." };
+    }
+    return { ok: true, campaign: mapCampaign(data) };
+  } catch (err) { warn("renameCampaign failed", err); return { ok: false, error: "Save failed." }; }
+}
+
+/** True when a letter of the campaign went out (print file or post) or someone visited with its code. */
+export async function campaignCodeInUse(tenantId: string, campaignId: string, code: string): Promise<boolean> {
+  const { data: out } = await db().from("abm_campaign_recipients").select("id")
+    .eq("tenant_id", tenantId).eq("campaign_id", campaignId)
+    .or("exported_at.not.is.null,sent_at.not.is.null").limit(1);
+  if (Array.isArray(out) && out.length) return true;
+  const { data: visits } = await db().from("abm_lead_visits").select("id").eq("tenant_id", tenantId).eq("campaign_code", code).limit(1);
+  return Array.isArray(visits) && visits.length > 0;
+}
+
 export async function deleteCampaign(tenantId: string, id: string): Promise<boolean> {
   try {
     const { data, error } = await db().from("abm_campaigns").delete()

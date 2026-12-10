@@ -11,7 +11,7 @@
 import { revalidatePath }      from "next/cache";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 import {
-  listCampaigns, createCampaign, deleteCampaign, addRecipients, removeRecipients,
+  listCampaigns, createCampaign, deleteCampaign, addRecipients, removeRecipients, renameCampaign, campaignCodeInUse,
   listCampaignVisits, type AbmCampaign, type RecipientStatus,
 } from "@/lib/abm/letters/campaign-store";
 import { loadCampaignLetters, SKIP_LABELS } from "@/lib/abm/letters/campaign-letters";
@@ -49,6 +49,15 @@ export async function createCampaignAction(
   return res;
 }
 
+export async function renameCampaignAction(
+  tenantId: string, campaignId: string, name: string, code: string | null,
+): Promise<{ ok: true; campaign: AbmCampaign } | { ok: false; error: string }> {
+  await requireTenantAction(tenantId);
+  const res = await renameCampaign(tenantId, campaignId, name, code);
+  if (res.ok) revalidatePath(path(tenantId));
+  return res;
+}
+
 export async function deleteCampaignAction(tenantId: string, campaignId: string): Promise<{ ok: boolean }> {
   await requireTenantAction(tenantId);
   const ok = await deleteCampaign(tenantId, campaignId);
@@ -75,8 +84,10 @@ export interface CampaignRow {
 }
 
 export interface CampaignDetail {
-  campaign: AbmCampaign;
-  rows:     CampaignRow[];
+  campaign:   AbmCampaign;
+  rows:       CampaignRow[];
+  /** Letters went out or someone visited with the code: the code can no longer change. */
+  codeLocked: boolean;
 }
 
 export async function getCampaignDetailAction(tenantId: string, campaignId: string): Promise<CampaignDetail | null> {
@@ -92,6 +103,7 @@ export async function getCampaignDetailAction(tenantId: string, campaignId: stri
   }
   return {
     campaign: data.campaign,
+    codeLocked: await campaignCodeInUse(tenantId, campaignId, data.campaign.code),
     rows: data.letters.map((l) => {
       const scan = byLead.get(l.recipient.leadId);
       return {
