@@ -12,6 +12,7 @@ import { loadCampaignLetters }       from "@/lib/abm/letters/campaign-letters";
 import { buildPrintZip }             from "@/lib/abm/letters/print-file";
 import { markExported }              from "@/lib/abm/letters/campaign-store";
 import { letterTextsForCampaign }    from "@/lib/abm/letters/letter-texts";
+import { setLetterVariants }         from "@/lib/abm/letters/letter-results";
 
 export const runtime     = "nodejs";
 export const dynamic     = "force-dynamic";
@@ -33,6 +34,13 @@ export async function GET(
   const texts = await letterTextsForCampaign(tenantId, data);
   const out   = await buildPrintZip(data, delim, texts);
   await markExported(tenantId, out.recipientIds);
+  // Which text each letter had, for the results per variant (fase 4). Not for
+  // a letter already sent through Stannp: that one keeps the variant it was sent with.
+  const viaProvider = new Set(data.letters.filter((l) => l.recipient.provider).map((l) => l.recipient.id));
+  await setLetterVariants(tenantId, new Map(out.recipientIds.filter((id) => !viaProvider.has(id)).flatMap((id) => {
+    const t = texts.get(id);
+    return t ? [[id, t.variant] as [string, string]] : [];
+  })));
 
   return new NextResponse(new Uint8Array(out.zip), {
     headers: {

@@ -28,6 +28,10 @@ import {
 } from "@/lib/abm/letters/letter-sending";
 import { stannpBalance } from "@/lib/abm/letters/stannp";
 import { resolvePublicBaseUrl } from "@/lib/base-url";
+import {
+  getCampaignResults, getFollowUpSettings, saveFollowUpSettings,
+  type CampaignResults, type FollowUpSettings,
+} from "@/lib/abm/letters/letter-results";
 
 const path = (tenantId: string) => `/admin/tenants/${tenantId}/audience/accounts/letters`;
 
@@ -246,4 +250,23 @@ export async function cancelLetterAction(tenantId: string, recipientId: string):
   const res = await cancelLetter(tenantId, recipientId);
   revalidatePath(path(tenantId));
   return res;
+}
+
+// ── Results and follow-up (fase 4) ───────────────────────────────────────────
+
+export async function getCampaignResultsAction(tenantId: string, campaignId: string): Promise<CampaignResults | null> {
+  await requireTenantAction(tenantId);
+  return getCampaignResults(tenantId, campaignId);
+}
+
+export async function getFollowUpSettingsAction(tenantId: string): Promise<FollowUpSettings> {
+  await requireTenantAction(tenantId);
+  return getFollowUpSettings(tenantId);
+}
+
+export async function saveFollowUpSettingsAction(tenantId: string, s: FollowUpSettings): Promise<{ ok: boolean }> {
+  await requireTenantAction(tenantId);
+  const ok = await saveFollowUpSettings(tenantId, s);
+  revalidatePath(path(tenantId));
+  return { ok };
 }

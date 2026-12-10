@@ -26,6 +26,7 @@ import { fireAbmVisitWebhook }        from "@/lib/abm/abm-webhook";
 import { resolveConsent }             from "@/lib/consent/server-consent";
 import { LEAD_COOKIE, LEAD_COOKIE_MAX_AGE, leadCookieAllowed } from "@/lib/abm/lead-cookie";
 import { normaliseCampaignCode }     from "@/lib/abm/letters/letter-core";
+import { recordLetterScan }          from "@/lib/abm/letters/letter-results";
 
 export const runtime = "nodejs";
 
@@ -74,6 +75,8 @@ export async function GET(
   after(async () => {
     await recordAbmVisit(lead.id, target, campaignCode);
     await fireAbmVisitWebhook(lead, target, campaignCode);
+    // A letter's QR code: the first scan is noted on the letter and alerts sales.
+    if (campaignCode) await recordLetterScan(tenantId, lead.id, campaignCode);
   });
 
   return res;

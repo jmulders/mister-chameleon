@@ -24,6 +24,7 @@ import { updateRecipient, type RecipientStatus } from "./campaign-store";
 import type { CampaignLetter } from "./letter-core";
 import { getLetterSettings, letterTextsForCampaign, listLetterVariants, renderLetter } from "./letter-texts";
 import { withPdfRenderer } from "./letter-pdf";
+import { setLetterVariants } from "./letter-results";
 import {
   stannpCreateLetter, stannpGetLetter, stannpCancelLetter, stannpBalance, mapStannpStatus,
   type StannpRecipient,
@@ -225,6 +226,7 @@ export async function sendCampaignLetters(tenantId: string, campaignId: string, 
 
   const [variants, settings] = await Promise.all([listLetterVariants(tenantId), getLetterSettings(tenantId)]);
   const texts = await letterTextsForCampaign(tenantId, { ...data, letters: queue }, variants);
+  const sentVariants = new Map<string, string>();
 
   await withPdfRenderer(async (renderPdf) => {
     for (const [i, letter] of queue.entries()) {
@@ -259,6 +261,8 @@ export async function sendCampaignLetters(tenantId: string, campaignId: string, 
             provider: "stannp", providerRef: res.id, providerStatus: res.status || "received",
             costCents: res.costCents, error: null,
           });
+          const v = texts.get(rid)?.variant;
+          if (v) sentVariants.set(rid, v);
         }
         out.sent++;
       } catch (err) {
@@ -269,6 +273,7 @@ export async function sendCampaignLetters(tenantId: string, campaignId: string, 
       }
     }
   });
+  if (sentVariants.size) await setLetterVariants(tenantId, sentVariants);
   return out;
 }
 
