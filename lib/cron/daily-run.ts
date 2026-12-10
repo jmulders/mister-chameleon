@@ -26,6 +26,8 @@ export const DAILY_JOB_PATHS = [
   "/api/cron/ad-sync",
   "/api/cron/ad-billing",
   "/api/cron/job-alerts",
+  // Last on purpose: renders PDFs for automatic letters, keeps itself to 20 s.
+  "/api/cron/abm-letters",
 ] as const;
 
 export type DailyJobPath = (typeof DAILY_JOB_PATHS)[number];

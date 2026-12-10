@@ -9,15 +9,15 @@
 import Link                    from "next/link";
 import { AdminPageHeader }     from "@/components/admin/AdminPageHeader";
 import { listAbmLeadsAction }  from "../actions";
-import { listCampaignsAction, listLetterVariantsAction, getLetterSettingsAction } from "./actions";
+import { listCampaignsAction, listLetterVariantsAction, getLetterSettingsAction, getSendingInfoAction } from "./actions";
 import { LettersClient }       from "./_components/LettersClient";
 import { postalAddressOf }     from "@/lib/abm/letters/letter-core";
 
 export default async function LettersPage({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await params;
-  const [campaigns, leads, variants, settings] = await Promise.all([
+  const [campaigns, leads, variants, settings, sendingInfo] = await Promise.all([
     listCampaignsAction(tenantId), listAbmLeadsAction(tenantId),
-    listLetterVariantsAction(tenantId), getLetterSettingsAction(tenantId),
+    listLetterVariantsAction(tenantId), getLetterSettingsAction(tenantId), getSendingInfoAction(tenantId),
   ]);
 
   const leadOptions = leads.map((l) => ({
@@ -43,7 +43,7 @@ export default async function LettersPage({ params }: { params: Promise<{ tenant
           </Link>
         }
       />
-      <LettersClient tenantId={tenantId} initialCampaigns={campaigns} leads={leadOptions} initialVariants={variants} initialSettings={settings} />
+      <LettersClient tenantId={tenantId} initialCampaigns={campaigns} leads={leadOptions} initialVariants={variants} initialSettings={settings} sendingInfo={sendingInfo} />
     </div>
   );
 }

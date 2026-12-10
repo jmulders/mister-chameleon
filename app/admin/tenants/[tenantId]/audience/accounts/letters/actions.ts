@@ -21,6 +21,13 @@ import {
 } from "@/lib/abm/letters/letter-texts";
 import type { LetterVariant, LetterSettings } from "@/lib/abm/letters/letter-template";
 import { validateRuleCondition } from "@/decision/rules/stored-rule";
+import {
+  getSendingSettings, saveSendingSettings, setStannpApiKey, generateStannpWebhookSecret,
+  getStannpBalance, realLettersThisMonth, sendCampaignLetters, cancelLetter,
+  type SendingSettings, type SendResult,
+} from "@/lib/abm/letters/letter-sending";
+import { stannpBalance } from "@/lib/abm/letters/stannp";
+import { resolvePublicBaseUrl } from "@/lib/base-url";
 
 const path = (tenantId: string) => `/admin/tenants/${tenantId}/audience/accounts/letters`;
 
@@ -163,4 +170,80 @@ export async function saveLetterSettingsAction(tenantId: string, settings: Lette
   });
   revalidatePath(path(tenantId));
   return { ok };
+}
+
+// ── Sending through Stannp (fase 3) ──────────────────────────────────────────
+
+export interface SendingInfo extends SendingSettings {
+  balance:       string | null;
+  sentThisMonth: number;
+  webhookUrl:    string;
+}
+
+export async function getSendingInfoAction(tenantId: string): Promise<SendingInfo> {
+  await requireTenantAction(tenantId);
+  const [settings, sentThisMonth, balance] = await Promise.all([
+    getSendingSettings(tenantId), realLettersThisMonth(tenantId), getStannpBalance(tenantId),
+  ]);
+  return { ...settings, balance, sentThisMonth, webhookUrl: `${resolvePublicBaseUrl()}/api/webhooks/stannp/${encodeURIComponent(tenantId)}` };
+}
+
+/** Check the key against Stannp (reads the balance) before storing it. */
+export async function saveStannpKeyAction(tenantId: string, key: string): Promise<{ ok: boolean; error?: string }> {
+  await requireTenantAction(tenantId);
+  const k = key.trim();
+  if (!k) return { ok: false, error: "Paste the API key." };
+  try {
+    await stannpBalance(k);
+  } catch (err) {
+    return { ok: false, error: `Stannp did not accept this key: ${err instanceof Error ? err.message : String(err)}` };
+  }
+  const ok = await setStannpApiKey(tenantId, k);
+  revalidatePath(path(tenantId));
+  return ok ? { ok } : { ok, error: "Save failed." };
+}
+
+export async function clearStannpKeyAction(tenantId: string): Promise<{ ok: boolean }> {
+  await requireTenantAction(tenantId);
+  const ok = await setStannpApiKey(tenantId, null);
+  revalidatePath(path(tenantId));
+  return { ok };
+}
+
+/** A new webhook secret, shown once. */
+export async function generateStannpWebhookSecretAction(tenantId: string): Promise<{ secret: string | null }> {
+  await requireTenantAction(tenantId);
+  return { secret: await generateStannpWebhookSecret(tenantId) };
+}
+
+export async function saveSendingSettingsAction(
+  tenantId: string, s: { monthlyCap: number; autoEnabled: boolean; autoCampaignId: string | null; autoMinScore: number },
+): Promise<{ ok: boolean }> {
+  await requireTenantAction(tenantId);
+  const ok = await saveSendingSettings(tenantId, s);
+  revalidatePath(path(tenantId));
+  return { ok };
+}
+
+/**
+ * Send letters of a campaign. `test`: one letter in Stannp's test mode, nothing
+ * posted, no charge. Real: up to 15 per call within the monthly cap; the admin
+ * calls again while `remaining` > 0.
+ */
+export async function sendLettersAction(
+  tenantId: string, campaignId: string, opts: { test: boolean; recipientIds?: string[] },
+): Promise<SendResult> {
+  await requireTenantAction(tenantId);
+  const res = await sendCampaignLetters(tenantId, campaignId, {
+    test: opts.test, recipientIds: opts.recipientIds, limit: opts.test ? 1 : 15, deadline: Date.now() + 45_000,
+  });
+  if (!opts.test) revalidatePath(path(tenantId));
+  return res;
+}
+
+export async function cancelLetterAction(tenantId: string, recipientId: string): Promise<{ ok: boolean; error?: string }> {
+  await requireTenantAction(tenantId);
+  const res = await cancelLetter(tenantId, recipientId);
+  revalidatePath(path(tenantId));
+  return res;
 }

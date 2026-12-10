@@ -30,6 +30,7 @@ const HANDLERS: Record<DailyJobPath, () => Promise<Handler>> = {
   "/api/cron/ad-sync":                () => import("@/app/api/cron/ad-sync/route"),
   "/api/cron/ad-billing":             () => import("@/app/api/cron/ad-billing/route"),
   "/api/cron/job-alerts":             () => import("@/app/api/cron/job-alerts/route"),
+  "/api/cron/abm-letters":            () => import("@/app/api/cron/abm-letters/route"),
 };
 
 /** Call one job with the credentials the cron itself was called with. */
