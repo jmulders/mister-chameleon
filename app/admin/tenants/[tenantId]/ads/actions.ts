@@ -644,6 +644,9 @@ export async function setTenantAdRateCardAction(
 export async function setAdvertiserRoleAction(tenantId: string, on: boolean): Promise<ActionResult> {
   const session = await getRequiredAdminSession();
   await assertTenantAccess(session, tenantId);
+  // The role switches the billing mode to metered ads, so only a platform admin
+  // may change it, not the tenant's own admin.
+  if (!isSuperAdmin(session)) return { ok: false, error: "Only platform admins can switch advertiser mode." };
   const tenant = await getTenantById(tenantId);
   if (!tenant) return { ok: false, error: "Tenant not found." };
   await saveTenant({

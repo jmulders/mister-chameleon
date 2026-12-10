@@ -40,4 +40,12 @@ describe("settings page structure", () => {
     assert.match(page, /setAdvertiserRoleAction\.bind\(null, tenantId\)/);
     assert.match(page, /initialEnabled=\{tenant\.tenantRole === "advertiser"\}/);
   });
+  it("lets only a platform admin change advertiser mode, in the action and on the Ads page", () => {
+    const actions = readFileSync("app/admin/tenants/[tenantId]/ads/actions.ts", "utf8");
+    const fn = actions.slice(actions.indexOf("export async function setAdvertiserRoleAction"));
+    assert.match(fn.slice(0, fn.indexOf("saveTenant(")), /if \(!isSuperAdmin\(session\)\) return \{ ok: false/);
+    const ads = readFileSync("app/admin/tenants/[tenantId]/ads/_components/AdsClient.tsx", "utf8");
+    assert.match(ads, /initial\.isSuperAdmin \? \(\s*<button[^]*?setAdvertiserRoleAction\(tenantId, true\)/);
+    assert.match(ads, /initial\.isSuperAdmin && \(\s*<div className="ml-auto">[^]*?setAdvertiserRoleAction\(tenantId, false\)/);
+  });
 });

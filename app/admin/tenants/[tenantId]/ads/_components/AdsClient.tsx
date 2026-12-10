@@ -79,10 +79,14 @@ export function AdsClient({ tenantId, initial }: { tenantId: string; initial: Ad
           metered impressions/clicks against the wallet.
         </p>
         {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
-        <button className={btn + " mt-4"} disabled={pending}
-          onClick={() => run(() => setAdvertiserRoleAction(tenantId, true))}>
-          Enable advertiser mode
-        </button>
+        {initial.isSuperAdmin ? (
+          <button className={btn + " mt-4"} disabled={pending}
+            onClick={() => run(() => setAdvertiserRoleAction(tenantId, true))}>
+            Enable advertiser mode
+          </button>
+        ) : (
+          <p className="mt-4 text-sm text-neutral-500">Ask a platform admin to switch this on.</p>
+        )}
       </div>
     );
   }
@@ -102,12 +106,14 @@ export function AdsClient({ tenantId, initial }: { tenantId: string; initial: Ad
             <div className={label}>Wallet balance</div>
             <div className="text-sm font-semibold">{euros(initial.walletBalance)}</div>
           </div>
-          <div className="ml-auto">
-            <button className={btnGhost} disabled={pending}
-              onClick={() => run(() => setAdvertiserRoleAction(tenantId, false))}>
-              Disable advertiser mode
-            </button>
-          </div>
+          {initial.isSuperAdmin && (
+            <div className="ml-auto">
+              <button className={btnGhost} disabled={pending}
+                onClick={() => run(() => setAdvertiserRoleAction(tenantId, false))}>
+                Disable advertiser mode
+              </button>
+            </div>
+          )}
         </div>
         {(initial.walletBalance ?? 0) <= 0 && (
           <p className="mt-3 text-xs text-amber-700">Wallet is empty. No ads will serve until it is funded (top up under Admin → Billing).</p>
