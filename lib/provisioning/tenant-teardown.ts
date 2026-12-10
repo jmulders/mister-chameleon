@@ -35,6 +35,7 @@ export const TENANT_SCOPED_TABLES: readonly string[] = [
   "abm_campaign_recipients",
   "abm_campaigns",
   "abm_lead_visits",
+  "abm_letter_variants",
   "abm_leads",
   "abm_settings",
   "ad_conversion_events",

@@ -13,15 +13,8 @@ import QRCode                 from "qrcode";
 import { strToU8, zipSync }   from "fflate";
 import { addressLines, toCsv, SKIP_LABELS, type CsvDelimiter, type CampaignLetter, type CampaignLetters } from "./letter-core";
 
-/** Letter texts per recipient id (fase 2). Absent → the columns stay empty. */
-export interface LetterTexts {
-  variant:    string;
-  headline:   string;
-  salutation: string;
-  body:       string;
-  closing:    string;
-  qrCaption:  string;
-}
+import type { LetterTexts } from "./letter-template";
+export type { LetterTexts };
 
 export const PRINT_HEADER = [
   "nummer", "bedrijf", "naam", "voornaam", "functie",

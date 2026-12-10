@@ -9,6 +9,8 @@ import {
   addRecipientsAction, removeRecipientsAction, listCampaignsAction,
   type CampaignDetail,
 } from "../actions";
+import { LetterTextTab } from "./LetterTextTab";
+import type { LetterSettings, LetterVariant } from "@/lib/abm/letters/letter-template";
 
 const INPUT = "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
 const LABEL = "block text-xs font-medium text-neutral-600 mb-1";
@@ -43,11 +45,13 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export function LettersClient({
-  tenantId, initialCampaigns, leads,
+  tenantId, initialCampaigns, leads, initialVariants, initialSettings,
 }: {
   tenantId:         string;
   initialCampaigns: AbmCampaign[];
   leads:            LeadOption[];
+  initialVariants:  LetterVariant[];
+  initialSettings:  LetterSettings;
 }) {
   const [campaigns, setCampaigns] = useState(initialCampaigns);
   const [openId, setOpenId]       = useState<string | null>(initialCampaigns[0]?.id ?? null);
@@ -143,6 +147,8 @@ export function LettersClient({
             tenantId={tenantId}
             detail={detail}
             leads={leads}
+            variants={initialVariants}
+            settings={initialSettings}
             pending={pending}
             reload={() => load(detail.campaign.id)}
             onDelete={() => remove(detail.campaign.id)}
@@ -153,24 +159,29 @@ export function LettersClient({
   );
 }
 
-type Tab = "letters";
+type Tab = "letters" | "text";
+
+const TABS: [Tab, string][] = [["letters", "Letters"], ["text", "Letter text"]];
 
 function CampaignPanel({
-  tenantId, detail, leads, pending, reload, onDelete,
+  tenantId, detail, leads, variants, settings, pending, reload, onDelete,
 }: {
   tenantId: string;
   detail:   CampaignDetail;
   leads:    LeadOption[];
+  variants: LetterVariant[];
+  settings: LetterSettings;
   pending:  boolean;
   reload:   () => void;
   onDelete: () => void;
 }) {
-  const [tab] = useState<Tab>("letters");
+  const [tab, setTab] = useState<Tab>("letters");
   const [confirmDelete, setConfirmDelete] = useState(false);
   const { campaign, rows } = detail;
   const ready   = rows.filter((r) => !r.problem).length;
   const scanned = rows.filter((r) => r.scans > 0).length;
-  const base    = `/api/admin/tenants/${encodeURIComponent(tenantId)}/letters/${encodeURIComponent(campaign.id)}/print-file`;
+  const api     = `/api/admin/tenants/${encodeURIComponent(tenantId)}/letters/${encodeURIComponent(campaign.id)}`;
+  const base    = `${api}/print-file`;
 
   return (
     <div className="space-y-5">
@@ -192,23 +203,42 @@ function CampaignPanel({
         )}
       </div>
 
+      <div role="tablist" aria-label="Campaign" className="flex gap-1 border-b border-neutral-200">
+        {TABS.map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={tab === id}
+            onClick={() => setTab(id)}
+            className={`-mb-px border-b-2 px-3 py-2 text-sm ${tab === id ? "border-brand-600 font-medium text-neutral-900" : "border-transparent text-neutral-500 hover:text-neutral-800"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
       {tab === "letters" && (
-        <LettersTab tenantId={tenantId} detail={detail} leads={leads} pending={pending} reload={reload} printBase={base} ready={ready} />
+        <LettersTab tenantId={tenantId} detail={detail} leads={leads} pending={pending} reload={reload} printBase={base} previewBase={`${api}/preview`} ready={ready} />
+      )}
+      {tab === "text" && (
+        <LetterTextTab tenantId={tenantId} campaignId={campaign.id} initialVariants={variants} initialSettings={settings} previewBase={`${api}/preview`} hasLetters={ready > 0} />
       )}
     </div>
   );
 }
 
 function LettersTab({
-  tenantId, detail, leads, pending, reload, printBase, ready,
+  tenantId, detail, leads, pending, reload, printBase, previewBase, ready,
 }: {
-  tenantId:  string;
-  detail:    CampaignDetail;
-  leads:     LeadOption[];
-  pending:   boolean;
-  reload:    () => void;
-  printBase: string;
-  ready:     number;
+  tenantId:    string;
+  detail:      CampaignDetail;
+  leads:       LeadOption[];
+  pending:     boolean;
+  reload:      () => void;
+  printBase:   string;
+  previewBase: string;
+  ready:       number;
 }) {
   const { campaign, rows } = detail;
   const [busy, start] = useTransition();
@@ -307,7 +337,9 @@ function LettersTab({
                   <td className="px-3 py-2"><input type="checkbox" aria-label="Select" checked={checked.has(r.recipientId)} onChange={() => toggleCheck(r.recipientId)} className="h-4 w-4 rounded border-neutral-300" /></td>
                   <td className="px-3 py-2">
                     <div className="font-medium text-neutral-900">{r.name || "·"}{r.company && <span className="text-neutral-400"> · {r.company}</span>}</div>
-                    {r.problem && <div className="text-xs text-amber-700">Not printed: {r.problem}</div>}
+                    {r.problem
+                      ? <div className="text-xs text-amber-700">Not printed: {r.problem}</div>
+                      : <a href={`${previewBase}?recipient=${encodeURIComponent(r.recipientId)}`} target="_blank" rel="noreferrer" className="text-xs text-brand-700 hover:text-brand-900">Preview</a>}
                     {r.error && <div className="text-xs text-red-600">{r.error}</div>}
                   </td>
                   <td className="px-3 py-2">

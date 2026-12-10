@@ -64,6 +64,49 @@ PNG). `abm.lead.visit` heeft `visit.campaign`.
 Zonder de migratie blijft `/go` werken: het bezoek wordt dan opgeslagen zonder
 campagnecode.
 
+## Fase 2: de brief zelf
+
+**Tekstvarianten.** Tabblad *Letter text*. Een variant heeft een naam, een
+prioriteit, optioneel een conditie, en de teksten: kop, aanhef, tekst,
+afsluiting en de regel onder de QR-code. De conditie is dezelfde
+`RuleCondition` als bij regels en segmenten, met dezelfde editor
+(`components/rules/ConditionBuilder`) en dezelfde velden (branche,
+bedrijfsgrootte, bedrijfsnaam, land, ...). Ze wordt gecontroleerd met
+`validateRuleCondition`, dezelfde controle als voor een regel.
+
+Per lead wint de eerste variant die past:
+
+1. varianten van deze campagne vóór varianten voor alle campagnes;
+2. daarbinnen het laagste prioriteitsnummer;
+3. een variant zonder conditie past altijd (vangnet);
+4. past er niets, dan de ingebouwde standaardbrief.
+
+De conditie wordt geëvalueerd tegen dezelfde beslis-context als de adaptieve
+e-mail: een synthetisch verzoek zonder IP-lookup, met de bedrijfsgegevens uit de
+lead. Een kapotte conditie past nooit. Een leeg tekstveld valt terug op de
+standaardtekst. Plaatshouders: `{firstName}`, `{name}`, `{company}`, `{role}`,
+`{industry}`, `{link}`, `{vanityLink}`. Een ontbrekende waarde wordt een neutraal
+woord ("uw organisatie"), nooit `{company}` op papier.
+
+**Op elke brief** (alle campagnes, in `abm_settings`): het afzenderblok, de
+ondertekening, en de twee gegevens voor artikel 14 AVG (waar de gegevens
+vandaan komen, hoe je je afmeldt). Die laatste twee komen klein onderaan elke
+brief. Ontbreken ze, dan waarschuwt de admin.
+
+**Opmaak.** A4 volgens NEN/DIN 5008 vorm B: het adres staat 20 mm van links en
+45 mm van boven (85 x 45 mm), zodat het door het venster van een standaard
+vensterenvelop valt (EA5/6, of C5 met het venster links). De QR-code staat
+rechtsonder, 32 mm groot, met het korte adres eronder.
+
+**Voorbeeld.** *Preview a letter* (HTML) en *Preview as PDF*, of *Preview* bij
+een lead. De pdf maakt dezelfde headless Chrome als de demo-importer
+(`demo/site-render.ts`): lokaal Chrome, op Vercel `@sparticuz/chromium-min`.
+
+**Printbestand.** De kolommen `brief_variant`, `kop`, `aanhef`, `tekst`,
+`afsluiting` en `tekst_bij_qr` zijn nu per lead gevuld.
+
+Migratie 206: `abm_letter_variants` en vier kolommen in `abm_settings`.
+
 ## Privacy
 
 - Brieven gaan naar zakelijke adressen en vragen geen opt-in zoals e-mail, maar

@@ -142,6 +142,11 @@ export function addressLines(profile: AbmLeadProfile, address: PostalAddress): s
 /** The {placeholders} a letter text may use, with what they become. */
 export const LETTER_MERGE_FIELDS = ["firstName", "name", "company", "role", "industry", "link", "vanityLink"] as const;
 
+/** "https://www.acme.nl/acme" → "www.acme.nl/acme": how a link reads on paper. */
+export function printedUrl(url: string): string {
+  return url.replace(/^https?:\/\//i, "");
+}
+
 /**
  * Fill {firstName}, {company}, ... in a letter text. A missing value becomes a
  * neutral fallback, never "{company}" on paper.
@@ -153,8 +158,9 @@ export function fillLetterFields(text: string, profile: AbmLeadProfile, links: P
     company:    profile.company?.trim() || "uw organisatie",
     role:       profile.role?.trim() || "",
     industry:   profile.industry?.trim() || "uw branche",
-    link:       links.purl,
-    vanityLink: links.vanityUrl || links.purl,
+    // On paper without "https://": shorter to read and to type.
+    link:       printedUrl(links.purl),
+    vanityLink: printedUrl(links.vanityUrl || links.purl),
   };
   return text.replace(/\{(\w+)\}/g, (whole, key: string) => (key in values ? values[key] : whole))
     // "Beste ," when the first name is unknown → "Beste,"
