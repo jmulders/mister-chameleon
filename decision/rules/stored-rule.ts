@@ -1247,6 +1247,17 @@ function validatePlan(
 /** Maximum nesting depth for GroupCondition trees. */
 const MAX_CONDITION_DEPTH = 5;
 
+/**
+ * Validate a lone condition tree outside a rules config, with the same checks
+ * as a rule's condition (used by ABM letter variants). Returns the messages;
+ * empty means valid.
+ */
+export function validateRuleCondition(condition: unknown): string[] {
+  const errors: ValidationError[] = [];
+  validateCondition(condition, "condition", undefined, errors, 0);
+  return errors.map((e) => e.message);
+}
+
 function validateCondition(
   condition: unknown,
   idx:       string,

@@ -11,6 +11,7 @@ import { guardTenantRoute }          from "@/lib/admin-auth/route-guard";
 import { loadCampaignLetters }       from "@/lib/abm/letters/campaign-letters";
 import { buildPrintZip }             from "@/lib/abm/letters/print-file";
 import { markExported }              from "@/lib/abm/letters/campaign-store";
+import { letterTextsForCampaign }    from "@/lib/abm/letters/letter-texts";
 
 export const runtime     = "nodejs";
 export const dynamic     = "force-dynamic";
@@ -28,7 +29,9 @@ export async function GET(
   if (!data) return NextResponse.json({ error: "Campaign not found" }, { status: 404 });
 
   const delim = req.nextUrl.searchParams.get("sep") === "semicolon" ? ";" : ",";
-  const out   = await buildPrintZip(data, delim);
+  // The letter text per lead (fase 2): the variant whose rule matches.
+  const texts = await letterTextsForCampaign(tenantId, data);
+  const out   = await buildPrintZip(data, delim, texts);
   await markExported(tenantId, out.recipientIds);
 
   return new NextResponse(new Uint8Array(out.zip), {

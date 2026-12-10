@@ -98,7 +98,7 @@ describe("merge fields", () => {
   it("fills the fields and falls back to neutral words", () => {
     assert.equal(fillLetterFields("Beste {firstName}, iets voor {company}?", lead().profile, links), "Beste Mike, iets voor Acme BV?");
     assert.equal(fillLetterFields("Beste {firstName}, iets voor {company}?", {}, links), "Beste, iets voor uw organisatie?");
-    assert.equal(fillLetterFields("Ga naar {vanityLink}", {}, links), "Ga naar https://acme.nl/go/x?c=q1");
+    assert.equal(fillLetterFields("Ga naar {vanityLink}", {}, links), "Ga naar acme.nl/go/x?c=q1");
   });
   it("leaves unknown placeholders alone", () => {
     assert.equal(fillLetterFields("{onbekend}", {}, links), "{onbekend}");
@@ -183,5 +183,73 @@ describe("wiring", () => {
     const fns = src.split("export async function").slice(1);
     assert.ok(fns.length >= 5);
     for (const fn of fns) assert.match(fn, /await requireTenantAction\(tenantId\)/);
+  });
+});
+
+// ── Fase 2: letter texts ─────────────────────────────────────────────────────
+
+import {
+  selectLetterVariant, letterTextsFor, privacyLine, renderLetterHtml, DEFAULT_LETTER,
+  type LetterVariant,
+} from "../../lib/abm/letters/letter-template.ts";
+import { validateRuleCondition, type RuleCondition } from "../../decision/rules/stored-rule.ts";
+
+describe("letter variants", () => {
+  const cond = (value: string): RuleCondition => ({ type: "field", field: "companyIndustry", operator: "contains", value });
+  const v = (over: Partial<LetterVariant>): LetterVariant => ({
+    id: over.label ?? "v", campaignId: null, label: "v", priority: 100, condition: null,
+    headline: "", salutation: "", body: "", closing: "", qrCaption: "", ...over,
+  });
+  const industry = (i: string) => (c: RuleCondition) => i.includes(String((c as { value: string }).value));
+
+  it("takes the campaign's own variants first, then the lowest priority, then a fallback", () => {
+    const vs = [
+      v({ label: "global-logistiek", priority: 1, condition: cond("logistiek") }),
+      v({ label: "campagne-logistiek", priority: 50, campaignId: "c1", condition: cond("logistiek") }),
+      v({ label: "global-vangnet", priority: 500 }),
+      v({ label: "andere-campagne", priority: 0, campaignId: "c2" }),
+    ];
+    assert.equal(selectLetterVariant(vs, "c1", industry("logistiek")).label, "campagne-logistiek");
+    assert.equal(selectLetterVariant(vs, "c1", industry("zorg")).label, "global-vangnet");
+    assert.equal(selectLetterVariant(vs, "c3", industry("logistiek")).label, "global-logistiek");
+  });
+  it("falls back to the standard letter, and a broken condition never matches", () => {
+    const vs = [v({ label: "kapot", condition: cond("x") })];
+    assert.equal(selectLetterVariant(vs, "c1", () => { throw new Error("boom"); }), DEFAULT_LETTER);
+    assert.equal(selectLetterVariant([], "c1", () => true), DEFAULT_LETTER);
+  });
+  it("fills the texts, with the standard text for empty fields", () => {
+    const t = letterTextsFor(v({ label: "x", headline: "Hallo {company}" }), lead().profile, { purl: "https://a/go/x", vanityUrl: "" });
+    assert.equal(t.headline, "Hallo Acme BV");
+    assert.equal(t.salutation, "Beste Mike,");
+    assert.ok(t.body.includes("Acme BV"));
+    assert.equal(t.qrCaption, "Scan de code, of ga naar a/go/x");
+  });
+  it("conditions are validated like a rule's", () => {
+    assert.deepEqual(validateRuleCondition(cond("logistiek")), []);
+    assert.ok(validateRuleCondition({ type: "nonsense" }).length > 0);
+    assert.ok(validateRuleCondition(null).length > 0);
+  });
+});
+
+describe("the letter page", () => {
+  const settings = { sender: "Acme BV\nAmsterdam", signature: "Jan", dataSource: "LinkedIn Sales Navigator", optOut: "privacy@acme.nl" };
+  it("adds the article 14 line, or nothing when both parts are unknown", () => {
+    const line = privacyLine(settings, lead().profile);
+    assert.ok(line.includes("LinkedIn Sales Navigator") && line.includes("privacy@acme.nl") && line.includes("Acme BV"));
+    assert.equal(privacyLine({ ...settings, dataSource: "", optOut: "" }, {}), "");
+  });
+  it("escapes everything that comes from a lead or a variant", () => {
+    const html = renderLetterHtml({
+      addressLines: ["<script>alert(1)</script> BV"],
+      texts: { variant: "x", headline: "<img src=x onerror=alert(1)>", salutation: "Beste \"Mike\"", body: "Regel 1\nRegel 2\n\nAlinea 2", closing: "Groet", qrCaption: "Scan" },
+      settings, privacy: "p", qrSvg: "<svg></svg>", date: "10 december 2026",
+    });
+    assert.ok(!html.includes("<script>alert"));
+    assert.ok(!html.includes("<img src=x"));
+    assert.ok(html.includes("&lt;script&gt;"));
+    assert.ok(html.includes("<p>Regel 1<br>Regel 2</p><p>Alinea 2</p>"));
+    assert.ok(html.includes("size: A4"));
+    assert.ok(html.includes("top: 45mm; left: 20mm"), "address in the DIN 5008 window");
   });
 });

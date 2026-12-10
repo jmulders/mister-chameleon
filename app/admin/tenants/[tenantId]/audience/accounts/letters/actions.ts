@@ -15,6 +15,12 @@ import {
   listCampaignVisits, type AbmCampaign, type RecipientStatus,
 } from "@/lib/abm/letters/campaign-store";
 import { loadCampaignLetters, SKIP_LABELS } from "@/lib/abm/letters/campaign-letters";
+import {
+  listLetterVariants, saveLetterVariant, deleteLetterVariant, getLetterSettings, saveLetterSettings,
+  type LetterVariantInput,
+} from "@/lib/abm/letters/letter-texts";
+import type { LetterVariant, LetterSettings } from "@/lib/abm/letters/letter-template";
+import { validateRuleCondition } from "@/decision/rules/stored-rule";
 
 const path = (tenantId: string) => `/admin/tenants/${tenantId}/audience/accounts/letters`;
 
@@ -109,4 +115,52 @@ export async function removeRecipientsAction(tenantId: string, campaignId: strin
   const removed = await removeRecipients(tenantId, campaignId, recipientIds);
   revalidatePath(path(tenantId));
   return { removed };
+}
+
+// ── Letter texts (fase 2) ────────────────────────────────────────────────────
+
+export async function listLetterVariantsAction(tenantId: string): Promise<LetterVariant[]> {
+  await requireTenantAction(tenantId);
+  return listLetterVariants(tenantId);
+}
+
+const TEXT_MAX = 4000;
+
+export async function saveLetterVariantAction(
+  tenantId: string, input: LetterVariantInput,
+): Promise<{ ok: true; variant: LetterVariant } | { ok: false; error: string }> {
+  await requireTenantAction(tenantId);
+  if (input.condition) {
+    const errors = validateRuleCondition(input.condition);
+    if (errors.length) return { ok: false, error: `Condition: ${errors[0]}` };
+  }
+  const tooLong = (["headline", "salutation", "body", "closing", "qrCaption"] as const).find((k) => (input[k] ?? "").length > TEXT_MAX);
+  if (tooLong) return { ok: false, error: `${tooLong} is too long.` };
+  const variant = await saveLetterVariant(tenantId, input);
+  if (!variant) return { ok: false, error: "Save failed." };
+  revalidatePath(path(tenantId));
+  return { ok: true, variant };
+}
+
+export async function deleteLetterVariantAction(tenantId: string, id: string): Promise<{ ok: boolean }> {
+  await requireTenantAction(tenantId);
+  const ok = await deleteLetterVariant(tenantId, id);
+  revalidatePath(path(tenantId));
+  return { ok };
+}
+
+export async function getLetterSettingsAction(tenantId: string): Promise<LetterSettings> {
+  await requireTenantAction(tenantId);
+  return getLetterSettings(tenantId);
+}
+
+export async function saveLetterSettingsAction(tenantId: string, settings: LetterSettings): Promise<{ ok: boolean }> {
+  await requireTenantAction(tenantId);
+  const clip = (v: string) => (v ?? "").slice(0, 1000);
+  const ok = await saveLetterSettings(tenantId, {
+    sender: clip(settings.sender), signature: clip(settings.signature),
+    dataSource: clip(settings.dataSource), optOut: clip(settings.optOut),
+  });
+  revalidatePath(path(tenantId));
+  return { ok };
 }

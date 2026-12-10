@@ -145,7 +145,7 @@ function localChromePath(env: NodeJS.ProcessEnv): string {
  * from the pack URL), a local Chrome otherwise. Dynamic imports keep the heavy
  * modules out of any non-render code path.
  */
-async function launchBrowser(env: NodeJS.ProcessEnv = process.env): Promise<RenderBrowser> {
+export async function launchBrowser(env: NodeJS.ProcessEnv = process.env): Promise<RenderBrowser> {
   const puppeteer = (await import("puppeteer-core")).default;
   const isServerless = Boolean(env["VERCEL"]) || env["NODE_ENV"] === "production";
 

@@ -9,13 +9,16 @@
 import Link                    from "next/link";
 import { AdminPageHeader }     from "@/components/admin/AdminPageHeader";
 import { listAbmLeadsAction }  from "../actions";
-import { listCampaignsAction } from "./actions";
+import { listCampaignsAction, listLetterVariantsAction, getLetterSettingsAction } from "./actions";
 import { LettersClient }       from "./_components/LettersClient";
 import { postalAddressOf }     from "@/lib/abm/letters/letter-core";
 
 export default async function LettersPage({ params }: { params: Promise<{ tenantId: string }> }) {
   const { tenantId } = await params;
-  const [campaigns, leads] = await Promise.all([listCampaignsAction(tenantId), listAbmLeadsAction(tenantId)]);
+  const [campaigns, leads, variants, settings] = await Promise.all([
+    listCampaignsAction(tenantId), listAbmLeadsAction(tenantId),
+    listLetterVariantsAction(tenantId), getLetterSettingsAction(tenantId),
+  ]);
 
   const leadOptions = leads.map((l) => ({
     id:         l.id,
@@ -40,7 +43,7 @@ export default async function LettersPage({ params }: { params: Promise<{ tenant
           </Link>
         }
       />
-      <LettersClient tenantId={tenantId} initialCampaigns={campaigns} leads={leadOptions} />
+      <LettersClient tenantId={tenantId} initialCampaigns={campaigns} leads={leadOptions} initialVariants={variants} initialSettings={settings} />
     </div>
   );
 }
