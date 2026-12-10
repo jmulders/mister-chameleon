@@ -35,4 +35,9 @@ describe("settings page structure", () => {
     assert.doesNotMatch(form, /label="AI"\n/);
     assert.match(form, /personalization\/experiments/);
   });
+  it("offers advertiser mode to super-admins only, through the existing action", () => {
+    assert.match(page, /\{adminIsSuper && \(\s*<div data-tour="settings-advertiser-mode"/);
+    assert.match(page, /setAdvertiserRoleAction\.bind\(null, tenantId\)/);
+    assert.match(page, /initialEnabled=\{tenant\.tenantRole === "advertiser"\}/);
+  });
 });

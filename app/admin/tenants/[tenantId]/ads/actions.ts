@@ -651,7 +651,8 @@ export async function setAdvertiserRoleAction(tenantId: string, on: boolean): Pr
     tenantRole:  on ? "advertiser" : undefined,
     billingMode: on ? "usage_ads"  : undefined,
   });
-  revalidatePath(`/admin/tenants/${tenantId}/ads`);
+  // The role switches the whole tenant nav, so revalidate the layout, not just Ads.
+  revalidatePath(`/admin/tenants/${tenantId}`, "layout");
   return { ok: true };
 }
 

@@ -37,6 +37,8 @@ import { RetentionPolicyPanel } from "../_components/RetentionPolicyPanel";
 import { getRetentionPolicyAction, setRetentionPolicyAction } from "./retention-actions";
 import { SelfServiceToggle } from "../_components/SelfServiceToggle";
 import { getSelfServiceEnabledAction, setSelfServiceEnabledAction } from "./self-service-actions";
+import { AdvertiserModeToggle } from "../_components/AdvertiserModeToggle";
+import { setAdvertiserRoleAction } from "../ads/actions";
 import type { TenantSettings } from "@/tenant/server";
 import { getEffectivePlan }    from "@/billing/plan-enforcement";
 
@@ -119,6 +121,7 @@ export default async function TenantSettingsPage({
 
   const boundSetRetention   = setRetentionPolicyAction.bind(null, tenantId);
   const boundSetSelfService = setSelfServiceEnabledAction.bind(null, tenantId);
+  const boundSetAdvertiser  = setAdvertiserRoleAction.bind(null, tenantId);
 
   const existingKeys = recordExistingKeys(tenant);
   const safeTenant   = stripSecrets(tenant);
@@ -188,6 +191,18 @@ export default async function TenantSettingsPage({
           setEnabledAction={boundSetSelfService}
         />
       </div>
+
+      {/* Advertiser mode: super-admin only. It changes the nav and the billing
+          mode, and a non-advertiser has no Ads link to reach the switch there. */}
+      {adminIsSuper && (
+        <div data-tour="settings-advertiser-mode" className="mt-4">
+          <AdvertiserModeToggle
+            tenantId={tenant.tenantId}
+            initialEnabled={tenant.tenantRole === "advertiser"}
+            setEnabledAction={boundSetAdvertiser}
+          />
+        </div>
+      )}
 
       {/* ── Group: Data & lifecycle ───────────────────────────────────────── */}
       <div id="settings-data" className="scroll-mt-20" />
