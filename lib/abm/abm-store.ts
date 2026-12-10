@@ -31,6 +31,12 @@ export interface AbmLeadProfile {
   /** Free-form size bucket, e.g. "11-50", "1000+". */
   companySize?: string;
   linkedinUrl?: string;
+  /** Postal address for letters (lib/abm/letters). Usually the company address. */
+  street?:      string;
+  postalCode?:  string;
+  city?:        string;
+  /** ISO 3166-1 alpha-2; empty means NL. */
+  country?:     string;
   /** Any extra fields captured from the Sales Navigator import. */
   [key: string]: string | undefined;
 }
@@ -137,6 +143,23 @@ export async function getAbmLeadById(id: string): Promise<AbmLead | null> {
     logger.warn("[abm-store] getAbmLeadById failed", {
       id, err: err instanceof Error ? err.message : String(err),
     });
+    return null;
+  }
+}
+
+/**
+ * The tenant's primary domain, straight from tenant_settings. Deliberately not
+ * via tenant/server, which pulls in next/headers: this runs in the lead
+ * pipeline and in tests. Null when unset or unreadable.
+ */
+export async function getTenantPrimaryDomain(tenantId: string): Promise<string | null> {
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const db = getDb() as any;
+    const { data } = await db.from("tenant_settings").select("primary_domain").eq("tenant_id", tenantId).maybeSingle();
+    const d = (data?.primary_domain as string | null | undefined)?.trim();
+    return d || null;
+  } catch {
     return null;
   }
 }
@@ -326,7 +349,7 @@ export async function upsertAbmLeadByExternalId(
  * Record a visit: bump visit_count, set first_seen_at if unset, refresh
  * last_seen_at, and append a row to the per-lead visit log. Fire-and-forget safe.
  */
-export async function recordAbmVisit(id: string, path = "/"): Promise<void> {
+export async function recordAbmVisit(id: string, path = "/", campaignCode: string | null = null): Promise<void> {
   try {
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const db = getDb() as any;
@@ -348,12 +371,13 @@ export async function recordAbmVisit(id: string, path = "/"): Promise<void> {
       })
       .eq("id", id);
     // Append to the activity log (best-effort; never blocks the redirect).
-    await db.from("abm_lead_visits").insert({
-      lead_id:    id,
-      tenant_id:  String(data.tenant_id),
-      path:       path || "/",
-      visited_at: now,
-    });
+    const visit = { lead_id: id, tenant_id: String(data.tenant_id), path: path || "/", visited_at: now };
+    const { error } = await db.from("abm_lead_visits").insert(
+      campaignCode ? { ...visit, campaign_code: campaignCode } : visit,
+    );
+    // Before migration 205 the campaign_code column does not exist: keep the
+    // visit itself rather than lose it.
+    if (error && campaignCode) await db.from("abm_lead_visits").insert(visit);
   } catch (err) {
     logger.warn("[abm-store] recordAbmVisit failed", {
       id, err: err instanceof Error ? err.message : String(err),

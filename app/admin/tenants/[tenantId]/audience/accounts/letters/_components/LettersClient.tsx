@@ -1,0 +1,327 @@
+"use client";
+
+import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import type { AbmCampaign } from "@/lib/abm/letters/campaign-store";
+import { campaignCodeFromName } from "@/lib/abm/letters/letter-core";
+import {
+  createCampaignAction, deleteCampaignAction, getCampaignDetailAction,
+  addRecipientsAction, removeRecipientsAction, listCampaignsAction,
+  type CampaignDetail,
+} from "../actions";
+
+const INPUT = "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
+const LABEL = "block text-xs font-medium text-neutral-600 mb-1";
+const BTN   = "rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700 disabled:opacity-50";
+const BTN2  = "rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50";
+
+export interface LeadOption {
+  id:         string;
+  label:      string;
+  company:    string;
+  hasAddress: boolean;
+  active:     boolean;
+}
+
+function fmtWhen(iso: string | null): string {
+  if (!iso) return "·";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "·";
+  return d.toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+const STATUS_STYLE: Record<string, string> = {
+  selected:   "bg-neutral-100 text-neutral-600",
+  exported:   "bg-sky-50 text-sky-700",
+  queued:     "bg-sky-50 text-sky-700",
+  printing:   "bg-sky-50 text-sky-700",
+  dispatched: "bg-indigo-50 text-indigo-700",
+  delivered:  "bg-emerald-50 text-emerald-700",
+  returned:   "bg-amber-50 text-amber-700",
+  cancelled:  "bg-neutral-100 text-neutral-500",
+  failed:     "bg-red-50 text-red-700",
+};
+
+export function LettersClient({
+  tenantId, initialCampaigns, leads,
+}: {
+  tenantId:         string;
+  initialCampaigns: AbmCampaign[];
+  leads:            LeadOption[];
+}) {
+  const [campaigns, setCampaigns] = useState(initialCampaigns);
+  const [openId, setOpenId]       = useState<string | null>(initialCampaigns[0]?.id ?? null);
+  const [detail, setDetail]       = useState<CampaignDetail | null>(null);
+  const [msg, setMsg]             = useState<string | null>(null);
+  const [pending, start]          = useTransition();
+
+  // New campaign form
+  const [creating, setCreating] = useState(initialCampaigns.length === 0);
+  const [name, setName] = useState("");
+  const [code, setCode] = useState("");
+  const [codeTouched, setCodeTouched] = useState(false);
+
+  function load(id: string) {
+    setOpenId(id);
+    setDetail(null);
+    start(async () => { setDetail(await getCampaignDetailAction(tenantId, id)); });
+  }
+
+  // On mount: load the campaign that is open (the newest).
+  useEffect(() => {
+    if (openId) load(openId);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once, on mount
+  }, []);
+
+  function create() {
+    start(async () => {
+      const res = await createCampaignAction(tenantId, name, codeTouched ? code : campaignCodeFromName(name));
+      if (!res.ok) { setMsg(res.error); return; }
+      setCampaigns(await listCampaignsAction(tenantId));
+      setName(""); setCode(""); setCodeTouched(false); setCreating(false); setMsg(null);
+      load(res.campaign.id);
+    });
+  }
+
+  function remove(id: string) {
+    start(async () => {
+      await deleteCampaignAction(tenantId, id);
+      const fresh = await listCampaignsAction(tenantId);
+      setCampaigns(fresh);
+      if (openId === id) { setOpenId(null); setDetail(null); }
+    });
+  }
+
+  return (
+    <div className="grid gap-6 lg:grid-cols-[16rem_1fr]">
+      {/* ── Campaign list ─────────────────────────────────────────── */}
+      <aside className="space-y-3">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-semibold text-neutral-800">Campaigns</p>
+          {!creating && <button type="button" onClick={() => setCreating(true)} className="text-xs font-medium text-brand-700 hover:text-brand-900">+ New</button>}
+        </div>
+        {creating && (
+          <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-3">
+            <div><label className={LABEL}>Name</label><input className={INPUT} value={name} onChange={(e) => setName(e.target.value)} placeholder="Brief Q1 2027" /></div>
+            <div>
+              <label className={LABEL}>Code in the QR link (?c=)</label>
+              <input className={`${INPUT} font-mono`} value={codeTouched ? code : campaignCodeFromName(name)} onChange={(e) => { setCode(e.target.value); setCodeTouched(true); }} placeholder="brief-q1-2027" />
+            </div>
+            <div className="flex items-center gap-3">
+              <button type="button" onClick={create} disabled={pending || !name.trim()} className={BTN}>Create</button>
+              {campaigns.length > 0 && <button type="button" onClick={() => setCreating(false)} className="text-sm text-neutral-500 hover:text-neutral-900">Cancel</button>}
+            </div>
+            {msg && <p className="text-xs text-red-600">{msg}</p>}
+          </div>
+        )}
+        <ul className="space-y-1">
+          {campaigns.map((c) => (
+            <li key={c.id}>
+              <button
+                type="button"
+                onClick={() => load(c.id)}
+                aria-current={openId === c.id}
+                className={`w-full rounded-md px-3 py-2 text-left text-sm ${openId === c.id ? "bg-brand-50 font-medium text-brand-900" : "text-neutral-700 hover:bg-neutral-50"}`}
+              >
+                {c.name}
+                <span className="block font-mono text-[11px] text-neutral-400">{c.code}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      </aside>
+
+      {/* ── Campaign detail ───────────────────────────────────────── */}
+      <section className="min-w-0">
+        {!openId ? (
+          <p className="text-sm text-neutral-500">Create a campaign to start.</p>
+        ) : !detail ? (
+          <p className="text-sm text-neutral-400">Loading…</p>
+        ) : (
+          <CampaignPanel
+            key={detail.campaign.id}
+            tenantId={tenantId}
+            detail={detail}
+            leads={leads}
+            pending={pending}
+            reload={() => load(detail.campaign.id)}
+            onDelete={() => remove(detail.campaign.id)}
+          />
+        )}
+      </section>
+    </div>
+  );
+}
+
+type Tab = "letters";
+
+function CampaignPanel({
+  tenantId, detail, leads, pending, reload, onDelete,
+}: {
+  tenantId: string;
+  detail:   CampaignDetail;
+  leads:    LeadOption[];
+  pending:  boolean;
+  reload:   () => void;
+  onDelete: () => void;
+}) {
+  const [tab] = useState<Tab>("letters");
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const { campaign, rows } = detail;
+  const ready   = rows.filter((r) => !r.problem).length;
+  const scanned = rows.filter((r) => r.scans > 0).length;
+  const base    = `/api/admin/tenants/${encodeURIComponent(tenantId)}/letters/${encodeURIComponent(campaign.id)}/print-file`;
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-semibold text-neutral-900">{campaign.name}</h2>
+          <p className="text-xs text-neutral-500">
+            QR links end in <span className="font-mono">?c={campaign.code}</span> · {rows.length} letter{rows.length === 1 ? "" : "s"}, {ready} ready to print · {scanned} scanned
+          </p>
+        </div>
+        {confirmDelete ? (
+          <div className="flex items-center gap-2 text-xs">
+            <span className="text-neutral-600">Delete the campaign and its list of letters? The scans stay with the leads.</span>
+            <button type="button" onClick={onDelete} className="font-medium text-red-600 hover:text-red-800">Delete</button>
+            <button type="button" onClick={() => setConfirmDelete(false)} className="text-neutral-500 hover:text-neutral-900">Keep</button>
+          </div>
+        ) : (
+          <button type="button" onClick={() => setConfirmDelete(true)} className="text-xs text-red-500 hover:text-red-700">Delete campaign</button>
+        )}
+      </div>
+
+      {tab === "letters" && (
+        <LettersTab tenantId={tenantId} detail={detail} leads={leads} pending={pending} reload={reload} printBase={base} ready={ready} />
+      )}
+    </div>
+  );
+}
+
+function LettersTab({
+  tenantId, detail, leads, pending, reload, printBase, ready,
+}: {
+  tenantId:  string;
+  detail:    CampaignDetail;
+  leads:     LeadOption[];
+  pending:   boolean;
+  reload:    () => void;
+  printBase: string;
+  ready:     number;
+}) {
+  const { campaign, rows } = detail;
+  const [busy, start] = useTransition();
+  const [picking, setPicking] = useState(false);
+  const [picked, setPicked]   = useState<Set<string>>(new Set());
+  const [checked, setChecked] = useState<Set<string>>(new Set());
+  const [filter, setFilter]   = useState("");
+  const [note, setNote]       = useState<string | null>(null);
+
+  const inCampaign = useMemo(() => new Set(rows.map((r) => r.leadId)), [rows]);
+  const available  = leads.filter((l) => !inCampaign.has(l.id) && l.active)
+    .filter((l) => !filter.trim() || `${l.label} ${l.company}`.toLowerCase().includes(filter.trim().toLowerCase()));
+
+  function togglePick(id: string) {
+    setPicked((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+  function toggleCheck(id: string) {
+    setChecked((cur) => { const n = new Set(cur); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
+
+  function add() {
+    start(async () => {
+      const res = await addRecipientsAction(tenantId, campaign.id, [...picked]);
+      setNote(`${res.added} lead${res.added === 1 ? "" : "s"} added.`);
+      setPicked(new Set()); setPicking(false);
+      reload();
+    });
+  }
+
+  function removeChecked() {
+    start(async () => {
+      const res = await removeRecipientsAction(tenantId, campaign.id, [...checked]);
+      setNote(`${res.removed} removed${res.removed < checked.size ? " (letters already sent stay on the list)" : ""}.`);
+      setChecked(new Set());
+      reload();
+    });
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-2">
+        <button type="button" onClick={() => setPicking((p) => !p)} className={BTN2}>{picking ? "Close" : "+ Add leads"}</button>
+        <a href={`${printBase}`} className={`${BTN2} ${ready === 0 ? "pointer-events-none opacity-50" : ""}`} aria-disabled={ready === 0}>Download print file (CSV)</a>
+        <a href={`${printBase}?sep=semicolon`} className={`${BTN2} ${ready === 0 ? "pointer-events-none opacity-50" : ""}`} aria-disabled={ready === 0}>Download for Excel (NL)</a>
+        {checked.size > 0 && <button type="button" onClick={removeChecked} disabled={busy || pending} className="text-xs text-red-500 hover:text-red-700">Remove {checked.size} selected</button>}
+        {note && <span className="text-xs text-emerald-700">{note}</span>}
+      </div>
+      <p className="text-xs text-neutral-500">
+        The print file is a zip: adressen.csv with one row per letter, a QR code per letter (PNG and SVG) and a LEESMIJ.txt for the print shop.
+        Leads without a postal address, paused leads and people who unsubscribed are left out.
+      </p>
+
+      {picking && (
+        <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">
+          <div className="flex flex-wrap items-center gap-3">
+            <input className={`${INPUT} max-w-xs`} value={filter} onChange={(e) => setFilter(e.target.value)} placeholder="Filter by name or company" />
+            <button type="button" onClick={() => setPicked(new Set(available.filter((l) => l.hasAddress).map((l) => l.id)))} className="text-xs text-brand-700 hover:text-brand-900">Select all with an address</button>
+            <button type="button" onClick={() => setPicked(new Set())} className="text-xs text-neutral-500 hover:text-neutral-900">Clear</button>
+          </div>
+          {available.length === 0 ? (
+            <p className="text-xs text-neutral-500">No more active leads to add.</p>
+          ) : (
+            <ul className="max-h-72 divide-y divide-neutral-100 overflow-y-auto rounded-md border border-neutral-200 bg-white">
+              {available.map((l) => (
+                <li key={l.id}>
+                  <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm">
+                    <input type="checkbox" checked={picked.has(l.id)} onChange={() => togglePick(l.id)} className="h-4 w-4 rounded border-neutral-300" />
+                    <span className="min-w-0 flex-1 truncate">{l.label}{l.company && <span className="text-neutral-400"> · {l.company}</span>}</span>
+                    {!l.hasAddress && <span className="shrink-0 text-[11px] text-amber-700">no address</span>}
+                  </label>
+                </li>
+              ))}
+            </ul>
+          )}
+          <button type="button" onClick={add} disabled={busy || picked.size === 0} className={BTN}>Add {picked.size || ""} to campaign</button>
+        </div>
+      )}
+
+      {rows.length === 0 ? (
+        <p className="text-sm text-neutral-500">No letters yet. Add leads to this campaign.</p>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-neutral-200">
+          <table className="w-full text-sm">
+            <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
+              <tr>
+                <th className="w-8 px-3 py-2" />
+                <th className="px-3 py-2 font-medium">Lead</th>
+                <th className="px-3 py-2 font-medium">Letter</th>
+                <th className="px-3 py-2 font-medium">Scans</th>
+                <th className="px-3 py-2 font-medium">First scan</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {rows.map((r) => (
+                <tr key={r.recipientId}>
+                  <td className="px-3 py-2"><input type="checkbox" aria-label="Select" checked={checked.has(r.recipientId)} onChange={() => toggleCheck(r.recipientId)} className="h-4 w-4 rounded border-neutral-300" /></td>
+                  <td className="px-3 py-2">
+                    <div className="font-medium text-neutral-900">{r.name || "·"}{r.company && <span className="text-neutral-400"> · {r.company}</span>}</div>
+                    {r.problem && <div className="text-xs text-amber-700">Not printed: {r.problem}</div>}
+                    {r.error && <div className="text-xs text-red-600">{r.error}</div>}
+                  </td>
+                  <td className="px-3 py-2">
+                    <span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_STYLE[r.status] ?? ""}`}>{r.status}</span>
+                    {r.providerStatus && r.providerStatus !== r.status && <span className="ml-1 text-xs text-neutral-400">{r.providerStatus}</span>}
+                  </td>
+                  <td className="px-3 py-2 tabular-nums">{r.scans}</td>
+                  <td className="px-3 py-2 text-xs text-neutral-500">{fmtWhen(r.firstScanAt)}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

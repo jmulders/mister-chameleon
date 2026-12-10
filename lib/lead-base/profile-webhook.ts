@@ -13,7 +13,8 @@
 import "server-only";
 
 import { createHmac }             from "node:crypto";
-import { getAbmWebhookUrl, getAbmWebhookSecret } from "@/lib/abm/abm-store";
+import { getAbmWebhookUrl, getAbmWebhookSecret, getAbmLeadById, getTenantPrimaryDomain } from "@/lib/abm/abm-store";
+import { buildLeadLinks }        from "@/lib/abm/letters/letter-core";
 import { recordWebhookDelivery }  from "./webhook-deliveries-store";
 import { logger }                 from "@/lib/logger";
 import { isSafeWebhookUrl }       from "@/lib/webhooks/webhook-url";
@@ -64,6 +65,18 @@ export async function fireProfileWebhook(
     const url = await getAbmWebhookUrl(patch.tenantId);
     if (!url) return false;
 
+    // For a named ABM lead: its personal link and QR code, so a print-and-post
+    // step (Zapier → Stannp, docs/lead-activation-recipes.md) can put them on a letter.
+    let abmLinks: { url: string; qrUrl: string } | null = null;
+    if (patch.abmLeadId) {
+      const lead = await getAbmLeadById(patch.abmLeadId).catch(() => null);
+      if (lead && lead.tenantId === patch.tenantId) {
+        const base  = (await getTenantPrimaryDomain(patch.tenantId)) || process.env.NEXT_PUBLIC_SITE_URL || "";
+        const links = buildLeadLinks({ baseUrl: base, identifier: lead.identifier });
+        abmLinks = { url: links.purl, qrUrl: links.qrPngUrl };
+      }
+    }
+
     const fullName = person && (person.firstName || person.lastName)
       ? [person.firstName, person.lastName].filter(Boolean).join(" ")
       : null;
@@ -102,6 +115,8 @@ export async function fireProfileWebhook(
         segmentIds:      patch.segmentIds       ?? [],
         consentState:    patch.consentState,
         abmLeadId:       patch.abmLeadId        ?? null,
+        abmLeadUrl:      abmLinks?.url          ?? null,
+        abmQrUrl:        abmLinks?.qrUrl        ?? null,
       },
     };
 

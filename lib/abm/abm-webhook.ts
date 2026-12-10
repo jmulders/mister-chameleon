@@ -21,7 +21,7 @@ import { logger }           from "@/lib/logger";
 
 const TIMEOUT_MS = 2500;
 
-export async function fireAbmVisitWebhook(lead: AbmLead, path: string): Promise<void> {
+export async function fireAbmVisitWebhook(lead: AbmLead, path: string, campaignCode: string | null = null): Promise<void> {
   try {
     const url = await getAbmWebhookUrl(lead.tenantId);
     if (!url) return;
@@ -42,6 +42,8 @@ export async function fireAbmVisitWebhook(lead: AbmLead, path: string): Promise<
       visit: {
         path,
         visitedAt:   now,
+        // The ?c= campaign code when the visit came from a letter's QR code.
+        campaign:    campaignCode,
         // Sequence number including this arrival (lead.visitCount is the
         // pre-increment value at redirect time).
         visitNumber: lead.visitCount + 1,

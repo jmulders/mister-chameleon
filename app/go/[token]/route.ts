@@ -25,6 +25,7 @@ import { getAbmLeadByHandle, recordAbmVisit } from "@/lib/abm/abm-store";
 import { fireAbmVisitWebhook }        from "@/lib/abm/abm-webhook";
 import { resolveConsent }             from "@/lib/consent/server-consent";
 import { LEAD_COOKIE, LEAD_COOKIE_MAX_AGE, leadCookieAllowed } from "@/lib/abm/lead-cookie";
+import { normaliseCampaignCode }     from "@/lib/abm/letters/letter-core";
 
 export const runtime = "nodejs";
 
@@ -33,6 +34,9 @@ export async function GET(
   ctx: { params: Promise<{ token: string }> },
 ): Promise<NextResponse> {
   const { token } = await ctx.params;
+  // ?c=<campaign code>: the QR code on a printed letter carries it, so the scan
+  // counts for that campaign (lib/abm/letters). Not passed on to the target page.
+  const campaignCode = normaliseCampaignCode(req.nextUrl.searchParams.get("c"));
   const origin    = req.nextUrl.origin;
   const home      = NextResponse.redirect(new URL("/", origin));
 
@@ -68,8 +72,8 @@ export async function GET(
   // fan out the optional outbound webhook. Runs post-response via after() so it
   // never blocks the redirect, yet still executes reliably on the platform.
   after(async () => {
-    await recordAbmVisit(lead.id, target);
-    await fireAbmVisitWebhook(lead, target);
+    await recordAbmVisit(lead.id, target, campaignCode);
+    await fireAbmVisitWebhook(lead, target, campaignCode);
   });
 
   return res;

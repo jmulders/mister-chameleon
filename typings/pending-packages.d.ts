@@ -68,10 +68,13 @@ declare module "qrcode" {
     margin?: number;
     width?: number;
     color?: { dark?: string; light?: string };
+    /** Output type: "svg" for toString, "png" for toBuffer (ABM letter QR codes). */
+    type?: "svg" | "png" | "utf8" | "terminal";
   }
 
   export function toDataURL(text: string, options?: QRCodeOptions): Promise<string>;
   export function toString(text: string, options?: QRCodeOptions): Promise<string>;
+  export function toBuffer(text: string, options?: QRCodeOptions): Promise<Buffer>;
 }
 
 // ── bcryptjs ──────────────────────────────────────────────────────────────────
