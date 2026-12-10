@@ -57,6 +57,7 @@ import type { FormDefinition }  from "@/forms/types";
 import type { CMSEmailAction }  from "@/forms/cms-form";
 import { interpolateTemplate }  from "@/forms/validation";
 import { serverEnv }            from "@/lib/env";
+import { escapeHtml }           from "@/lib/html-escape";
 import { logger }               from "@/lib/logger";
 import { sendMail, resolveTransportConfig } from "@/forms/mail-transport";
 import type { TenantEmailTransport }        from "@/tenant/types";
@@ -411,10 +412,9 @@ export async function dispatchCMSEmailActions({
     }
 
     // ── Interpolate subject / body ───────────────────────────────────────────
+    // The subject is not HTML, so it takes the raw values.
     const subject = interpolateTemplate(action.subject, allVars);
-    const rawBody  = action.body?.trim()
-      ? interpolateTemplate(action.body, allVars)
-      : buildAutoBody(allVars);
+    const template = action.body?.trim() ? action.body : undefined;
 
     // ── Reply-To ─────────────────────────────────────────────────────────────
     const replyTo = action.replyTo?.trim()
@@ -422,9 +422,21 @@ export async function dispatchCMSEmailActions({
       : undefined;
 
     // ── Content format ───────────────────────────────────────────────────────
+    // The CMS-authored template is operator content and stays as written. The
+    // values are typed by a visitor: in the HTML part each value is escaped, so
+    // markup typed into a field arrives as text, not as a link or an image in a
+    // mail sent from the tenant's own domain. The plain-text part keeps the raw
+    // values; for "html" its tags are stripped from the template before the
+    // values go in, so a value is never stripped or altered.
     const format = action.contentFormat ?? "text";
-    const text   = format !== "html" ? rawBody : stripHtmlTags(rawBody);
-    const html   = format !== "text" ? rawBody : undefined;
+    const text   = format === "html" && template
+      ? interpolateTemplate(stripHtmlTags(template), allVars)
+      : template ? interpolateTemplate(template, allVars) : buildAutoBody(allVars);
+    const html   = format === "text"
+      ? undefined
+      : template
+        ? interpolateTemplate(template, escapeValues(allVars))
+        : buildAutoBody(escapeValues(allVars));
 
     const result = await sendMail(
       { from: fromAddress, to: toAddresses, replyTo, subject, text, html, brand: brand ?? null },
@@ -456,6 +468,13 @@ function buildAutoBody(allVars: Record<string, string>): string {
     lines.push(`${key}: ${value}`);
   }
   return lines.join("\n") || "(no fields)";
+}
+
+/** Returns a copy of the template variables with every value HTML-escaped. */
+function escapeValues(allVars: Record<string, string>): Record<string, string> {
+  return Object.fromEntries(
+    Object.entries(allVars).map(([key, value]) => [key, escapeHtml(value)]),
+  );
 }
 
 /** Strips HTML tags to produce a plain-text fallback from an HTML body. */
