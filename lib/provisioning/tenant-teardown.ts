@@ -32,6 +32,8 @@ import "server-only";
  * new tenant-scoped table is added (a `tenant_id` column is the signal).
  */
 export const TENANT_SCOPED_TABLES: readonly string[] = [
+  "abm_campaign_recipients",
+  "abm_campaigns",
   "abm_lead_visits",
   "abm_leads",
   "abm_settings",

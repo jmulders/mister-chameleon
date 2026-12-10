@@ -37,6 +37,10 @@ interface FormState {
   industry:     string;
   companySize:  string;
   linkedinUrl:  string;
+  street:       string;
+  postalCode:   string;
+  city:         string;
+  country:      string;
   targetPath:   string;
   vanityPath:   string;
   segmentHint:  string;
@@ -46,7 +50,7 @@ interface FormState {
 const EMPTY: FormState = {
   identifier: "",
   firstName: "", name: "", email: "", company: "", role: "", industry: "", companySize: "",
-  linkedinUrl: "", targetPath: "/", vanityPath: "", segmentHint: "", status: "active",
+  linkedinUrl: "", street: "", postalCode: "", city: "", country: "", targetPath: "/", vanityPath: "", segmentHint: "", status: "active",
 };
 
 type SetField = <K extends keyof FormState>(k: K, v: FormState[K]) => void;
@@ -63,6 +67,10 @@ function formFromLead(lead: AbmLead): FormState {
     industry:    lead.profile.industry    ?? "",
     companySize: lead.profile.companySize ?? "",
     linkedinUrl: lead.profile.linkedinUrl ?? "",
+    street:      lead.profile.street      ?? "",
+    postalCode:  lead.profile.postalCode  ?? "",
+    city:        lead.profile.city        ?? "",
+    country:     lead.profile.country     ?? "",
     targetPath:  lead.targetPath,
     vanityPath:  lead.vanityPath ?? "",
     segmentHint: lead.segmentHint ?? "",
@@ -96,6 +104,16 @@ function LeadFields({ form, set, segments }: {
         <div><label className={LABEL}>Company size</label><input className={INPUT} value={form.companySize} onChange={(e) => set("companySize", e.target.value)} placeholder="51-200" /></div>
       </div>
       <div><label className={LABEL}>LinkedIn URL <span className="text-neutral-400">(optional)</span></label><input className={INPUT} value={form.linkedinUrl} onChange={(e) => set("linkedinUrl", e.target.value)} /></div>
+
+      <div>
+        <p className={LABEL}>Postal address <span className="text-neutral-400">(optional, needed for letters; usually the company address)</span></p>
+        <div className="grid grid-cols-4 gap-3">
+          <div className="col-span-4 sm:col-span-2"><input className={INPUT} aria-label="Street and number" value={form.street} onChange={(e) => set("street", e.target.value)} placeholder="Keizersgracht 1" /></div>
+          <div className="col-span-2 sm:col-span-1"><input className={INPUT} aria-label="Postcode" value={form.postalCode} onChange={(e) => set("postalCode", e.target.value)} placeholder="1015 AA" /></div>
+          <div className="col-span-2 sm:col-span-1"><input className={INPUT} aria-label="City" value={form.city} onChange={(e) => set("city", e.target.value)} placeholder="Amsterdam" /></div>
+          <div className="col-span-2 sm:col-span-1"><input className={INPUT} aria-label="Country code" value={form.country} onChange={(e) => set("country", e.target.value)} placeholder="NL" /></div>
+        </div>
+      </div>
 
       <div className="grid grid-cols-2 gap-3">
         <div><label className={LABEL}>Target page</label><input className={INPUT} value={form.targetPath} onChange={(e) => set("targetPath", e.target.value)} placeholder="/pricing" /></div>
@@ -208,6 +226,10 @@ export function AbmClient({
         ...(form.industry    ? { industry:    form.industry }    : {}),
         ...(form.companySize ? { companySize: form.companySize } : {}),
         ...(form.linkedinUrl ? { linkedinUrl: form.linkedinUrl } : {}),
+        ...(form.street      ? { street:      form.street }      : {}),
+        ...(form.postalCode  ? { postalCode:  form.postalCode }  : {}),
+        ...(form.city        ? { city:        form.city }        : {}),
+        ...(form.country     ? { country:     form.country }     : {}),
       },
     };
   }
@@ -310,7 +332,8 @@ export function AbmClient({
               <div className="space-y-3">
                 <p className="text-xs text-neutral-500">
                   Paste any CSV with these columns: First name, Last name, Email, Company, Title,
-                  Industry, Company size, Profile URL. Columns are auto-detected (comma,
+                  Industry, Company size, Profile URL, and for letters Street, Postcode, City and
+                  Country. Columns are auto-detected (comma,
                   semicolon, or tab-separated); a link is generated per row. Email is optional
                   but recommended: it&apos;s the dedup key when syncing contacts to your CRM.
                 </p>

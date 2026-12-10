@@ -40,6 +40,7 @@ import { syncCompanyToHubspot }    from "@/lib/lead-base/hubspot-sync";
 import { leadScore }               from "@/lib/lead-base/lead-scoring";
 import type { IdentityLevel }      from "@/lib/lead-base/profile-gate";
 import { getTenantById }           from "@/tenant/server";
+import { normaliseCountry, normalisePostalCode } from "@/lib/abm/letters/letter-core";
 import { requireAdminAction, requireTenantAction } from "@/lib/admin-auth/action-guard";
 
 /** Short, URL-safe, unguessable identifier (~8 chars). */
@@ -303,13 +304,21 @@ export async function saveAbmLeadAction(
   const vanityRaw  = input.vanityPath?.trim();
   const vanityPath = vanityRaw ? (vanityRaw.startsWith("/") ? vanityRaw : `/${vanityRaw}`) : null;
 
+  // Postcode "1234ab" → "1234 AB" and country names → ISO codes, so the
+  // address block on a letter comes out the same for every lead.
+  const profile = { ...input.profile };
+  if (profile.street || profile.postalCode || profile.city) {
+    profile.country    = normaliseCountry(profile.country);
+    profile.postalCode = normalisePostalCode(profile.postalCode, profile.country) || undefined;
+  }
+
   const lead = await upsertAbmLead({
     id:          input.id,
     tenantId,
     identifier:  input.identifier?.trim() || genIdentifier(),
     vanityPath,
     targetPath:  target,
-    profile:     input.profile,
+    profile,
     segmentHint: input.segmentHint?.trim() || null,
     status:      input.status ?? "active",
     // Only when the form sends it: an edit must not clear the expiry.
@@ -426,6 +435,11 @@ export async function importAbmLeadsCsvAction(
     const industry  = pick(row, "industry", "branche");
     const size      = pick(row, "company size", "employees", "headcount", "bedrijfsgrootte");
     const linkedin  = pick(row, "profile url", "linkedin", "linkedin url", "person linkedin url");
+    // Postal address, for letters (lib/abm/letters). Usually the company address.
+    const street    = pick(row, "street", "address", "address line 1", "street address", "company street", "straat", "adres");
+    const country   = normaliseCountry(pick(row, "country", "country code", "land"));
+    const postal    = normalisePostalCode(pick(row, "postcode", "postal code", "zip", "zip code", "zipcode"), country);
+    const city      = pick(row, "city", "town", "plaats", "woonplaats", "vestigingsplaats");
 
     if (!firstName && !company) {
       errors.push(`Row ${idx + 2}: no first name or company, skipped.`);
@@ -441,6 +455,10 @@ export async function importAbmLeadsCsvAction(
       ...(industry ? { industry } : {}),
       ...(size     ? { companySize: size } : {}),
       ...(linkedin ? { linkedinUrl: linkedin } : {}),
+      ...(street   ? { street } : {}),
+      ...(postal   ? { postalCode: postal } : {}),
+      ...(city     ? { city } : {}),
+      ...(street || postal || city ? { country } : {}),
     };
 
     const lead = await upsertAbmLead({
