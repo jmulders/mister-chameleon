@@ -101,8 +101,12 @@ Het publieke domein draait via het platform; content komt uit Statamic. Formulie
 | `MC_FALLBACK_TENANT_ID` | Vercel (staging) | nee | Tenant bij onbekende hostname. Default `mister-chameleon` |
 | `MARKETING_SITE_TENANT` | Vercel | nee | Fallback-tenant aankoop-conversie. Default `statamic` |
 | `MC_HOMEPAGE_DECISION_PROVIDER` | Vercel | nee | `rules` \| `claude` \| `openai`. Aanbevolen: `rules` |
+| `MC_DECIDE_BUDGET_MS` | Vercel | nee | Hoe lang een pagina op het besluit over de varianten wacht. Daarna krijgt de bezoeker de standaardvariant, nooit een lege pagina. Standaard 2000. Geldt voor alle tenants tegelijk. De grens in de Statamic add-on is `MISTER_CHAMELEON_TIMEOUT` |
 | `GITHUB_REPO` | Vercel | nee | Repo voor workflow-dispatch. Default `jmulders/mister-chameleon` |
 | `SESSION_CACHE_TTL_SECONDS` / `_STALE_GRACE_SECONDS` | Vercel | nee | TTL enrichment-sessiecache (dev 30s / prod 4u) |
+| `SESSION_CACHE_RETRY_TTL_SECONDS` | Vercel | nee | Na hoeveel seconden een verrijking zonder resultaat opnieuw mag. Standaard 15 (dev) en 120 (prod) |
+| `SESSION_CACHE_MAX_ENTRIES` | Vercel | nee | Hoeveel sessies één serverinstantie in het geheugen houdt. Daarboven gaat de oudste eruit en komt hij uit de database. Standaard 5000 |
+| `BILLING_EXEMPT_TENANTS` | Vercel | nee | Tenants die nooit betalen voor verrijking, met komma's ertussen. Hun gebruik wordt wel geteld, met 0 credits. Leeg: niemand |
 | `NEXT_PUBLIC_STORYBOOK_URL` | Vercel | nee | Storybook-iframe in theme-gallery. Public |
 
 Dev-only toggles: `NEXT_PUBLIC_DEBUG_DIAGNOSTICS`, `NEXT_PUBLIC_SHOW_SCENARIO_PANEL`, `ENABLE_DEBUG_RESET`, `ENABLE_DEBUG_IP_OVERRIDE`, `CMS_CACHE_TTL_SECONDS`, `CMS_FORCE_CACHE`, `DECISION_CACHE_TTL_SECONDS`, `DECISION_FORCE_CACHE`.
@@ -193,6 +197,7 @@ Mollie neemt stap voor stap geldstromen over van Stripe. Live zijn de **losse aa
 |---|---|---|
 | `PAYMENT_PROVIDER` | nee | `mollie` stuurt de losse aankopen via Mollie. Leeg of iets anders is Stripe. |
 | `MOLLIE_API_KEY` | bij `mollie` | `test_…` of `live_…`. De sleutel bepaalt test of live. **Secret** |
+| `MOLLIE_API_BASE` | nee | Ander adres voor de Mollie-API, voor een nepdienst bij het testen. Wordt in productie genegeerd. |
 | `MOLLIE_TRIAL_SIGNUP` | nee | `on` laat ook de **proefaanmelding** via Mollie lopen. Kan aan zodra migratie 195 gedraaid is: zonder die tabel kan het abonnement na de proef niet worden afgeschreven. |
 
 - **Geen prijs-ID's.** Bij Mollie noemt het platform zelf het bedrag (`priceCents` in `billing/plans.ts`). De `STRIPE_PRICE_*`-variabelen zijn dan niet nodig voor de bundels.
@@ -255,6 +260,10 @@ Resolutie: per-tenant → `SMTP_HOST` → `RESEND_API_KEY` → skip.
 | `MC_AI_CONFIDENCE_THRESHOLD` | Min. vertrouwen (0–1). Default 0.7 |
 | `SHADOW_AI_ENABLED` / `_PROVIDER` | Shadow-mode → `ai_decision_logs` |
 | `MC_AI_SELECTION_MODE` / `_THRESHOLD`, `MC_AI_FIELD_FILL_MODE` / `_THRESHOLD` | Env-laag AI-policy. Kan ook via admin-UI |
+| `ASSISTANT_ENABLED` | Zet de assistent in de admin aan: tenant-ids met komma's ertussen, of `all`. Leeg: overal uit. Werkt alleen met `ANTHROPIC_API_KEY` |
+| `ASSISTANT_MODEL` | Model van de assistent. Standaard `claude-sonnet-5-5` |
+| `DEMO_AI_MODEL` | Model dat bij een spiegeldemo (`/api/demo/mirror`) de teksten van een bestaande site leest en er varianten voor schrijft. Standaard `claude-sonnet-5` |
+| `SCREENSHOTONE_API_KEY` | Schermafbeelding van een bestaande site voor de spiegeldemo. Kan ook via admin-UI (AI-instellingen). Zonder sleutel geen afbeelding. **Secret** |
 
 ### CMS — Sanity / Storyblok (indien gebruikt)
 Sanity: `SANITY_PROJECT_ID` (zet Sanity aan), `SANITY_DATASET`, `SANITY_API_VERSION` (beide verplicht zodra project-ID gezet), `SANITY_READ_TOKEN`, `SANITY_API_TOKEN` (nodig voor "Seed platform variants"), `SANITY_API_WRITE_TOKEN` / `SANITY_WRITE_TOKEN`, `SANITY_PREVIEW_TOKEN`, `SANITY_STUDIO_URL`, `SANITY_PREVIEW_SECRET`, `SANITY_WEBHOOK_SECRET`, `SANITY_USE_CDN`, `SANITY_*_REVALIDATE_SECONDS`.
@@ -294,6 +303,13 @@ DB-config heeft voorrang; env is fallback. `R2_ACCOUNT_ID` zetten maakt de rest 
 | `VERCEL_API_TOKEN` (of `VERCEL_TOKEN`) | Domains-API; zonder dit geen DNS-verificatie. **Secret** |
 | `VERCEL_PROJECT_ID` | Vereist samen met de token |
 | `VERCEL_TEAM_ID` | Bij team-scoped tokens |
+
+### WordPress-plugin (updates)
+| Variabele | Waarvoor |
+|---|---|
+| `WP_PLUGIN_DOWNLOAD_URL` | Waar WordPress de zip van de nieuwste versie ophaalt. Standaard `https://www.misterchameleon.nl/downloads/mister-chameleon-connect.zip` |
+| `WP_PLUGIN_GITHUB_REPO` | Repo van de plugin. Standaard `jmulders/mister-chameleon-wordpress` |
+| `WP_PLUGIN_GITHUB_TOKEN` | Leesrecht op die repo. Valt terug op `GITHUB_TOKEN`. **Secret** |
 
 ### Google Calendar (demo-boekingen)
 Resolutie: tenant → platform_settings → env.
