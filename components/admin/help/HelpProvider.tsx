@@ -19,23 +19,29 @@ import Link from "next/link";
 import { HelpMarkdown } from "./HelpMarkdown";
 import { TourRunner } from "./TourRunner";
 import {
-  TOURS_SEEN_KEY, isTourSeen, markTourSeen, parseSeen, tourById, tourForSection,
+  TOURS_SEEN_KEY, markTourSeen, parseSeen, tourById, tourForSection,
   type SeenMap, type Tour,
 } from "@/lib/help/tours";
+import { hasUnseenTour, helpLinkView } from "@/lib/help/help-link";
 
 interface HelpContextValue {
   open:      (sectionId: string) => void;
   close:     () => void;
   startTour: (tourId: string) => void;
-  /** True when this section has a tour the viewer has not seen yet. */
-  hasNewTour: (sectionId: string) => boolean;
 }
 
-const NOOP: HelpContextValue = { open: () => {}, close: () => {}, startTour: () => {}, hasNewTour: () => false };
+const NOOP: HelpContextValue = { open: () => {}, close: () => {}, startTour: () => {} };
 
 // Seen tours live in localStorage, read through useSyncExternalStore so the
 // server render and hydration see "nothing loaded" (no dot) and the browser
 // value appears right after.
+//
+// Each component that shows a dot reads the store itself (useHasNewTour), and
+// the context only carries stable callbacks. The "?" in the tab bar sits in
+// TenantSubNav, inside its own <Suspense>, which hydrates after the provider.
+// When the seen tours travelled through the context, the provider switched to
+// the browser value first and the link then hydrated with a dot the server
+// never rendered: "Hydration failed" for every viewer with an unseen tour.
 const SEEN_EVENT = "mc-tours-seen";
 
 function readSeenRaw(): string | null {
@@ -59,11 +65,28 @@ function subscribeSeen(onChange: () => void): () => void {
 /** undefined on the server and during hydration. */
 const serverSeen = (): string | null | undefined => undefined;
 
+/** Seen tours; null on the server and while the calling component hydrates. */
+function useSeenTours(): SeenMap | null {
+  const raw = useSyncExternalStore<string | null | undefined>(subscribeSeen, readSeenRaw, serverSeen);
+  return useMemo(() => (raw === undefined ? null : parseSeen(raw)), [raw]);
+}
+
 const HelpContext = createContext<HelpContextValue | null>(null);
 
 /** open/close for the help panel; a no-op outside a HelpProvider. */
 export function useHelp(): HelpContextValue {
   return useContext(HelpContext) ?? NOOP;
+}
+
+/**
+ * True when this section has a tour the viewer has not seen yet. False
+ * outside a HelpProvider, on the server and while the caller hydrates, so the
+ * first client render matches the server.
+ */
+export function useHasNewTour(sectionId: string): boolean {
+  const inProvider = useContext(HelpContext) !== null;
+  const seen = useSeenTours();
+  return inProvider && hasUnseenTour(seen, sectionId);
 }
 
 type Loaded =
@@ -78,9 +101,7 @@ export function HelpProvider({ tenantId, children }: { tenantId: string; childre
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const opener = useRef<HTMLElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
-  const seenRaw = useSyncExternalStore<string | null | undefined>(subscribeSeen, readSeenRaw, serverSeen);
-  // null until mounted: no dot during server render or hydration.
-  const seen = useMemo<SeenMap | null>(() => (seenRaw === undefined ? null : parseSeen(seenRaw)), [seenRaw]);
+  const seen = useSeenTours();
   const [tour, setTour] = useState<Tour | null>(null);
 
   const startTour = useCallback((id: string) => {
@@ -95,11 +116,6 @@ export function HelpProvider({ tenantId, children }: { tenantId: string; childre
     setTour(null);
     writeSeen(markTourSeen(parseSeen(readSeenRaw()), t));
   }, []);
-
-  const hasNewTour = useCallback((id: string) => {
-    const t = tourForSection(id);
-    return !!t && seen !== null && !isTourSeen(seen, t);
-  }, [seen]);
 
   const open = useCallback((id: string) => {
     if (document.activeElement instanceof HTMLElement && !opener.current) opener.current = document.activeElement;
@@ -138,8 +154,12 @@ export function HelpProvider({ tenantId, children }: { tenantId: string; childre
     return () => window.removeEventListener("keydown", onKey);
   }, [sectionId, close]);
 
+  // Stable, so a change in seen tours never reaches the consumers through the
+  // context (see useHasNewTour).
+  const value = useMemo<HelpContextValue>(() => ({ open, close, startTour }), [open, close, startTour]);
+
   return (
-    <HelpContext.Provider value={{ open, close, startTour, hasNewTour }}>
+    <HelpContext.Provider value={value}>
       {children}
       {tour && (
         <TourRunner
@@ -188,7 +208,7 @@ export function HelpProvider({ tenantId, children }: { tenantId: string; childre
                 >
                   <svg viewBox="0 0 24 24" fill="currentColor" className="size-3.5" aria-hidden="true"><path d="M8 5v14l11-7z" /></svg>
                   Rondleiding starten
-                  {hasNewTour(sectionId) && <><span className="size-2 rounded-full bg-red-500" aria-hidden="true" /><span className="sr-only">nieuw</span></>}
+                  {hasUnseenTour(seen, sectionId) && <><span className="size-2 rounded-full bg-red-500" aria-hidden="true" /><span className="sr-only">nieuw</span></>}
                 </button>
               );
             })()}
@@ -236,9 +256,9 @@ export function HelpLink({ section, label = "Uitleg bij dit onderdeel", classNam
   /** data-tour value, so a tour can point at this button. */
   tourTarget?: string;
 }) {
-  const { open, hasNewTour } = useHelp();
-  const dot = tourDot && hasNewTour(section);
-  const fullLabel = dot ? `${label}, met een nieuwe rondleiding` : label;
+  const { open } = useHelp();
+  const hasNewTour = useHasNewTour(section);
+  const { dot, label: fullLabel } = helpLinkView({ label, tourDot, hasNewTour });
   return (
     <button
       type="button"
