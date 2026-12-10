@@ -5,6 +5,10 @@
  * must arrive as text, while the CMS-authored template stays real HTML. The
  * plain-text part and the subject keep the raw value.
  *
+ * sendMail lays every mail out in the house style (lib/email/layout.ts), so the
+ * HTML that goes out is a full document around the body. The checks look for
+ * the body inside it, and for the visitor's markup never appearing as a tag.
+ *
  * Fetch-stubbed (Resend transport); no infra. Safe for the fast suite.
  */
 
@@ -65,8 +69,8 @@ describe("dispatchCMSEmailActions: escaping visitor values", () => {
   it("escapes the value in the html and keeps it raw in the text (format html)", async () => {
     const mail = await send(action({ contentFormat: "html" }));
 
-    assert.equal(mail.html, `<p>Name: <strong>${ESCAPED}</strong></p>`);
-    assert.ok(!mail.html?.includes("<img"), "visitor markup must not become a tag");
+    assert.ok(mail.html?.includes(`<p>Name: <strong>${ESCAPED}</strong></p>`), "the authored HTML stays, the value is escaped");
+    assert.ok(!mail.html?.includes(PAYLOAD), "visitor markup must not become a tag");
     assert.equal(mail.text, `Name: ${PAYLOAD}`);
     assert.equal(mail.subject, `New message from ${PAYLOAD}`);
   });
@@ -74,7 +78,8 @@ describe("dispatchCMSEmailActions: escaping visitor values", () => {
   it("escapes the value in the html and keeps it raw in the text (format both)", async () => {
     const mail = await send(action({ contentFormat: "both" }));
 
-    assert.equal(mail.html, `<p>Name: <strong>${ESCAPED}</strong></p>`);
+    assert.ok(mail.html?.includes(`<p>Name: <strong>${ESCAPED}</strong></p>`));
+    assert.ok(!mail.html?.includes(PAYLOAD));
     assert.ok(mail.text.includes(PAYLOAD));
     assert.ok(!mail.text.includes(ESCAPED));
   });
@@ -82,14 +87,16 @@ describe("dispatchCMSEmailActions: escaping visitor values", () => {
   it("escapes the auto-generated body in the html when no body is authored", async () => {
     const mail = await send(action({ contentFormat: "html", body: "" }));
 
-    assert.equal(mail.html, `name: ${ESCAPED}`);
+    assert.ok(mail.html?.includes(`name: ${ESCAPED}`));
+    assert.ok(!mail.html?.includes(PAYLOAD));
     assert.equal(mail.text, `name: ${PAYLOAD}`);
   });
 
-  it("sends no html and the raw value for format text", async () => {
+  it("format text: the raw value in the text; the layout builds the html from it, escaped", async () => {
     const mail = await send(action({ contentFormat: "text", body: "Name: {{name}}" }));
 
-    assert.equal(mail.html, undefined);
     assert.equal(mail.text, `Name: ${PAYLOAD}`);
+    assert.ok(mail.html?.includes(`Name: ${ESCAPED}`), "the layout escapes the text it turns into html");
+    assert.ok(!mail.html?.includes(PAYLOAD));
   });
 });
