@@ -644,6 +644,9 @@ export async function setTenantAdRateCardAction(
 export async function setAdvertiserRoleAction(tenantId: string, on: boolean): Promise<ActionResult> {
   const session = await getRequiredAdminSession();
   await assertTenantAccess(session, tenantId);
+  // The role switches the billing mode to metered ads, so only a platform admin
+  // may change it, not the tenant's own admin.
+  if (!isSuperAdmin(session)) return { ok: false, error: "Only platform admins can switch advertiser mode." };
   const tenant = await getTenantById(tenantId);
   if (!tenant) return { ok: false, error: "Tenant not found." };
   await saveTenant({
@@ -651,7 +654,8 @@ export async function setAdvertiserRoleAction(tenantId: string, on: boolean): Pr
     tenantRole:  on ? "advertiser" : undefined,
     billingMode: on ? "usage_ads"  : undefined,
   });
-  revalidatePath(`/admin/tenants/${tenantId}/ads`);
+  // The role switches the whole tenant nav, so revalidate the layout, not just Ads.
+  revalidatePath(`/admin/tenants/${tenantId}`, "layout");
   return { ok: true };
 }
 

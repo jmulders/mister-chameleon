@@ -1039,7 +1039,7 @@ Hier beheer je je advertenties en zie je hoe ze presteren.
 
 **Wat kun je hier doen**
 
-- De adverteerdersmodus aan of uit zetten met "Enable advertiser mode" en "Disable advertiser mode".
+- De adverteerdersmodus aan of uit zetten met "Enable advertiser mode" en "Disable advertiser mode". Alleen een platformbeheerder ziet die knoppen. Hij kan de modus ook aan of uit zetten bij Settings, onder "Access".
 - Bij "Slots" kiezen welke advertentieplekken je aanbiedt.
 - Bij "Account theme" de basisstijl van je advertenties kiezen en opslaan met "Save theme".
 - De code bij "Embed code for publishers" doorgeven aan een uitgever.
