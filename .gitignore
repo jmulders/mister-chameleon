@@ -58,3 +58,11 @@ next-env.d.ts
 # Standalone addon — has its own git repo
 /mister-chameleon-statamic
 .cbs-backfill-progress.json
+
+# Internal sales material and client documents live outside this public repo
+# (moved out on 10 Dec 2026). Keep them out.
+docs/*.pptx
+docs/prijs-en-verhaal.md
+docs/bezwaren-en-antwoorden.md
+docs/cluistra-*
+docs/nascita-platform-cms.sql
