@@ -2,14 +2,22 @@ name: CI
 
 # ── Trigger ────────────────────────────────────────────────────────────────────
 #
-# Runs on every PR to develop or main and on every push to develop / main.
+# Runs on every PR to develop or main, and on every push to develop.
 # Feature branches get CI only when a PR is open.
+#
+# Not on a push to main. Every change reaches main through a PR (the ruleset
+# requires it), so this workflow already ran on that PR, and a merge then ran
+# the same Verify and Build a second time. On top of that production.yml runs
+# Verify again on the merged commit, as its pre-deploy gate. So main is still
+# checked after every merge, once instead of twice, and Build (the slowest job,
+# about five minutes) runs once per PR push instead of also once per merge.
+# In the 30 days to 10 Dec 2026 that second run was ~220 of the 477 CI runs.
 
 on:
   pull_request:
     branches: [main, develop]
   push:
-    branches: [main, develop]
+    branches: [develop]
 
 # Cancel any running CI job when a newer commit arrives on the same branch/PR.
 concurrency:

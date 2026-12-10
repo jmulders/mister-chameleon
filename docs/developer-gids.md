@@ -145,9 +145,9 @@ veilig.) `docs/develop-sync.md` is de sync-runbook.
 
 | Workflow | Trigger | Wat |
 |---|---|---|
-| `ci.yml` | PR + push (main, develop) | lint (ESLint + `tsc --noEmit`), test, build |
+| `ci.yml` | PR (main, develop) + push `develop` | Verify (`npm run verify`: lint, typecheck, tests) en Build. Niet meer bij een push naar `main`: die commit is als PR al getest, en `production.yml` draait Verify er nog een keer op |
 | `staging.yml` | push `develop` + handmatig | test → migrate → deploy (alias `staging.misterchameleon.com`) → healthcheck `/api/health` |
-| `production.yml` | push `main` + handmatig | test → **approve** (Environment `production`) → migrate → deploy (`vercel --prod` + healthcheck) → release (tag + GitHub release). `cancel-in-progress: false` |
+| `production.yml` | push `main` + handmatig | test (`npm run verify`) → healthcheck (Environment `production`, dus daar zit de goedkeuring) → release (tag + GitHub release). Deployen doet Vercel zelf via zijn Git-koppeling, migraties gaan met de hand. `cancel-in-progress: false` |
 | `rollback.yml` | **alleen handmatig** | Aliast het productiedomein naar een eerdere Vercel-deployment. Inputs: `deployment_url` (verplicht), `reason`. **Raakt de DB niet.** |
 | `hotfix.yml` | push `hotfix/**` + PR op main | Draait nu de **volle** `npm run verify` (niet meer alleen `test:personalization` — dat was de zwakste gate op de hoogste-risico change). Deployt niets; merge naar `main` triggert productie |
 | `set-previews.yml` | handmatig + push `develop` | Storybook → set-previews → PR op de CMS-template-repo. **Niet af** (`CMS_REPO` is placeholder) |
