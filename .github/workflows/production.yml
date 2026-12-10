@@ -42,16 +42,14 @@ jobs:
       - run: npm run verify
 
   # ─────────────────────────────────────────────────────────────────────────────
-  # 2. Manual approval gate (configure in Settings → Environments → production)
+  # 2. Manual approval gate: now on the health check below
   # ─────────────────────────────────────────────────────────────────────────────
-  approve:
-    name: Approval Gate
-    needs: [test]
-    runs-on: ubuntu-latest
-    environment: production   # requires configured reviewers in GitHub Settings
-    steps:
-      - name: Deployment approved
-        run: echo "Production deployment approved."
+  #
+  # Here stood a separate "Approval Gate" job with `environment: production`
+  # that only echoed a line. The health check already declares the same
+  # environment, so reviewers configured in Settings → Environments → production
+  # are asked before the health check, exactly as before. A job that only
+  # waits still costs a billed minute per run, so it is folded in.
 
   # ─────────────────────────────────────────────────────────────────────────────
   # 3. (removed) DB migrations — production
@@ -110,7 +108,7 @@ jobs:
   # de Vercel-kant (Deployment Protection / Ignored Build Step), geen job hier.
   health:
     name: Health check — Production
-    needs: [approve]
+    needs: [test]
     runs-on: ubuntu-latest
     environment:
       name: production
@@ -176,13 +174,12 @@ jobs:
         with:
           fetch-depth: 0
 
+      # No `npm ci`: release.ts and its helpers in scripts/lib import only
+      # node: built-ins, so installing 1,600 packages here was a minute of
+      # nothing per release.
       - uses: actions/setup-node@v4
         with:
           node-version-file: ".nvmrc"
-          cache: "npm"
-
-      - name: Install dependencies
-        run: npm ci
 
       # release.ts doet `git commit` (versie-bump + CHANGELOG) en `git tag`. Een
       # GitHub-runner heeft geen git-identiteit, dus zonder dit faalt de commit met

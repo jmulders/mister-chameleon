@@ -121,12 +121,13 @@ Triggered by: PRs targeting `main` or `develop`.
 
 ```
 ci.yml
-  ├── lint-and-typecheck (eslint + tsc --noEmit)
-  ├── test (Node test runner — unit + integration, with TEST_SUPABASE vars)
+  ├── verify (npm run verify: eslint, tsc, Node test runner)
   └── build (next build — verifies no compile errors)
 ```
 
-All three jobs must pass before a PR can be merged.
+Both jobs must pass before a PR can be merged (ruleset on `main`). CI does not
+run again on the push to `main` after a merge: the PR already ran it, and
+production.yml runs verify on the merged commit.
 
 ### Staging deploy
 
@@ -146,9 +147,9 @@ Triggered by: push to `main` (after PR merge from develop).
 
 ```
 production.yml
-  ├── ci (same checks)
-  ├── approve (manual gate — GitHub Environment: production)
-  ├── healthcheck (curl /api/health on production URL)
+  ├── test (npm run verify on the merged commit)
+  ├── healthcheck (curl /api/health on production URL; runs in the GitHub
+  │                Environment `production`, so reviewers set there approve it)
   └── release (scripts/release.ts --create-tag --push --github-release)
 ```
 
