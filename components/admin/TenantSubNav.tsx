@@ -221,6 +221,7 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
         { label: "Pages",      href: `${base}/content/pages`,      activePrefix: `${base}/content/pages` },
         { label: "Forms",      href: `${base}/content/forms`,      activePrefix: `${base}/content/forms` },
         { label: "Email",      href: `${base}/content/email`,      activePrefix: `${base}/content/email` },
+        { label: "Letters",    href: `${base}/content/letters`,    activePrefix: `${base}/content/letters` },
         { label: "Assets",     href: `${base}/content/assets`,     activePrefix: `${base}/content/assets` },
         { label: "Status",     href: `${base}/content/status`,     activePrefix: `${base}/content/status` },
       ],

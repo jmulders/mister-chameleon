@@ -213,6 +213,20 @@ Op Email stel je de persoonlijke e-mails in die je naar bekende leads stuurt. De
 **Let op**
 Een campagne verstuurt echte e-mails en die kun je niet terughalen. Adressen op je [Suppression](#suppression)-lijst worden altijd overgeslagen en niemand krijgt dezelfde campagne twee keer. Verzending gebruikt de e-mailinstellingen op [Forms](#content-forms).
 
+### Letters {#content-letters}
+
+Op Letters maak je gedrukte brieven met een persoonlijke QR-code voor je [Target accounts](#accounts). De QR-code opent de persoonlijke link van de lead, dus de site personaliseert voor dat account, en elke scan telt voor de campagne.
+
+**Wat kun je hier doen**
+- Maak met "+ New" een campagne: één verzending, met een naam en een code die in de QR-link komt.
+- Voeg op het tabblad "Letters" met "+ Add leads" leads toe. Een lead heeft een postadres nodig; dat vul je in bij [Target accounts](#accounts). Download het printbestand voor een drukker met "Download print file (CSV)" of "Download for Excel (NL)": een zip met de adressen, een QR-code per brief en een leesmij.
+- Stel op "Letter text" de tekst in. Een variant krijgt een conditie, net als een regel (bijvoorbeeld branche of bedrijfsgrootte), en elke lead krijgt de eerste variant die past. Vul onderaan de afzender, de ondertekening en de twee AVG-gegevens in. Bekijk het resultaat met "Preview a letter".
+- Koppel op "Sending" je Stannp-account om de brieven te laten drukken en posten. Stuur eerst een testbrief: die kost niets en laat zien of het adres in het venster valt.
+- Zie op "Results" hoeveel brieven zijn verstuurd, bezorgd, gescand en geconverteerd, ook per tekstvariant, en wie er scande. Kies daar ook wat er gebeurt als iemand scant maar niet converteert.
+
+**Let op**
+Brieven gaan alleen naar actieve leads met een volledig adres, die zich niet hebben afgemeld op [Suppression](#suppression). Echte brieven via Stannp kosten geld van je Stannp-saldo en gaan niet terug zodra Stannp drukt. Komen de gegevens niet van de persoon zelf, dan moet de brief zeggen waar ze vandaan komen en hoe je je afmeldt; vul daarvoor de twee velden op "Letter text" in.
+
 ### Assets {#content-assets}
 
 Assets is je mediabibliotheek. Hier upload en beheer je de afbeeldingen en video's die je op pagina's, in blokken en als logo gebruikt.

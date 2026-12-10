@@ -1,7 +1,7 @@
 "use server";
 
 /**
- * Tenant Workspace › Target accounts › Letters — Server Actions
+ * Tenant Workspace › Content › Letters — Server Actions
  *
  * Letter campaigns with a personal QR code per lead (lib/abm/letters).
  * Every action checks the admin may work on this tenant, and every store call
@@ -33,7 +33,7 @@ import {
   type CampaignResults, type FollowUpSettings,
 } from "@/lib/abm/letters/letter-results";
 
-const path = (tenantId: string) => `/admin/tenants/${tenantId}/audience/accounts/letters`;
+const path = (tenantId: string) => `/admin/tenants/${tenantId}/content/letters`;
 
 export async function listCampaignsAction(tenantId: string): Promise<AbmCampaign[]> {
   await requireTenantAction(tenantId);
