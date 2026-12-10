@@ -40,7 +40,8 @@ export type EmailTemplateKey =
   | "abm_intro"
   | "application_followup"
   | "contact_followup"
-  | "appointment_followup";
+  | "appointment_followup"
+  | "letter_followup";
 
 /**
  * One entry in an email template's ordered block list:
@@ -63,6 +64,9 @@ export const EMAIL_TEMPLATES: Record<EmailTemplateKey, EmailTemplate> = {
   application_followup: { label: "Application follow-up",  blocks: ["hero", "cta", "footer"],          subject: "Thanks for applying, {name}",     preheader: "We received your application." },
   contact_followup:     { label: "Contact follow-up",     blocks: ["hero", "cta", "footer"],          subject: "Thanks for reaching out, {name}", preheader: "We got your message and will be in touch." },
   appointment_followup: { label: "Appointment follow-up", blocks: ["hero", "cta", "footer"],          subject: "Let's get your call set, {name}", preheader: "About your requested call with {company}." },
+  // Sent by the ABM letter follow-up (lib/abm/letters/letter-results.ts) a few days after a
+  // scanned letter that did not convert, only when the tenant switched that on.
+  letter_followup:      { label: "Letter follow-up",      blocks: ["hero", "cta", "footer"],          subject: "Your page for {company} is still there", preheader: "Following up on the letter we sent you." },
 };
 
 /** The email template keys, as an array (for validation + the rules catalogue). */

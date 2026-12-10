@@ -171,6 +171,51 @@ daarbij op twee punten die de documentatie niet hard maakt: de plaats van het
 adresvenster van Stannp, en of de handtekening hex of base64 is (beide worden
 geaccepteerd).
 
+## Fase 4: de cirkel sluiten
+
+Tabblad *Results*, per campagne:
+
+- **De trechter:** brieven, de deur uit (gedrukt of gepost), bezorgd (Stannp),
+  gescand, geconverteerd. Geconverteerd betekent dat het bezoekersprofiel van
+  de lead MQL, SQL of klant werd.
+- **De tijd tot de eerste scan:** de mediaan, vanaf verzenden (of exporteren).
+- **Eerste scans per dag**, de laatste 30 dagen.
+- **Per tekstvariant** dezelfde cijfers. De variant wordt per brief bewaard
+  bij exporteren en verzenden.
+- **Wie scande.**
+
+**Eerste scan.** Na een bezoek op `/go` met een campagnecode zet
+`recordLetterScan` `first_scan_at` op de brief. De update past alleen zolang
+het veld leeg is, dus het gebeurt één keer. Alleen die eerste keer gaat er een
+Slack-melding uit, via dezelfde Slack-URL als de hot-lead-meldingen (Audience ›
+Leads).
+
+**Opvolging** (alle campagnes, standaard uit). Wie N dagen na de eerste scan
+nog niet geconverteerd is, krijgt één keer een opvolging. Dat doet de
+nachtelijke taak:
+
+- **Slack:** een herinnering aan sales om persoonlijk te bellen of te
+  schrijven. Dit is de veilige keuze.
+- **E-mail:** de adaptieve e-mail "Letter follow-up" (`letter_followup`, aan te
+  passen onder Content › Email) aan de lead. De afmeldlijst wordt altijd
+  gerespecteerd, en de dedupe-sleutel per brief voorkomt een tweede mail.
+  Alleen aanzetten als je deze mensen mag mailen. In Nederland vraagt een
+  e-mail aan iemands werkadres meestal vooraf toestemming, tenzij het al een
+  klant is. De admin waarschuwt daarvoor.
+
+Een lead die al converteerde, wordt overgeslagen en gemarkeerd.
+
+Migratie 208: `letter_variant`, `first_scan_at` en `followed_up_at` op
+`abm_campaign_recipients`, en `letter_followup_mode` en `letter_followup_days`
+in `abm_settings`.
+
+## Migraties toepassen
+
+205 tot en met 208, op volgorde, met de hand (`npm run db:migrate` of de
+SQL-editor). Elke migratie kan twee keer draaien. De code werkt ook als een
+migratie nog ontbreekt: de campagnes en brieven blijven dan leeg, en `/go`
+slaat het bezoek op zonder campagnecode.
+
 ## Privacy
 
 - Brieven gaan naar zakelijke adressen en vragen geen opt-in zoals e-mail, maar

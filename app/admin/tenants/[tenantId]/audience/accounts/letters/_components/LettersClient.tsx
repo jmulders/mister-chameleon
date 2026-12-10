@@ -12,6 +12,8 @@ import {
 } from "../actions";
 import { LetterTextTab } from "./LetterTextTab";
 import { SendingTab } from "./SendingTab";
+import { ResultsTab } from "./ResultsTab";
+import type { FollowUpSettings } from "@/lib/abm/letters/letter-results";
 import type { LetterSettings, LetterVariant } from "@/lib/abm/letters/letter-template";
 
 const INPUT = "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
@@ -47,7 +49,7 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export function LettersClient({
-  tenantId, initialCampaigns, leads, initialVariants, initialSettings, sendingInfo,
+  tenantId, initialCampaigns, leads, initialVariants, initialSettings, sendingInfo, followUp, slackConfigured,
 }: {
   tenantId:         string;
   initialCampaigns: AbmCampaign[];
@@ -55,6 +57,8 @@ export function LettersClient({
   initialVariants:  LetterVariant[];
   initialSettings:  LetterSettings;
   sendingInfo:      SendingInfo;
+  followUp:         FollowUpSettings;
+  slackConfigured:  boolean;
 }) {
   const [campaigns, setCampaigns] = useState(initialCampaigns);
   const [openId, setOpenId]       = useState<string | null>(initialCampaigns[0]?.id ?? null);
@@ -153,6 +157,8 @@ export function LettersClient({
             variants={initialVariants}
             settings={initialSettings}
             sendingInfo={sendingInfo}
+            followUp={followUp}
+            slackConfigured={slackConfigured}
             pending={pending}
             reload={() => load(detail.campaign.id)}
             onDelete={() => remove(detail.campaign.id)}
@@ -163,12 +169,12 @@ export function LettersClient({
   );
 }
 
-type Tab = "letters" | "text" | "sending";
+type Tab = "letters" | "text" | "sending" | "results";
 
-const TABS: [Tab, string][] = [["letters", "Letters"], ["text", "Letter text"], ["sending", "Sending"]];
+const TABS: [Tab, string][] = [["letters", "Letters"], ["text", "Letter text"], ["sending", "Sending"], ["results", "Results"]];
 
 function CampaignPanel({
-  tenantId, detail, leads, variants, settings, sendingInfo, pending, reload, onDelete,
+  tenantId, detail, leads, variants, settings, sendingInfo, followUp, slackConfigured, pending, reload, onDelete,
 }: {
   tenantId: string;
   detail:   CampaignDetail;
@@ -176,6 +182,8 @@ function CampaignPanel({
   variants: LetterVariant[];
   settings: LetterSettings;
   sendingInfo: SendingInfo;
+  followUp: FollowUpSettings;
+  slackConfigured: boolean;
   pending:  boolean;
   reload:   () => void;
   onDelete: () => void;
@@ -226,6 +234,9 @@ function CampaignPanel({
 
       {tab === "letters" && (
         <LettersTab tenantId={tenantId} detail={detail} leads={leads} pending={pending} reload={reload} printBase={base} previewBase={`${api}/preview`} ready={ready} />
+      )}
+      {tab === "results" && (
+        <ResultsTab tenantId={tenantId} campaignId={campaign.id} initialFollowUp={followUp} slackConfigured={slackConfigured} />
       )}
       {tab === "sending" && (
         <SendingTab tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} initialInfo={sendingInfo} sendable={sendable} onSent={reload} />

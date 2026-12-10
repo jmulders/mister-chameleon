@@ -340,3 +340,56 @@ describe("sending safety", () => {
     assert.doesNotMatch(read("lib/abm/letters/auto-queue.ts"), /from "\.\/(letter-pdf|stannp|campaign-letters|letter-texts|letter-sending)"/);
   });
 });
+
+// ── Fase 4: results and follow-up ────────────────────────────────────────────
+
+import { campaignFunnel, dueForFollowUp, type FunnelRecipient } from "../../lib/abm/letters/letter-funnel.ts";
+
+describe("campaign results", () => {
+  const r = (over: Partial<FunnelRecipient>): FunnelRecipient => ({
+    leadId: "l", status: "selected", exportedAt: null, sentAt: null, deliveredAt: null, firstScanAt: null, letterVariant: null, ...over,
+  });
+  const rows = [
+    r({ leadId: "a", status: "delivered", sentAt: "2027-01-01T10:00:00Z", deliveredAt: "2027-01-03T10:00:00Z", firstScanAt: "2027-01-03T12:00:00Z", letterVariant: "Logistiek" }),
+    r({ leadId: "b", status: "dispatched", sentAt: "2027-01-01T10:00:00Z", firstScanAt: "2027-01-05T10:00:00Z", letterVariant: "Logistiek" }),
+    r({ leadId: "c", status: "exported", exportedAt: "2027-01-02T10:00:00Z", letterVariant: "Standaardbrief" }),
+    r({ leadId: "d", status: "selected" }),
+  ];
+  it("counts the funnel and the median time to the first scan", () => {
+    const f = campaignFunnel(rows, new Set(["a"]));
+    assert.equal(f.letters, 4);
+    assert.equal(f.out, 3);
+    assert.equal(f.delivered, 1);
+    assert.equal(f.scanned, 2);
+    assert.equal(f.converted, 1);
+    assert.equal(f.scanRate, 2 / 3);
+    assert.equal(f.medianHoursToScan, (50 + 96) / 2);
+  });
+  it("splits per text variant", () => {
+    const f = campaignFunnel(rows, new Set());
+    assert.deepEqual(f.byVariant.map((v) => [v.variant, v.letters, v.scanned]), [["Logistiek", 2, 2], ["Standaardbrief", 1, 0]]);
+  });
+  it("is due for follow-up only after N days, unconverted and once", () => {
+    const now = Date.parse("2027-01-10T00:00:00Z");
+    const fs = [
+      { leadId: "a", firstScanAt: "2027-01-03T00:00:00Z", followedUpAt: null },
+      { leadId: "b", firstScanAt: "2027-01-09T00:00:00Z", followedUpAt: null },
+      { leadId: "c", firstScanAt: "2027-01-01T00:00:00Z", followedUpAt: "2027-01-05T00:00:00Z" },
+      { leadId: "d", firstScanAt: "2027-01-01T00:00:00Z", followedUpAt: null },
+      { leadId: "e", firstScanAt: null, followedUpAt: null },
+    ];
+    assert.deepEqual(dueForFollowUp(fs, new Set(["d"]), 3, now).map((x) => x.leadId), ["a"]);
+  });
+});
+
+describe("closing the loop: wiring", () => {
+  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  it("a scan with a campaign code marks the letter once and alerts", () => {
+    assert.match(read("app/go/[token]/route.ts"), /if \(campaignCode\) await recordLetterScan\(tenantId, lead\.id, campaignCode\)/);
+    assert.match(read("lib/abm/letters/letter-results.ts"), /\.is\("first_scan_at", null\)/);
+  });
+  it("the follow-up email is the letter_followup template, once per letter", () => {
+    assert.match(read("lib/email/adaptive-email.ts"), /letter_followup:\s+\{ label: "Letter follow-up"/);
+    assert.match(read("lib/abm/letters/letter-results.ts"), /dedupeKey: `letter-followup:\$\{r\.id\}`/);
+  });
+});
