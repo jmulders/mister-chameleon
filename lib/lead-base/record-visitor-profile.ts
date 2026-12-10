@@ -23,6 +23,7 @@ import {
 } from "./visitor-profiles-store";
 import { fireProfileWebhook, isNewlyQualified, isNewlyRecognised } from "./profile-webhook";
 import { sendHotLeadAlert }   from "./hot-lead-notify";
+import { queueAutoLetter }    from "@/lib/abm/letters/auto-queue";
 import { isEmailSuppressed }  from "./suppression-store";
 import { syncCompanyToHubspot, syncContactToHubspot, logVisitNote } from "./hubspot-sync";
 import { billLeadCredit }       from "./bill-lead-credit";
@@ -218,6 +219,18 @@ export async function recordVisitorProfile(args: {
         visitCount:  1,
         scoreConfig: args.scoreConfig,
       });
+      // A named lead that qualifies may earn a printed letter (when the tenant
+      // turned automatic letters on). Only queued here; the nightly job sends it.
+      if (person) {
+        await queueAutoLetter({
+          tenantId:      args.tenantId,
+          abmLeadId:     patch.abmLeadId,
+          identityLevel: patch.identityLevel,
+          intentScore:   typeof intentScore === "number" ? intentScore : null,
+          visitCount:    1,
+          scoreConfig:   args.scoreConfig,
+        });
+      }
     }
 
     // Native HubSpot sync — Company + Contact + a per-session "website visit" note.

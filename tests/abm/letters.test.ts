@@ -253,3 +253,90 @@ describe("the letter page", () => {
     assert.ok(html.includes("top: 45mm; left: 20mm"), "address in the DIN 5008 window");
   });
 });
+
+// ── Fase 3: sending through Stannp ───────────────────────────────────────────
+
+import { createHmac } from "node:crypto";
+import {
+  stannpCreateLetter, stannpGetLetter, mapStannpStatus, verifyStannpSignature, costToCents, StannpError, STANNP_BASE,
+} from "../../lib/abm/letters/stannp.ts";
+import { DAILY_JOB_PATHS } from "../../lib/cron/daily-run.ts";
+
+function fakeFetch(answer: { status: number; body: unknown }) {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const f = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    return new Response(JSON.stringify(answer.body), { status: answer.status, headers: { "content-type": "application/json" } });
+  }) as unknown as typeof fetch;
+  return { f, calls };
+}
+
+const recipient = { firstName: "Mike", lastName: "Smith", company: "Acme BV", address1: "Keizersgracht 1", city: "Amsterdam", postcode: "1015 AA", country: "NL" };
+
+describe("stannp client", () => {
+  it("creates a letter with our PDF, basic auth, the recipient and an idempotency key", async () => {
+    const { f, calls } = fakeFetch({ status: 200, body: { success: true, data: { id: 123, status: "received", cost: "0.81", pdf: "https://x/p.pdf" } } });
+    const l = await stannpCreateLetter({ apiKey: "KEY", fileUrl: "https://signed/pdf", recipient, test: false, tags: ["mc", "brief,q1"], idempotencyKey: "mc-r1-abc" }, f);
+    assert.deepEqual(l, { id: "123", status: "received", costCents: 81, pdfUrl: "https://x/p.pdf" });
+    assert.equal(calls[0].url, `${STANNP_BASE}/letters/create`);
+    const h = calls[0].init.headers as Record<string, string>;
+    assert.equal(h.authorization, "Basic " + Buffer.from("KEY:").toString("base64"));
+    assert.equal(h["x-idempotency-key"], "mc-r1-abc");
+    const form = new URLSearchParams(String(calls[0].init.body));
+    assert.equal(form.get("test"), "false");
+    assert.equal(form.get("file"), "https://signed/pdf");
+    assert.equal(form.get("recipient[city]"), "Amsterdam");
+    assert.equal(form.get("recipient[town]"), "Amsterdam");
+    assert.equal(form.get("recipient[country]"), "NL");
+    assert.equal(form.get("tags"), "mc,brief q1");
+  });
+  it("treats a 409 idempotent repeat as the first answer", async () => {
+    const { f } = fakeFetch({ status: 409, body: { success: true, data: { id: 5, status: "received", cost: "0.81" } } });
+    assert.equal((await stannpCreateLetter({ apiKey: "K", fileUrl: "u", recipient, test: false, idempotencyKey: "k" }, f)).id, "5");
+  });
+  it("turns an error answer into a StannpError with Stannp's message", async () => {
+    const { f } = fakeFetch({ status: 401, body: { success: false, error: "Invalid API key" } });
+    await assert.rejects(() => stannpGetLetter("bad", "1", f), (e: unknown) => e instanceof StannpError && e.message === "Invalid API key" && e.status === 401);
+  });
+  it("maps statuses and costs", () => {
+    assert.equal(mapStannpStatus("printing"), "printing");
+    assert.equal(mapStannpStatus("local_delivery"), "dispatched");
+    assert.equal(mapStannpStatus("delivered"), "delivered");
+    assert.equal(mapStannpStatus("test"), null);
+    assert.equal(costToCents("0.81"), 81);
+    assert.equal(costToCents("x"), null);
+  });
+  it("checks the webhook signature, hex or base64, and refuses the rest", () => {
+    const body = '{"event":"mailpiece_status"}';
+    const mac = createHmac("sha256", "s3cret").update(body).digest();
+    assert.ok(verifyStannpSignature(body, mac.toString("hex"), "s3cret"));
+    assert.ok(verifyStannpSignature(body, mac.toString("base64"), "s3cret"));
+    assert.ok(!verifyStannpSignature(body + " ", mac.toString("hex"), "s3cret"));
+    assert.ok(!verifyStannpSignature(body, mac.toString("hex"), "other"));
+    assert.ok(!verifyStannpSignature(body, null, "s3cret"));
+    assert.ok(!verifyStannpSignature(body, mac.toString("hex"), null));
+  });
+});
+
+describe("sending safety", () => {
+  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  it("the nightly letters job runs last in the daily cron", () => {
+    assert.equal(DAILY_JOB_PATHS.at(-1), "/api/cron/abm-letters");
+    assert.match(read("lib/cron/daily-jobs.ts"), /"\/api\/cron\/abm-letters":\s+\(\) => import\("@\/app\/api\/cron\/abm-letters\/route"\)/);
+  });
+  it("real sends respect the monthly cap and never resend", () => {
+    const src = read("lib/abm/letters/letter-sending.ts");
+    assert.match(src, /const SENDABLE: RecipientStatus\[\] = \["selected", "exported", "failed"\]/);
+    assert.match(src, /settings\.monthlyCap - await realLettersThisMonth\(tenantId\)/);
+  });
+  it("the webhook needs a valid signature for anything but Stannp's check", () => {
+    const src = read("app/api/webhooks/stannp/[tenantId]/route.ts");
+    assert.ok(src.indexOf('payload.event === "test_url"') < src.indexOf("if (!verifyStannpSignature("));
+    assert.match(src, /status: 401/);
+  });
+  it("the lead pipeline only queues a letter, and only for a named, not-unsubscribed person", () => {
+    const src = read("lib/lead-base/record-visitor-profile.ts");
+    assert.match(src, /if \(person\) \{\s+await queueAutoLetter\(/);
+    assert.doesNotMatch(read("lib/abm/letters/auto-queue.ts"), /from "\.\/(letter-pdf|stannp|campaign-letters|letter-texts|letter-sending)"/);
+  });
+});

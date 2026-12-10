@@ -7,9 +7,11 @@ import { campaignCodeFromName } from "@/lib/abm/letters/letter-core";
 import {
   createCampaignAction, deleteCampaignAction, getCampaignDetailAction,
   addRecipientsAction, removeRecipientsAction, listCampaignsAction,
-  type CampaignDetail,
+  cancelLetterAction,
+  type CampaignDetail, type SendingInfo,
 } from "../actions";
 import { LetterTextTab } from "./LetterTextTab";
+import { SendingTab } from "./SendingTab";
 import type { LetterSettings, LetterVariant } from "@/lib/abm/letters/letter-template";
 
 const INPUT = "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
@@ -45,13 +47,14 @@ const STATUS_STYLE: Record<string, string> = {
 };
 
 export function LettersClient({
-  tenantId, initialCampaigns, leads, initialVariants, initialSettings,
+  tenantId, initialCampaigns, leads, initialVariants, initialSettings, sendingInfo,
 }: {
   tenantId:         string;
   initialCampaigns: AbmCampaign[];
   leads:            LeadOption[];
   initialVariants:  LetterVariant[];
   initialSettings:  LetterSettings;
+  sendingInfo:      SendingInfo;
 }) {
   const [campaigns, setCampaigns] = useState(initialCampaigns);
   const [openId, setOpenId]       = useState<string | null>(initialCampaigns[0]?.id ?? null);
@@ -149,6 +152,7 @@ export function LettersClient({
             leads={leads}
             variants={initialVariants}
             settings={initialSettings}
+            sendingInfo={sendingInfo}
             pending={pending}
             reload={() => load(detail.campaign.id)}
             onDelete={() => remove(detail.campaign.id)}
@@ -159,18 +163,19 @@ export function LettersClient({
   );
 }
 
-type Tab = "letters" | "text";
+type Tab = "letters" | "text" | "sending";
 
-const TABS: [Tab, string][] = [["letters", "Letters"], ["text", "Letter text"]];
+const TABS: [Tab, string][] = [["letters", "Letters"], ["text", "Letter text"], ["sending", "Sending"]];
 
 function CampaignPanel({
-  tenantId, detail, leads, variants, settings, pending, reload, onDelete,
+  tenantId, detail, leads, variants, settings, sendingInfo, pending, reload, onDelete,
 }: {
   tenantId: string;
   detail:   CampaignDetail;
   leads:    LeadOption[];
   variants: LetterVariant[];
   settings: LetterSettings;
+  sendingInfo: SendingInfo;
   pending:  boolean;
   reload:   () => void;
   onDelete: () => void;
@@ -180,6 +185,7 @@ function CampaignPanel({
   const { campaign, rows } = detail;
   const ready   = rows.filter((r) => !r.problem).length;
   const scanned = rows.filter((r) => r.scans > 0).length;
+  const sendable = rows.filter((r) => !r.problem && ["selected", "exported", "failed"].includes(r.status)).length;
   const api     = `/api/admin/tenants/${encodeURIComponent(tenantId)}/letters/${encodeURIComponent(campaign.id)}`;
   const base    = `${api}/print-file`;
 
@@ -220,6 +226,9 @@ function CampaignPanel({
 
       {tab === "letters" && (
         <LettersTab tenantId={tenantId} detail={detail} leads={leads} pending={pending} reload={reload} printBase={base} previewBase={`${api}/preview`} ready={ready} />
+      )}
+      {tab === "sending" && (
+        <SendingTab tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} initialInfo={sendingInfo} sendable={sendable} onSent={reload} />
       )}
       {tab === "text" && (
         <LetterTextTab tenantId={tenantId} campaignId={campaign.id} initialVariants={variants} initialSettings={settings} previewBase={`${api}/preview`} hasLetters={ready > 0} />
@@ -344,6 +353,16 @@ function LettersTab({
                   </td>
                   <td className="px-3 py-2">
                     <span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_STYLE[r.status] ?? ""}`}>{r.status}</span>
+                    {r.status === "queued" && (
+                      <button
+                        type="button"
+                        onClick={() => start(async () => { const res = await cancelLetterAction(tenantId, r.recipientId); setNote(res.ok ? "Letter cancelled." : res.error ?? "Could not cancel."); reload(); })}
+                        disabled={busy}
+                        className="ml-2 text-xs text-red-500 hover:text-red-700"
+                      >
+                        Cancel
+                      </button>
+                    )}
                     {r.providerStatus && r.providerStatus !== r.status && <span className="ml-1 text-xs text-neutral-400">{r.providerStatus}</span>}
                   </td>
                   <td className="px-3 py-2 tabular-nums">{r.scans}</td>

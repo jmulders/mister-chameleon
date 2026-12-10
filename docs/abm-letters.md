@@ -107,6 +107,70 @@ een lead. De pdf maakt dezelfde headless Chrome als de demo-importer
 
 Migratie 206: `abm_letter_variants` en vier kolommen in `abm_settings`.
 
+## Fase 3: versturen via Stannp
+
+Tabblad *Sending*. De klant koppelt zijn eigen Stannp-account (EU,
+`api-eu1.stannp.com`). Stannp drukt, envelopt en post. De kosten gaan van het
+Stannp-saldo van de klant, het platform rekent er niets voor.
+
+**Koppelen.** De API-sleutel wordt eerst bij Stannp gecontroleerd (saldo
+opvragen) en daarna versleuteld opgeslagen (`lib/email-crypto`).
+
+**Testbrief.** Stannps testmodus: er wordt niets gedrukt, gepost of
+afgeschreven. Je krijgt Stannps eigen rendering terug, om te zien of het adres
+in het venster valt, en de prijs per brief. Doe dit voor elke nieuwe opmaak.
+
+**Echt versturen.** Na een bevestiging met het aantal en de geschatte kosten.
+Per aanroep maximaal 15 brieven (de functie heeft 60 seconden). De admin roept
+opnieuw aan tot alles weg is. Voor elke brief:
+
+1. de brief renderen (fase 2) en er een pdf van maken;
+2. de pdf in de privé-bucket `abm-letters` zetten, met een getekende link van
+   een uur;
+3. `letters/create` bij Stannp met die link en het adres;
+4. de pdf weer weggooien.
+
+De idempotentiesleutel is per ontvanger en adres. Een dubbele klik of een
+nieuwe poging post dus nooit twee keer, en een verbeterd adres krijgt een
+nieuwe poging. Een brief die al verstuurd is, gaat nooit opnieuw.
+
+**Maandmaximum.** Ten hoogste `letter_monthly_cap` echte brieven per
+kalendermaand (Amsterdamse tijd), alle campagnes samen. Standaard 50.
+
+**Annuleren.** Zolang Stannp nog niet drukt (status `queued`), via *Cancel* in
+de lijst.
+
+**Status.** Per brief: `queued`, `printing`, `dispatched`, `delivered`,
+`returned`, `cancelled` of `failed`. Twee bronnen:
+
+- de nachtelijke taak `/api/cron/abm-letters`, de laatste van
+  `/api/cron/daily`. Die vraagt Stannp naar brieven onderweg, met een eigen
+  limiet van 20 seconden;
+- optioneel de webhook `POST /api/webhooks/stannp/{tenantId}` (event
+  `mailpiece_status`), ingesteld in Stannp met het geheim uit de admin. Elke
+  melding moet een geldige `X-Stannp-Signature` hebben (HMAC-SHA256 van de
+  body, hex of base64). Alleen Stannps controle `test_url` krijgt zonder
+  handtekening 200: die verandert niets. De route valt onder `/api/webhooks/`,
+  dat de firewall doorlaat.
+
+**Automatisch.** Optioneel per tenant, voor één campagne. Kwalificeert een
+named lead (dezelfde overgang als de `lead.qualified`-webhook) en haalt hij de
+leadscore, dan zet `queueAutoLetter` hem op die campagne. Dat is één insert in
+de leadpijplijn, zonder pdf en zonder Stannp. Iemand die zich afmeldde, wordt
+overgeslagen. De nachtelijke taak verstuurt de brief, binnen het maandmaximum,
+maximaal 10 per tenant per nacht.
+
+Migratie 207: Stannp- en automatische kolommen in `abm_settings`,
+`abm_campaign_recipients.auto`, en de privé-bucket `abm-letters` (alleen pdf,
+max. 10 MB).
+
+**Nog niet echt geprobeerd:** Stannp zelf. De client volgt de documentatie
+(veldnamen, testmodus, 409 bij herhaling, statussen, handtekening) en is getest
+tegen een nep-Stannp. De eerste testbrief bij een echt account is de proef. Let
+daarbij op twee punten die de documentatie niet hard maakt: de plaats van het
+adresvenster van Stannp, en of de handtekening hex of base64 is (beide worden
+geaccepteerd).
+
 ## Privacy
 
 - Brieven gaan naar zakelijke adressen en vragen geen opt-in zoals e-mail, maar
