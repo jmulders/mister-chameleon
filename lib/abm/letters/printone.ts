@@ -17,7 +17,7 @@
 export const PRINTONE_BASE = "https://api.print.one";
 
 /** Bump when letterDesignHtml changes: the design in Print.one is then replaced. */
-export const PRINTONE_DESIGN_VERSION = 1;
+export const PRINTONE_DESIGN_VERSION = 2;
 
 export type Fetch = typeof fetch;
 
@@ -218,26 +218,39 @@ export interface LetterMergeVariables {
   privacy:    string;
 }
 
+/** A length in mm as a share of the page width (A4: 210 mm = 100vw), so the design scales to any render size. */
+function mm(x: number): string { return `${+(x / 2.1).toFixed(3)}vw`; }
+/** A font size in pt, the same way (1 pt = 0.3528 mm). */
+function pt(x: number): string { return mm(x * 0.3528); }
+
 /**
  * Our letter as a Print.one design: the same layout as the preview (DIN 5008
- * form B), without the address block: Print.one prints the recipient from the
- * item. Every text is a {{variable}} (escaped by handlebars); line breaks stay
- * through white-space: pre-line. The QR code is an image from qrImage.
+ * form B), without the address block: Print.one prints the recipient, the
+ * return address and the franking itself, in the window area on the left
+ * (about 52 to 76 mm from the top). Every text is a {{variable}} (escaped by
+ * handlebars); line breaks stay through white-space: pre-line. The QR code is
+ * an image from qrImage.
+ *
+ * Every size is in vw, a share of the page width: Print.one renders on a far
+ * larger pixel grid than a browser, so mm and pt came out at about a third of
+ * their size in the first real test (11 December 2026). The page is 100vw by
+ * 141.43vw (A4).
  */
 export function letterDesignHtml(): string {
   return `<style>
   * { box-sizing: border-box; }
-  .mc { position: relative; width: 210mm; height: 297mm; font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1a1a1a; }
+  html, body { margin: 0; padding: 0; }
+  .mc { position: relative; width: 100vw; height: ${mm(297)}; overflow: hidden; font-family: Helvetica, Arial, sans-serif; font-size: ${pt(10.5)}; line-height: 1.45; color: #1a1a1a; }
   .mc .pre { white-space: pre-line; }
-  .mc .sender { position: absolute; top: 18mm; right: 20mm; width: 70mm; text-align: right; font-size: 8.5pt; color: #555; }
-  .mc .date { position: absolute; top: 98mm; left: 25mm; font-size: 9.5pt; color: #555; }
-  .mc .content { position: absolute; top: 108mm; left: 25mm; right: 20mm; }
-  .mc h1 { font-size: 15pt; line-height: 1.25; margin: 0 0 6mm; }
-  .mc p { margin: 0 0 3.5mm; }
-  .mc .closing { margin-top: 5mm; }
-  .mc .qr { position: absolute; bottom: 30mm; right: 20mm; width: 42mm; text-align: center; font-size: 8pt; color: #333; }
-  .mc .qr img { width: 32mm; height: 32mm; display: block; margin: 0 auto 2mm; }
-  .mc .privacy { position: absolute; bottom: 10mm; left: 25mm; right: 20mm; font-size: 7pt; color: #777; line-height: 1.35; }
+  .mc .sender { position: absolute; top: ${mm(18)}; right: ${mm(20)}; width: ${mm(70)}; text-align: right; font-size: ${pt(8.5)}; color: #555; }
+  .mc .date { position: absolute; top: ${mm(98)}; left: ${mm(25)}; font-size: ${pt(9.5)}; color: #555; }
+  .mc .content { position: absolute; top: ${mm(108)}; left: ${mm(25)}; right: ${mm(20)}; }
+  .mc h1 { font-size: ${pt(15)}; line-height: 1.25; margin: 0 0 ${mm(6)}; }
+  .mc p { margin: 0 0 ${mm(3.5)}; }
+  .mc .closing { margin-top: ${mm(5)}; }
+  .mc .qr { position: absolute; bottom: ${mm(30)}; right: ${mm(20)}; width: ${mm(42)}; text-align: center; font-size: ${pt(8)}; color: #333; }
+  .mc .qr img { width: ${mm(32)}; height: ${mm(32)}; display: block; margin: 0 auto ${mm(2)}; }
+  .mc .privacy { position: absolute; bottom: ${mm(10)}; left: ${mm(25)}; right: ${mm(20)}; font-size: ${pt(7)}; color: #777; line-height: 1.35; }
 </style>
 <div class="mc">
   <div class="sender pre">{{sender}}</div>
