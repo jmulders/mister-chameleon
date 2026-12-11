@@ -11,7 +11,8 @@ import { logger } from "@/lib/logger";
 import { getAbmNotifySettings, getAbmLeadById, listAbmAccountActivity } from "../abm-store";
 import { normaliseCampaignCode } from "./letter-core";
 import { orValue } from "@/data/postgrest-filter";
-import { campaignFunnel, dueForFollowUp, dueForNoScanFollowUp, followUpFromRow, DEFAULT_FOLLOW_UP, CONVERTED_STATUSES, type CampaignFunnel, type FunnelRecipient, type FollowUpMode, type FollowUpSettings } from "./letter-funnel";
+import { createAdminNotification } from "@/lib/notifications/admin-notifications";
+import { campaignFunnel, dueForFollowUp, dueForNoScanFollowUp, followUpFromRow, DEFAULT_FOLLOW_UP, CONVERTED_STATUSES, parseNotifyEmails, scanAlertText, type CampaignFunnel, type FunnelRecipient, type FollowUpMode, type FollowUpSettings } from "./letter-funnel";
 
 export { followUpFromRow, DEFAULT_FOLLOW_UP, type FollowUpMode, type FollowUpSettings } from "./letter-funnel";
 
@@ -78,16 +79,61 @@ export async function recordLetterScan(tenantId: string, leadId: string, rawCode
       .select("id");
     if (!Array.isArray(rows) || rows.length === 0) return false;
 
+    const lead = await getAbmLeadById(leadId);
+    const p = lead?.profile ?? {};
+    const href = `/admin/tenants/${encodeURIComponent(tenantId)}/content/letters/${encodeURIComponent(campaign.id)}`;
+    const alert = scanAlertText(p, campaign.name);
+    // Always under the bell in the admin; an email when an address is set; Slack when a webhook is set.
+    await createAdminNotification(tenantId, { kind: "letter_scanned", title: alert.title, body: alert.body, href });
+    await emailScanAlert(tenantId, alert, href);
     const { slackUrl } = await getAbmNotifySettings(tenantId);
     if (slackUrl) {
-      const lead = await getAbmLeadById(leadId);
-      const p = lead?.profile ?? {};
       const who = [p.name || p.firstName, p.role].filter(Boolean).join(", ");
       await postSlack(slackUrl,
         `📬 *Letter scanned* · ${p.company || "Unknown company"}${who ? ` · ${who}` : ""}\nCampaign: ${campaign.name}. They are on the site now.`);
     }
     return true;
   } catch (err) { warn("recordLetterScan failed", err); return false; }
+}
+
+// ── Scan alert by email (migration 215) ──────────────────────────────────────
+
+/** The addresses that get an email on a first scan. */
+export async function getScanAlertEmails(tenantId: string): Promise<string[]> {
+  try {
+    const { data } = await db().from("abm_settings").select("notify_email").eq("tenant_id", tenantId).maybeSingle();
+    return parseNotifyEmails((data?.notify_email as string | null) ?? "");
+  } catch { return []; }
+}
+
+/** Store the addresses (only valid ones; empty = no email). Returns what was stored. */
+export async function saveScanAlertEmails(tenantId: string, raw: string): Promise<{ ok: boolean; emails: string[] }> {
+  const emails = parseNotifyEmails(raw);
+  try {
+    const { error } = await db().from("abm_settings").upsert(
+      { tenant_id: tenantId, notify_email: emails.join(", ") || null, updated_at: new Date().toISOString() }, { onConflict: "tenant_id" });
+    return { ok: !error, emails };
+  } catch (err) { warn("saveScanAlertEmails failed", err); return { ok: false, emails }; }
+}
+
+async function emailScanAlert(tenantId: string, alert: { title: string; body: string }, href: string): Promise<void> {
+  const to = await getScanAlertEmails(tenantId);
+  if (to.length === 0) return;
+  try {
+    const { sendMail, resolveTransportConfig } = await import("@/forms/mail-transport");
+    const { serverEnv }                        = await import("@/lib/env");
+    const { getPlatformEmailSettings }         = await import("@/platform/platform-store");
+    const { PLATFORM_FROM }                    = await import("@/lib/platform-contact");
+    const { resolvePublicBaseUrl }             = await import("@/lib/base-url");
+    const settings  = await getPlatformEmailSettings();
+    const transport = resolveTransportConfig(null, settings.ok ? settings.data : null);
+    const link = `${resolvePublicBaseUrl()}${href}`;
+    const res = await sendMail({
+      from: serverEnv.email.fromAddress ?? PLATFORM_FROM, to, subject: `Brief gescand: ${alert.title.replace(/ scande de brief$/, "")}`,
+      text: [alert.body, "", "Dit is het moment om contact op te nemen.", "", `Bekijk de campagne: ${link}`].join("\n"),
+    }, transport);
+    if (!res.ok) warn("scan alert email failed", res.error ?? "send failed");
+  } catch (err) { warn("scan alert email failed", err); }
 }
 
 // ── Results ──────────────────────────────────────────────────────────────────
