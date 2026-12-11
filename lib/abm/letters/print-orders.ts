@@ -58,6 +58,14 @@ export interface PrintOrder {
   printingAt:   string | null;
   postedAt:     string | null;
   cancelledAt:  string | null;
+  /** The print shop it goes to (migration 212), or null. */
+  printShopId:  string | null;
+  /** What that shop charges for it, in cents, or null. */
+  costCents:    number | null;
+  /** When the shop got its link, or null. */
+  sentToShopAt: string | null;
+  /** Until when the shop's link works, or null. */
+  shopLinkExpiresAt: string | null;
 }
 
 export function printOrderFromRow(r: Record<string, unknown>): PrintOrder {
@@ -76,6 +84,10 @@ export function printOrderFromRow(r: Record<string, unknown>): PrintOrder {
     printingAt:   (r.printing_at as string | null) ?? null,
     postedAt:     (r.posted_at as string | null) ?? null,
     cancelledAt:  (r.cancelled_at as string | null) ?? null,
+    printShopId:  (r.print_shop_id as string | null) ?? null,
+    costCents:    typeof r.cost_cents === "number" ? r.cost_cents : null,
+    sentToShopAt: (r.sent_to_shop_at as string | null) ?? null,
+    shopLinkExpiresAt: (r.shop_token_expires_at as string | null) ?? null,
   };
 }
 

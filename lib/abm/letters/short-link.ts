@@ -13,7 +13,7 @@ import type { AbmLeadProfile } from "../abm-store";
 
 /** Top-level addresses the app or a tenant site already uses. */
 export const RESERVED_SLUGS = new Set([
-  "admin", "api", "assets", "brand", "dashboard", "demo", "go", "preview", "robots.txt", "sitemap.xml",
+  "admin", "api", "assets", "brand", "dashboard", "demo", "go", "preview", "print-order", "robots.txt", "sitemap.xml",
   "share-image", "tenant-block-preview", "block-coverage", "blog", "book-demo", "careers", "cart", "cases",
   "checkout", "companies", "contact", "cookies", "de", "demo-controls", "engine-debug", "events", "jobs",
   "mc-preview", "news", "order", "prijzen", "pricing", "search", "team", "vacancies", "vacatures",

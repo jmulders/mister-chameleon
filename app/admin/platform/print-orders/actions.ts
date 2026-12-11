@@ -11,6 +11,11 @@ import {
   getPrintService, savePrintService, listPrintOrders, advancePrintOrder, cancelPrintOrder,
 } from "@/lib/abm/letters/print-service";
 import type { PrintOrder, PrintService } from "@/lib/abm/letters/print-orders";
+import {
+  listPrintShops, savePrintShop, assignPrintShop, sendOrderToShop, type PrintShopInput,
+} from "@/lib/abm/letters/print-shop-service";
+import type { PrintShop } from "@/lib/abm/letters/print-shops";
+import { resolveRequestBaseUrl } from "@/lib/base-url";
 
 const PATH = "/admin/platform/print-orders";
 
@@ -45,6 +50,35 @@ export async function advancePrintOrderAction(id: string, to: "printing" | "post
 export async function cancelPrintOrderAsAdminAction(id: string): Promise<{ ok: boolean; error?: string }> {
   await requireSuperAdminAction();
   const res = await cancelPrintOrder(id);
+  revalidatePath(PATH);
+  return res;
+}
+
+// ── Print shops (migration 212) ──────────────────────────────────────────────
+
+export async function listPrintShopsAction(): Promise<PrintShop[]> {
+  await requireSuperAdminAction();
+  return listPrintShops();
+}
+
+export async function savePrintShopAction(input: PrintShopInput): Promise<{ ok: true; shop: PrintShop } | { ok: false; error: string }> {
+  await requireSuperAdminAction();
+  const res = await savePrintShop(input);
+  revalidatePath(PATH);
+  return res;
+}
+
+export async function assignPrintShopAction(orderId: string, shopId: string | null): Promise<{ ok: boolean; error?: string }> {
+  await requireSuperAdminAction();
+  const res = await assignPrintShop(orderId, shopId || null);
+  revalidatePath(PATH);
+  return res;
+}
+
+/** Email the print shop its link to the order. Returns the link once, to pass on another way too. */
+export async function sendOrderToShopAction(orderId: string): Promise<{ ok: true; link: string; emailed: boolean } | { ok: false; error: string }> {
+  await requireSuperAdminAction();
+  const res = await sendOrderToShop(orderId, await resolveRequestBaseUrl());
   revalidatePath(PATH);
   return res;
 }

@@ -213,7 +213,16 @@ export function CampaignPanel({
       )}
       {tab === "sending" && (
         <div className="space-y-6">
+          <div className="text-sm text-neutral-700" data-testid="letters-sending-ways">
+            <p className="font-medium text-neutral-900">Three ways to get the letters printed and posted</p>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-neutral-600">
+              <li><strong>Mister Chameleon</strong> prints and posts them for you, paid per letter from your credit (below, when available).</li>
+              <li><strong>Your own print shop</strong>: download the print-ready PDF or the print file on the <button type="button" onClick={() => setTab("letters")} className="text-brand-700 underline">Letters</button> tab and mark them posted afterwards.</li>
+              <li><strong>A print-and-mail service</strong> with your own account: Stannp is connected from here.</li>
+            </ul>
+          </div>
           <PrintOrderSection tenantId={tenantId} campaignId={campaign.id} privacyMissing={!check.privacy} onOrdered={reload} />
+          <p className="text-sm font-semibold text-neutral-900">Through Stannp</p>
           <SendingTab tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} initialInfo={sendingInfo} sendable={sendable} onSent={reload} />
         </div>
       )}

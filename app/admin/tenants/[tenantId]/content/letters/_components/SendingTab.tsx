@@ -101,8 +101,8 @@ export function SendingTab({
     return (
       <div className="space-y-4">
         <p className="text-sm text-neutral-700">
-          Send the letters from here through <strong>Stannp</strong>: they print, envelope and post them (EU).
-          The costs go on your own Stannp balance. Without Stannp, download the print file on the Letters tab and use any print shop.
+          With your own <strong>Stannp</strong> account, Stannp prints, envelopes and posts the letters (EU) when you send them from here.
+          The costs go on your Stannp balance.
         </p>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-neutral-600">
           <li>Make an account at stannp.com and top up the balance.</li>

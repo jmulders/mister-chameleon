@@ -224,6 +224,32 @@ Migratie 211: `abm_print_orders`. Stannps "Cancel" laat opdrachten van
 verwerkersovereenkomst, en noem haar in de verwerkersovereenkomst met je
 tenants.
 
+## Een netwerk van drukkerijen
+
+Achter Mister Chameleon print kunnen meerdere drukkerijen staan (migratie 212,
+`print_shops`, platformbreed). Onder Admin › Platform › Print orders, blok
+"Print shops":
+
+- Per drukkerij: naam, e-mail voor opdrachten, contactpersoon, inkoopprijs per
+  brief (drukken, envelop, porto), postcodegebieden (de eerste twee cijfers,
+  bijvoorbeeld `10-19, 35`; leeg is heel Nederland), actief, en de datum van de
+  verwerkersovereenkomst. **Zonder die datum krijgt een drukkerij geen
+  opdrachten** (`shopCanTakeOrders`): ze verwerkt namen en adressen.
+- **Toewijzen:** een nieuwe opdracht gaat meteen naar de drukkerij die de meeste
+  adressen bedient, bij gelijke stand de goedkoopste (`pickPrintShop`,
+  `autoAssignPrintShop`). Het platform kan dat per opdracht wijzigen zolang hij
+  op "Ordered" staat. Een andere drukkerij maakt de oude link ongeldig.
+- **Versturen:** "Send to print shop" maakt een link (`/print-order/{token}`, 14
+  dagen geldig) en mailt die naar de drukkerij. Alleen de SHA-256 van het token
+  staat in de database; de link wordt één keer aan de beheerder getoond. Op die
+  pagina downloadt de drukkerij de PDF en meldt ze "Printen gestart" en "Gepost"
+  (`POST /api/print-order/{token}/status`). De PDF (`/api/print-order/{token}/pdf`)
+  is er alleen zolang de opdracht openstaat. De pagina wordt niet geïndexeerd en
+  stuurt geen referrer mee. `print-order` is een gereserveerd pad.
+- **Marge:** per opdracht opbrengst (wat de tenant betaalde) min inkoop
+  (inkoopprijs keer brieven, vastgelegd bij toewijzen), en het totaal over de
+  geposte opdrachten.
+
 ## Fase 4: de cirkel sluiten
 
 Tabblad *Results*, per campagne:
@@ -305,7 +331,7 @@ laatste gaat het om de brief daarvóór, niet om de brief die je nu maakt.
 
 ## Migraties toepassen
 
-205 tot en met 211, op volgorde, met de hand (`npm run db:migrate` of de
+205 tot en met 212, op volgorde, met de hand (`npm run db:migrate` of de
 SQL-editor). Elke migratie kan twee keer draaien. De code werkt ook als een
 migratie nog ontbreekt: de campagnes en brieven blijven dan leeg, en `/go`
 slaat het bezoek op zonder campagnecode.
