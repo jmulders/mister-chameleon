@@ -161,3 +161,26 @@ export function autoSendCampaigns(r: Record<string, unknown>): string[] {
   ].filter((x): x is string => typeof x === "string" && x.length > 0);
   return [...new Set(ids)];
 }
+
+// ── Scan alerts (pure) ───────────────────────────────────────────────────────
+
+/** The addresses for a first-scan email, from what the admin typed: valid, unique, at most 5. */
+export function parseNotifyEmails(raw: string | null | undefined): string[] {
+  const out: string[] = [];
+  for (const part of (raw ?? "").split(/[,;\s]+/)) {
+    const e = part.trim().toLowerCase();
+    if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e) && !out.includes(e)) out.push(e);
+  }
+  return out.slice(0, 5);
+}
+
+/** The words of a first-scan alert, for the admin bell and the email. */
+export function scanAlertText(p: { company?: string | null; name?: string | null; firstName?: string | null; role?: string | null }, campaignName: string): { title: string; body: string } {
+  const company = (p.company ?? "").trim() || "Een lead";
+  const who = [(p.name || p.firstName || "").trim(), (p.role ?? "").trim()].filter(Boolean).join(", ");
+  return {
+    title: `${company} scande de brief`,
+    body:  `${who ? `${who} van ${company}` : company} scande de brief van campagne "${campaignName}" en is nu op je site.`,
+  };
+}
+

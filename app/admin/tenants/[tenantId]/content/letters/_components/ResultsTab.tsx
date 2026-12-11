@@ -4,7 +4,7 @@ import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import { useEffect, useState, useTransition } from "react";
 import type { CampaignResults, FollowUpMode, FollowUpSettings } from "@/lib/abm/letters/letter-results";
 import type { FunnelNumbers } from "@/lib/abm/letters/letter-funnel";
-import { getCampaignResultsAction, saveFollowUpSettingsAction } from "../actions";
+import { getCampaignResultsAction, saveFollowUpSettingsAction, getScanAlertSettingsAction, saveScanAlertEmailsAction } from "../actions";
 
 const INPUT = "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
 const BTN2  = "rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50";
@@ -130,11 +130,12 @@ export function ResultsTab({
         )}
       </section>
 
+      <ScanAlerts tenantId={tenantId} slackConfigured={slackConfigured} />
+
       <section className="space-y-3">
         <p className="text-sm font-semibold text-neutral-800">Follow-up of a scan without conversion <span className="text-xs font-normal text-neutral-400">(all campaigns)</span></p>
         <p className="text-xs text-neutral-500">
-          The first scan of every letter always gives a Slack alert{slackConfigured ? "" : " once Slack is set up under Audience › Leads › Hot-lead Slack alerts"}.
-          Below: what happens when someone scanned but did not convert after a number of days. Each letter is followed up once, by the nightly job.
+          What happens when someone scanned but did not convert after a number of days. Each letter is followed up once, by the nightly job.
         </p>
         <div className="space-y-2 text-sm">
           {([
@@ -222,3 +223,57 @@ function CampaignPick({ label, value, onChange, campaigns }: {
     </div>
   );
 }
+
+/**
+ * Alerts on a first scan (all campaigns): always under the bell in the admin,
+ * an email to the addresses set here, and Slack when a webhook is set up.
+ */
+function ScanAlerts({ tenantId, slackConfigured }: { tenantId: string; slackConfigured: boolean }) {
+  const [value, setValue]   = useState<string | null>(null);
+  const [saved, setSaved]   = useState<string[]>([]);
+  const [suggest, setSuggest] = useState<string | null>(null);
+  const [msg, setMsg]       = useState<string | null>(null);
+  const [pending, start]    = useTransition();
+
+  useEffect(() => {
+    let live = true;
+    getScanAlertSettingsAction(tenantId).then((r) => {
+      if (!live) return;
+      setSaved(r.emails); setSuggest(r.suggestion); setValue(r.emails.join(", "));
+    }).catch(() => setValue(""));
+    return () => { live = false; };
+  }, [tenantId]);
+
+  function save(raw: string) {
+    start(async () => {
+      const res = await saveScanAlertEmailsAction(tenantId, raw);
+      if (res.ok) { setSaved(res.emails); setValue(res.emails.join(", ")); }
+      setMsg(!res.ok ? "Save failed." : res.emails.length ? `Saved: an email goes to ${res.emails.join(", ")} on a first scan.` : "Saved: no email on a first scan.");
+    });
+  }
+
+  return (
+    <section className="space-y-3" data-testid="letters-scan-alerts">
+      <p className="text-sm font-semibold text-neutral-800">Alerts on a first scan <span className="text-xs font-normal text-neutral-400">(all campaigns)</span></p>
+      <ul className="space-y-1 text-xs text-neutral-600">
+        <li><strong className="text-neutral-800">In the admin:</strong> always, under the bell at the top right.</li>
+        <li><strong className="text-neutral-800">By email:</strong> {saved.length ? `to ${saved.join(", ")}.` : "fill in an address below."}</li>
+        <li><strong className="text-neutral-800">In Slack:</strong> {slackConfigured ? "on." : "only when a Slack webhook is set up under Audience › Leads."}</li>
+      </ul>
+      {value === null ? null : (
+        <div className="flex flex-wrap items-end gap-3">
+          <div className="min-w-0 sm:w-96">
+            <label className="mb-1 block text-xs font-medium text-neutral-600">Email on a first scan (more addresses: separate with a comma)</label>
+            <input className={INPUT} value={value} onChange={(e) => setValue(e.target.value)} placeholder={suggest ?? "sales@yourcompany.nl"} inputMode="email" />
+          </div>
+          <button type="button" onClick={() => save(value)} disabled={pending} className={BTN2}>Save</button>
+          {!value.trim() && suggest && (
+            <button type="button" onClick={() => save(suggest)} disabled={pending} className="pb-2 text-xs text-brand-700 hover:text-brand-900">Use {suggest}</button>
+          )}
+        </div>
+      )}
+      {msg && <p className="text-xs text-neutral-500">{msg}</p>}
+    </section>
+  );
+}
+

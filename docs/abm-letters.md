@@ -319,8 +319,15 @@ Tabblad *Results*, per campagne:
 **Eerste scan.** Na een bezoek op `/go` met een campagnecode zet
 `recordLetterScan` `first_scan_at` op de brief. De update past alleen zolang
 het veld leeg is, dus het gebeurt één keer. Alleen die eerste keer gaat er een
-Slack-melding uit, via dezelfde Slack-URL als de hot-lead-meldingen (Audience ›
-Leads).
+melding uit (migratie 215):
+
+- **In de admin**, altijd: onder het belletje naast het vraagteken
+  (`admin_notifications`, `components/admin/NotificationBell.tsx`), met een
+  link naar de campagne.
+- **Per e-mail**, naar de adressen onder "Alerts on a first scan" op *Results*
+  (`abm_settings.notify_email`, komma-gescheiden, hoogstens vijf).
+- **In Slack**, alleen als er een Slack-URL is ingesteld (dezelfde als de
+  hot-lead-meldingen onder Audience › Leads).
 
 **Opvolging** (alle campagnes, standaard uit). Wie N dagen na de eerste scan
 nog niet geconverteerd is, krijgt één keer een opvolging. Dat doet de

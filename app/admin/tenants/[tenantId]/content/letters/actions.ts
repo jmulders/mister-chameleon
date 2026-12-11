@@ -47,7 +47,7 @@ import {
 import { stannpBalance } from "@/lib/abm/letters/stannp";
 import { resolvePublicBaseUrl } from "@/lib/base-url";
 import {
-  getCampaignResults, getFollowUpSettings, saveFollowUpSettings,
+  getCampaignResults, getFollowUpSettings, saveFollowUpSettings, getScanAlertEmails, saveScanAlertEmails,
   type CampaignResults, type FollowUpSettings,
 } from "@/lib/abm/letters/letter-results";
 
@@ -396,4 +396,17 @@ export async function cancelPrintOrderAction(tenantId: string, orderId: string):
   const res = await cancelPrintOrder(orderId, tenantId);
   revalidatePath(path(tenantId));
   return res;
+}
+
+// ── Alerts on a first scan (migration 215) ───────────────────────────────────
+
+/** Who gets an email on a first scan, and the signed-in admin's address as a suggestion. */
+export async function getScanAlertSettingsAction(tenantId: string): Promise<{ emails: string[]; suggestion: string | null }> {
+  const session = await requireTenantAction(tenantId);
+  return { emails: await getScanAlertEmails(tenantId), suggestion: session.email ?? null };
+}
+
+export async function saveScanAlertEmailsAction(tenantId: string, raw: string): Promise<{ ok: boolean; emails: string[] }> {
+  await requireTenantAction(tenantId);
+  return saveScanAlertEmails(tenantId, String(raw ?? ""));
 }

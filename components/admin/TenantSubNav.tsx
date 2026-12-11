@@ -5,6 +5,7 @@ import { useEffect, useRef } from "react";
 import { usePathname, useSearchParams } from "next/navigation";
 import { cn }      from "@/lib/utils";
 import { HelpLink } from "@/components/admin/help/HelpProvider";
+import { NotificationBell } from "@/components/admin/NotificationBell";
 import { helpSectionFor } from "@/lib/help/help-sections";
 import { hiddenNavItems, type SiteMode } from "@/lib/site-mode";
 
@@ -390,7 +391,13 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
 
   const activeGroup = groups.find((g) => isGroupActive(g)) ?? groups[0];
   const helpSection = helpSectionFor(pathname, tenantId, searchParams.get("tab"));
-  const helpButton  = <HelpLink section={helpSection} label="Uitleg bij deze pagina" className="my-1" tourDot tourTarget="help-button" />;
+  // The bell (notifications such as a scanned letter) sits next to the "?".
+  const helpButton  = (
+    <div className="flex items-center gap-1">
+      <NotificationBell tenantId={tenantId} />
+      <HelpLink section={helpSection} label="Uitleg bij deze pagina" className="my-1" tourDot tourTarget="help-button" />
+    </div>
+  );
 
   return (
     <div className="border-b border-neutral-200 bg-white shadow-sm">
