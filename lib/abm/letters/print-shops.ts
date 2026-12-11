@@ -4,8 +4,16 @@
  * Server side in print-service.ts. Migration 212. Unit-tested.
  */
 
+/** How a shop gets its orders: an email with a link, or Print.one's API. */
+export type PrintShopKind = "email" | "printone";
+
 export interface PrintShop {
   id:          string;
+  kind:        PrintShopKind;
+  /** Print.one: an API key is stored (the key itself never leaves the server). */
+  hasApiKey:   boolean;
+  /** Print.one: the campaign the letters go to, or null. */
+  printoneCampaignId: string | null;
   name:        string;
   email:       string;
   contactName: string;
@@ -24,6 +32,9 @@ export function printShopFromRow(r: Record<string, unknown>): PrintShop {
   const s = (v: unknown) => (typeof v === "string" ? v : "");
   return {
     id:          String(r.id),
+    kind:        r.kind === "printone" ? "printone" : "email",
+    hasApiKey:   typeof r.printone_api_key === "string" && r.printone_api_key.length > 0,
+    printoneCampaignId: typeof r.printone_campaign_id === "string" && r.printone_campaign_id ? r.printone_campaign_id : null,
     name:        s(r.name),
     email:       s(r.email),
     contactName: s(r.contact_name),
@@ -36,9 +47,14 @@ export function printShopFromRow(r: Record<string, unknown>): PrintShop {
   };
 }
 
-/** A shop may get orders: active, with an email and a signed agreement. */
-export function shopCanTakeOrders(shop: Pick<PrintShop, "active" | "email" | "dpaSignedOn">): boolean {
-  return shop.active && /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(shop.email.trim()) && !!shop.dpaSignedOn;
+/**
+ * A shop may get orders: active with a signed agreement, and reachable: an
+ * email for a link, or for Print.one an API key and a campaign.
+ */
+export function shopCanTakeOrders(shop: Pick<PrintShop, "active" | "email" | "dpaSignedOn"> & Partial<Pick<PrintShop, "kind" | "hasApiKey" | "printoneCampaignId">>): boolean {
+  if (!shop.active || !shop.dpaSignedOn) return false;
+  if (shop.kind === "printone") return !!shop.hasApiKey && !!shop.printoneCampaignId;
+  return /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(shop.email.trim());
 }
 
 /**

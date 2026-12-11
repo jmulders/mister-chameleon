@@ -15,7 +15,7 @@ import { RESERVED_SLUGS } from "../../lib/abm/letters/short-link.ts";
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
 const shop = (o: Partial<PrintShop>): PrintShop => ({
-  id: "s", name: "Shop", email: "orders@shop.nl", contactName: "", phone: "", costCents: 150, regions: "",
+  id: "s", kind: "email", hasApiKey: false, printoneCampaignId: null, name: "Shop", email: "orders@shop.nl", contactName: "", phone: "", costCents: 150, regions: "",
   active: true, dpaSignedOn: "2026-12-01", notes: "", ...o,
 });
 
@@ -108,5 +108,57 @@ describe("the shop's link", () => {
     assert.match(sql, /CREATE TABLE IF NOT EXISTS public\.print_shops/);
     assert.match(sql, /ADD COLUMN IF NOT EXISTS shop_token_hash/);
     assert.match(sql, /ALTER TABLE public\.print_shops ENABLE ROW LEVEL SECURITY/);
+  });
+});
+
+describe("Print.one as a print shop", () => {
+  it("takes orders with a key, a campaign and a signed agreement; no email needed", () => {
+    const p1 = shop({ kind: "printone", email: "", hasApiKey: true, printoneCampaignId: "cmp_1" });
+    assert.ok(shopCanTakeOrders(p1));
+    assert.ok(!shopCanTakeOrders({ ...p1, hasApiKey: false }));
+    assert.ok(!shopCanTakeOrders({ ...p1, printoneCampaignId: null }));
+    assert.ok(!shopCanTakeOrders({ ...p1, dpaSignedOn: null }));
+  });
+
+  it("a row says whether a key is stored, never the key", () => {
+    const s = printShopFromRow({ id: "x", name: "Print.one", email: "", kind: "printone", printone_api_key: "enc:secret", printone_campaign_id: "cmp_1" });
+    assert.deepEqual([s.kind, s.hasApiKey, s.printoneCampaignId], ["printone", true, "cmp_1"]);
+    assert.ok(!JSON.stringify(s).includes("enc:secret"));
+  });
+
+  const svc = read("lib/abm/letters/print-shop-service.ts");
+
+  it("checks a new key with Print.one before storing it encrypted", () => {
+    assert.match(svc, /try \{ await printoneListCampaigns\(newKey\); \}/);
+    assert.match(svc, /printone_api_key: encryptSecret\(newKey\)/);
+  });
+
+  it("sends each letter once (fulfilment_ref), and the order is printing once all are with Print.one", () => {
+    assert.match(svc, /const todo = found\.letters\.filter\(\(l\) => !done\.has\(l\.recipient\.id\)\);/);
+    assert.match(svc, /update\(\{ fulfilment_ref: item\.id/);
+    assert.match(svc, /if \(allThere && order\.status === "ordered"\) \{[\s\S]{0,160}advancePrintOrder\(orderId, "printing"\)/);
+  });
+
+  it("posts the order once Print.one sent every letter", () => {
+    assert.match(svc, /if \(letters\.length > 0 && sent === letters\.length\) \{\s*const res = await advancePrintOrder\(o\.id, "posted"\);/);
+  });
+
+  it("Send to print shop goes straight to Print.one for such a shop", () => {
+    assert.match(svc, /if \(shop\.kind === "printone"\) \{[\s\S]{0,200}await pushOrderToPrintone\(orderId\)/);
+  });
+
+  it("the nightly job pushes due orders and follows their status; the test route needs a superadmin", () => {
+    const cron = read("app/api/cron/abm-letters/route.ts");
+    assert.match(cron, /await pushDuePrintoneOrders\(/);
+    assert.match(cron, /await syncPrintoneShopOrders\(/);
+    assert.match(read("app/api/admin/platform/print-shops/[shopId]/printone-test/route.ts"), /guardSuperAdminRoute\(\)/);
+    assert.match(read("app/admin/platform/print-orders/actions.ts"), /export async function printoneCampaignsForShopAction[\s\S]{0,200}requireSuperAdminAction\(\)/);
+  });
+
+  it("the migration adds the shop kind, the Print.one settings and the letter's own id at the shop", () => {
+    const sql = read("supabase/migrations/20240101000214_print_shop_printone.sql");
+    assert.match(sql, /CHECK \(kind IN \('email', 'printone'\)\)/);
+    assert.match(sql, /ADD COLUMN IF NOT EXISTS printone_api_key/);
+    assert.match(sql, /abm_campaign_recipients ADD COLUMN IF NOT EXISTS fulfilment_ref/);
   });
 });

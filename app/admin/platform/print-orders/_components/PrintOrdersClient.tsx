@@ -46,6 +46,7 @@ export function PrintOrdersClient({ initialService, initialOrders, initialShops 
 }) {
   const [shops, setShops]     = useState(initialShops);
   const [sentLink, setSentLink] = useState<{ orderId: string; link: string; emailed: boolean } | null>(null);
+  const shopKind = (id: string | null) => shops.find((x) => x.id === id)?.kind ?? "email";
   const shopName = (id: string | null) => shops.find((x) => x.id === id)?.name ?? null;
   const usable   = shops.filter(shopCanTakeOrders);
   const [service, setService] = useState(initialService);
@@ -94,10 +95,13 @@ export function PrintOrdersClient({ initialService, initialOrders, initialShops 
   function send(orderId: string) {
     start(async () => {
       const res = await sendOrderToShopAction(orderId);
-      if (res.ok) {
+      if (res.ok && res.link === null) {
+        setSentLink(null);
+        setMsg({ ok: !res.failed, text: `${res.pushed ?? 0} letter(s) sent to Print.one${res.failed ? `, ${res.failed} failed (try again)` : ""}. The order follows Print.one's status every night.` });
+      } else if (res.ok && res.link) {
         setSentLink({ orderId, link: res.link, emailed: res.emailed });
         setMsg({ ok: true, text: res.emailed ? "Sent: the print shop got an email with its link." : "The link is made, but the email did not go out. Pass the link below on yourself." });
-      } else setMsg({ ok: false, text: res.error });
+      } else if (!res.ok) setMsg({ ok: false, text: res.error });
       setOrders(await listPrintOrdersAction());
     });
   }
@@ -188,7 +192,7 @@ export function PrintOrdersClient({ initialService, initialOrders, initialShops 
                           </select>
                           {o.printShopId && (
                             <button type="button" onClick={() => send(o.id)} disabled={pending} className={BTN2}>
-                              {o.sentToShopAt ? "Send again" : "Send to print shop"}
+                              {shopKind(o.printShopId) === "printone" ? "Send to Print.one" : o.sentToShopAt ? "Send again" : "Send to print shop"}
                             </button>
                           )}
                         </span>

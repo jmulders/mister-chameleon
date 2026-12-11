@@ -12,8 +12,9 @@ import {
 } from "@/lib/abm/letters/print-service";
 import type { PrintOrder, PrintService } from "@/lib/abm/letters/print-orders";
 import {
-  listPrintShops, savePrintShop, assignPrintShop, sendOrderToShop, type PrintShopInput,
+  listPrintShops, savePrintShop, assignPrintShop, sendOrderToShop, printoneCampaignsForShop, type PrintShopInput,
 } from "@/lib/abm/letters/print-shop-service";
+import type { PrintoneCampaign } from "@/lib/abm/letters/printone";
 import type { PrintShop } from "@/lib/abm/letters/print-shops";
 import { resolveRequestBaseUrl } from "@/lib/base-url";
 
@@ -76,9 +77,15 @@ export async function assignPrintShopAction(orderId: string, shopId: string | nu
 }
 
 /** Email the print shop its link to the order. Returns the link once, to pass on another way too. */
-export async function sendOrderToShopAction(orderId: string): Promise<{ ok: true; link: string; emailed: boolean } | { ok: false; error: string }> {
+export async function sendOrderToShopAction(orderId: string): Promise<{ ok: true; link: string | null; emailed: boolean; pushed?: number; failed?: number } | { ok: false; error: string }> {
   await requireSuperAdminAction();
   const res = await sendOrderToShop(orderId, await resolveRequestBaseUrl());
   revalidatePath(PATH);
   return res;
+}
+
+/** The campaigns of a Print.one shop's account, for its campaign picker. */
+export async function printoneCampaignsForShopAction(shopId: string): Promise<{ ok: true; campaigns: PrintoneCampaign[] } | { ok: false; error: string }> {
+  await requireSuperAdminAction();
+  return printoneCampaignsForShop(shopId);
 }
