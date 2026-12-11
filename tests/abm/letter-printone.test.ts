@@ -116,10 +116,12 @@ describe("wiring", () => {
     const s = read("lib/abm/letters/printone-sending.ts");
     assert.match(s, /await printoneListCampaigns\(k\);[\s\S]{0,200}printone_api_key: encryptSecret\(k\)/);
   });
-  it("a test letter is a draft that is cancelled again", () => {
+  it("a test letter is a design preview: no item, no draft", () => {
     const s = read("lib/abm/letters/printone-sending.ts");
-    assert.match(s, /draft: true \}\);/);
-    assert.match(s, /finally \{\s*await printoneCancelItem\(/);
+    const test = s.slice(s.indexOf("export async function printoneTestLetter"), s.indexOf("export interface PrintoneSendResult"));
+    assert.match(test, /await printoneDesignPreview\(/);
+    assert.doesNotMatch(test, /printoneAddItem/);
+    assert.doesNotMatch(read("lib/abm/letters/print-shop-service.ts").slice(read("lib/abm/letters/print-shop-service.ts").indexOf("export async function printoneShopTestLetter")).split("export async function pushOrderToPrintone")[0], /printoneAddItem/);
   });
   it("Stannp and Print.one share the monthly cap; the nightly job syncs Print.one; Cancel goes to the right service", () => {
     assert.match(read("lib/abm/letters/letter-sending.ts"), /\.in\("provider", \["stannp", "printone"\]\)/);
@@ -176,5 +178,22 @@ describe("Print.one's combined errors", () => {
     const e = printoneErrorFrom(400, { message: "Invalid input data", code: "10001", errors: [{ property: "recipient.postalCode", message: "must be a valid postal code" }] });
     assert.equal(e.code, 10001);
     assert.equal(e.message, "Invalid input data: recipient.postalCode: must be a valid postal code");
+  });
+});
+
+import { printoneDesignPreview } from "../../lib/abm/letters/printone.ts";
+
+describe("the design preview (the free test letter)", () => {
+  it("asks for a preview of the default design and downloads the PDF from the link", async () => {
+    const pdf = new Uint8Array([37, 80, 68, 70]);
+    const { f, calls } = fake((c) => c.method === "POST"
+      ? { json: { data: { url: "https://api.print.one/v3/campaigns/cmp_1/designs/NETHERLANDS/tmpl_1/preview/prev_1?asImages=false", detailsUrl: "x", warnings: ["Text overflows page 1"] } } }
+      : { bytes: pdf });
+    const out = await printoneDesignPreview("k", "cmp_1", { recipient: { name: "A", address: "B 1", postalCode: "1011 AB", city: "C", country: "NL" }, mergeVariables: { headline: "h" } }, f);
+    assert.equal(calls[0].url, `${PRINTONE_BASE}/v3/campaigns/cmp_1/designs/preview?asImages=false`);
+    assert.deepEqual((calls[0].body as { mergeVariables: unknown }).mergeVariables, { headline: "h" });
+    assert.equal(calls[1].headers["x-api-key"], "k");
+    assert.deepEqual(out.pdf, pdf);
+    assert.deepEqual(out.warnings, ["Text overflows page 1"]);
   });
 });

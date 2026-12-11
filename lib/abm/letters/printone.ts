@@ -141,6 +141,32 @@ export async function printoneCancelItem(key: string, campaignId: string, itemId
   await call<unknown>(key, "POST", `/v3/campaigns/${encodeURIComponent(campaignId)}/items/${encodeURIComponent(itemId)}/cancel`, {}, f);
 }
 
+/**
+ * A PDF preview of the campaign's default design for one recipient and its
+ * merge variables, without creating an item (POST /v3/campaigns/{id}/designs/preview
+ * gives a link, GET on it gives the PDF). This is the free test letter: no
+ * order, no draft. Returns Print.one's warnings too.
+ */
+export async function printoneDesignPreview(
+  key: string, campaignId: string, input: { recipient: PrintoneRecipient; mergeVariables: Record<string, string> }, f: Fetch = fetch,
+): Promise<{ pdf: Uint8Array; warnings: string[] }> {
+  const d = await call<{ url?: string; warnings?: unknown }>(key, "POST", `/v3/campaigns/${encodeURIComponent(campaignId)}/designs/preview?asImages=false`, input, f);
+  if (!d?.url) throw new PrintoneError(502, "Print.one gave no preview link");
+  const warnings = Array.isArray(d.warnings) ? (d.warnings as unknown[]).map(String) : typeof d.warnings === "string" && d.warnings ? [d.warnings] : [];
+  let last: PrintoneError | null = null;
+  // The preview may need a moment to render.
+  for (let i = 0; i < 5; i++) {
+    const res = await f(d.url, { headers: { "x-api-key": key, accept: "application/pdf" } });
+    if (res.ok && !(res.headers.get("content-type") ?? "").includes("application/json")) {
+      return { pdf: new Uint8Array(await res.arrayBuffer()), warnings };
+    }
+    last = res.ok ? new PrintoneError(502, "Preview not ready yet") : printoneErrorFrom(res.status, await res.json().catch(() => null));
+    if (res.status !== 202 && res.status !== 404 && res.ok === false && res.status !== 409) break;
+    if (i < 4) await new Promise((r) => setTimeout(r, 1500));
+  }
+  throw last ?? new PrintoneError(502, "Preview not ready yet");
+}
+
 /** The PDF preview of an item (drafts too). */
 export async function printoneItemPreview(key: string, campaignId: string, itemId: string, f: Fetch = fetch): Promise<Uint8Array> {
   const res = await f(`${PRINTONE_BASE}/v3/campaigns/${encodeURIComponent(campaignId)}/items/${encodeURIComponent(itemId)}/preview`, {
