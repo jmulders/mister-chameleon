@@ -2,7 +2,7 @@
  * effect-list-ops
  *
  * Pure list operations behind EffectListEditor (the shared picker used by the
- * block drawer, the Design -> Block styles editors and the per-block-type editor).
+ * block drawer, the Design -> Motion editors and the per-block-type editor).
  * Kept free of React/DOM so the one-effect-per-group and in-place-swap rules can
  * be unit-tested once and hold for every picker surface.
  *

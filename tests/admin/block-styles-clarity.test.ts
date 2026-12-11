@@ -12,17 +12,22 @@ import { readFileSync } from "node:fs";
 const page   = readFileSync("app/admin/tenants/[tenantId]/design/_components/DesignPageClient.tsx", "utf8");
 const editor = readFileSync("app/admin/tenants/[tenantId]/design/_components/SiteDesignTokensEditor.tsx", "utf8");
 
-describe("Block styles: three parts", () => {
-  it("has a contents bar and the parts in order: all blocks, single blocks, motion", () => {
-    const all = page.indexOf('id="bs-all"'), sets = page.indexOf('id="bs-sets"'), motion = page.indexOf('id="bs-motion"');
-    assert.ok(all > 0 && sets > all && motion > sets);
+describe("Block styles: two parts, Motion on its own tab", () => {
+  it("has a contents bar with all blocks, single blocks, and a link to the Motion tab", () => {
+    const all = page.indexOf('id="bs-all"'), sets = page.indexOf('id="bs-sets"');
+    assert.ok(all > 0 && sets > all);
     assert.match(page, /href=\{`#\$\{id\}`\}/);
+    assert.match(page, /<a href="\?tab=motion" data-tour="design-block-styles-motion"/);
+    assert.doesNotMatch(page, /id="bs-motion"/);
   });
 
-  it("shows the motion per block type open, above the other effects", () => {
+  it("Motion is its own tab: per block type first, then the other effects, explained once", () => {
+    const tab = page.indexOf('<TabPanel key={panelKey("motion")} id="motion"');
     const type = page.indexOf("<BlockTypeEffectsEditor"), fx = page.indexOf("<EffectsEditor");
-    assert.ok(type > 0 && fx > type);
-    assert.doesNotMatch(page, /Default motion per block type/);
+    assert.ok(tab > page.indexOf('id="bs-sets"') && type > tab && fx > type);
+    assert.match(page, /id:\s+"motion",\s+label:\s+"Motion"/);
+    assert.match(readFileSync("components/admin/TenantSubNav.tsx", "utf8"), /\{ label: "Motion",\s+href: `\$\{base\}\/design\?tab=motion`/);
+    assert.doesNotMatch(readFileSync("components/admin/effects/BlockTypeEffectsEditor.tsx", "utf8"), /Default motion per block type/);
   });
 
   it("drops the developer wording", () => {

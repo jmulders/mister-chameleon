@@ -227,7 +227,7 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "design-block-styles", version: 1, section: "design-block-styles", title: "Rondleiding door Block styles",
+    id: "design-block-styles", version: 2, section: "design-block-styles", title: "Rondleiding door Block styles",
     steps: [
       {
         target: "design-block-styles-site",
@@ -240,9 +240,29 @@ export const TOURS: readonly Tour[] = [
         body: "Maak met + Add set een herbruikbare stijl, zoals een donkere sectie, en klik op Save token sets. Een set doet pas iets als je hem aan een blok koppelt.",
       },
       {
-        target: "design-block-styles-effects",
+        target: "design-block-styles-motion", section: "design-motion",
         title: "Beweging",
-        body: "Kies per bloktype een effect, zoals optellende cijfers bij Stats, en daaronder de effecten voor alle blokken. Geavanceerde effecten spelen nooit bij bezoekers die minder beweging hebben ingesteld.",
+        body: "Hoe blokken binnenkomen en opvallen stel je in op het tabblad Motion.",
+      },
+    ],
+  },
+  {
+    id: "design-motion", version: 1, section: "design-motion", title: "Rondleiding door Motion",
+    steps: [
+      {
+        target: "design-motion-type",
+        title: "Per bloktype",
+        body: "Geef elk blok van een type hetzelfde effect, zoals optellende cijfers bij Stats. Een blok met een eigen effect houdt dat. Elke rij slaat apart op.",
+      },
+      {
+        target: "design-motion-defaults",
+        title: "Voor alle blokken",
+        body: "Deze effecten krijgt elk blok zonder eigen effect en zonder effect voor zijn type. Klik op Save default effects.",
+      },
+      {
+        target: "design-motion-sets",
+        title: "Benoemde sets",
+        body: "Maak een set effecten met een naam en geef die aan een los blok in de paginabouwer of de blokeditor. Geavanceerde effecten spelen nooit bij bezoekers die minder beweging hebben ingesteld.",
       },
     ],
   },

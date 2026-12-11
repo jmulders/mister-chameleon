@@ -86,7 +86,7 @@ export function EffectsEditor({
         <div style={{ fontSize: 12, color: status.kind === "ok" ? "#15803d" : "#b91c1c" }}>{status.text}</div>
       )}
 
-      <section>
+      <section data-tour="design-motion-defaults">
         <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Effects for all blocks</h4>
         <p style={{ fontSize: 12, color: "#6b7280", margin: "0 0 10px" }}>
           For every block without an effect of its own or of its type. A block can still get a named set below.
@@ -121,7 +121,7 @@ export function EffectsEditor({
         </div>
       </section>
 
-      <section>
+      <section data-tour="design-motion-sets">
         <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Named effect sets</h4>
         <p style={{ fontSize: 12, color: "#6b7280", margin: "0 0 10px" }}>
           A set of effects you give to one block by its name, in the page builder or the block editor.

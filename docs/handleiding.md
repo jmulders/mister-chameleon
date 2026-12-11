@@ -106,17 +106,27 @@ De schakelaar slaat direct op. Een override blijft staan als je later een ander 
 
 ### Block styles {#design-block-styles}
 
-Op Block styles stel je de stijl in die al je contentblokken en adaptieve blokken overnemen. Je kunt ook afwijkende stijlen en bewegingseffecten per blok klaarzetten.
+Op Block styles stel je de stijl in die al je contentblokken en adaptieve blokken overnemen. Je kunt ook afwijkende stijlen per blok klaarzetten. Beweging staat op een eigen tabblad: [Motion](#design-motion).
 
 **Wat kun je hier doen**
 - Vul onder "Site design tokens" kleuren, typografie, kaarten, knoppen en meer in. Deze gelden voor elk blok op je site. Begin eventueel met "Start from a token set…" of "Load tokens into editor". Klik "Save site tokens". Met "Clear all" en opslaan vallen je blokken terug op het thema.
 - Maak onder "Block token sets" herbruikbare stijlen, zoals een donkere sectie. Klik "+ Add set", vul "Name", "Key (slug)" en eventueel een omschrijving in en klik "Save token sets". Met "Load example sets" krijg je uitgewerkte voorbeelden.
-- Kies onder "Block effects (motion)" bij "Default effects" de binnenkomst- en accenteffecten voor alle blokken met "Add effect" en klik "Save default effects".
-- Maak bij "Effect sets (library)" een benoemde set met "Name" en "Save effect set", of verwijder er een met "Delete".
 - Gebruik "Import / export JSON" om tokens als bestand te bewaren of te laden.
 
 **Let op**
-Een block token set doet pas iets als je de key aan een blok koppelt. Dat doe je in het veld "Token set" bij een pagina op [Pages](#content-pages) of bij een blok op [Adaptive blocks](#blocks). "Remove" bij een set geldt pas na "Save token sets". Geavanceerde effecten staan standaard uit en spelen nooit bij bezoekers die minder beweging hebben ingesteld.
+Een block token set doet pas iets als je de key aan een blok koppelt. Dat doe je in het veld "Token set" bij een pagina op [Pages](#content-pages) of bij een blok op [Adaptive blocks](#blocks). "Remove" bij een set geldt pas na "Save token sets".
+
+### Motion {#design-motion}
+
+Op Motion stel je in hoe blokken binnenkomen en opvallen.
+
+**Wat kun je hier doen**
+- Kies onder "Per block type" een effect voor elk blok van een type, bijvoorbeeld "Count up (numbers)" bij Stats zodat de cijfers optellen. Kies een effect, klik "Add effect" en dan "Save" bij die rij. Elke rij slaat apart op.
+- Kies onder "Effects for all blocks" de effecten voor elk blok zonder eigen effect en zonder effect voor zijn type, en klik "Save default effects".
+- Maak onder "Named effect sets" een set met een naam die je aan een los blok geeft in de paginabouwer of de blokeditor, of verwijder er een met "Delete".
+
+**Let op**
+Een blok met een eigen effect houdt dat. Daarna telt het effect van het bloktype, en pas daarna de effecten voor alle blokken. Per groep (binnenkomst, accent, doorlopend) geldt één effect. Geavanceerde effecten staan standaard uit en spelen nooit bij bezoekers die minder beweging hebben ingesteld.
 
 ### Theme switching {#theme-switching}
 

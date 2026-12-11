@@ -208,6 +208,7 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
         { label: "Layout",      href: `${base}/design?tab=layout`,        activePrefix: `${base}/design`, tab: "layout" },
         { label: "Typography",  href: `${base}/design?tab=typography`,    activePrefix: `${base}/design`, tab: "typography" },
         { label: "Block styles", href: `${base}/design?tab=block-styles`, activePrefix: `${base}/design`, tab: "block-styles" },
+        { label: "Motion",      href: `${base}/design?tab=motion`,       activePrefix: `${base}/design`, tab: "motion" },
         { label: "Theme switching", href: `${base}/theme-switching`,     activePrefix: `${base}/theme-switching` },
       ],
     },

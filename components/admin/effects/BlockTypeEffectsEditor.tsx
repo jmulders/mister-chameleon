@@ -125,11 +125,7 @@ export function BlockTypeEffectsEditor({
 
   return (
     <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-      <p style={{ fontSize: 12, color: "#6b7280", margin: 0 }}>
-        Default motion per block type, for both adaptive slots and content blocks. A block that has
-        its own effect (set in Personalization -&gt; Blocks, or in the CMS) overrides this; a type with
-        no default falls back to the tenant-wide default effects (Design -&gt; Block styles).
-      </p>
+      {/* The explanation sits above this editor on the Motion tab (it was said twice). */}
       {status && (
         <div style={{ fontSize: 12, color: status.kind === "ok" ? "#15803d" : "#b91c1c" }}>{status.text}</div>
       )}
