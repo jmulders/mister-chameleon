@@ -20,6 +20,18 @@ import { printableLetters } from "@/lib/abm/letters/letter-core";
 import { getPrintService, listPrintOrders, placePrintOrder, cancelPrintOrder, type PlaceOrderResult } from "@/lib/abm/letters/print-service";
 import type { PrintOrder } from "@/lib/abm/letters/print-orders";
 import { autoAssignPrintShop } from "@/lib/abm/letters/print-shop-service";
+import {
+  getPrintoneInfo, connectPrintone, disconnectPrintone, choosePrintoneCampaign, sendPrintoneLetters, cancelPrintoneLetter,
+  type PrintoneInfo, type PrintoneSendResult,
+} from "@/lib/abm/letters/printone-sending";
+import { getDb } from "@/data/db";
+
+/** Who prints and posts a letter: "stannp", "printone", … or null. */
+async function letterProvider(tenantId: string, recipientId: string): Promise<string | null> {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const { data } = await (getDb() as any).from("abm_campaign_recipients").select("provider").eq("tenant_id", tenantId).eq("id", recipientId).maybeSingle();
+  return (data?.provider as string | null) ?? null;
+}
 import { getCreditBalance } from "@/lib/billing/billing-store";
 import {
   listLetterVariants, saveLetterVariant, deleteLetterVariant, getLetterSettings, saveLetterSettings,
@@ -282,7 +294,42 @@ export async function sendLettersAction(
 
 export async function cancelLetterAction(tenantId: string, recipientId: string): Promise<{ ok: boolean; error?: string }> {
   await requireTenantAction(tenantId);
-  const res = await cancelLetter(tenantId, recipientId);
+  // Stannp or Print.one, by who has the letter.
+  const via = await letterProvider(tenantId, recipientId);
+  const res = via === "printone" ? await cancelPrintoneLetter(tenantId, recipientId) : await cancelLetter(tenantId, recipientId);
+  revalidatePath(path(tenantId));
+  return res;
+}
+
+// ── Print.one (migration 213) ────────────────────────────────────────────────
+
+export async function getPrintoneInfoAction(tenantId: string): Promise<PrintoneInfo> {
+  await requireTenantAction(tenantId);
+  return getPrintoneInfo(tenantId);
+}
+
+export async function connectPrintoneAction(tenantId: string, key: string): Promise<{ ok: boolean; error?: string }> {
+  await requireTenantAction(tenantId);
+  const res = await connectPrintone(tenantId, String(key ?? ""));
+  revalidatePath(path(tenantId));
+  return res;
+}
+
+export async function disconnectPrintoneAction(tenantId: string): Promise<{ ok: boolean }> {
+  await requireTenantAction(tenantId);
+  const ok = await disconnectPrintone(tenantId);
+  revalidatePath(path(tenantId));
+  return { ok };
+}
+
+export async function choosePrintoneCampaignAction(tenantId: string, printoneCampaignId: string): Promise<{ ok: boolean; error?: string }> {
+  await requireTenantAction(tenantId);
+  return choosePrintoneCampaign(tenantId, String(printoneCampaignId ?? ""));
+}
+
+export async function sendPrintoneLettersAction(tenantId: string, campaignId: string, recipientIds?: string[]): Promise<PrintoneSendResult> {
+  await requireTenantAction(tenantId);
+  const res = await sendPrintoneLetters(tenantId, campaignId, { recipientIds, limit: 25, deadline: Date.now() + 45_000 });
   revalidatePath(path(tenantId));
   return res;
 }
