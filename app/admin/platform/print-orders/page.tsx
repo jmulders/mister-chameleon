@@ -9,21 +9,21 @@
  */
 
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
-import { getPrintServiceAction, listPrintOrdersAction } from "./actions";
+import { getPrintServiceAction, listPrintOrdersAction, listPrintShopsAction } from "./actions";
 import { PrintOrdersClient } from "./_components/PrintOrdersClient";
 
 export const dynamic = "force-dynamic";
 
 export default async function PrintOrdersPage() {
-  const [service, orders] = await Promise.all([getPrintServiceAction(), listPrintOrdersAction()]);
+  const [service, orders, shops] = await Promise.all([getPrintServiceAction(), listPrintOrdersAction(), listPrintShopsAction()]);
   return (
     <div className="space-y-6 p-4 pb-24 sm:p-8 sm:pb-24">
       <AdminPageHeader
         eyebrow="Platform"
         title="Print orders"
-        description="Tenants can have Mister Chameleon print and post their letters, paid per letter from their credit. Set the price here, then handle each order: download the PDF for the print shop, mark it printing, and mark it posted once the print shop handed it to the post."
+        description="Tenants can have Mister Chameleon print and post their letters, paid per letter from their credit. Set the price here and add your print shops. A new order goes to the shop that serves most of its addresses; send it to them and the shop downloads the PDF and reports printing and posted through its own link."
       />
-      <PrintOrdersClient initialService={service} initialOrders={orders} />
+      <PrintOrdersClient initialService={service} initialOrders={orders} initialShops={shops} />
     </div>
   );
 }

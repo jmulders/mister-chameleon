@@ -16,7 +16,10 @@ import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import { usePagination, PaginationControls } from "@/components/admin/Pagination";
 import {
   savePrintServiceAction, listPrintOrdersAction, advancePrintOrderAction, cancelPrintOrderAsAdminAction,
+  assignPrintShopAction, sendOrderToShopAction,
 } from "../actions";
+import { orderMargin, shopCanTakeOrders, type PrintShop } from "@/lib/abm/letters/print-shops";
+import { PrintShops } from "./PrintShops";
 
 const INPUT = "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
 const LABEL = "mb-1 block text-xs font-medium text-neutral-600";
@@ -38,7 +41,13 @@ function when(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? "·" : d.toLocaleString(ADMIN_LOCALE, { timeZone: ADMIN_TIME_ZONE, day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
-export function PrintOrdersClient({ initialService, initialOrders }: { initialService: PrintService; initialOrders: PrintOrder[] }) {
+export function PrintOrdersClient({ initialService, initialOrders, initialShops }: {
+  initialService: PrintService; initialOrders: PrintOrder[]; initialShops: PrintShop[];
+}) {
+  const [shops, setShops]     = useState(initialShops);
+  const [sentLink, setSentLink] = useState<{ orderId: string; link: string; emailed: boolean } | null>(null);
+  const shopName = (id: string | null) => shops.find((x) => x.id === id)?.name ?? null;
+  const usable   = shops.filter(shopCanTakeOrders);
   const [service, setService] = useState(initialService);
   const [price, setPrice]     = useState(initialService.priceCents ? (initialService.priceCents / 100).toFixed(2).replace(".", ",") : "");
   const [orders, setOrders]   = useState(initialOrders);
@@ -74,6 +83,29 @@ export function PrintOrdersClient({ initialService, initialOrders }: { initialSe
     });
   }
 
+  function assign(orderId: string, shopId: string) {
+    start(async () => {
+      const res = await assignPrintShopAction(orderId, shopId || null);
+      setMsg(res.ok ? { ok: true, text: "Print shop changed. Send the order to them." } : { ok: false, text: res.error ?? "That did not work." });
+      setOrders(await listPrintOrdersAction());
+    });
+  }
+
+  function send(orderId: string) {
+    start(async () => {
+      const res = await sendOrderToShopAction(orderId);
+      if (res.ok) {
+        setSentLink({ orderId, link: res.link, emailed: res.emailed });
+        setMsg({ ok: true, text: res.emailed ? "Sent: the print shop got an email with its link." : "The link is made, but the email did not go out. Pass the link below on yourself." });
+      } else setMsg({ ok: false, text: res.error });
+      setOrders(await listPrintOrdersAction());
+    });
+  }
+
+  const posted = orders.filter((o) => o.status === "posted");
+  const revenue = posted.reduce((n, o) => n + o.totalCents, 0);
+  const cost = posted.reduce((n, o) => n + (o.costCents ?? 0), 0);
+
   return (
     <div className="space-y-6">
       <section className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4">
@@ -100,6 +132,8 @@ export function PrintOrdersClient({ initialService, initialOrders }: { initialSe
         <button type="button" onClick={saveService} disabled={pending} className={BTN}>Save</button>
       </section>
 
+      <PrintShops shops={shops} onChange={setShops} />
+
       <section className="space-y-3 rounded-lg border border-neutral-200 bg-white p-4" data-testid="print-orders">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm font-semibold text-neutral-900">Orders {open.length > 0 && <span className="ml-1 rounded bg-amber-50 px-1.5 py-0.5 text-xs font-medium text-amber-800">{open.length} open</span>}</p>
@@ -113,10 +147,22 @@ export function PrintOrdersClient({ initialService, initialOrders }: { initialSe
           </select>
         </div>
         {msg && <p className={`text-xs ${msg.ok ? "text-emerald-700" : "text-red-600"}`}>{msg.text}</p>}
+        {sentLink && (
+          <div className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-700">
+            <p>The print shop&apos;s link (shown once, works for 14 days):</p>
+            <code className="mt-1 block break-all font-mono text-[11px]">{sentLink.link}</code>
+          </div>
+        )}
+        {posted.length > 0 && (
+          <p className="text-xs text-neutral-500">
+            Posted so far: {euros(revenue)} from tenants, {euros(cost)} to print shops, margin <strong className="text-neutral-800">{euros(revenue - cost)}</strong>.
+          </p>
+        )}
+        {usable.length === 0 && <p className="text-xs text-amber-700">No print shop can take orders yet: add one below the service settings, with its email and the date of the data processing agreement.</p>}
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
-              <tr>{["Ordered", "Tenant", "Campaign", "Letters", "Amount", "Status", "PDF", ""].map((h, i) => <th key={i} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr>
+              <tr>{["Ordered", "Tenant", "Campaign", "Letters", "Amount", "Print shop", "Margin", "Status", "PDF", ""].map((h, i) => <th key={i} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {pager.pageItems.map((o) => {
@@ -133,6 +179,25 @@ export function PrintOrdersClient({ initialService, initialOrders }: { initialSe
                     </td>
                     <td className="px-3 py-2 tabular-nums">{o.letters}</td>
                     <td className="whitespace-nowrap px-3 py-2 tabular-nums">{euros(o.totalCents)}</td>
+                    <td className="whitespace-nowrap px-3 py-2 text-xs">
+                      {o.status === "ordered" ? (
+                        <span className="inline-flex flex-wrap items-center gap-2">
+                          <select className="rounded-md border border-neutral-300 bg-white px-1.5 py-1 text-xs" value={o.printShopId ?? ""} onChange={(e) => assign(o.id, e.target.value)} disabled={pending} aria-label="Print shop">
+                            <option value="">No print shop</option>
+                            {usable.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                          </select>
+                          {o.printShopId && (
+                            <button type="button" onClick={() => send(o.id)} disabled={pending} className={BTN2}>
+                              {o.sentToShopAt ? "Send again" : "Send to print shop"}
+                            </button>
+                          )}
+                        </span>
+                      ) : (shopName(o.printShopId) ?? "·")}
+                      {o.sentToShopAt && <span className="block text-[11px] text-neutral-400">sent {when(o.sentToShopAt)}</span>}
+                    </td>
+                    <td className="whitespace-nowrap px-3 py-2 text-xs tabular-nums">
+                      {(() => { const m = orderMargin(o.totalCents, o.costCents); return m.margin === null ? "·" : euros(m.margin); })()}
+                    </td>
                     <td className="whitespace-nowrap px-3 py-2"><span className={`rounded px-1.5 py-0.5 text-xs ${STATUS_STYLE[o.status]}`}>{PRINT_ORDER_LABEL[o.status]}</span></td>
                     <td className="whitespace-nowrap px-3 py-2 text-xs">
                       {(o.status === "ordered" || o.status === "printing") && o.letters > 0 && Array.from({ length: parts }, (_, i) => i + 1).map((p) => (
@@ -159,7 +224,7 @@ export function PrintOrdersClient({ initialService, initialOrders }: { initialSe
                   </tr>
                 );
               })}
-              {visible.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-sm text-neutral-500">No orders here.</td></tr>}
+              {visible.length === 0 && <tr><td colSpan={10} className="px-3 py-6 text-center text-sm text-neutral-500">No orders here.</td></tr>}
             </tbody>
           </table>
         </div>

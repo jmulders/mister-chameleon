@@ -19,6 +19,7 @@ import { loadCampaignLetters, SKIP_LABELS } from "@/lib/abm/letters/campaign-let
 import { printableLetters } from "@/lib/abm/letters/letter-core";
 import { getPrintService, listPrintOrders, placePrintOrder, cancelPrintOrder, type PlaceOrderResult } from "@/lib/abm/letters/print-service";
 import type { PrintOrder } from "@/lib/abm/letters/print-orders";
+import { autoAssignPrintShop } from "@/lib/abm/letters/print-shop-service";
 import { getCreditBalance } from "@/lib/billing/billing-store";
 import {
   listLetterVariants, saveLetterVariant, deleteLetterVariant, getLetterSettings, saveLetterSettings,
@@ -337,6 +338,8 @@ export async function getPrintServiceInfoAction(tenantId: string, campaignId: st
 export async function placePrintOrderAction(tenantId: string, campaignId: string): Promise<PlaceOrderResult> {
   const session = await requireTenantAction(tenantId);
   const res = await placePrintOrder(tenantId, campaignId, session.email ?? null);
+  // To the print shop that serves most of the addresses (the platform can change it).
+  if (res.ok) await autoAssignPrintShop(res.order.id);
   revalidatePath(path(tenantId));
   return res;
 }
