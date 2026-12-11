@@ -1259,6 +1259,30 @@ export const CONTEXT_VARIABLES: readonly ContextVariableDef[] = [
     type: "number", source: "enrichment", operators: OPS_NUMBER,
     availableToRules: true, availableToAI: true, exampleValue: 7,
   },
+  {
+    key: "letterCampaign", label: "Letter campaign",
+    description: "Code of the newest printed letter campaign sent to this known lead. Null when no letter went out.",
+    type: "string", source: "enrichment", operators: OPS_STRING,
+    availableToRules: true, availableToAI: true, exampleValue: "brief-q1-2027",
+  },
+  {
+    key: "letterScanned", label: "Letter scanned",
+    description: "True when the known lead scanned the QR code of that letter, or typed its short link.",
+    type: "boolean", source: "enrichment", operators: OPS_BOOLEAN,
+    availableToRules: true, availableToAI: true, exampleValue: true,
+  },
+  {
+    key: "letterVariant", label: "Letter variant",
+    description: "The text variant of that letter, e.g. \"Logistiek\".",
+    type: "string", source: "enrichment", operators: OPS_STRING,
+    availableToRules: true, availableToAI: true, exampleValue: "Standaardbrief",
+  },
+  {
+    key: "daysSinceLetter", label: "Days since letter",
+    description: "Whole days since that letter went out (print file or post).",
+    type: "number", source: "enrichment", operators: OPS_NUMBER,
+    availableToRules: true, availableToAI: true, exampleValue: 6,
+  },
 
   {
     key:              "companyMatchConfidence",

@@ -573,6 +573,21 @@ export interface EnrichmentOutput {
   /** Whole days since the visitor's previous visit (null on first visit). */
   daysSinceLastVisit: number | null;
 
+  // ── Printed letter (ABM letters) ──────────────────────────────────────────
+  //
+  // Set only for a known lead (the mc_lead cookie from a QR code or personal
+  // link) who was sent a printed letter: the newest letter that went out to
+  // them. See lib/abm/letters/letter-context.ts.
+
+  /** Campaign code of the newest letter sent to this lead, e.g. "brief-q1-2027". */
+  letterCampaign?: string | null;
+  /** True when the lead scanned that letter's QR code (or typed its short link). */
+  letterScanned?: boolean | null;
+  /** The text variant that letter had, e.g. "Logistiek" or "Standaardbrief". */
+  letterVariant?: string | null;
+  /** Whole days since that letter went out (print file or post). */
+  daysSinceLetter?: number | null;
+
   // ── Normalized current location (GA4 preferred; IP geo fallback) ───────────
   //
   // These four fields provide a single, authoritative "where is the visitor now"

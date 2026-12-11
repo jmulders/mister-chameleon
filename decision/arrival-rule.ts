@@ -69,6 +69,8 @@ const FACT_FIELDS: ReadonlySet<string> = new Set([
   "leadinfoMatched", "leadinfoCompanyName", "leadinfoCompanyDomain", "leadinfoCompanyCountry", "leadinfoCocNumber",
   "leadinfoBranchCode", "leadinfoBranchCodeSic87", "leadinfoSalesVolume", "leadinfoEmployees", "leadinfoEmployeesTotal",
   "targetAccountMatched", "targetAccountTier", "targetAccountList",
+  // enrichment: the printed letter the known lead got (known on arrival, from the QR link)
+  "letterCampaign", "letterScanned", "letterVariant", "daysSinceLetter",
   // enrichment: the CRM
   "crmMatched", "crmLifecycleStage", "crmSegment", "crmCompanyName", "crmCompanyDomain", "crmIndustry", "crmIsCustomer",
   "crmPlanTier", "crmDealStage", "crmCustomerSince", "crmContractValue", "crmContactId",

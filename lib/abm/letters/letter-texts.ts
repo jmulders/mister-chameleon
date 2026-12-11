@@ -18,6 +18,7 @@ import { buildDecisionContext } from "@/decision/context/build-decision-context"
 import { evaluateCondition, type RuleCondition } from "@/decision/rules/stored-rule";
 import type { EnrichmentOutput } from "@/enrichment/types";
 import type { AbmLead } from "../abm-store";
+import { loadLetterContext } from "./campaign-store";
 import { addressLines, type CampaignLetter, type CampaignLetters } from "./letter-core";
 import {
   DEFAULT_LETTER, selectLetterVariant, letterTextsFor, privacyLine, renderLetterHtml, letterDate,
@@ -131,8 +132,11 @@ export async function saveLetterSettings(tenantId: string, s: LetterSettings): P
 // ── Match per lead ───────────────────────────────────────────────────────────
 
 /** The rule evaluator for one lead: the same context the adaptive email builds. */
-async function matcherFor(tenantId: string, lead: AbmLead): Promise<(c: RuleCondition) => boolean> {
-  const seed: Partial<EnrichmentOutput> = { isKnownLead: true };
+async function matcherFor(tenantId: string, lead: AbmLead, campaignId: string): Promise<(c: RuleCondition) => boolean> {
+  // The letter before this one (not this campaign's own), so a follow-up
+  // letter's variant can say "you scanned our last letter" or the opposite.
+  const previous = await loadLetterContext(tenantId, lead.id, campaignId);
+  const seed: Partial<EnrichmentOutput> = { isKnownLead: true, ...(previous ?? {}) };
   if (lead.profile.company)     seed.companyName     = lead.profile.company;
   if (lead.profile.industry)    seed.companyIndustry = lead.profile.industry;
   if (lead.profile.companySize) seed.companySize     = lead.profile.companySize;
@@ -177,7 +181,7 @@ export async function letterTextsForCampaign(
   const ready = data.letters.filter((l) => !l.skip && l.lead && l.links);
   const out = new Map<string, LetterTexts>();
   await mapLimit(ready, 4, async (l) => {
-    const matches = needsRules ? await matcherFor(tenantId, l.lead!) : () => false;
+    const matches = needsRules ? await matcherFor(tenantId, l.lead!, data.campaign.id) : () => false;
     const variant = usable.length ? selectLetterVariant(usable, data.campaign.id, matches) : DEFAULT_LETTER;
     out.set(l.recipient.id, letterTextsFor(variant, l.lead!.profile, l.links!));
   });

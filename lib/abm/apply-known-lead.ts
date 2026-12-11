@@ -40,6 +40,8 @@
 import "server-only";
 
 import { getAbmLeadById }        from "@/lib/abm/abm-store";
+import { loadLetterContext }     from "@/lib/abm/letters/campaign-store";
+import type { LetterContext }    from "@/lib/abm/letters/letter-context";
 import type { AbmLead }          from "@/lib/abm/abm-store";
 import type { KnownLeadContext } from "@/decision/decision-context";
 import type { EnrichmentOutput } from "@/enrichment/types";
@@ -63,11 +65,20 @@ export async function resolveActiveKnownLead(
 }
 
 /**
+ * The printed letter this lead got (letterCampaign, letterScanned, …), or null.
+ * Load it next to resolveActiveKnownLead and pass it to injectKnownLeadContext.
+ */
+export function letterContextForLead(lead: AbmLead): Promise<LetterContext | null> {
+  return loadLetterContext(lead.tenantId, lead.id);
+}
+
+/**
  * PHASE 1 — load the lead's firmographics into the enrichment context and attach
  * the exact identity. MUST run BEFORE evaluateAudienceSegments() so firmographic
- * segments auto-match the known account.
+ * segments auto-match the known account. `letter` adds the printed letter the
+ * lead got, so rules can respond to it.
  */
-export function injectKnownLeadContext(ctx: Injectable, lead: AbmLead): void {
+export function injectKnownLeadContext(ctx: Injectable, lead: AbmLead, letter?: LetterContext | null): void {
   const firmographics: Partial<EnrichmentOutput> = {
     ...(lead.profile.company     ? { companyName:     lead.profile.company }     : {}),
     ...(lead.profile.industry    ? { companyIndustry: lead.profile.industry }    : {}),
@@ -76,6 +87,7 @@ export function injectKnownLeadContext(ctx: Injectable, lead: AbmLead): void {
     targetAccountMatched:   true,
     companyMatchSource:     "abm-known-lead",
     companyMatchConfidence: 1,
+    ...(letter ?? {}),
   };
   ctx.enrichment = { ...ctx.enrichment, ...firmographics };
 
@@ -114,6 +126,6 @@ export async function applyKnownLead(
 ): Promise<void> {
   const lead = await resolveActiveKnownLead(cookieValue);
   if (!lead) return;
-  injectKnownLeadContext(ctx, lead);
+  injectKnownLeadContext(ctx, lead, await letterContextForLead(lead));
   forceKnownLeadSegment(ctx, lead);
 }

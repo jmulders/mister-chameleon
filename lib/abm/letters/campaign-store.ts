@@ -10,6 +10,7 @@ import { getDb }  from "@/data/db";
 import { logger } from "@/lib/logger";
 import { normaliseCampaignCode } from "./letter-core";
 import { summarizeCampaigns, type CampaignSummary } from "./letter-lists";
+import { letterContextFrom, type LetterContext, type LetterContextRow } from "./letter-context";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function db(): any { return getDb() as any; }
@@ -287,4 +288,34 @@ export async function listCampaignSummaries(tenantId: string): Promise<CampaignS
       visits.map((v) => ({ code: String(v.campaign_code), leadId: String(v.lead_id), visitedAt: String(v.visited_at) })),
     );
   } catch (err) { warn("listCampaignSummaries failed", err); return []; }
+}
+
+// ── Letter context (rules on the site, email and follow-up letters) ─────────
+
+/**
+ * The newest printed letter that went out to a lead, as context variables
+ * (lib/abm/letters/letter-context.ts). Null when no letter reached them, or on
+ * any error: the page then renders as for any known lead.
+ */
+export async function loadLetterContext(
+  tenantId: string, leadId: string, excludeCampaignId?: string | null,
+): Promise<LetterContext | null> {
+  try {
+    const { data, error } = await db().from("abm_campaign_recipients")
+      .select("campaign_id, status, exported_at, sent_at, first_scan_at, letter_variant")
+      .eq("tenant_id", tenantId).eq("lead_id", leadId).limit(200);
+    if (error || !data || data.length === 0) return null;
+    const rows: LetterContextRow[] = (data as Record<string, unknown>[]).map((r) => ({
+      campaignId:    String(r.campaign_id),
+      status:        (r.status as RecipientStatus) ?? "selected",
+      exportedAt:    (r.exported_at as string | null) ?? null,
+      sentAt:        (r.sent_at as string | null) ?? null,
+      firstScanAt:   (r.first_scan_at as string | null) ?? null,
+      letterVariant: (r.letter_variant as string | null) ?? null,
+    }));
+    const ids = [...new Set(rows.map((r) => r.campaignId))];
+    const { data: camps } = await db().from("abm_campaigns").select("id, code").eq("tenant_id", tenantId).in("id", ids);
+    const codes = new Map(((camps ?? []) as { id: string; code: string }[]).map((c) => [String(c.id), String(c.code)]));
+    return letterContextFrom(rows, codes, new Date(), excludeCampaignId);
+  } catch (err) { warn("loadLetterContext failed", err); return null; }
 }

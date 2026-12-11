@@ -211,6 +211,28 @@ Migratie 208: `letter_variant`, `first_scan_at` en `followed_up_at` op
 `abm_campaign_recipients`, en `letter_followup_mode` en `letter_followup_days`
 in `abm_settings`.
 
+## Opvolgen met de brief als context
+
+Kwam een lead binnen via de QR-code of de korte link, dan kent de site hem (het
+`mc_lead`-cookie). Vanaf dan staan bij elk bezoek ook vier variabelen over de
+nieuwste brief die naar hem ging in de context
+(`lib/abm/letters/letter-context.ts`, geladen in `apply-known-lead.ts`):
+
+| Variabele          | Wat                                                                 |
+|--------------------|---------------------------------------------------------------------|
+| `letterCampaign`   | de code van de campagne, bijvoorbeeld `brief-q1-2027`               |
+| `letterScanned`    | true als hij de QR-code scande of de korte link intypte             |
+| `letterVariant`    | de tekstvariant van die brief, bijvoorbeeld `Logistiek`             |
+| `daysSinceLetter`  | hele dagen sinds de brief de deur uit ging                          |
+
+Een brief telt zodra hij in een printbestand zat of naar Stannp ging, ook als
+hij terugkwam. Een brief die nog geprint moet worden, mislukte of geannuleerd
+werd, telt niet.
+
+Dezelfde variabelen gelden in rules voor de site, voor de varianten van de
+adaptieve e-mail, en voor de tekstvarianten van een vervolgbrief. Bij die
+laatste gaat het om de brief daarvóór, niet om de brief die je nu maakt.
+
 ## Migraties toepassen
 
 205 tot en met 208, op volgorde, met de hand (`npm run db:migrate` of de
