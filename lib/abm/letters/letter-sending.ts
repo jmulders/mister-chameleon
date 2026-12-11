@@ -284,9 +284,9 @@ export async function sendCampaignLetters(tenantId: string, campaignId: string, 
 export async function cancelLetter(tenantId: string, recipientId: string): Promise<{ ok: boolean; error?: string }> {
   const key = await getStannpApiKey(tenantId);
   if (!key) return { ok: false, error: "Stannp is not connected." };
-  const { data } = await db().from("abm_campaign_recipients").select("provider_ref, status")
+  const { data } = await db().from("abm_campaign_recipients").select("provider, provider_ref, status")
     .eq("tenant_id", tenantId).eq("id", recipientId).maybeSingle();
-  if (!data?.provider_ref) return { ok: false, error: "This letter was not sent through Stannp." };
+  if (!data?.provider_ref || data.provider !== "stannp") return { ok: false, error: "This letter was not sent through Stannp." };
   try {
     const ok = await stannpCancelLetter(key, String(data.provider_ref));
     if (ok) await updateRecipient(tenantId, recipientId, { status: "cancelled", providerStatus: "cancelled" });

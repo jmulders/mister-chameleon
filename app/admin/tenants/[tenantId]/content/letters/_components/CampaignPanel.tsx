@@ -22,6 +22,7 @@ import {
 } from "../actions";
 import { LetterTextTab } from "./LetterTextTab";
 import { SendingTab } from "./SendingTab";
+import { PrintOrderSection } from "./PrintOrderSection";
 import { ResultsTab } from "./ResultsTab";
 import { BTN, BTN2, INPUT, LABEL, SELECT, SortTh, fmtWhen } from "./list-ui";
 import type { FollowUpSettings } from "@/lib/abm/letters/letter-results";
@@ -39,7 +40,7 @@ export interface LeadOption {
 export const STATUS_LABEL: Record<string, string> = {
   selected:   "To print",
   exported:   "In print file",
-  queued:     "Sent to Stannp",
+  queued:     "Sent for printing",
   printing:   "Printing",
   dispatched: "In the post",
   delivered:  "Delivered",
@@ -211,7 +212,10 @@ export function CampaignPanel({
         <ResultsTab tenantId={tenantId} campaignId={campaign.id} initialFollowUp={followUp} slackConfigured={slackConfigured} campaigns={campaigns} />
       )}
       {tab === "sending" && (
-        <SendingTab tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} initialInfo={sendingInfo} sendable={sendable} onSent={reload} />
+        <div className="space-y-6">
+          <PrintOrderSection tenantId={tenantId} campaignId={campaign.id} privacyMissing={!check.privacy} onOrdered={reload} />
+          <SendingTab tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} initialInfo={sendingInfo} sendable={sendable} onSent={reload} />
+        </div>
       )}
       {tab === "text" && (
         <LetterTextTab
@@ -488,7 +492,7 @@ function LettersTab({
                       <td className="hidden px-3 py-2 align-top text-neutral-700 md:table-cell">{r.company || "·"}</td>
                       <td className="px-3 py-2 align-top">
                         <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${STATUS_STYLE[r.status] ?? ""}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
-                        {r.status === "queued" && (
+                        {r.status === "queued" && r.provider === "stannp" && (
                           <button
                             type="button"
                             onClick={() => start(async () => { const res = await cancelLetterAction(tenantId, r.recipientId); setNote(res.ok ? "Letter cancelled." : res.error ?? "Could not cancel."); reload(); })}
