@@ -8,6 +8,15 @@
 import "server-only";
 
 import { launchBrowser } from "@/demo/site-render";
+import { logger } from "@/lib/logger";
+
+/** A PDF that could not be made, with the phase: Chrome did not start, or the page did not render. */
+export class LetterPdfError extends Error {
+  constructor(readonly phase: "launch" | "render", detail: string) {
+    super(`${phase === "launch" ? "Chrome did not start" : "The letters did not render"}: ${detail}`.slice(0, 400));
+    this.name = "LetterPdfError";
+  }
+}
 
 interface PdfPage {
   setContent(html: string, opts?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
@@ -23,7 +32,14 @@ export type RenderPdf = (html: string) => Promise<Uint8Array>;
 
 /** Run `work` with a PDF renderer that reuses one browser, and always close it. */
 export async function withPdfRenderer<T>(work: (render: RenderPdf) => Promise<T>): Promise<T> {
-  const browser = (await launchBrowser()) as unknown as PdfBrowser;
+  let browser: PdfBrowser;
+  try {
+    browser = (await launchBrowser()) as unknown as PdfBrowser;
+  } catch (err) {
+    const detail = err instanceof Error ? err.message : String(err);
+    logger.error("[abm-letters] Chrome did not start for a letter PDF", { detail });
+    throw new LetterPdfError("launch", detail);
+  }
   try {
     return await work(async (html) => {
       const page = await browser.newPage();
@@ -31,12 +47,16 @@ export async function withPdfRenderer<T>(work: (render: RenderPdf) => Promise<T>
         // Everything is inline (the QR is an inline SVG), so "load" is enough.
         await page.setContent(html, { waitUntil: "load", timeout: 20_000 });
         return new Uint8Array(await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true }));
+      } catch (err) {
+        const detail = err instanceof Error ? err.message : String(err);
+        logger.error("[abm-letters] letter PDF did not render", { detail });
+        throw new LetterPdfError("render", detail);
       } finally {
-        await page.close();
+        await page.close().catch(() => undefined);
       }
     });
   } finally {
-    await browser.close();
+    await browser.close().catch(() => undefined);
   }
 }
 
