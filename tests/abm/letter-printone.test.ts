@@ -197,3 +197,14 @@ describe("the design preview (the free test letter)", () => {
     assert.deepEqual(out.warnings, ["Text overflows page 1"]);
   });
 });
+
+describe("the design scales to Print.one's render size", () => {
+  it("uses only page-relative sizes (vw), no mm or pt, and a new version replaces the old design", async () => {
+    const html = letterDesignHtml();
+    const css = html.slice(html.indexOf("<style>"), html.indexOf("</style>"));
+    assert.doesNotMatch(css, /\d(mm|pt|px)\b/, "no absolute units");
+    assert.match(css, /\.mc \{ position: relative; width: 100vw; height: 141\.429vw;/);
+    const { PRINTONE_DESIGN_VERSION } = await import("../../lib/abm/letters/printone.ts");
+    assert.ok(PRINTONE_DESIGN_VERSION >= 2);
+  });
+});
