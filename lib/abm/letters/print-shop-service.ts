@@ -14,8 +14,8 @@ import { logger } from "@/lib/logger";
 import { getPrintOrder, orderLetters, advancePrintOrder, listPrintOrders } from "./print-service";
 import { encryptSecret, decryptSecret } from "@/lib/email-crypto";
 import { printoneItemFor } from "./printone-sending";
-import { getLetterSettings, letterTextsForCampaign } from "./letter-texts";
-import { letterTextsFor, DEFAULT_LETTER } from "./letter-template";
+import { getLetterSettings, getResolvedLetterStyle, letterTextsForCampaign } from "./letter-texts";
+import { letterTextsFor, DEFAULT_LETTER, PLAIN_STYLE } from "./letter-template";
 import {
   PRINTONE_DESIGN_VERSION, PrintoneError, printoneListCampaigns, printoneGetCampaign, printoneCampaignProblem,
   printoneCreateLetterDesign, printoneAddItem, printoneGetItem, printoneDesignPreview, mapPrintoneStatus,
@@ -291,6 +291,7 @@ export async function printoneShopTestLetter(shopId: string): Promise<{ ok: true
         texts, sender: "Mister Chameleon\nProefbrief", signature: "Mister Chameleon",
         privacy: "Dit is een proefbrief met verzonnen gegevens.", date: new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" }),
         qrImage: `data:image/png;base64,${png.toString("base64")}`,
+        style: PLAIN_STYLE,
       }),
     });
     return { ok: true, pdf };
@@ -317,8 +318,8 @@ export async function pushOrderToPrintone(orderId: string, deadline = Date.now()
     .in("id", found.letters.map((l) => l.recipient.id));
   const done = new Set(((refs ?? []) as { id: string; fulfilment_ref: string | null }[]).filter((x) => x.fulfilment_ref).map((x) => x.id));
   const todo = found.letters.filter((l) => !done.has(l.recipient.id));
-  const [texts, settings] = await Promise.all([
-    letterTextsForCampaign(order.tenantId, { ...found.data, letters: todo }), getLetterSettings(order.tenantId),
+  const [texts, settings, style] = await Promise.all([
+    letterTextsForCampaign(order.tenantId, { ...found.data, letters: todo }), getLetterSettings(order.tenantId), getResolvedLetterStyle(order.tenantId),
   ]);
   let pushed = 0, failed = 0;
   const errors: string[] = [];
@@ -326,7 +327,7 @@ export async function pushOrderToPrintone(orderId: string, deadline = Date.now()
     if (Date.now() > deadline) break;
     const t = texts.get(l.recipient.id) ?? letterTextsFor(DEFAULT_LETTER, l.lead!.profile, l.links!);
     try {
-      const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await printoneItemFor(l, t, settings)), draft: false });
+      const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await printoneItemFor(l, t, settings, style)), draft: false });
       await db().from("abm_campaign_recipients").update({ fulfilment_ref: item.id, provider_status: "printone", updated_at: new Date().toISOString() })
         .eq("tenant_id", order.tenantId).eq("id", l.recipient.id);
       pushed++;

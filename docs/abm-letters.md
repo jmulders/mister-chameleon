@@ -109,6 +109,30 @@ een lead. De pdf maakt dezelfde headless Chrome als de demo-importer
 
 Migratie 206: `abm_letter_variants` en vier kolommen in `abm_settings`.
 
+**De opmaak** (migratie 216, `lib/abm/letters/letter-design.ts`). Bovenaan
+*Letter text* kies je er een van drie:
+
+- **Plain:** zwarte tekst in Helvetica, geen logo. Zo was de brief.
+- **Your house style:** het logo linksboven (15 tot 33 mm van boven, dus boven
+  het adresvenster), de merkkleur op de kop, een lijntje eronder en het kader
+  rond de QR-code, de lettertypen van de site (Google Fonts) en een
+  voettekst. Logo, kleur en lettertypen komen uit Design (Branding en de
+  token-overrides), tenzij de brief zijn eigen logo of kleur heeft. Een
+  merkkleur die te licht is voor tekst op papier (contrast onder 3) blijft
+  zwart.
+- **Your own letterhead:** een A4-afbeelding als achtergrond, de tekst erop.
+  De admin kijkt in de browser of het adresvenster (20 tot 105 mm breed, 45
+  tot 90 mm hoog) leeg is, en waarschuwt bij een plaatje dat geen A4 is of te
+  klein. Met "Space your letterhead uses at the bottom" schuiven de QR-code en
+  de privacyregel omhoog, boven een voettekst van het briefpapier.
+
+Alles staat in `abm_settings.letter_style` (jsonb). De opmaak geldt voor het
+voorbeeld, de pdf, Stannp, Print.one en Mister Chameleon print. Print.one
+krijgt één ontwerp voor alle tenants (versie 3): de opmaak gaat mee in de
+merge-variabelen (`look`, `logo`, `background`, `accent`, `bodyFont`,
+`headingFont`, `fontHref`, `footer`, `lift`). De pdf wacht tot de afbeeldingen
+en lettertypen geladen zijn (`networkidle0` en `document.fonts.ready`).
+
 ## Fase 3: versturen via Stannp
 
 Tabblad *Sending*. De klant koppelt zijn eigen Stannp-account (EU,
@@ -393,7 +417,7 @@ laatste gaat het om de brief daarvóór, niet om de brief die je nu maakt.
 
 ## Migraties toepassen
 
-205 tot en met 214, op volgorde, met de hand (`npm run db:migrate` of de
+205 tot en met 216, op volgorde, met de hand (`npm run db:migrate` of de
 SQL-editor). Elke migratie kan twee keer draaien. De code werkt ook als een
 migratie nog ontbreekt: de campagnes en brieven blijven dan leeg, en `/go`
 slaat het bezoek op zonder campagnecode.

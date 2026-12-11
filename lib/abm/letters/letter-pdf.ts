@@ -20,6 +20,7 @@ export class LetterPdfError extends Error {
 
 interface PdfPage {
   setContent(html: string, opts?: { waitUntil?: string; timeout?: number }): Promise<unknown>;
+  evaluate(fn: () => unknown): Promise<unknown>;
   pdf(opts?: Record<string, unknown>): Promise<Uint8Array>;
   close(): Promise<void>;
 }
@@ -44,8 +45,10 @@ export async function withPdfRenderer<T>(work: (render: RenderPdf) => Promise<T>
     return await work(async (html) => {
       const page = await browser.newPage();
       try {
-        // Everything is inline (the QR is an inline SVG), so "load" is enough.
-        await page.setContent(html, { waitUntil: "load", timeout: 20_000 });
+        // The QR is inline; a logo, a letterhead and web fonts load from the
+        // network (letter-design.ts), so wait until it is quiet and the fonts are in.
+        await page.setContent(html, { waitUntil: "networkidle0", timeout: 25_000 });
+        await page.evaluate(() => (document as unknown as { fonts?: { ready?: Promise<unknown> } }).fonts?.ready).catch(() => undefined);
         return new Uint8Array(await page.pdf({ format: "A4", printBackground: true, preferCSSPageSize: true }));
       } catch (err) {
         const detail = err instanceof Error ? err.message : String(err);

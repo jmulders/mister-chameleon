@@ -14,6 +14,8 @@ import {
   type Fetch,
 } from "../../lib/abm/letters/printone.ts";
 
+import { PLAIN_STYLE } from "../../lib/abm/letters/letter-template.ts";
+
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
 type Call = { url: string; method: string; headers: Record<string, string>; body: unknown };
@@ -103,7 +105,7 @@ describe("statuses, recipient and the design", () => {
 
   it("the design uses every merge variable, escaped, and leaves the address to Print.one", () => {
     const html = letterDesignHtml();
-    const vars = letterMergeVariables({ texts: { headline: "h", salutation: "s", body: "b", closing: "c", qrCaption: "q" }, sender: " Acme ", signature: "Jan", privacy: "p", date: "1 januari", qrImage: "data:image/png;base64,AA" });
+    const vars = letterMergeVariables({ texts: { headline: "h", salutation: "s", body: "b", closing: "c", qrCaption: "q" }, sender: " Acme ", signature: "Jan", privacy: "p", date: "1 januari", qrImage: "data:image/png;base64,AA", style: PLAIN_STYLE });
     for (const k of Object.keys(vars)) assert.match(html, new RegExp(`\\{\\{${k}\\}\\}`), `${k} in the design`);
     assert.doesNotMatch(html, /\{\{\{/, "no unescaped variables");
     assert.doesNotMatch(html, /class="address"/);

@@ -19,7 +19,8 @@ import { encryptSecret, decryptSecret } from "@/lib/email-crypto";
 import { loadCampaignLetters } from "./campaign-letters";
 import { updateRecipient, type RecipientStatus } from "./campaign-store";
 import type { CampaignLetter } from "./letter-core";
-import { getLetterSettings, letterTextsForCampaign } from "./letter-texts";
+import { getLetterSettings, getResolvedLetterStyle, letterTextsForCampaign } from "./letter-texts";
+import type { ResolvedLetterStyle } from "./letter-design";
 import { letterTextsFor, DEFAULT_LETTER, privacyLine, letterDate } from "./letter-template";
 import { setLetterVariants } from "./letter-results";
 import { getSendingSettings, realLettersThisMonth } from "./letter-sending";
@@ -146,7 +147,7 @@ async function ensureDesign(tenantId: string, row: Row): Promise<void> {
 // ── Letters ──────────────────────────────────────────────────────────────────
 
 /** One letter as a Print.one item: recipient and merge variables (texts, QR code). Also used for Mister Chameleon print. */
-export async function printoneItemFor(letter: CampaignLetter, texts: ReturnType<typeof letterTextsFor>, settings: Awaited<ReturnType<typeof getLetterSettings>>) {
+export async function printoneItemFor(letter: CampaignLetter, texts: ReturnType<typeof letterTextsFor>, settings: Awaited<ReturnType<typeof getLetterSettings>>, style: ResolvedLetterStyle) {
   const png = await QRCode.toBuffer(letter.links!.purl, { errorCorrectionLevel: "M", margin: 2, type: "png", width: 600 });
   return {
     recipient: printoneRecipientOf(letter.lead!.profile, letter.address!),
@@ -154,6 +155,7 @@ export async function printoneItemFor(letter: CampaignLetter, texts: ReturnType<
       texts, sender: settings.sender, signature: settings.signature,
       privacy: privacyLine(settings, letter.lead!.profile), date: letterDate(),
       qrImage: `data:image/png;base64,${png.toString("base64")}`,
+      style,
     }),
   };
 }
@@ -180,7 +182,7 @@ export async function printoneTestLetter(tenantId: string, campaignId: string): 
   const texts = (await letterTextsForCampaign(tenantId, { ...data, letters: [letter] })).get(letter.recipient.id)
     ?? letterTextsFor(DEFAULT_LETTER, letter.lead!.profile, letter.links!);
   try {
-    const { pdf, warnings } = await printoneDesignPreview(r.row.key!, r.row.campaignId!, await printoneItemFor(letter, texts, await getLetterSettings(tenantId)));
+    const { pdf, warnings } = await printoneDesignPreview(r.row.key!, r.row.campaignId!, await printoneItemFor(letter, texts, await getLetterSettings(tenantId), await getResolvedLetterStyle(tenantId)));
     return { ok: true, pdf, warnings };
   } catch (err) { return { ok: false, error: reason(err) }; }
 }
@@ -201,14 +203,14 @@ export async function sendPrintoneLetters(tenantId: string, campaignId: string, 
   if (queue.length > limit) { out.remaining = queue.length - limit; queue = queue.slice(0, limit); }
   if (queue.length === 0) return out;
 
-  const [texts, settings] = await Promise.all([letterTextsForCampaign(tenantId, { ...data, letters: queue }), getLetterSettings(tenantId)]);
+  const [texts, settings, style] = await Promise.all([letterTextsForCampaign(tenantId, { ...data, letters: queue }), getLetterSettings(tenantId), getResolvedLetterStyle(tenantId)]);
   const variants = new Map<string, string>();
   for (const [i, letter] of queue.entries()) {
     if (opts.deadline && Date.now() > opts.deadline) { out.remaining += queue.length - i; break; }
     const rid = letter.recipient.id;
     const t = texts.get(rid) ?? letterTextsFor(DEFAULT_LETTER, letter.lead!.profile, letter.links!);
     try {
-      const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await printoneItemFor(letter, t, settings)), draft: false });
+      const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await printoneItemFor(letter, t, settings, style)), draft: false });
       await updateRecipient(tenantId, rid, {
         status: mapPrintoneStatus(item.status, item.friendlyStatus) ?? "queued", sentAt: new Date().toISOString(),
         provider: PRINTONE_PROVIDER, providerRef: item.id, providerStatus: item.friendlyStatus || item.status || "created", error: null,

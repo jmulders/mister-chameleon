@@ -22,7 +22,7 @@ import { encryptSecret, decryptSecret } from "@/lib/email-crypto";
 import { loadCampaignLetters } from "./campaign-letters";
 import { updateRecipient, type RecipientStatus } from "./campaign-store";
 import type { CampaignLetter } from "./letter-core";
-import { getLetterSettings, letterTextsForCampaign, listLetterVariants, renderLetter } from "./letter-texts";
+import { getLetterSettings, getResolvedLetterStyle, letterTextsForCampaign, listLetterVariants, renderLetter } from "./letter-texts";
 import { withPdfRenderer } from "./letter-pdf";
 import { setLetterVariants } from "./letter-results";
 import { autoSendCampaigns } from "./letter-funnel";
@@ -228,7 +228,7 @@ export async function sendCampaignLetters(tenantId: string, campaignId: string, 
   if (queue.length > limit) { out.remaining = queue.length - limit; queue = queue.slice(0, limit); }
   if (queue.length === 0) return out;
 
-  const [variants, settings] = await Promise.all([listLetterVariants(tenantId), getLetterSettings(tenantId)]);
+  const [variants, settings, style] = await Promise.all([listLetterVariants(tenantId), getLetterSettings(tenantId), getResolvedLetterStyle(tenantId)]);
   const texts = await letterTextsForCampaign(tenantId, { ...data, letters: queue }, variants);
   const sentVariants = new Map<string, string>();
 
@@ -237,7 +237,7 @@ export async function sendCampaignLetters(tenantId: string, campaignId: string, 
       if (opts.deadline && Date.now() > opts.deadline) { out.remaining += queue.length - i; break; }
       const rid = letter.recipient.id;
       try {
-        const html = await renderLetter(tenantId, data, letter, { settings, texts: texts.get(rid) });
+        const html = await renderLetter(tenantId, data, letter, { settings, style, texts: texts.get(rid) });
         const pdf  = await renderPdf(html);
         const path = `${tenantId}/${campaignId}/${rid}${opts.test ? "-test" : ""}.pdf`;
         const bucket = db().storage.from(LETTER_BUCKET);

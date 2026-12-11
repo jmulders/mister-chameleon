@@ -24,6 +24,10 @@ import {
   DEFAULT_LETTER, selectLetterVariant, letterTextsFor, privacyLine, renderLetterHtml, renderLetterBatchHtml, letterDate,
   type LetterVariant, type LetterSettings, type LetterTexts, type LetterPage,
 } from "./letter-template";
+import {
+  DEFAULT_LETTER_STYLE, letterStyleFromRow, resolveLetterStyle, tenantBrandOf,
+  type LetterStyle, type ResolvedLetterStyle, type TenantBrand,
+} from "./letter-design";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function db(): any { return getDb() as any; }
@@ -129,6 +133,40 @@ export async function saveLetterSettings(tenantId: string, s: LetterSettings): P
   } catch (err) { warn("saveLetterSettings failed", err); return false; }
 }
 
+// ── Look (migration 216) ─────────────────────────────────────────────────────
+
+/** The letter's look as stored; the default (plain) before migration 216 or when unset. */
+export async function getLetterStyle(tenantId: string): Promise<LetterStyle> {
+  try {
+    const { data, error } = await db().from("abm_settings").select("letter_style").eq("tenant_id", tenantId).maybeSingle();
+    if (error || !data) return { ...DEFAULT_LETTER_STYLE };
+    return letterStyleFromRow(data.letter_style);
+  } catch { return { ...DEFAULT_LETTER_STYLE }; }
+}
+
+export async function saveLetterStyle(tenantId: string, style: LetterStyle): Promise<boolean> {
+  try {
+    const { error } = await db().from("abm_settings").upsert(
+      { tenant_id: tenantId, letter_style: letterStyleFromRow(style), updated_at: new Date().toISOString() }, { onConflict: "tenant_id" });
+    if (error) warn("saveLetterStyle failed", error);
+    return !error;
+  } catch (err) { warn("saveLetterStyle failed", err); return false; }
+}
+
+/** Logo, colour and fonts from the tenant's Design settings. */
+export async function getTenantBrand(tenantId: string): Promise<TenantBrand> {
+  try {
+    const { getTenantById } = await import("@/tenant/server");
+    return tenantBrandOf(await getTenantById(tenantId));
+  } catch { return tenantBrandOf(null); }
+}
+
+/** The look the letters are drawn with. */
+export async function getResolvedLetterStyle(tenantId: string): Promise<ResolvedLetterStyle> {
+  const [style, brand] = await Promise.all([getLetterStyle(tenantId), getTenantBrand(tenantId)]);
+  return resolveLetterStyle(style, brand);
+}
+
 // ── Match per lead ───────────────────────────────────────────────────────────
 
 /** The rule evaluator for one lead: the same context the adaptive email builds. */
@@ -191,18 +229,19 @@ export async function letterTextsForCampaign(
 /** One letter as a full HTML page (preview, and the source of the PDF). */
 export async function renderLetter(
   tenantId: string, data: CampaignLetters, letter: CampaignLetter,
-  opts: { variants?: LetterVariant[]; settings?: LetterSettings; texts?: LetterTexts } = {},
+  opts: { variants?: LetterVariant[]; settings?: LetterSettings; texts?: LetterTexts; style?: ResolvedLetterStyle } = {},
 ): Promise<string> {
   const lead = letter.lead!;
   const settings = opts.settings ?? await getLetterSettings(tenantId);
+  const style = opts.style ?? await getResolvedLetterStyle(tenantId);
   const texts = opts.texts
     ?? (await letterTextsForCampaign(tenantId, { ...data, letters: [letter] }, opts.variants)).get(letter.recipient.id)
     ?? letterTextsFor(DEFAULT_LETTER, lead.profile, letter.links!);
-  return renderLetterHtml(await letterPageFor(letter, texts, settings));
+  return renderLetterHtml(await letterPageFor(letter, texts, settings, style));
 }
 
 /** The page data of one letter: address, texts, QR code, date. */
-async function letterPageFor(letter: CampaignLetter, texts: LetterTexts, settings: LetterSettings): Promise<LetterPage> {
+async function letterPageFor(letter: CampaignLetter, texts: LetterTexts, settings: LetterSettings, style: ResolvedLetterStyle): Promise<LetterPage> {
   const lead = letter.lead!;
   const qrSvg = await QRCode.toString(letter.links!.purl, { errorCorrectionLevel: "M", margin: 2, type: "svg" });
   return {
@@ -212,6 +251,7 @@ async function letterPageFor(letter: CampaignLetter, texts: LetterTexts, setting
     privacy: privacyLine(settings, lead.profile),
     qrSvg,
     date: letterDate(),
+    style,
   };
 }
 
@@ -222,11 +262,11 @@ async function letterPageFor(letter: CampaignLetter, texts: LetterTexts, setting
 export async function renderLetterBatch(
   tenantId: string, data: CampaignLetters, letters: readonly CampaignLetter[], texts: ReadonlyMap<string, LetterTexts>,
 ): Promise<string> {
-  const settings = await getLetterSettings(tenantId);
+  const [settings, style] = await Promise.all([getLetterSettings(tenantId), getResolvedLetterStyle(tenantId)]);
   const pages: LetterPage[] = [];
   for (const l of letters) {
     const t = texts.get(l.recipient.id) ?? letterTextsFor(DEFAULT_LETTER, l.lead!.profile, l.links!);
-    pages.push(await letterPageFor(l, t, settings));
+    pages.push(await letterPageFor(l, t, settings, style));
   }
   return renderLetterBatchHtml(pages, `Brieven ${data.campaign.name}`);
 }
