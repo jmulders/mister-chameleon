@@ -145,11 +145,30 @@ function localChromePath(env: NodeJS.ProcessEnv): string {
  * from the pack URL), a local Chrome otherwise. Dynamic imports keep the heavy
  * modules out of any non-render code path.
  */
+/**
+ * @sparticuz/chromium-min only unpacks the Amazon Linux 2023 libraries
+ * (libnss3 and friends) and points LD_LIBRARY_PATH at them when it recognises
+ * an AL2023 Lambda by AWS_EXECUTION_ENV / AWS_LAMBDA_JS_RUNTIME containing
+ * "20.x" or "22.x". Vercel runs Node 20+ on Amazon Linux 2023 but sets
+ * neither, so Chrome failed with "libnss3.so: cannot open shared object file".
+ * On Vercel, say so before the package is imported (it reads the variable at
+ * import time and again when it unpacks). Returns whether it set it.
+ */
+export function prepareServerlessChromiumEnv(env: NodeJS.ProcessEnv = process.env): boolean {
+  if (!env["VERCEL"]) return false;
+  const known = /(20|22)\.x/;
+  if (known.test(env["AWS_EXECUTION_ENV"] ?? "") || known.test(env["AWS_LAMBDA_JS_RUNTIME"] ?? "")) return false;
+  env["AWS_LAMBDA_JS_RUNTIME"] = "nodejs22.x";
+  return true;
+}
+
 export async function launchBrowser(env: NodeJS.ProcessEnv = process.env): Promise<RenderBrowser> {
   const puppeteer = (await import("puppeteer-core")).default;
   const isServerless = Boolean(env["VERCEL"]) || env["NODE_ENV"] === "production";
 
   if (isServerless) {
+    // Before the import: the package reads it at load time (see above).
+    prepareServerlessChromiumEnv(process.env);
     const chromium = (await import("@sparticuz/chromium-min")).default;
     const packUrl  = env["CHROMIUM_PACK_URL"]?.trim() || DEFAULT_CHROMIUM_PACK_URL;
     const executablePath = await chromium.executablePath(packUrl);

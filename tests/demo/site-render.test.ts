@@ -5,6 +5,7 @@
 
 import { describe, it } from "node:test";
 import assert           from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import {
   renderHtmlViaService,
   resolveRenderConfig,
@@ -145,5 +146,27 @@ describe("resolveRenderConfig", () => {
     const bad = { from: () => { throw new Error("db down"); } };
     const c = await resolveRenderConfig(bad);
     assert.equal(c.service, "none");
+  });
+});
+
+import { prepareServerlessChromiumEnv } from "../../demo/site-render.ts";
+
+describe("Chromium on Vercel (Amazon Linux 2023)", () => {
+  it("tells @sparticuz/chromium-min it runs on AL2023, so it unpacks libnss3 and friends", () => {
+    const env = { VERCEL: "1" } as unknown as NodeJS.ProcessEnv;
+    assert.equal(prepareServerlessChromiumEnv(env), true);
+    assert.equal(env["AWS_LAMBDA_JS_RUNTIME"], "nodejs22.x");
+  });
+  it("leaves a real Lambda or an already set runtime alone, and does nothing off Vercel", () => {
+    const lambda = { VERCEL: "1", AWS_EXECUTION_ENV: "AWS_Lambda_nodejs20.x" } as unknown as NodeJS.ProcessEnv;
+    assert.equal(prepareServerlessChromiumEnv(lambda), false);
+    assert.equal(lambda["AWS_LAMBDA_JS_RUNTIME"], undefined);
+    const local = {} as unknown as NodeJS.ProcessEnv;
+    assert.equal(prepareServerlessChromiumEnv(local), false);
+    assert.equal(local["AWS_LAMBDA_JS_RUNTIME"], undefined);
+  });
+  it("runs before the package is imported", () => {
+    const src = readFileSync(new URL("../../demo/site-render.ts", import.meta.url), "utf8");
+    assert.ok(src.indexOf("prepareServerlessChromiumEnv(process.env);") < src.indexOf('await import("@sparticuz/chromium-min")'));
   });
 });
