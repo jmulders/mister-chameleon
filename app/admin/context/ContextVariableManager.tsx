@@ -646,7 +646,7 @@ function VariableRow({
             <button
               type="button"
               onClick={() => isEditing ? onEditClose() : onEditOpen(v.key)}
-              className="text-[11px] font-medium text-brand-600 hover:text-brand-800 transition-colors"
+              className="-mx-1.5 -my-1 rounded px-1.5 py-1 text-[11px] font-medium text-brand-600 hover:text-brand-800 transition-colors"
             >
               {isEditing ? "Close" : "Edit"}
             </button>
@@ -775,7 +775,7 @@ export function ContextVariableManager({ initialVars }: ContextVariableManagerPr
               </span>
             </h2>
 
-            <div className="overflow-hidden rounded-lg border border-neutral-200">
+            <div className="overflow-x-auto rounded-lg border border-neutral-200">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-neutral-200 bg-neutral-50">
                   <tr>

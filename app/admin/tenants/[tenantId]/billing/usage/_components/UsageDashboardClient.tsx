@@ -300,7 +300,7 @@ export function UsageDashboardClient({
         {filteredBreakdown.length === 0 ? (
           <p className="text-sm text-neutral-400">No usage data for this period.</p>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+          <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
             <table className="w-full text-xs">
               <thead>
                 <tr className="border-b border-neutral-100 text-[10px] text-neutral-400 uppercase tracking-wide">

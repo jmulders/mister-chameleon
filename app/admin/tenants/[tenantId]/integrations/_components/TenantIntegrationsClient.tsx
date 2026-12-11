@@ -924,10 +924,10 @@ export function TenantIntegrationsClient({
             summary; "Change" opens the provider settings (owner, 9 Dec 2026). */}
         {!cmsOpen ? (
           <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50 px-4 py-3" data-testid="integrations-cms-summary">
-            <div className="text-sm text-neutral-700">
+            <div className="min-w-0 text-sm text-neutral-700">
               <span className="font-medium">{CMS_PROVIDERS.find((o) => o.value === cmsProvider)?.label ?? cmsProvider}</span>
               {cmsProvider === "statamic" && statamicBaseUrl && (
-                <span className="ml-2 font-mono text-xs text-neutral-500">{statamicBaseUrl}</span>
+                <span className="ml-2 break-all font-mono text-xs text-neutral-500">{statamicBaseUrl}</span>
               )}
               <span className="ml-2 text-xs text-neutral-500">
                 Chosen in{" "}

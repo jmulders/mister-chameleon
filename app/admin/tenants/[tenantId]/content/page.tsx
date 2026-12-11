@@ -418,7 +418,7 @@ export default async function TenantContentPage({
               </p>
             </div>
           ) : (
-            <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+            <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
               <table className="w-full text-left text-sm">
                 <thead className="border-b border-neutral-200 bg-neutral-50">
                   <tr>

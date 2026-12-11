@@ -360,7 +360,7 @@ export function AbmClient({
           <div className="divide-y divide-neutral-100 rounded-lg border border-neutral-200">
             {leadsPager.pageItems.map((lead) => (
               <div key={lead.id} className="px-4 py-3 text-sm">
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 sm:flex-nowrap">
                   <button
                     onClick={() => toggleExpand(lead.id)}
                     className="w-4 shrink-0 text-neutral-400 hover:text-neutral-700"
@@ -368,13 +368,14 @@ export function AbmClient({
                   >
                     {expandedId === lead.id ? "▾" : "▸"}
                   </button>
-                  <div className="min-w-0 flex-1">
+                  <div className="min-w-0 flex-1 max-sm:basis-[calc(100%-1.75rem)]">
                     <div className="font-medium text-neutral-900 truncate">
                       {lead.profile.name || lead.profile.firstName || lead.identifier}
                       {lead.profile.company && <span className="text-neutral-400"> · {lead.profile.company}</span>}
                     </div>
-                    <div className="text-xs text-neutral-500 truncate">
-                      <span className="font-mono">{linkFor(lead)}</span> → {lead.targetPath}
+                    {/* On a phone the line wraps: truncated, the link and the visits were cut off. */}
+                    <div className="text-xs text-neutral-500 sm:truncate">
+                      <span className="font-mono max-sm:break-all">{linkFor(lead)}</span> → {lead.targetPath}
                       {lead.status !== "active" && <span className="ml-2 rounded bg-amber-50 px-1.5 text-amber-700">{lead.status}</span>}
                       <span className="ml-2">{lead.visitCount} visit{lead.visitCount === 1 ? "" : "s"}</span>
                       {lead.lastSeenAt
@@ -382,15 +383,18 @@ export function AbmClient({
                         : <span className="ml-2 text-neutral-400">· not visited yet</span>}
                     </div>
                   </div>
-                  <button onClick={() => navigator.clipboard?.writeText(linkFor(lead))} className="text-xs text-neutral-500 hover:text-neutral-900">Copy link</button>
+                  {/* On a phone the actions go on their own line under the name. */}
+                  <div className="flex items-center gap-4 max-sm:ml-7 sm:contents">
+                  <button onClick={() => navigator.clipboard?.writeText(linkFor(lead))} className="py-1 text-xs text-neutral-500 hover:text-neutral-900">Copy link</button>
                   <button
                     onClick={() => edit(lead)}
                     aria-expanded={editingId === lead.id}
-                    className={`text-xs ${editingId === lead.id ? "font-semibold text-neutral-900" : "text-neutral-500 hover:text-neutral-900"}`}
+                    className={`py-1 text-xs ${editingId === lead.id ? "font-semibold text-neutral-900" : "text-neutral-500 hover:text-neutral-900"}`}
                   >
                     {editingId === lead.id ? "Close" : "Edit"}
                   </button>
-                  <button onClick={() => remove(lead.id)} disabled={pending} className="text-xs text-red-500 hover:text-red-700 disabled:opacity-50">Delete</button>
+                  <button onClick={() => remove(lead.id)} disabled={pending} className="py-1 text-xs text-red-500 hover:text-red-700 disabled:opacity-50">Delete</button>
+                  </div>
                 </div>
 
                 {/* Inline edit form, expanded directly under the row being edited. */}

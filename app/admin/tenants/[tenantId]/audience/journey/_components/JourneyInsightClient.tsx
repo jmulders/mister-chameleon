@@ -807,7 +807,7 @@ function ConfidencePanel({ journey }: { journey: JourneyState }) {
         </div>
 
         {/* Gating table */}
-        <div className="border border-neutral-100 rounded-lg overflow-hidden">
+        <div className="border border-neutral-100 rounded-lg overflow-x-auto">
           <table className="w-full text-xs">
             <thead className="bg-neutral-50 text-neutral-500">
               <tr>
@@ -1583,7 +1583,7 @@ function CrmStatusPanel({
           <div className="text-xs font-semibold text-neutral-500 uppercase tracking-wide mb-3">
             Decision Attribution
           </div>
-          <div className="border border-neutral-100 rounded-lg overflow-hidden">
+          <div className="border border-neutral-100 rounded-lg overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-neutral-50 text-neutral-500">
                 <tr>

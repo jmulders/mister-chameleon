@@ -590,7 +590,7 @@ function AudiencePagesLine({ heroKey }: { heroKey: string | undefined }) {
       ))}
       {more > 0 && <> and {more} more</>}
       {" "}
-      <a href={href} className="font-medium text-indigo-600 hover:text-indigo-700" title="Open this audience in Pages × audiences">
+      <a href={href} className="-m-1.5 inline-block p-1.5 font-medium text-indigo-600 hover:text-indigo-700" title="Open this audience in Pages × audiences">
         →
       </a>
     </p>

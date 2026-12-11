@@ -162,7 +162,7 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
       {backups.length === 0 ? (
         <p className="text-sm text-neutral-500">No backups yet. Click "Create Backup" to make your first snapshot.</p>
       ) : (
-        <div className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
+        <div className="rounded-xl border border-neutral-200 bg-white overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50">

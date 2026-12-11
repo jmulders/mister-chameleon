@@ -700,3 +700,40 @@ html[data-theme-swap] *::after {
 [data-admin] select:not([multiple]):not([size]):disabled {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23a3a3a3' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 8l4 4 4-4'/%3E%3C/svg%3E");
 }
+
+/* ── Admin on a phone ──────────────────────────────────────────────────────
+   Safari on an iPhone zooms the page in when a field with text under 16px
+   gets focus, and stays zoomed in after. The admin fields are 12 to 14px, so
+   on a touch screen they get 16px. Unlayered, so it wins over text-xs. */
+@media (pointer: coarse) and (max-width: 1023px) {
+  [data-admin] input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="file"]),
+  [data-admin] select,
+  [data-admin] textarea {
+    font-size: 16px;
+  }
+}
+
+/* A row of tabs that scrolls sideways (the tenant menu) fades out at the edge
+   that has more tabs behind it, so a phone shows there is more to swipe to.
+   Where scroll-driven animations exist the fades follow the scroll position;
+   elsewhere only the right edge fades. */
+@property --mc-fade-l { syntax: "<length>"; inherits: false; initial-value: 0px; }
+@property --mc-fade-r { syntax: "<length>"; inherits: false; initial-value: 24px; }
+@media (max-width: 1023px) {
+  .mc-scroll-fade {
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 var(--mc-fade-l), #000 calc(100% - var(--mc-fade-r)), transparent);
+            mask-image: linear-gradient(to right, transparent, #000 var(--mc-fade-l), #000 calc(100% - var(--mc-fade-r)), transparent);
+  }
+  @supports (animation-timeline: scroll()) {
+    .mc-scroll-fade {
+      animation: mc-scroll-fade linear both;
+      animation-timeline: scroll(self inline);
+    }
+  }
+}
+@keyframes mc-scroll-fade {
+  0%   { --mc-fade-l: 0px;  --mc-fade-r: 24px; }
+  8%   { --mc-fade-l: 24px; }
+  92%  { --mc-fade-r: 24px; }
+  100% { --mc-fade-l: 24px; --mc-fade-r: 0px; }
+}

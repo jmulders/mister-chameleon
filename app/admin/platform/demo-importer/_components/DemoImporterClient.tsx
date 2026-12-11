@@ -641,7 +641,7 @@ function RecentRunsTable({ runs: initialRuns }: { runs: RecentRunSummary[] }) {
           </p>
         </div>
       ) : (
-        <div className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-hidden">
+        <div className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-x-auto">
           <table className="w-full text-xs">
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50">

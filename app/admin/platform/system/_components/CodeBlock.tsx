@@ -32,7 +32,7 @@ export function CodeBlock({ children }: { children: string }) {
         className={`absolute right-3 top-3 flex items-center gap-1.5 rounded px-2 py-1 text-[11px] font-medium transition-all ${
           copied
             ? "bg-green-600 text-white opacity-100"
-            : "bg-neutral-700 text-neutral-300 opacity-0 group-hover:opacity-100 hover:bg-neutral-600"
+            : "bg-neutral-700 text-neutral-300 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 hover:bg-neutral-600"
         }`}
       >
         {copied ? (

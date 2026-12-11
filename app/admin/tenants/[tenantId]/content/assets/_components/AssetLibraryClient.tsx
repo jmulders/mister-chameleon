@@ -465,7 +465,7 @@ export function AssetLibraryClient({
 
       {/* List view */}
       {viewMode === "list" && filtered.length > 0 && (
-        <div data-tour="content-assets-library" className="overflow-hidden rounded-xl border border-neutral-200">
+        <div data-tour="content-assets-library" className="overflow-x-auto rounded-xl border border-neutral-200">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50 text-left">
@@ -561,11 +561,13 @@ function AssetCard({
           />
         )}
 
-        {/* Overlay actions — shown on hover */}
+        {/* Overlay actions: on hover with a mouse. A touch screen has no hover,
+            so there the buttons stay in a corner without the dark veil. */}
         <div
           className={cn(
-            "absolute inset-0 flex items-center justify-center gap-2",
-            "bg-black/50 opacity-0 transition-opacity group-hover:opacity-100",
+            "absolute inset-0 flex items-end justify-end gap-1.5 p-1.5",
+            "[@media(hover:hover)]:items-center [@media(hover:hover)]:justify-center [@media(hover:hover)]:gap-2 [@media(hover:hover)]:p-0",
+            "[@media(hover:hover)]:bg-black/50 [@media(hover:hover)]:opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100",
           )}
         >
           <button

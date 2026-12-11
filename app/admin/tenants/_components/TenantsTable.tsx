@@ -242,7 +242,7 @@ export function TenantsTable({ tenants, superAdmin = false }: { tenants: TenantS
                 {/* Actions */}
                 <td className="px-5 py-3.5 text-right">
                   {/* Shown on hover, and on keyboard focus within the row. */}
-                  <div className="flex items-center justify-end gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
+                  <div className="flex items-center justify-end gap-2 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity">
                     {tenant.primaryDomain && <SiteLink domain={tenant.primaryDomain} />}
                     <OpenLink tenantId={tenant.tenantId} />
                     {superAdmin && (

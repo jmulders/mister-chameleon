@@ -182,7 +182,7 @@ export function PresetBuilder({ tenantId, design }: Props) {
   }
 
   return (
-    <div style={{ display: "grid", gridTemplateColumns: "minmax(0,340px) minmax(0,1fr)", gap: 20, alignItems: "start" }}>
+    <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 md:grid-cols-[minmax(0,340px)_minmax(0,1fr)]">
       {/* Controls */}
       <div style={{ border: "1px solid #e6e8ec", borderRadius: 12, padding: 16, background: "#fff" }}>
         <div style={{ marginBottom: 8 }}>

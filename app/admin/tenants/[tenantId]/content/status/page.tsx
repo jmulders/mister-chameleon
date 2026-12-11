@@ -271,7 +271,7 @@ export default async function TenantContentStatusPage({
                 </Link>
               </p>
             ) : (
-              <div className="overflow-hidden rounded border border-neutral-200">
+              <div className="overflow-x-auto rounded border border-neutral-200">
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-neutral-200 bg-neutral-50">
                     <tr>

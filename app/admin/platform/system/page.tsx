@@ -49,7 +49,7 @@ function Step({ n, children }: { n: number; children: React.ReactNode }) {
       <span className="mt-0.5 flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-brand-100 text-xs font-bold text-brand-700">
         {n}
       </span>
-      <div className="text-sm text-neutral-700 leading-relaxed">{children}</div>
+      <div className="min-w-0 flex-1 text-sm text-neutral-700 leading-relaxed">{children}</div>
     </div>
   );
 }

@@ -126,7 +126,7 @@ function SlotSection({
       {/* Variant rows */}
       {open && (
         <div className="px-5 pb-4">
-          <div className="rounded-lg border border-neutral-100 overflow-hidden">
+          <div className="rounded-lg border border-neutral-100 overflow-x-auto">
             <table className="w-full text-xs">
               <thead className="bg-neutral-50 border-b border-neutral-100">
                 <tr>

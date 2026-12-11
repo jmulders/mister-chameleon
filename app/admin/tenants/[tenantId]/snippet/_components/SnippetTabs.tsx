@@ -71,7 +71,7 @@ export function SnippetTabs({
     <div>
       {/* ── Tab bar ──────────────────────────────────────────────────────────── */}
       <div className="mb-6 flex items-center border-b border-neutral-200">
-        <nav data-tour="snippet-tabs" className="-mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Snippet tabs">
+        <nav data-tour="snippet-tabs" className="mc-scroll-fade -mb-px flex min-w-0 flex-1 gap-1 overflow-x-auto [scrollbar-width:none]" aria-label="Snippet tabs">
           {TABS.map((tab) => {
             const isActive = activeTab === tab.id;
             return (

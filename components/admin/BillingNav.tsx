@@ -53,7 +53,7 @@ export function BillingNav() {
   return (
     <nav
       aria-label="Billing sections"
-      className="mb-7 flex gap-0.5 overflow-x-auto border-b border-neutral-200 [scrollbar-width:none]"
+      className="mc-scroll-fade mb-7 flex gap-0.5 overflow-x-auto border-b border-neutral-200 [scrollbar-width:none]"
     >
       {TABS.map(({ label, href, exact }) => {
         const isActive = exact
