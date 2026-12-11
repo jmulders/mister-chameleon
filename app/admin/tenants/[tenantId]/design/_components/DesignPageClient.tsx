@@ -65,7 +65,7 @@ import type { FeaturedFamilyKey } from "@/design-system/theme/theme-families.con
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
-type DesignTab = "theme" | "customize" | "layout" | "typography" | "block-styles";
+type DesignTab = "theme" | "customize" | "layout" | "typography" | "block-styles" | "motion";
 
 interface TabDef {
   id:          DesignTab;
@@ -97,7 +97,14 @@ const TABS: readonly TabDef[] = [
   {
     id:          "block-styles",
     label:       "Block styles",
-    description: "Per-block design tokens, reusable token sets, and motion effects",
+    description: "Per-block design tokens and reusable token sets",
+  },
+  {
+    // Its own tab since 11 Dec 2026 (owner): as step 3 at the bottom of a long
+    // Block styles page it was hard to find.
+    id:          "motion",
+    label:       "Motion",
+    description: "How blocks appear and draw attention: per block type, for all blocks, named effect sets",
   },
 ] as const;
 
@@ -729,20 +736,22 @@ export function DesignPageClient({
 
       {/* ── Block styles (site default + per-block token sets + effects) ─────── */}
       <TabPanel key={panelKey("block-styles")} id="block-styles" active={activeTab}>
-        {/* Three parts, in the order people look for them (owner, 8 Dec 2026:
-            the tab read as one long list of tokens, and the motion per block
-            type was folded away at the bottom). */}
+        {/* Two parts, in the order people look for them (owner, 8 Dec 2026: the
+            tab read as one long list of tokens). Motion has its own tab now. */}
         <nav aria-label="Block styles sections" className="mb-6 flex flex-wrap gap-2 text-xs">
           {[
             ["bs-all",    "1. All blocks",         "colours, buttons, cards, fonts"],
             ["bs-sets",   "2. Single blocks",      "a variation for one block"],
-            ["bs-motion", "3. Motion",             "how blocks appear"],
           ].map(([id, title, sub]) => (
             <a key={id} href={`#${id}`} className="rounded-lg border border-neutral-200 bg-white px-3 py-2 hover:border-indigo-300 hover:bg-indigo-50/40">
               <span className="block font-semibold text-neutral-800">{title}</span>
               <span className="text-neutral-500">{sub}</span>
             </a>
           ))}
+          <a href="?tab=motion" data-tour="design-block-styles-motion" className="rounded-lg border border-dashed border-neutral-300 px-3 py-2 hover:border-indigo-300 hover:bg-indigo-50/40">
+            <span className="block font-semibold text-neutral-800">Motion →</span>
+            <span className="text-neutral-500">how blocks appear, on its own tab</span>
+          </a>
         </nav>
 
         <section id="bs-all" className="scroll-mt-24" data-tour="design-block-styles-site">
@@ -765,14 +774,17 @@ export function DesignPageClient({
           <BlockTokenSetsEditor tenantId={tenantId} initialSets={design.blockTokenSets} />
         </section>
 
-        <section id="bs-motion" className="scroll-mt-24" style={{ marginTop: "2.5rem" }}>
+      </TabPanel>
+
+      {/* ── Motion (per block type, all blocks, named sets) ──────────────────── */}
+      <TabPanel key={panelKey("motion")} id="motion" active={activeTab}>
+        <section>
           <TabSectionHeader
-            title="3. Motion"
-            description="How blocks appear and draw attention. Visitors who asked for less motion never get the advanced effects."
+            title="Motion"
+            description="How blocks appear and draw attention. A block's own effect wins over its type, its type over the effects for all blocks. Visitors who asked for less motion never get the advanced effects."
           />
-          {/* Per block type first: this is where numbers count up (Stats). Moved
-              here from Admin, Settings, and no longer folded away. */}
-          <div data-tour="design-block-styles-type-effects" className="mb-6">
+          {/* Per block type first: this is where numbers count up (Stats). */}
+          <div data-tour="design-motion-type" className="mb-8">
             <h4 className="text-[13px] font-bold text-neutral-900">Per block type</h4>
             <p className="mt-0.5 mb-3 text-xs text-neutral-500">
               Every block of a type gets this effect, for example Count up on Stats so the numbers count. A block
@@ -780,7 +792,7 @@ export function DesignPageClient({
             </p>
             <BlockTypeEffectsEditor tenantId={tenantId} initial={design.blockTypeEffects ?? {}} />
           </div>
-          <div data-tour="design-block-styles-effects">
+          <div>
             <EffectsEditor tenantId={tenantId} effectSets={effectSets} defaultEffects={design.defaultEffects} />
           </div>
         </section>

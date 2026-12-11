@@ -65,7 +65,7 @@ const ROUTES: { path: string; id: string; exact?: boolean }[] = [
   { path: "/publishers",                        id: "publishers" },
 ];
 
-const DESIGN_TABS = new Set(["customize", "layout", "typography", "block-styles"]);
+const DESIGN_TABS = new Set(["customize", "layout", "typography", "block-styles", "motion"]);
 
 /** The tabs inside the Snippet page, by the id the page uses for them. */
 export const SNIPPET_TAB_SECTIONS: Record<string, string> = {

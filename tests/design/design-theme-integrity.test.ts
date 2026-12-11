@@ -97,7 +97,7 @@ describe("design tabs stay in step", () => {
   const page = read("app/admin/tenants/[tenantId]/design/_components/DesignPageClient.tsx");
 
   it("inactive tabs remount from the saved design", () => {
-    for (const tab of ["theme", "customize", "layout", "typography", "block-styles"]) {
+    for (const tab of ["theme", "customize", "layout", "typography", "block-styles", "motion"]) {
       assert.ok(page.includes(`<TabPanel key={panelKey("${tab}")} id="${tab}"`), tab);
     }
     assert.match(page, /id === activeTab \? `\$\{id\}-\$\{pinned\.version\}` : `\$\{id\}-\$\{designVersion\}`/);

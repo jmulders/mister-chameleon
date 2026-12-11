@@ -87,7 +87,7 @@ export function BlockEffectPicker({
               ))}
             </select>
           ) : (
-            <span style={{ fontSize: 12, color: "#6b7280" }}>No effect sets yet. Create one in Design -&gt; Block styles.</span>
+            <span style={{ fontSize: 12, color: "#6b7280" }}>No effect sets yet. Create one in Design -&gt; Motion.</span>
           )
         )}
       </div>

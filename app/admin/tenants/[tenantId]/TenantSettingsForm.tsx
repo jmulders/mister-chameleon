@@ -1857,8 +1857,8 @@ export function TenantSettingsForm({
 
         <p className="mt-6 border-t border-neutral-200 pt-4 text-xs text-neutral-500">
           Default motion per block type is set in{" "}
-          <a href={`/admin/tenants/${tenant.tenantId}/design?tab=block-styles`} className="text-brand-600 hover:underline">
-            Design → Block styles
+          <a href={`/admin/tenants/${tenant.tenantId}/design?tab=motion`} className="text-brand-600 hover:underline">
+            Design → Motion
           </a>.
         </p>
 

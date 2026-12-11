@@ -1,6 +1,6 @@
 /**
  * The tenant Settings page was ~20 screens long with ~50 save buttons. Now:
- * per-block-type motion lives in Design → Block styles, one sticky save bar
+ * per-block-type motion lives in Design → Motion, one sticky save bar
  * shows unsaved changes and asks before leaving, a jump bar links the
  * sections, and dead toggles point to where things are really switched.
  */
