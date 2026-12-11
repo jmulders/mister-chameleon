@@ -28,6 +28,7 @@ import type { IdentityLevel } from "@/lib/lead-base/profile-gate";
 import type { AbmLeadProfile } from "@/lib/abm/abm-store";
 import type { AdSyncSegment, AudienceMember } from "./types";
 import { passesAudienceConsent, targetAccountJoins } from "./audience-filters";
+import { ANY_LETTER_CAMPAIGN, hasLetterFilter, letterAudienceLeadIds, type LetterRecipientRow } from "./audiences";
 
 /** Identity levels in ascending "known-ness" order. */
 const LEVEL_ORDER: readonly IdentityLevel[] = ["anonymous", "recognised", "known", "customer"];
@@ -58,6 +59,34 @@ interface ProfileRow {
   visit_count:    number;
   consent_state:  string | null;
   abm_lead_id:    string | null;
+}
+
+/**
+ * The ABM leads that pass the segment's letter filter (letterCampaign,
+ * letterScanned), or null when the segment has none. An unknown campaign
+ * code gives an empty set: nobody, rather than everybody.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+async function letterFilterLeadIds(db: any, tenantId: string, segment: AdSyncSegment): Promise<Set<string> | null> {
+  if (!hasLetterFilter(segment)) return null;
+  let campaignId: string | null = null;
+  if (segment.letterCampaign !== ANY_LETTER_CAMPAIGN) {
+    const { data } = await db.from("abm_campaigns").select("id").eq("tenant_id", tenantId).eq("code", segment.letterCampaign).maybeSingle();
+    if (!data) return new Set();
+    campaignId = String(data.id);
+  }
+  const rows: LetterRecipientRow[] = [];
+  for (let from = 0; from < 100_000; from += 1000) {
+    let q = db.from("abm_campaign_recipients").select("lead_id, campaign_id, status, first_scan_at").eq("tenant_id", tenantId);
+    if (campaignId) q = q.eq("campaign_id", campaignId);
+    const { data, error } = await q.order("id").range(from, from + 999);
+    if (error || !data) break;
+    for (const r of data as Record<string, unknown>[]) {
+      rows.push({ leadId: String(r.lead_id), campaignId: String(r.campaign_id), status: String(r.status), firstScanAt: (r.first_scan_at as string | null) ?? null });
+    }
+    if (data.length < 1000) break;
+  }
+  return letterAudienceLeadIds(rows, campaignId, segment.letterScanned);
 }
 
 /**
@@ -93,6 +122,8 @@ export async function resolveAudienceMembers(
 
     const rows = data as ProfileRow[];
     const now = Date.now();
+    // Printed letters: only the leads that got (and did or did not scan) the letter.
+    const letterLeads = await letterFilterLeadIds(db, tenantId, segment);
     // Score with the tenant's own weights, as the Leads page and dashboard do.
     const scoreConfig = typeof segment.minScore === "number"
       ? (await getTenantById(tenantId).catch(() => null))?.enrichment?.leadScoring
@@ -103,6 +134,7 @@ export async function resolveAudienceMembers(
     const keptRows: ProfileRow[] = [];
     for (const row of rows) {
       if (!row.abm_lead_id) continue;
+      if (letterLeads && !letterLeads.has(String(row.abm_lead_id))) continue;
       if (segment.minIdentityLevel && !levelAtLeast(row.identity_level, segment.minIdentityLevel)) continue;
       if (typeof segment.minScore === "number") {
         const score = leadScore(
@@ -174,10 +206,11 @@ export async function resolveAudienceMembers(
     if (members.length < hardCap) {
       const { data: abmData } = await db
         .from("abm_leads")
-        .select("identifier, profile, segment_hint")
+        .select("id, identifier, profile, segment_hint")
         .eq("tenant_id", tenantId)
         .eq("status", "active");
-      for (const l of (abmData ?? []) as Array<{ identifier: string | null; profile: AbmLeadProfile; segment_hint: string | null }>) {
+      for (const l of (abmData ?? []) as Array<{ id: string; identifier: string | null; profile: AbmLeadProfile; segment_hint: string | null }>) {
+        if (letterLeads && !letterLeads.has(String(l.id))) continue;
         if (!targetAccountJoins(segment, l)) continue;
         pushProfile(l.profile ?? {});
         if (members.length >= hardCap) break;

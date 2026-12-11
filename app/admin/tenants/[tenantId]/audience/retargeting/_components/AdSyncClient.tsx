@@ -71,11 +71,14 @@ export function AdSyncClient({
   initialSettings,
   initialRuns,
   initialConversions,
+  audienceNames = {},
 }: {
   tenantId: string;
   initialSettings: AdSyncSettings;
   initialRuns: AdSyncRun[];
   initialConversions?: ConversionConfig | null;
+  /** Extra audience id → name, to label their runs. */
+  audienceNames?: Record<string, string>;
 }) {
   const [enabled, setEnabled] = useState(initialSettings.enabled);
   const [segment, setSegment] = useState<AdSyncSegment>(initialSettings.segment ?? { requireConsent: true });
@@ -180,8 +183,8 @@ export function AdSyncClient({
         {syncResults ? (
           <div className="mt-3 space-y-1 text-xs">
             {syncResults.map((r) => (
-              <div key={r.platform} className={r.status === "ok" ? "text-green-700" : r.status === "skipped" ? "text-neutral-400" : "text-red-700"}>
-                <strong className="capitalize">{r.platform}</strong>: {r.status}, +{r.membersSent} added, −{r.membersRemoved ?? 0} removed (segment: {r.membersTotal}){r.error ? ` (${r.error})` : ""}
+              <div key={`${r.audience ?? ""}:${r.platform}`} className={r.status === "ok" ? "text-green-700" : r.status === "skipped" ? "text-neutral-400" : "text-red-700"}>
+                <strong className="capitalize">{r.platform}</strong>{r.audience ? ` · ${r.audience}` : ""}: {r.status}, +{r.membersSent} added, −{r.membersRemoved ?? 0} removed (segment: {r.membersTotal}){r.error ? ` (${r.error})` : ""}
               </div>
             ))}
           </div>
@@ -291,7 +294,7 @@ export function AdSyncClient({
               {runsPager.pageItems.map((r) => (
                 <tr key={r.id} className="border-t border-neutral-100">
                   <td className="py-1">{new Date(r.createdAt).toLocaleString("en-GB", { timeZone: ADMIN_TIME_ZONE })}</td>
-                  <td className="capitalize">{r.platform}</td>
+                  <td><span className="capitalize">{r.platform}</span>{r.audienceId ? <span className="text-neutral-500"> · {audienceNames[r.audienceId] ?? "Removed audience"}</span> : null}</td>
                   <td className={r.status === "ok" ? "text-green-700" : r.status === "skipped" ? "text-neutral-400" : "text-red-700"}>{r.status}</td>
                   <td>+{r.membersSent}</td>
                   <td>−{r.membersRemoved}</td>

@@ -36,11 +36,31 @@ visitor_profiles (lead level)  ──join on abm_lead_id──►  abm_leads.pro
   whose `consent_state` is `granted`, or who are first-party self-identified ABM
   leads (legitimate interest), are included.
 
+## Extra audiences
+
+Next to the main audience a tenant can add **extra audiences**
+(`ad_sync_audiences`, migration 210): each has its own filter and its own list
+id per platform, on the same platform connection. The daily sync reconciles
+every audience separately; `ad_sync_audience_members.audience_id` keeps the
+snapshots apart (`main` for the main audience). Erasure removes a person from
+every audience, paused ones too.
+
+The filter that made this worth having is the printed letter
+(`AdSyncSegment.letterCampaign` + `letterScanned`): everyone who got letter
+campaign X and scanned it, or never did. A lead counts once the letter was in
+a print file or posted (not to print, failed, cancelled or returned). An
+unknown campaign code matches nobody.
+
+Use a new, empty list per audience: the sync adds and removes people, so a
+list shared with another audience would get mixed up. Before migration 210 the
+main audience keeps working; extra audiences are then skipped.
+
 ## Files
 
 | File | Purpose |
 |------|---------|
 | `types.ts` | shared config + member + result types |
+| `audiences.ts` | extra audiences (pure): targets per audience, the letter filter |
 | `hash.ts` | normalize + SHA-256 email/phone/name/country |
 | `segment.ts` | resolve tenant segment → matchable members; erasure email lookup |
 | `ad-sync-store.ts` | per-tenant config, run log, audience snapshot |
@@ -55,6 +75,7 @@ Apply before use:
 
 - `20240101000143_ad_sync.sql` — `ad_sync_settings`, `ad_sync_runs`
 - `20240101000144_ad_sync_audience_members.sql` — audience snapshot + `members_removed`
+- `20240101000210_ad_sync_extra_audiences.sql` — extra audiences + `audience_id` on the snapshot and runs
 
 ## Per-platform setup
 
