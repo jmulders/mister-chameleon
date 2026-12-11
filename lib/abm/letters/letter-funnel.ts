@@ -184,3 +184,19 @@ export function scanAlertText(p: { company?: string | null; name?: string | null
   };
 }
 
+/**
+ * The words of the follow-up reminder to sales: someone scanned N days ago and
+ * has not converted. Goes under the bell, by email and (with a webhook) to Slack.
+ */
+export function followUpAlertText(p: { company?: string | null; name?: string | null; firstName?: string | null; role?: string | null; email?: string | null }, campaignName: string, days: number): { title: string; body: string } {
+  const company = (p.company ?? "").trim() || "Een lead";
+  const person  = (p.name || p.firstName || "").trim();
+  const who     = [person, (p.role ?? "").trim()].filter(Boolean).join(", ");
+  const email   = (p.email ?? "").trim();
+  return {
+    title: `${company}: tijd om op te volgen`,
+    body:  `${who ? `${who} van ${company}` : company} scande de brief van campagne "${campaignName}" ${days} ${days === 1 ? "dag" : "dagen"} geleden en is nog niet geconverteerd. `
+         + `${person ? `Bel of mail ${person} persoonlijk` : "Neem persoonlijk contact op"}${email ? ` (${email})` : ""}.`,
+  };
+}
+

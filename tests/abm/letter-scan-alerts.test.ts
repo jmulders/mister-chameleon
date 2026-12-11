@@ -7,7 +7,7 @@ import { describe, it } from "node:test";
 import assert           from "node:assert/strict";
 import { readFileSync } from "node:fs";
 
-import { parseNotifyEmails, scanAlertText } from "../../lib/abm/letters/letter-funnel.ts";
+import { parseNotifyEmails, scanAlertText, followUpAlertText } from "../../lib/abm/letters/letter-funnel.ts";
 
 const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
 
@@ -27,6 +27,15 @@ describe("the words of an alert", () => {
     });
     assert.equal(scanAlertText({}, "Q1").title, "Een lead scande de brief");
   });
+  it("the follow-up reminder says how long ago and whom to call", () => {
+    assert.deepEqual(followUpAlertText({ company: "Steets", name: "Jasper Mulders", role: "Directeur", email: "jasper@steets.nl" }, "briwf Q4 2026", 5), {
+      title: "Steets: tijd om op te volgen",
+      body:  'Jasper Mulders, Directeur van Steets scande de brief van campagne "briwf Q4 2026" 5 dagen geleden en is nog niet geconverteerd. Bel of mail Jasper Mulders persoonlijk (jasper@steets.nl).',
+    });
+    const bare = followUpAlertText({}, "Q1", 1);
+    assert.equal(bare.title, "Een lead: tijd om op te volgen");
+    assert.match(bare.body, /1 dag geleden.*Neem persoonlijk contact op\.$/);
+  });
 });
 
 describe("wiring", () => {
@@ -36,6 +45,18 @@ describe("wiring", () => {
     assert.ok(fn.indexOf("createAdminNotification(") < fn.indexOf("if (slackUrl)"));
     assert.ok(fn.indexOf("await emailScanAlert(") < fn.indexOf("if (slackUrl)"));
     assert.match(fn, /kind: "letter_scanned"/);
+  });
+  it("Remind sales no longer needs Slack: bell and email always, Slack only with a webhook", () => {
+    const fn = results.slice(results.indexOf("export async function runFollowUps"));
+    const branch = fn.slice(fn.indexOf('if (t.mode === "slack") {'), fn.indexOf('} else if (t.mode === "email")'));
+    assert.ok(branch.length > 0, "the Remind sales branch no longer waits for a Slack URL");
+    assert.match(branch, /createAdminNotification\(tenantId, \{ kind: "letter_followup"/);
+    assert.match(branch, /await emailSalesAlert\(/);
+    assert.match(branch, /if \(slackUrl\) \{\s*await postSlack/);
+    assert.match(branch, /ok = true; reminded\+\+;/);
+    const tab = read("app/admin/tenants/[tenantId]/content/letters/_components/ResultsTab.tsx");
+    assert.match(tab, /"Remind sales, so someone calls or writes personally"/);
+    assert.doesNotMatch(tab, /Remind sales in Slack|Slack is not set up yet, so nothing will be sent/);
   });
   it("the bell sits next to the help button, and its actions check the tenant", () => {
     assert.match(read("components/admin/TenantSubNav.tsx"), /<NotificationBell tenantId=\{tenantId\} \/>\s*<HelpLink/);

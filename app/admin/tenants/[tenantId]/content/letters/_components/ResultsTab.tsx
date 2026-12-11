@@ -140,7 +140,7 @@ export function ResultsTab({
         <div className="space-y-2 text-sm">
           {([
             ["off", "Nothing"],
-            ["slack", "Remind sales in Slack, so someone calls or writes personally"],
+            ["slack", "Remind sales, so someone calls or writes personally"],
             ["email", "Send the \"Letter follow-up\" email to the lead"],
             ["letter", "Send a second letter"],
           ] as [FollowUpMode, string][]).map(([mode, label]) => (
@@ -156,8 +156,10 @@ export function ResultsTab({
             prior consent, unless they are already a customer. People who unsubscribed are always skipped. Edit the email under Content › Email › Letter follow-up.
           </p>
         )}
-        {follow.mode === "slack" && !slackConfigured && (
-          <p className="text-xs text-amber-700">Slack is not set up yet, so nothing will be sent.</p>
+        {follow.mode === "slack" && (
+          <p className="text-xs text-neutral-500">
+            The reminder goes under the bell and by email to the addresses under Alerts to sales{slackConfigured ? ", and to Slack" : ""}.
+          </p>
         )}
         {follow.mode === "letter" && (
           <CampaignPick
@@ -225,7 +227,8 @@ function CampaignPick({ label, value, onChange, campaigns }: {
 }
 
 /**
- * Alerts on a first scan (all campaigns): always under the bell in the admin,
+ * Alerts to sales (all campaigns), on a first scan and for the follow-up
+ * reminder: always under the bell in the admin,
  * an email to the addresses set here, and Slack when a webhook is set up.
  */
 function ScanAlerts({ tenantId, slackConfigured }: { tenantId: string; slackConfigured: boolean }) {
@@ -248,13 +251,14 @@ function ScanAlerts({ tenantId, slackConfigured }: { tenantId: string; slackConf
     start(async () => {
       const res = await saveScanAlertEmailsAction(tenantId, raw);
       if (res.ok) { setSaved(res.emails); setValue(res.emails.join(", ")); }
-      setMsg(!res.ok ? "Save failed." : res.emails.length ? `Saved: an email goes to ${res.emails.join(", ")} on a first scan.` : "Saved: no email on a first scan.");
+      setMsg(!res.ok ? "Save failed." : res.emails.length ? `Saved: alerts go to ${res.emails.join(", ")}.` : "Saved: no alerts by email.");
     });
   }
 
   return (
     <section className="space-y-3" data-testid="letters-scan-alerts">
-      <p className="text-sm font-semibold text-neutral-800">Alerts on a first scan <span className="text-xs font-normal text-neutral-400">(all campaigns)</span></p>
+      <p className="text-sm font-semibold text-neutral-800">Alerts to sales <span className="text-xs font-normal text-neutral-400">(all campaigns)</span></p>
+      <p className="text-xs text-neutral-500">On a first scan, and for the follow-up reminder below when you choose &quot;Remind sales&quot;.</p>
       <ul className="space-y-1 text-xs text-neutral-600">
         <li><strong className="text-neutral-800">In the admin:</strong> always, under the bell at the top right.</li>
         <li><strong className="text-neutral-800">By email:</strong> {saved.length ? `to ${saved.join(", ")}.` : "fill in an address below."}</li>
@@ -263,7 +267,7 @@ function ScanAlerts({ tenantId, slackConfigured }: { tenantId: string; slackConf
       {value === null ? null : (
         <div className="flex flex-wrap items-end gap-3">
           <div className="min-w-0 sm:w-96">
-            <label className="mb-1 block text-xs font-medium text-neutral-600">Email on a first scan (more addresses: separate with a comma)</label>
+            <label className="mb-1 block text-xs font-medium text-neutral-600">Email to sales (more addresses: separate with a comma)</label>
             <input className={INPUT} value={value} onChange={(e) => setValue(e.target.value)} placeholder={suggest ?? "sales@yourcompany.nl"} inputMode="email" />
           </div>
           <button type="button" onClick={() => save(value)} disabled={pending} className={BTN2}>Save</button>

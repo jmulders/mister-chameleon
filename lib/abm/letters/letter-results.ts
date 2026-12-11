@@ -12,7 +12,7 @@ import { getAbmNotifySettings, getAbmLeadById, listAbmAccountActivity } from "..
 import { normaliseCampaignCode } from "./letter-core";
 import { orValue } from "@/data/postgrest-filter";
 import { createAdminNotification } from "@/lib/notifications/admin-notifications";
-import { campaignFunnel, dueForFollowUp, dueForNoScanFollowUp, followUpFromRow, DEFAULT_FOLLOW_UP, CONVERTED_STATUSES, parseNotifyEmails, scanAlertText, type CampaignFunnel, type FunnelRecipient, type FollowUpMode, type FollowUpSettings } from "./letter-funnel";
+import { campaignFunnel, dueForFollowUp, dueForNoScanFollowUp, followUpFromRow, DEFAULT_FOLLOW_UP, CONVERTED_STATUSES, parseNotifyEmails, scanAlertText, followUpAlertText, type CampaignFunnel, type FunnelRecipient, type FollowUpMode, type FollowUpSettings } from "./letter-funnel";
 
 export { followUpFromRow, DEFAULT_FOLLOW_UP, type FollowUpMode, type FollowUpSettings } from "./letter-funnel";
 
@@ -63,7 +63,8 @@ async function campaignForTypedLink(tenantId: string, leadId: string): Promise<{
  * that campaign. Without one (the short link typed from the letter): the
  * newest campaign whose letter went out to this lead lately. Sets
  * first_scan_at on that letter, once (the update only matches while it is
- * still empty), and on that first time posts a Slack alert. Never throws.
+ * still empty), and on that first time alerts sales (bell, email, Slack).
+ * Never throws.
  */
 export async function recordLetterScan(tenantId: string, leadId: string, rawCode: string | null): Promise<boolean> {
   const code = normaliseCampaignCode(rawCode);
@@ -85,7 +86,10 @@ export async function recordLetterScan(tenantId: string, leadId: string, rawCode
     const alert = scanAlertText(p, campaign.name);
     // Always under the bell in the admin; an email when an address is set; Slack when a webhook is set.
     await createAdminNotification(tenantId, { kind: "letter_scanned", title: alert.title, body: alert.body, href });
-    await emailScanAlert(tenantId, alert, href);
+    await emailSalesAlert(tenantId, {
+      subject: `Brief gescand: ${alert.title.replace(/ scande de brief$/, "")}`,
+      body: alert.body, cta: "Dit is het moment om contact op te nemen.", href,
+    });
     const { slackUrl } = await getAbmNotifySettings(tenantId);
     if (slackUrl) {
       const who = [p.name || p.firstName, p.role].filter(Boolean).join(", ");
@@ -116,7 +120,8 @@ export async function saveScanAlertEmails(tenantId: string, raw: string): Promis
   } catch (err) { warn("saveScanAlertEmails failed", err); return { ok: false, emails }; }
 }
 
-async function emailScanAlert(tenantId: string, alert: { title: string; body: string }, href: string): Promise<void> {
+/** An email to sales (the addresses above): on a first scan and for the follow-up reminder. */
+async function emailSalesAlert(tenantId: string, alert: { subject: string; body: string; cta: string; href: string }): Promise<void> {
   const to = await getScanAlertEmails(tenantId);
   if (to.length === 0) return;
   try {
@@ -127,13 +132,23 @@ async function emailScanAlert(tenantId: string, alert: { title: string; body: st
     const { resolvePublicBaseUrl }             = await import("@/lib/base-url");
     const settings  = await getPlatformEmailSettings();
     const transport = resolveTransportConfig(null, settings.ok ? settings.data : null);
-    const link = `${resolvePublicBaseUrl()}${href}`;
+    const link = `${resolvePublicBaseUrl()}${alert.href}`;
     const res = await sendMail({
-      from: serverEnv.email.fromAddress ?? PLATFORM_FROM, to, subject: `Brief gescand: ${alert.title.replace(/ scande de brief$/, "")}`,
-      text: [alert.body, "", "Dit is het moment om contact op te nemen.", "", `Bekijk de campagne: ${link}`].join("\n"),
+      from: serverEnv.email.fromAddress ?? PLATFORM_FROM, to, subject: alert.subject,
+      text: [alert.body, "", alert.cta, "", `Bekijk de campagne: ${link}`].join("\n"),
     }, transport);
-    if (!res.ok) warn("scan alert email failed", res.error ?? "send failed");
-  } catch (err) { warn("scan alert email failed", err); }
+    if (!res.ok) warn("sales alert email failed", res.error ?? "send failed");
+  } catch (err) { warn("sales alert email failed", err); }
+}
+
+/** Campaign id → name, for the words of a reminder. */
+async function campaignNames(tenantId: string, ids: string[]): Promise<Map<string, string>> {
+  const unique = [...new Set(ids)];
+  if (unique.length === 0) return new Map();
+  try {
+    const { data } = await db().from("abm_campaigns").select("id, name").eq("tenant_id", tenantId).in("id", unique);
+    return new Map(((data ?? []) as { id: string; name: string }[]).map((c) => [String(c.id), String(c.name)]));
+  } catch { return new Map(); }
 }
 
 // ── Results ──────────────────────────────────────────────────────────────────
@@ -315,15 +330,25 @@ export async function runFollowUps(deadline: number): Promise<{ reminded: number
         await markDone(rows.filter((r) => converted!.has(r.leadId) || (t.mode === "letter" && r.campaignId === t.letterCampaignId)).map((r) => r.id));
         const due = dueForFollowUp(rows, converted, t.days)
           .filter((r) => !(t.mode === "letter" && r.campaignId === t.letterCampaignId));
+        // Mode "slack" (the stored value, kept for old rows) is "Remind sales": under the
+        // bell, by email to the alert addresses, and to Slack only when a webhook is set.
         const slackUrl = t.mode === "slack" ? (await getAbmNotifySettings(tenantId)).slackUrl : null;
+        const names = t.mode === "slack" ? await campaignNames(tenantId, due.slice(0, 25).map((r) => r.campaignId)) : new Map<string, string>();
         for (const r of due.slice(0, 25)) {
           if (Date.now() > deadline) break;
           const lead = await getAbmLeadById(r.leadId);
           if (!lead || lead.tenantId !== tenantId) continue;
           let ok = false;
-          if (t.mode === "slack" && slackUrl) {
+          if (t.mode === "slack") {
             const p = lead.profile;
-            await postSlack(slackUrl, `📞 *Follow up* · ${p.company || "Unknown company"}${p.name ? ` · ${p.name}` : ""}\nScanned the letter ${t.days} days ago and has not converted yet.`);
+            const ago = r.firstScanAt ? Math.max(t.days, Math.floor((Date.now() - Date.parse(r.firstScanAt)) / 86_400_000)) : t.days;
+            const alert = followUpAlertText({ ...p, email: p.email || lead.contactEmail }, names.get(r.campaignId) ?? "?", ago);
+            const href = `/admin/tenants/${encodeURIComponent(tenantId)}/content/letters/${encodeURIComponent(r.campaignId)}`;
+            await createAdminNotification(tenantId, { kind: "letter_followup", title: alert.title, body: alert.body, href });
+            await emailSalesAlert(tenantId, { subject: `Opvolgen: ${alert.title.replace(/: tijd om op te volgen$/, "")}`, body: alert.body, cta: "Een persoonlijk telefoontje of mailtje werkt nu het best.", href });
+            if (slackUrl) {
+              await postSlack(slackUrl, `📞 *Follow up* · ${p.company || "Unknown company"}${p.name ? ` · ${p.name}` : ""}\nScanned the letter ${ago} days ago and has not converted yet.`);
+            }
             ok = true; reminded++;
           } else if (t.mode === "email") {
             const email = (lead.profile.email || lead.contactEmail || "").trim();
