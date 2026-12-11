@@ -2,6 +2,7 @@ import { cookies }    from "next/headers";
 import { redirect }   from "next/navigation";
 import {
   verifySession,
+  ADMIN_SESSION_ENDED,
   ADMIN_TOKEN_COOKIE,
 } from "@/lib/admin-auth/session";
 import { findAdminUserById } from "@/data/admin-auth";
@@ -34,7 +35,8 @@ export default async function SecuritySettingsPage({ searchParams }: Props) {
   if (!session) redirect("/admin/login");
 
   const user = await findAdminUserById(session.sub);
-  if (!user) redirect("/admin/login");
+  // A deleted admin with a still-signed token: clear it, else /admin/login loops.
+  if (!user) redirect(ADMIN_SESSION_ENDED);
 
   // ── Flash messages ────────────────────────────────────────────────────────
   const errorMessages: Record<string, string> = {
