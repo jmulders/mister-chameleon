@@ -100,10 +100,6 @@ export function SendingTab({
   if (!info.stannpConfigured) {
     return (
       <div className="space-y-4">
-        <p className="text-sm text-neutral-700">
-          With your own <strong>Stannp</strong> account, Stannp prints, envelopes and posts the letters (EU) when you send them from here.
-          The costs go on your Stannp balance.
-        </p>
         <ol className="list-decimal space-y-1 pl-5 text-sm text-neutral-600">
           <li>Make an account at stannp.com and top up the balance.</li>
           <li>Copy the API key from Settings › API (app-eu1.stannp.com/settings/api).</li>
@@ -122,7 +118,6 @@ export function SendingTab({
     <div className="space-y-8">
       <section className="space-y-2">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-1 text-sm">
-          <span>Stannp: <strong className="text-emerald-700">connected</strong></span>
           <span>Balance: <strong>{info.balance ?? "?"}</strong></span>
           <span>This month: <strong>{info.sentThisMonth}</strong> of {info.monthlyCap} letters</span>
           <button type="button" onClick={disconnect} disabled={pending} className="text-xs text-red-500 hover:text-red-700">Disconnect</button>
@@ -173,7 +168,7 @@ export function SendingTab({
       <section className="space-y-3">
         <p className="text-sm font-semibold text-neutral-800">Settings</p>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div><label className={LABEL}>Monthly cap (real letters, all campaigns)</label><input type="number" min={0} className={INPUT} value={cap} onChange={(e) => setCap(Number(e.target.value) || 0)} /></div>
+          <div><label className={LABEL}>Monthly limit (letters through Stannp and Print.one together, all campaigns)</label><input type="number" min={0} className={INPUT} value={cap} onChange={(e) => setCap(Number(e.target.value) || 0)} /></div>
           <div><label className={LABEL}>Lead score needed for an automatic letter</label><input type="number" min={0} max={100} className={INPUT} value={minScore} onChange={(e) => setMinScore(Number(e.target.value) || 0)} /></div>
         </div>
         <label className="flex items-start gap-2 text-sm text-neutral-700">

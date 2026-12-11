@@ -21,9 +21,7 @@ import {
   type CampaignDetail, type SendingInfo,
 } from "../actions";
 import { LetterTextTab } from "./LetterTextTab";
-import { SendingTab } from "./SendingTab";
-import { PrintOrderSection } from "./PrintOrderSection";
-import { PrintoneSection } from "./PrintoneSection";
+import { SendingMethods } from "./SendingMethods";
 import { ResultsTab } from "./ResultsTab";
 import { BTN, BTN2, INPUT, LABEL, SELECT, SortTh, fmtWhen } from "./list-ui";
 import type { FollowUpSettings } from "@/lib/abm/letters/letter-results";
@@ -213,20 +211,10 @@ export function CampaignPanel({
         <ResultsTab tenantId={tenantId} campaignId={campaign.id} initialFollowUp={followUp} slackConfigured={slackConfigured} campaigns={campaigns} />
       )}
       {tab === "sending" && (
-        <div className="space-y-6">
-          <div className="text-sm text-neutral-700" data-testid="letters-sending-ways">
-            <p className="font-medium text-neutral-900">Three ways to get the letters printed and posted</p>
-            <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-neutral-600">
-              <li><strong>Mister Chameleon</strong> prints and posts them for you, paid per letter from your credit (below, when available).</li>
-              <li><strong>Your own print shop</strong>: download the print-ready PDF or the print file on the <button type="button" onClick={() => setTab("letters")} className="text-brand-700 underline">Letters</button> tab and mark them posted afterwards.</li>
-              <li><strong>A print-and-mail service</strong> with your own account: Print.one (Netherlands) or Stannp, connected from here.</li>
-            </ul>
-          </div>
-          <PrintOrderSection tenantId={tenantId} campaignId={campaign.id} privacyMissing={!check.privacy} onOrdered={reload} />
-          <PrintoneSection tenantId={tenantId} campaignId={campaign.id} sendable={sendable} privacyMissing={!check.privacy} onSent={reload} />
-          <p className="text-sm font-semibold text-neutral-900">Through Stannp</p>
-          <SendingTab tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} initialInfo={sendingInfo} sendable={sendable} onSent={reload} />
-        </div>
+        <SendingMethods
+          tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} sendingInfo={sendingInfo}
+          sendable={sendable} privacyMissing={!check.privacy} onChanged={reload} goToLetters={() => setTab("letters")}
+        />
       )}
       {tab === "text" && (
         <LetterTextTab
