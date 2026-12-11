@@ -14,10 +14,12 @@
  * has to fetch it from our site (the Vercel firewall may challenge bots).
  */
 
+import type { ResolvedLetterStyle } from "./letter-design";
+
 export const PRINTONE_BASE = "https://api.print.one";
 
 /** Bump when letterDesignHtml changes: the design in Print.one is then replaced. */
-export const PRINTONE_DESIGN_VERSION = 2;
+export const PRINTONE_DESIGN_VERSION = 3;
 
 export type Fetch = typeof fetch;
 
@@ -216,6 +218,17 @@ export interface LetterMergeVariables {
   qrImage:    string;
   qrCaption:  string;
   privacy:    string;
+  /** The look (letter-design.ts): "plain", "brand" or "letterhead", used as a class. */
+  look:        string;
+  logo:        string;
+  background:  string;
+  accent:      string;
+  bodyFont:    string;
+  headingFont: string;
+  fontHref:    string;
+  footer:      string;
+  /** How far the QR code, footer and privacy line move up, in vw (a letterhead's own footer). */
+  lift:        string;
 }
 
 /** A length in mm as a share of the page width (A4: 210 mm = 100vw), so the design scales to any render size. */
@@ -235,24 +248,39 @@ function pt(x: number): string { return mm(x * 0.3528); }
  * larger pixel grid than a browser, so mm and pt came out at about a third of
  * their size in the first real test (11 December 2026). The page is 100vw by
  * 141.43vw (A4).
+ *
+ * The look (letter-design.ts) is in the merge variables too, so one design
+ * serves every tenant (also Mister Chameleon print): the class {{look}}, the
+ * colour and fonts as CSS variables, the logo and letterhead as images (an
+ * empty src is hidden), the footer (hidden when empty).
  */
 export function letterDesignHtml(): string {
-  return `<style>
+  return `<link rel="stylesheet" href="{{fontHref}}">
+<style>
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
-  .mc { position: relative; width: 100vw; height: ${mm(297)}; overflow: hidden; font-family: Helvetica, Arial, sans-serif; font-size: ${pt(10.5)}; line-height: 1.45; color: #1a1a1a; }
+  .mc { position: relative; width: 100vw; height: ${mm(297)}; overflow: hidden; font-family: var(--body-font, Helvetica, Arial, sans-serif); font-size: ${pt(10.5)}; line-height: 1.45; color: #1a1a1a; }
+  .mc img[src=""] { display: none; }
+  .mc .bg { position: absolute; top: 0; left: 0; width: 100vw; height: ${mm(297)}; object-fit: cover; }
+  .mc .logo { position: absolute; top: ${mm(15)}; left: ${mm(20)}; width: ${mm(60)}; height: ${mm(18)}; object-fit: contain; object-position: left center; }
   .mc .pre { white-space: pre-line; }
   .mc .sender { position: absolute; top: ${mm(18)}; right: ${mm(20)}; width: ${mm(70)}; text-align: right; font-size: ${pt(8.5)}; color: #555; }
   .mc .date { position: absolute; top: ${mm(98)}; left: ${mm(25)}; font-size: ${pt(9.5)}; color: #555; }
   .mc .content { position: absolute; top: ${mm(108)}; left: ${mm(25)}; right: ${mm(20)}; }
-  .mc h1 { font-size: ${pt(15)}; line-height: 1.25; margin: 0 0 ${mm(6)}; }
+  .mc h1 { font-family: var(--heading-font, inherit); color: var(--accent, #1a1a1a); font-size: ${pt(15)}; line-height: 1.25; margin: 0 0 ${mm(6)}; }
+  .mc.brand h1::after { content: ""; display: block; width: ${mm(14)}; height: ${mm(0.8)}; margin-top: ${mm(3)}; background: var(--accent); }
   .mc p { margin: 0 0 ${mm(3.5)}; }
   .mc .closing { margin-top: ${mm(5)}; }
-  .mc .qr { position: absolute; bottom: ${mm(30)}; right: ${mm(20)}; width: ${mm(42)}; text-align: center; font-size: ${pt(8)}; color: #333; }
+  .mc .qr { position: absolute; bottom: calc(${mm(30)} + var(--lift, 0vw)); right: ${mm(20)}; width: ${mm(42)}; text-align: center; font-size: ${pt(8)}; color: #333; }
   .mc .qr img { width: ${mm(32)}; height: ${mm(32)}; display: block; margin: 0 auto ${mm(2)}; }
-  .mc .privacy { position: absolute; bottom: ${mm(10)}; left: ${mm(25)}; right: ${mm(20)}; font-size: ${pt(7)}; color: #777; line-height: 1.35; }
+  .mc.brand .qr { border: ${mm(0.4)} solid var(--accent); border-radius: ${mm(3)}; padding: ${mm(2)} ${mm(2)} ${mm(2.5)}; }
+  .mc .footer { position: absolute; bottom: calc(${mm(21)} + var(--lift, 0vw)); left: ${mm(25)}; right: ${mm(20)}; padding-top: ${mm(1.5)}; border-top: ${mm(0.3)} solid var(--accent); font-size: ${pt(7.5)}; color: #555; }
+  .mc .footer:empty { display: none; }
+  .mc .privacy { position: absolute; bottom: calc(${mm(10)} + var(--lift, 0vw)); left: ${mm(25)}; right: ${mm(20)}; font-size: ${pt(7)}; color: #777; line-height: 1.35; }
 </style>
-<div class="mc">
+<div class="mc {{look}}" style="--accent: {{accent}}; --body-font: {{bodyFont}}; --heading-font: {{headingFont}}; --lift: {{lift}};">
+  <img class="bg" src="{{background}}" alt="">
+  <img class="logo" src="{{logo}}" alt="">
   <div class="sender pre">{{sender}}</div>
   <div class="date">{{date}}</div>
   <div class="content">
@@ -264,6 +292,7 @@ export function letterDesignHtml(): string {
 {{signature}}</p>
   </div>
   <div class="qr"><img src="{{qrImage}}" alt="QR">{{qrCaption}}</div>
+  <div class="footer">{{footer}}</div>
   <div class="privacy">{{privacy}}</div>
 </div>`;
 }
@@ -276,6 +305,7 @@ export function letterMergeVariables(args: {
   privacy:  string;
   date:     string;
   qrImage:  string;
+  style:    ResolvedLetterStyle;
 }): LetterMergeVariables {
   return {
     sender:     args.sender.trim(),
@@ -288,6 +318,15 @@ export function letterMergeVariables(args: {
     qrImage:    args.qrImage,
     qrCaption:  args.texts.qrCaption,
     privacy:    args.privacy,
+    look:        args.style.mode,
+    logo:        args.style.logo,
+    background:  args.style.background,
+    accent:      args.style.accent,
+    bodyFont:    args.style.bodyFont,
+    headingFont: args.style.headingFont,
+    fontHref:    args.style.fontHref,
+    footer:      args.style.footer,
+    lift:        mm(args.style.liftMm),
   };
 }
 

@@ -9,6 +9,7 @@ import {
 import {
   listLetterVariantsAction, saveLetterVariantAction, deleteLetterVariantAction, saveLetterSettingsAction,
 } from "../actions";
+import { LetterLook } from "./LetterLook";
 
 const INPUT = "w-full rounded-md border border-neutral-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-200";
 const LABEL = "block text-xs font-medium text-neutral-600 mb-1";
@@ -197,10 +198,19 @@ export function LetterTextTab({
         <span className="text-xs text-neutral-500">Shows the first letter of this campaign. For one lead: Preview in its row on the Letters tab.</span>
       </div>
 
-      {/* ── 1. On every letter (all campaigns) ───────────────────── */}
+      {/* ── 1. The look (all campaigns) ──────────────────────────── */}
       <section className="space-y-3">
         <div>
-          <p className="text-sm font-semibold text-neutral-800">1. On every letter <span className="text-xs font-normal text-neutral-400">(all campaigns)</span></p>
+          <p className="text-sm font-semibold text-neutral-800">1. The look <span className="text-xs font-normal text-neutral-400">(all campaigns)</span></p>
+          <p className="text-xs text-neutral-500">How the letter looks on paper: plain, in your house style, or on your own letterhead.</p>
+        </div>
+        <LetterLook tenantId={tenantId} />
+      </section>
+
+      {/* ── 2. On every letter (all campaigns) ───────────────────── */}
+      <section className="space-y-3">
+        <div>
+          <p className="text-sm font-semibold text-neutral-800">2. On every letter <span className="text-xs font-normal text-neutral-400">(all campaigns)</span></p>
           <p className="text-xs text-neutral-500">Who the letter is from, and the privacy line the law asks for.</p>
         </div>
         {art14Missing && (
@@ -221,11 +231,11 @@ export function LetterTextTab({
         </div>
       </section>
 
-      {/* ── 2. The standard letter ───────────────────────────────── */}
+      {/* ── 3. The standard letter ───────────────────────────────── */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-neutral-800">2. The letter</p>
+            <p className="text-sm font-semibold text-neutral-800">3. The letter</p>
             <p className="text-xs text-neutral-500">The text every lead gets{relevant.length ? ", unless a variant below is for them" : ""}.</p>
           </div>
           {!draft && <button type="button" onClick={() => { setDraft(standardDraft(standard)); setMsg(null); }} className={BTN2}>Edit the letter</button>}
@@ -240,11 +250,11 @@ export function LetterTextTab({
         {msg && !draft && <p className="text-xs text-emerald-700">{msg}</p>}
       </section>
 
-      {/* ── 3. Variants (optional) ───────────────────────────────── */}
+      {/* ── 4. Variants (optional) ───────────────────────────────── */}
       <section className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <p className="text-sm font-semibold text-neutral-800">3. Variants <span className="text-xs font-normal text-neutral-400">(optional)</span></p>
+            <p className="text-sm font-semibold text-neutral-800">4. Variants <span className="text-xs font-normal text-neutral-400">(optional)</span></p>
             <p className="text-xs text-neutral-500">
               A different text per industry, company size or country, with the same conditions as rules and segments.
               Each lead gets the first variant that fits, otherwise the letter above.

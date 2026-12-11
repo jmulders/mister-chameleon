@@ -12,6 +12,7 @@
 import type { AbmLeadProfile } from "../abm-store";
 import type { RuleCondition }  from "@/decision/rules/stored-rule";
 import { fillLetterFields, type LeadLinks } from "./letter-core";
+import { DEFAULT_LETTER_STYLE, resolveLetterStyle, type ResolvedLetterStyle } from "./letter-design";
 
 export interface LetterVariant {
   id:          string;
@@ -156,32 +157,57 @@ export interface LetterPage {
   qrSvg:        string;
   /** Printed date, e.g. "10 december 2026". */
   date:         string;
+  /** The look (letter-design.ts). Absent = plain. */
+  style?:       ResolvedLetterStyle;
 }
+
+/** The plain look, for pages without a style. */
+export const PLAIN_STYLE: ResolvedLetterStyle = resolveLetterStyle(DEFAULT_LETTER_STYLE, { logoUrl: "", color: "", bodyFont: "", headingFont: "" });
 
 const LETTER_CSS = `
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1a1a1a; }
-  .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff; }
+  /* The style's variables sit on .page, so the font is set here (body cannot see them). */
+  .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff; font-family: var(--body-font, Helvetica, Arial, sans-serif); }
+  .bg { position: absolute; inset: 0; width: 210mm; height: 297mm; object-fit: cover; }
+  .logo { position: absolute; top: 15mm; left: 20mm; width: 60mm; height: 18mm; object-fit: contain; object-position: left center; }
   .page + .page { break-before: page; page-break-before: always; }
   .sender { position: absolute; top: 18mm; right: 20mm; width: 70mm; text-align: right; font-size: 8.5pt; color: #555; }
   .address { position: absolute; top: 45mm; left: 20mm; width: 85mm; height: 45mm; padding-top: 5mm; font-size: 10.5pt; }
   .date { position: absolute; top: 98mm; left: 25mm; font-size: 9.5pt; color: #555; }
   .content { position: absolute; top: 108mm; left: 25mm; right: 20mm; }
-  h1 { font-size: 15pt; line-height: 1.25; margin: 0 0 6mm; }
+  h1 { font-family: var(--heading-font, inherit); color: var(--accent, #1a1a1a); font-size: 15pt; line-height: 1.25; margin: 0 0 6mm; }
+  .brand h1::after { content: ""; display: block; width: 14mm; height: 0.8mm; margin-top: 3mm; background: var(--accent); }
   p { margin: 0 0 3.5mm; }
   .closing { margin-top: 5mm; }
-  .qr { position: absolute; bottom: 30mm; right: 20mm; width: 42mm; text-align: center; font-size: 8pt; color: #333; }
+  .qr { position: absolute; bottom: calc(30mm + var(--lift, 0mm)); right: 20mm; width: 42mm; text-align: center; font-size: 8pt; color: #333; }
   .qr svg { width: 32mm; height: 32mm; display: block; margin: 0 auto 2mm; }
-  .privacy { position: absolute; bottom: 10mm; left: 25mm; right: 20mm; font-size: 7pt; color: #777; line-height: 1.35; }
+  .brand .qr { border: 0.4mm solid var(--accent); border-radius: 3mm; padding: 2mm 2mm 2.5mm; }
+  .footer { position: absolute; bottom: calc(21mm + var(--lift, 0mm)); left: 25mm; right: 20mm; padding-top: 1.5mm; border-top: 0.3mm solid var(--accent); font-size: 7.5pt; color: #555; }
+  .privacy { position: absolute; bottom: calc(10mm + var(--lift, 0mm)); left: 25mm; right: 20mm; font-size: 7pt; color: #777; line-height: 1.35; }
   @media screen { body { background: #e5e5e5; } .page { margin: 10mm auto; box-shadow: 0 2px 12px rgba(0,0,0,.15); } }
 `;
+
+/** The style as CSS variables on a page, plus the brand/letterhead class. */
+function styleAttrs(st: ResolvedLetterStyle): string {
+  const vars = `--accent: ${st.accent}; --body-font: ${st.bodyFont}; --heading-font: ${st.headingFont}; --lift: ${st.liftMm}mm;`;
+  return `class="page${st.mode === "brand" ? " brand" : ""}" style="${escapeHtml(vars)}"`;
+}
+
+/** The web fonts of a style, as a stylesheet link (or nothing). */
+function fontLink(st: ResolvedLetterStyle): string {
+  return st.fontHref ? `<link rel="stylesheet" href="${escapeHtml(st.fontHref)}">` : "";
+}
 
 /** One A4 page (the .page element) of a letter. */
 function letterPageHtml(page: LetterPage): string {
   const t = page.texts;
-  return `<div class="page">
+  const st = page.style ?? PLAIN_STYLE;
+  return `<div ${styleAttrs(st)}>
+  ${st.background ? `<img class="bg" src="${escapeHtml(st.background)}" alt="">` : ""}
+  ${st.logo ? `<img class="logo" src="${escapeHtml(st.logo)}" alt="">` : ""}
   ${page.settings.sender.trim() ? `<div class="sender">${lines(page.settings.sender.trim())}</div>` : ""}
   <div class="address">${page.addressLines.map(escapeHtml).join("<br>")}</div>
   <div class="date">${escapeHtml(page.date)}</div>
@@ -192,6 +218,7 @@ function letterPageHtml(page: LetterPage): string {
     <p class="closing">${escapeHtml(t.closing)}${page.settings.signature.trim() ? `<br><br>${lines(page.settings.signature.trim())}` : ""}</p>
   </div>
   <div class="qr">${page.qrSvg}${escapeHtml(t.qrCaption)}</div>
+  ${st.footer ? `<div class="footer">${escapeHtml(st.footer)}</div>` : ""}
   ${page.privacy ? `<div class="privacy">${escapeHtml(page.privacy)}</div>` : ""}
 </div>`;
 }
@@ -200,7 +227,7 @@ function letterPageHtml(page: LetterPage): string {
 export function renderLetterHtml(page: LetterPage): string {
   return `<!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><title>${escapeHtml(page.texts.headline)}</title>
-<style>${LETTER_CSS}</style></head>
+${fontLink(page.style ?? PLAIN_STYLE)}<style>${LETTER_CSS}</style></head>
 <body>${letterPageHtml(page)}</body></html>`;
 }
 
@@ -211,7 +238,7 @@ export function renderLetterHtml(page: LetterPage): string {
 export function renderLetterBatchHtml(pages: readonly LetterPage[], title: string): string {
   return `<!doctype html>
 <html lang="nl"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
-<style>${LETTER_CSS}</style></head>
+${fontLink(pages[0]?.style ?? PLAIN_STYLE)}<style>${LETTER_CSS}</style></head>
 <body>${pages.map(letterPageHtml).join("\n")}</body></html>`;
 }
 

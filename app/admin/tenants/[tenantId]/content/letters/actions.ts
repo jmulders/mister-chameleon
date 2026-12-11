@@ -35,8 +35,10 @@ async function letterProvider(tenantId: string, recipientId: string): Promise<st
 import { getCreditBalance } from "@/lib/billing/billing-store";
 import {
   listLetterVariants, saveLetterVariant, deleteLetterVariant, getLetterSettings, saveLetterSettings,
+  getLetterStyle, saveLetterStyle, getTenantBrand,
   type LetterVariantInput,
 } from "@/lib/abm/letters/letter-texts";
+import { letterStyleFromRow, type LetterStyle, type TenantBrand } from "@/lib/abm/letters/letter-design";
 import type { LetterVariant, LetterSettings } from "@/lib/abm/letters/letter-template";
 import { validateRuleCondition } from "@/decision/rules/stored-rule";
 import {
@@ -221,6 +223,22 @@ export async function saveLetterSettingsAction(tenantId: string, settings: Lette
   });
   revalidatePath(path(tenantId));
   return { ok };
+}
+
+// ── The look (migration 216) ─────────────────────────────────────────────────
+
+export async function getLetterStyleAction(tenantId: string): Promise<{ style: LetterStyle; brand: TenantBrand }> {
+  await requireTenantAction(tenantId);
+  const [style, brand] = await Promise.all([getLetterStyle(tenantId), getTenantBrand(tenantId)]);
+  return { style, brand };
+}
+
+export async function saveLetterStyleAction(tenantId: string, style: LetterStyle): Promise<{ ok: boolean; style: LetterStyle }> {
+  await requireTenantAction(tenantId);
+  const clean = letterStyleFromRow(style);
+  const ok = await saveLetterStyle(tenantId, clean);
+  revalidatePath(path(tenantId));
+  return { ok, style: clean };
 }
 
 // ── Sending through Stannp (fase 3) ──────────────────────────────────────────

@@ -51,12 +51,12 @@ describe("the print-ready PDF", () => {
 
   it("puts every letter on its own A4 page, with the same layout as one letter", () => {
     const html = renderLetterBatchHtml([page("A"), page("B"), page("C")], "Brieven");
-    assert.equal(html.match(/<div class="page">/g)?.length, 3);
+    assert.equal(html.match(/<div class="page"[ >]/g)?.length, 3);
     assert.match(html, /\.page \+ \.page \{ break-before: page; page-break-before: always; \}/);
     assert.match(html, /\.address \{ position: absolute; top: 45mm; left: 20mm;/);
     assert.ok(html.indexOf("Kop A") < html.indexOf("Kop B"));
     const single = renderLetterHtml(page("A"));
-    assert.equal(single.match(/<div class="page">/g)?.length, 1);
+    assert.equal(single.match(/<div class="page"[ >]/g)?.length, 1);
   });
 
   it("escapes what comes from the lead", () => {
