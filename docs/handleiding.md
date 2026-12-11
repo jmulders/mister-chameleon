@@ -218,9 +218,9 @@ Een campagne verstuurt echte e-mails en die kun je niet terughalen. Adressen op 
 Op Letters maak je gedrukte brieven met een persoonlijke QR-code voor je [Target accounts](#accounts). De QR-code opent de persoonlijke link van de lead, dus de site personaliseert voor dat account, en elke scan telt voor de campagne.
 
 **Wat kun je hier doen**
-- Maak met "+ New" een campagne: één verzending, met een naam en een code die in de QR-link komt.
-- Voeg op het tabblad "Letters" met "+ Add leads" leads toe. Een lead heeft een postadres nodig; dat vul je in bij [Target accounts](#accounts). Download het printbestand voor een drukker met "Download print file (CSV)" of "Download for Excel (NL)": een zip met de adressen, een QR-code per brief en een leesmij.
-- Stel op "Letter text" de tekst in. Een variant krijgt een conditie, net als een regel (bijvoorbeeld branche of bedrijfsgrootte), en elke lead krijgt de eerste variant die past. Vul onderaan de afzender, de ondertekening en de twee AVG-gegevens in. Bekijk het resultaat met "Preview a letter".
+- Letters toont al je campagnes in een lijst. Zoek op naam of code, kies "Not printed yet" of "Letters out" en sorteer door op een kolomkop te klikken. Maak met "+ New campaign" een campagne: één verzending, met een naam en een code die in de QR-link komt.
+- Klik op een campagne om die te openen. Voeg op het tabblad "Letters" met "+ Add leads" leads toe. Een lead heeft een postadres nodig; dat vul je in bij [Target accounts](#accounts). Zoek, filter (bijvoorbeeld "To print" of "Scanned") en sorteer de brieven, en blader met de knoppen onder de lijst. Download het printbestand voor een drukker met "Download print file (zip)": de adressen, een QR-code per brief en een leesmij. Vink "For Excel (Dutch)" aan als je de lijst in een Nederlandse Excel opent.
+- Vul op "Letter text" bovenaan de afzender, de ondertekening en de twee AVG-gegevens in: die staan op elke brief. Pas daaronder de brief zelf aan met "Edit the letter". Wil je per soort bedrijf een andere tekst, maak dan een variant met een conditie, net als een regel (bijvoorbeeld branche of bedrijfsgrootte). Elke lead krijgt de eerste variant die past, en anders de gewone brief.
 - Koppel op "Sending" je Stannp-account om de brieven te laten drukken en posten. Stuur eerst een testbrief: die kost niets en laat zien of het adres in het venster valt.
 - Zie op "Results" hoeveel brieven zijn verstuurd, bezorgd, gescand en geconverteerd, ook per tekstvariant, en wie er scande. Kies daar ook wat er gebeurt als iemand scant maar niet converteert.
 

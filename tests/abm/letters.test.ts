@@ -6,7 +6,7 @@
 
 import { describe, it } from "node:test";
 import assert           from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, existsSync } from "node:fs";
 import { unzipSync, strFromU8 } from "fflate";
 
 import {
@@ -458,11 +458,99 @@ describe("before you print", () => {
     assert.deepEqual(readiness({ sender: "Acme", dataSource: "x", optOut: "y" }, 2, 2), { sender: true, privacy: true, letters: true, allReady: true });
   });
   it("status words instead of internal states, one download button, and room on a phone", () => {
-    const src = readFileSync(new URL("../../app/admin/tenants/[tenantId]/content/letters/_components/LettersClient.tsx", import.meta.url), "utf8");
+    const src = readFileSync(new URL("../../app/admin/tenants/[tenantId]/content/letters/_components/CampaignPanel.tsx", import.meta.url), "utf8");
     assert.match(src, /selected:\s+"To print"/);
     assert.match(src, /Download print file \(zip\)/);
     assert.doesNotMatch(src, /Download for Excel \(NL\)</);
     assert.match(src, /overflow-x-auto[^"]*border-b/);
-    assert.match(src, /hidden px-3 py-2 font-medium sm:table-cell/);
+    assert.match(src, /label="First scan"[^\n]*className="hidden sm:table-cell"/);
+  });
+});
+
+import {
+  summarizeCampaigns, filterCampaigns, filterLetters, letterFilterCounts, type LetterListRow,
+} from "../../lib/abm/letters/letter-lists.ts";
+
+describe("the campaign list", () => {
+  const camps = [
+    { id: "a", tenantId: "t", code: "brief-q1", name: "Brief Q1", createdAt: "2026-01-05T10:00:00Z" },
+    { id: "b", tenantId: "t", code: "brief-q2", name: "Brief Q2", createdAt: "2026-04-05T10:00:00Z" },
+    { id: "c", tenantId: "t", code: "zomer",    name: "Zomer",    createdAt: "2026-06-01T10:00:00Z" },
+  ];
+  const sums = summarizeCampaigns(
+    camps,
+    [
+      { campaignId: "a", status: "delivered", exportedAt: null, sentAt: "2026-01-10T09:00:00Z" },
+      { campaignId: "a", status: "selected",  exportedAt: null, sentAt: null },
+      { campaignId: "b", status: "exported",  exportedAt: "2026-04-06T09:00:00Z", sentAt: null },
+      { campaignId: "x", status: "selected",  exportedAt: null, sentAt: null },
+    ],
+    [
+      { code: "brief-q1", leadId: "l1", visitedAt: "2026-01-12T09:00:00Z" },
+      { code: "brief-q1", leadId: "l1", visitedAt: "2026-01-13T09:00:00Z" },
+      { code: "other",    leadId: "l2", visitedAt: "2026-02-01T09:00:00Z" },
+    ],
+  );
+  const a = sums.find((s) => s.id === "a")!;
+
+  it("counts letters, letters out and leads that scanned, per campaign", () => {
+    assert.deepEqual([a.letters, a.toPrint, a.out, a.scanned], [2, 1, 1, 1]);
+    assert.equal(a.lastActivityAt, "2026-01-13T09:00:00Z");
+    assert.equal(sums.find((s) => s.id === "c")!.lastActivityAt, null);
+  });
+
+  it("filters on name or code and on whether letters are out", () => {
+    const q = { search: "", filter: "all" as const, sort: "createdAt" as const, dir: "desc" as const };
+    assert.deepEqual(filterCampaigns(sums, q).map((s) => s.id), ["c", "b", "a"]);
+    assert.deepEqual(filterCampaigns(sums, { ...q, search: "BRIEF" }).map((s) => s.id), ["b", "a"]);
+    assert.deepEqual(filterCampaigns(sums, { ...q, filter: "draft" }).map((s) => s.id), ["c"]);
+    assert.deepEqual(filterCampaigns(sums, { ...q, filter: "out" }).map((s) => s.id), ["b", "a"]);
+  });
+
+  it("sorts on any column, with empty values last both ways", () => {
+    const q = { search: "", filter: "all" as const, sort: "lastActivityAt" as const, dir: "desc" as const };
+    assert.deepEqual(filterCampaigns(sums, q).map((s) => s.id), ["b", "a", "c"]);
+    assert.deepEqual(filterCampaigns(sums, { ...q, dir: "asc" }).map((s) => s.id), ["a", "b", "c"]);
+    assert.deepEqual(filterCampaigns(sums, { ...q, sort: "name", dir: "asc" }).map((s) => s.id), ["a", "b", "c"]);
+  });
+});
+
+describe("the letters list of a campaign", () => {
+  const row = (id: string, o: Partial<LetterListRow>): LetterListRow =>
+    ({ recipientId: id, name: "", company: "", status: "selected", problem: null, scans: 0, firstScanAt: null, ...o });
+  const rows = [
+    row("1", { name: "Anna", company: "Steets", status: "selected" }),
+    row("2", { name: "Bram", company: "Acme", status: "selected", problem: "No postal address" }),
+    row("3", { name: "Cees", company: "Acme", status: "delivered", scans: 2, firstScanAt: "2026-01-02T00:00:00Z" }),
+    row("4", { name: "Dirk", company: "Zeta", status: "failed" }),
+  ];
+  const q = { search: "", filter: "all" as const, sort: "name" as const, dir: "asc" as const };
+
+  it("filters on the stage of the letter", () => {
+    const ids = (f: Parameters<typeof filterLetters>[1]["filter"]) => filterLetters(rows, { ...q, filter: f }).map((r) => r.recipientId);
+    assert.deepEqual(ids("to-print"), ["1"]);
+    assert.deepEqual(ids("not-printable"), ["2"]);
+    assert.deepEqual(ids("out"), ["3"]);
+    assert.deepEqual(ids("scanned"), ["3"]);
+    assert.deepEqual(ids("trouble"), ["4"]);
+    assert.deepEqual(letterFilterCounts(rows), { all: 4, "to-print": 1, "not-printable": 1, out: 1, scanned: 1, trouble: 1 });
+  });
+
+  it("searches name and company, and sorts on status in the order of a letter's life", () => {
+    assert.deepEqual(filterLetters(rows, { ...q, search: "acme" }).map((r) => r.recipientId), ["2", "3"]);
+    assert.deepEqual(filterLetters(rows, { ...q, sort: "status" }).map((r) => r.recipientId), ["1", "2", "3", "4"]);
+    assert.deepEqual(filterLetters(rows, { ...q, sort: "scans", dir: "desc" }).map((r) => r.recipientId)[0], "3");
+  });
+});
+
+describe("campaign pages", () => {
+  const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+  it("the list opens a campaign on its own page, which pages through its letters", () => {
+    const list  = read("app/admin/tenants/[tenantId]/content/letters/_components/CampaignList.tsx");
+    const panel = read("app/admin/tenants/[tenantId]/content/letters/_components/CampaignPanel.tsx");
+    assert.match(list, /href=\{`\$\{base\}\/\$\{encodeURIComponent\(c\.id\)\}`\}/);
+    assert.match(list, /<PaginationControls \{\.\.\.pager\} label="campaigns" \/>/);
+    assert.match(panel, /<PaginationControls \{\.\.\.pager\} label="letters" \/>/);
+    assert.ok(existsSync(new URL("../../app/admin/tenants/[tenantId]/content/letters/[campaignId]/page.tsx", import.meta.url)));
   });
 });
