@@ -41,8 +41,8 @@ export default async function DemoImporterPage() {
     <div className="p-4 sm:p-8 space-y-6">
 
       {/* Page header */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
+      <div className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
+        <div className="min-w-0">
           <h1 className="text-xl font-semibold text-neutral-900">Demo Importer</h1>
           <p className="mt-1 text-sm text-neutral-500">
             Configure, monitor, and test the Prospect Demo Generator. Use{" "}
