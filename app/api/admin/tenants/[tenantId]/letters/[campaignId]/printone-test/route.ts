@@ -2,8 +2,9 @@
  * GET /api/admin/tenants/{tenantId}/letters/{campaignId}/printone-test
  *
  * A free test through the tenant's Print.one account: the first letter that
- * may go out becomes a draft item, its PDF preview comes back as the
- * download, and the draft is cancelled. Nothing is printed or charged.
+ * may go out, rendered by Print.one with the campaign's design (a design
+ * preview, no item). Nothing is printed or charged. Print.one's warnings come
+ * in the x-printone-warnings header.
  * Admin of this tenant only.
  */
 
@@ -29,6 +30,7 @@ export async function GET(
       "content-type":        "application/pdf",
       "content-disposition": `attachment; filename="printone-test.pdf"`,
       "cache-control":       "no-store",
+      "x-printone-warnings": encodeURIComponent(res.warnings.join(" | ").slice(0, 1000)),
     },
   });
 }

@@ -87,7 +87,8 @@ export function PrintoneSection({
       a.href = url; a.download = "printone-test.pdf"; a.click();
       setTimeout(() => URL.revokeObjectURL(url), 10_000);
       setTested(true);
-      setMsg({ ok: true, text: "Downloaded: Print.one's own preview of your first letter. Check that the address sits in the window and nothing overlaps. Nothing was printed." });
+      const warn = decodeURIComponent(res.headers.get("x-printone-warnings") ?? "");
+      setMsg({ ok: true, text: `Downloaded: Print.one's own preview of your first letter. Check that the address sits in the window and nothing overlaps. Nothing was printed.${warn ? ` Print.one warns: ${warn}` : ""}` });
     } finally {
       setTesting(false);
     }

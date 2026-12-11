@@ -26,7 +26,7 @@ import { getSendingSettings, realLettersThisMonth } from "./letter-sending";
 import {
   PRINTONE_DESIGN_VERSION, PrintoneError,
   printoneListCampaigns, printoneGetCampaign, printoneCampaignProblem, printoneCreateLetterDesign,
-  printoneAddItem, printoneGetItem, printoneCancelItem, printoneItemPreview, mapPrintoneStatus,
+  printoneAddItem, printoneGetItem, printoneCancelItem, printoneDesignPreview, mapPrintoneStatus,
   letterMergeVariables, printoneRecipientOf,
   type PrintoneCampaign,
 } from "./printone";
@@ -167,10 +167,11 @@ async function ready(tenantId: string): Promise<{ ok: true; row: Row } | { ok: f
 }
 
 /**
- * A free test: the first letter that may go out, as a draft item, its PDF
- * preview, and the draft cancelled again. Nothing is printed.
+ * A free test: the first letter that may go out, rendered by Print.one with
+ * the campaign's design and returned as a PDF. No item, no draft, nothing
+ * printed. Print.one's warnings come along.
  */
-export async function printoneTestLetter(tenantId: string, campaignId: string): Promise<{ ok: true; pdf: Uint8Array } | { ok: false; error: string }> {
+export async function printoneTestLetter(tenantId: string, campaignId: string): Promise<{ ok: true; pdf: Uint8Array; warnings: string[] } | { ok: false; error: string }> {
   const r = await ready(tenantId);
   if (!r.ok) return r;
   const data = await loadCampaignLetters(tenantId, campaignId);
@@ -179,18 +180,8 @@ export async function printoneTestLetter(tenantId: string, campaignId: string): 
   const texts = (await letterTextsForCampaign(tenantId, { ...data, letters: [letter] })).get(letter.recipient.id)
     ?? letterTextsFor(DEFAULT_LETTER, letter.lead!.profile, letter.links!);
   try {
-    const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await printoneItemFor(letter, texts, await getLetterSettings(tenantId))), draft: true });
-    try {
-      // A preview can take a moment to render.
-      let pdf: Uint8Array | null = null;
-      for (let i = 0; i < 4 && !pdf; i++) {
-        try { pdf = await printoneItemPreview(r.row.key!, r.row.campaignId!, item.id); }
-        catch (err) { if (i === 3) throw err; await new Promise((res) => setTimeout(res, 2000)); }
-      }
-      return { ok: true, pdf: pdf! };
-    } finally {
-      await printoneCancelItem(r.row.key!, r.row.campaignId!, item.id).catch((err) => warn("cancel test draft failed", err));
-    }
+    const { pdf, warnings } = await printoneDesignPreview(r.row.key!, r.row.campaignId!, await printoneItemFor(letter, texts, await getLetterSettings(tenantId)));
+    return { ok: true, pdf, warnings };
   } catch (err) { return { ok: false, error: reason(err) }; }
 }
 

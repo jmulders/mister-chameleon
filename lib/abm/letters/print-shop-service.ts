@@ -18,7 +18,7 @@ import { getLetterSettings, letterTextsForCampaign } from "./letter-texts";
 import { letterTextsFor, DEFAULT_LETTER } from "./letter-template";
 import {
   PRINTONE_DESIGN_VERSION, PrintoneError, printoneListCampaigns, printoneGetCampaign, printoneCampaignProblem,
-  printoneCreateLetterDesign, printoneAddItem, printoneGetItem, printoneCancelItem, printoneItemPreview, mapPrintoneStatus,
+  printoneCreateLetterDesign, printoneAddItem, printoneGetItem, printoneDesignPreview, mapPrintoneStatus,
   letterMergeVariables, printoneRecipientOf, type PrintoneCampaign,
 } from "./printone";
 import QRCode from "qrcode";
@@ -285,25 +285,15 @@ export async function printoneShopTestLetter(shopId: string): Promise<{ ok: true
   const png = await QRCode.toBuffer("https://www.misterchameleon.nl", { errorCorrectionLevel: "M", margin: 2, type: "png", width: 600 });
   const texts = letterTextsFor(DEFAULT_LETTER, profile, { purl: "https://www.misterchameleon.nl", vanityUrl: "www.misterchameleon.nl/voorbeeld" });
   try {
-    const item = await printoneAddItem(r.row.key!, r.row.campaignId!, {
+    const { pdf } = await printoneDesignPreview(r.row.key!, r.row.campaignId!, {
       recipient: printoneRecipientOf(profile, { street: "Voorbeeldstraat 1", postalCode: "1234 AB", city: "Voorbeeldstad", country: "NL" }),
       mergeVariables: letterMergeVariables({
         texts, sender: "Mister Chameleon\nProefbrief", signature: "Mister Chameleon",
         privacy: "Dit is een proefbrief met verzonnen gegevens.", date: new Date().toLocaleDateString("nl-NL", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Amsterdam" }),
         qrImage: `data:image/png;base64,${png.toString("base64")}`,
       }),
-      draft: true,
     });
-    try {
-      let pdf: Uint8Array | null = null;
-      for (let i = 0; i < 4 && !pdf; i++) {
-        try { pdf = await printoneItemPreview(r.row.key!, r.row.campaignId!, item.id); }
-        catch (err) { if (i === 3) throw err; await new Promise((res) => setTimeout(res, 2000)); }
-      }
-      return { ok: true, pdf: pdf! };
-    } finally {
-      await printoneCancelItem(r.row.key!, r.row.campaignId!, item.id).catch((err) => warn("cancel test draft failed", err));
-    }
+    return { ok: true, pdf };
   } catch (err) { return { ok: false, error: printoneReason(err) }; }
 }
 
