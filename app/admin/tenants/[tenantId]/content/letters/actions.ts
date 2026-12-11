@@ -398,7 +398,7 @@ export async function cancelPrintOrderAction(tenantId: string, orderId: string):
   return res;
 }
 
-// ── Alerts on a first scan (migration 215) ───────────────────────────────────
+// ── Alerts to sales (migration 215) ──────────────────────────────────────────
 
 /** Who gets an email on a first scan, and the signed-in admin's address as a suggestion. */
 export async function getScanAlertSettingsAction(tenantId: string): Promise<{ emails: string[]; suggestion: string | null }> {

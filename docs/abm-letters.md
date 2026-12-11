@@ -324,7 +324,7 @@ melding uit (migratie 215):
 - **In de admin**, altijd: onder het belletje naast het vraagteken
   (`admin_notifications`, `components/admin/NotificationBell.tsx`), met een
   link naar de campagne.
-- **Per e-mail**, naar de adressen onder "Alerts on a first scan" op *Results*
+- **Per e-mail**, naar de adressen onder "Alerts to sales" op *Results*
   (`abm_settings.notify_email`, komma-gescheiden, hoogstens vijf).
 - **In Slack**, alleen als er een Slack-URL is ingesteld (dezelfde als de
   hot-lead-meldingen onder Audience › Leads).
@@ -333,8 +333,10 @@ melding uit (migratie 215):
 nog niet geconverteerd is, krijgt één keer een opvolging. Dat doet de
 nachtelijke taak:
 
-- **Slack:** een herinnering aan sales om persoonlijk te bellen of te
-  schrijven. Dit is de veilige keuze.
+- **Remind sales** (opgeslagen als `slack`, voor oude rijen): een herinnering
+  aan sales om persoonlijk te bellen of te schrijven. Altijd onder het
+  belletje (`kind: "letter_followup"`), per e-mail naar dezelfde adressen als
+  de scanmelding, en in Slack alleen met een webhook. Dit is de veilige keuze.
 - **E-mail:** de adaptieve e-mail "Letter follow-up" (`letter_followup`, aan te
   passen onder Content › Email) aan de lead. De afmeldlijst wordt altijd
   gerespecteerd, en de dedupe-sleutel per brief voorkomt een tweede mail.
