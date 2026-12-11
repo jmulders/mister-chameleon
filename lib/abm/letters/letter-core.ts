@@ -239,3 +239,27 @@ export function readiness(
     allReady: total > 0 && ready === total,
   };
 }
+
+// ── Print-ready PDF for a print shop ─────────────────────────────────────────
+
+/** Letters per PDF: keeps one render well within the 60 seconds of a request. */
+export const PDF_PART_SIZE = 100;
+
+/**
+ * The letters a print shop prints: may go out, not handed to Stannp and not
+ * posted yet (to print, or already in a print file). In list order.
+ */
+export function printableLetters(letters: readonly CampaignLetter[]): CampaignLetter[] {
+  return letters.filter((l) =>
+    !l.skip && !l.recipient.provider && (l.recipient.status === "selected" || l.recipient.status === "exported"));
+}
+
+/** Part `part` (1-based) of the printable letters, and how many parts there are. */
+export function pdfPart(letters: readonly CampaignLetter[], part: number, size = PDF_PART_SIZE): {
+  letters: CampaignLetter[]; parts: number; total: number; part: number;
+} {
+  const all = printableLetters(letters);
+  const parts = Math.max(1, Math.ceil(all.length / size));
+  const p = Math.min(Math.max(1, Math.floor(part) || 1), parts);
+  return { letters: all.slice((p - 1) * size, p * size), parts, total: all.length, part: p };
+}

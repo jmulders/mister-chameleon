@@ -158,17 +158,13 @@ export interface LetterPage {
   date:         string;
 }
 
-/** One A4 letter as a full HTML document, print-ready (also the PDF source). */
-export function renderLetterHtml(page: LetterPage): string {
-  const t = page.texts;
-  return `<!doctype html>
-<html lang="nl"><head><meta charset="utf-8"><title>${escapeHtml(t.headline)}</title>
-<style>
+const LETTER_CSS = `
   @page { size: A4; margin: 0; }
   * { box-sizing: border-box; }
   html, body { margin: 0; padding: 0; }
   body { font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1a1a1a; }
   .page { position: relative; width: 210mm; height: 297mm; overflow: hidden; background: #fff; }
+  .page + .page { break-before: page; page-break-before: always; }
   .sender { position: absolute; top: 18mm; right: 20mm; width: 70mm; text-align: right; font-size: 8.5pt; color: #555; }
   .address { position: absolute; top: 45mm; left: 20mm; width: 85mm; height: 45mm; padding-top: 5mm; font-size: 10.5pt; }
   .date { position: absolute; top: 98mm; left: 25mm; font-size: 9.5pt; color: #555; }
@@ -180,8 +176,12 @@ export function renderLetterHtml(page: LetterPage): string {
   .qr svg { width: 32mm; height: 32mm; display: block; margin: 0 auto 2mm; }
   .privacy { position: absolute; bottom: 10mm; left: 25mm; right: 20mm; font-size: 7pt; color: #777; line-height: 1.35; }
   @media screen { body { background: #e5e5e5; } .page { margin: 10mm auto; box-shadow: 0 2px 12px rgba(0,0,0,.15); } }
-</style></head>
-<body><div class="page">
+`;
+
+/** One A4 page (the .page element) of a letter. */
+function letterPageHtml(page: LetterPage): string {
+  const t = page.texts;
+  return `<div class="page">
   ${page.settings.sender.trim() ? `<div class="sender">${lines(page.settings.sender.trim())}</div>` : ""}
   <div class="address">${page.addressLines.map(escapeHtml).join("<br>")}</div>
   <div class="date">${escapeHtml(page.date)}</div>
@@ -193,7 +193,26 @@ export function renderLetterHtml(page: LetterPage): string {
   </div>
   <div class="qr">${page.qrSvg}${escapeHtml(t.qrCaption)}</div>
   ${page.privacy ? `<div class="privacy">${escapeHtml(page.privacy)}</div>` : ""}
-</div></body></html>`;
+</div>`;
+}
+
+/** One A4 letter as a full HTML document, print-ready (also the PDF source). */
+export function renderLetterHtml(page: LetterPage): string {
+  return `<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><title>${escapeHtml(page.texts.headline)}</title>
+<style>${LETTER_CSS}</style></head>
+<body>${letterPageHtml(page)}</body></html>`;
+}
+
+/**
+ * Many letters as one document, one A4 page each: the source of the
+ * print-ready PDF for a print shop. Same layout as a single letter.
+ */
+export function renderLetterBatchHtml(pages: readonly LetterPage[], title: string): string {
+  return `<!doctype html>
+<html lang="nl"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title>
+<style>${LETTER_CSS}</style></head>
+<body>${pages.map(letterPageHtml).join("\n")}</body></html>`;
 }
 
 /** "10 december 2026" in Dutch, in Amsterdam time. */

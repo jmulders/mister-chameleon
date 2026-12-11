@@ -319,3 +319,22 @@ export async function loadLetterContext(
     return letterContextFrom(rows, codes, new Date(), excludeCampaignId);
   } catch (err) { warn("loadLetterContext failed", err); return null; }
 }
+
+/**
+ * The print shop posted these letters: "In print file" becomes "In the post",
+ * with the date they went out. Only letters the tenant prints themselves (no
+ * Stannp) and that are in a print file. Returns how many changed.
+ */
+export async function markPosted(tenantId: string, campaignId: string, recipientIds: string[]): Promise<number> {
+  if (recipientIds.length === 0) return 0;
+  try {
+    const now = new Date().toISOString();
+    const { data, error } = await db().from("abm_campaign_recipients")
+      .update({ status: "dispatched", sent_at: now, provider: "print-shop", updated_at: now })
+      .eq("tenant_id", tenantId).eq("campaign_id", campaignId).in("id", recipientIds.slice(0, 5000))
+      .eq("status", "exported").is("provider", null)
+      .select("id");
+    if (error || !data) return 0;
+    return (data as unknown[]).length;
+  } catch (err) { warn("markPosted failed", err); return 0; }
+}

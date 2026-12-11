@@ -173,6 +173,26 @@ daarbij op twee punten die de documentatie niet hard maakt: de plaats van het
 adresvenster van Stannp, en of de handtekening hex of base64 is (beide worden
 geaccepteerd).
 
+## Drukken via een drukkerij
+
+Naast Stannp kan een tenant de brieven laten drukken en posten door een eigen
+drukkerij. Op het tabblad *Letters* staat het blok "Through a print shop":
+
+- **Print-ready PDF** (`/api/admin/tenants/{tenantId}/letters/{campaignId}/print-pdf?part=N`):
+  alle brieven die nog geprint moeten worden (`printableLetters`: mag de deur
+  uit, staat op "To print" of "In print file", niet via Stannp), één A4 per
+  brief in dezelfde opmaak als de preview (`renderLetterBatchHtml`), in delen
+  van 100 (`PDF_PART_SIZE`) zodat één render binnen de 60 seconden blijft. De
+  brieven in de PDF gaan naar "In print file", en hun tekstvariant wordt bewaard.
+- **Mark as posted** (`markPosted`): brieven in een printbestand die niet via
+  Stannp gingen, worden "In the post" (`dispatched`), met `sent_at` op vandaag
+  en `provider` `print-shop`. Vanaf die datum tellen de opvolging en
+  `daysSinceLetter`.
+
+Een drukkerij krijgt namen en adressen en is dus een verwerker: sluit een
+verwerkersovereenkomst en stuur de PDF via een veilige weg, niet als bijlage
+in een gewone e-mail.
+
 ## Fase 4: de cirkel sluiten
 
 Tabblad *Results*, per campagne:
