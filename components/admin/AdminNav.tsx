@@ -151,6 +151,7 @@ export function AdminNav({ activeTenantId, role, partnerPortal = false }: AdminN
     { label: "Publishers",    href: "/admin/platform/publishers", activePrefix: "/admin/platform/publishers", icon: icons.tenants, note: "Ad revenue share" },
     { label: "Partners",      href: "/admin/platform/partners", activePrefix: "/admin/platform/partners", icon: icons.signups, note: "Agency commission" },
     { label: "IP cache",      href: "/admin/platform/ip-cache", activePrefix: "/admin/platform/ip-cache", icon: icons.tenants, note: "Firmographics cache" },
+    { label: "Print orders",  href: "/admin/platform/print-orders", activePrefix: "/admin/platform/print-orders", icon: icons.signups, note: "Letters to print" },
     { label: "Integrations",  href: INTEGRATIONS_PREFIX,        activePrefix: INTEGRATIONS_PREFIX,       icon: icons.integrations },
   ];
 

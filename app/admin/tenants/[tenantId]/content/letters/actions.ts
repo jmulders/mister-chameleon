@@ -16,6 +16,10 @@ import {
 } from "@/lib/abm/letters/campaign-store";
 import type { CampaignSummary } from "@/lib/abm/letters/letter-lists";
 import { loadCampaignLetters, SKIP_LABELS } from "@/lib/abm/letters/campaign-letters";
+import { printableLetters } from "@/lib/abm/letters/letter-core";
+import { getPrintService, listPrintOrders, placePrintOrder, cancelPrintOrder, type PlaceOrderResult } from "@/lib/abm/letters/print-service";
+import type { PrintOrder } from "@/lib/abm/letters/print-orders";
+import { getCreditBalance } from "@/lib/billing/billing-store";
 import {
   listLetterVariants, saveLetterVariant, deleteLetterVariant, getLetterSettings, saveLetterSettings,
   type LetterVariantInput,
@@ -84,6 +88,8 @@ export interface CampaignRow {
   sentAt:         string | null;
   deliveredAt:    string | null;
   providerStatus: string | null;
+  /** stannp, print-shop (the tenant's own) or mc-print (Mister Chameleon), or null. */
+  provider:       string | null;
   error:          string | null;
   scans:          number;
   firstScanAt:    string | null;
@@ -124,6 +130,7 @@ export async function getCampaignDetailAction(tenantId: string, campaignId: stri
         sentAt:         l.recipient.sentAt,
         deliveredAt:    l.recipient.deliveredAt,
         providerStatus: l.recipient.providerStatus,
+        provider:       l.recipient.provider,
         error:          l.recipient.error,
         scans:          scan?.n ?? 0,
         firstScanAt:    scan?.first ?? null,
@@ -296,4 +303,47 @@ export async function saveFollowUpSettingsAction(tenantId: string, s: FollowUpSe
   const ok = await saveFollowUpSettings(tenantId, s);
   revalidatePath(path(tenantId));
   return { ok };
+}
+
+// ── Mister Chameleon print (migration 211) ───────────────────────────────────
+
+export interface PrintServiceInfo {
+  /** The platform offers it. */
+  enabled:    boolean;
+  priceCents: number;
+  note:       string;
+  /** Letters of this campaign still to print. */
+  toPrint:    number;
+  /** The tenant's wallet balance in cents; null when it could not be read. */
+  balanceCents: number | null;
+  orders:     PrintOrder[];
+}
+
+export async function getPrintServiceInfoAction(tenantId: string, campaignId: string): Promise<PrintServiceInfo> {
+  await requireTenantAction(tenantId);
+  const [service, data, orders, balanceCents] = await Promise.all([
+    getPrintService(),
+    loadCampaignLetters(tenantId, campaignId),
+    listPrintOrders({ tenantId, campaignId }, 50),
+    getCreditBalance(tenantId).catch(() => null),
+  ]);
+  return {
+    enabled: service.enabled, priceCents: service.priceCents, note: service.note,
+    toPrint: data ? printableLetters(data.letters).length : 0,
+    balanceCents, orders,
+  };
+}
+
+export async function placePrintOrderAction(tenantId: string, campaignId: string): Promise<PlaceOrderResult> {
+  const session = await requireTenantAction(tenantId);
+  const res = await placePrintOrder(tenantId, campaignId, session.email ?? null);
+  revalidatePath(path(tenantId));
+  return res;
+}
+
+export async function cancelPrintOrderAction(tenantId: string, orderId: string): Promise<{ ok: boolean; error?: string }> {
+  await requireTenantAction(tenantId);
+  const res = await cancelPrintOrder(orderId, tenantId);
+  revalidatePath(path(tenantId));
+  return res;
 }

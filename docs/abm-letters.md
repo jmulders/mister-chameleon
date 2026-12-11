@@ -193,6 +193,37 @@ Een drukkerij krijgt namen en adressen en is dus een verwerker: sluit een
 verwerkersovereenkomst en stuur de PDF via een veilige weg, niet als bijlage
 in een gewone e-mail.
 
+## Mister Chameleon print (doorrekenen aan tenants)
+
+Het platform kan het drukken en posten zelf aanbieden. Jij laat een drukkerij
+het werk doen, de tenant betaalt per brief uit zijn tegoed (de wallet, 1 credit
+= €0,01).
+
+- **Instellen** (Admin › Platform › Print orders, superadmin): aan of uit, de
+  prijs per brief (drukken, envelop en porto) en een korte toelichting voor
+  tenants. Opgeslagen in `platform_settings`, sleutel `letter_print`. Zonder
+  prijs staat de dienst uit.
+- **Bestellen** (tenant, tabblad *Sending*): alle brieven die nog geprint
+  moeten worden (`printableLetters`). `placePrintOrder` maakt de opdracht,
+  schrijft het totaal af van de wallet (`debitWallet`, reference_type
+  `letter_print`), en geeft de brieven aan de opdracht: status `queued`,
+  provider `mc-print`, provider_ref = de opdracht. Lukt het afschrijven niet,
+  dan vervalt de opdracht. Brieven die tussendoor veranderden, worden
+  terugbetaald.
+- **Afhandelen** (platform): PDF per opdracht (`/api/admin/platform/print-orders/{id}/pdf?part=N`,
+  in delen van 100) voor de drukkerij, dan "Mark printing" en "Mark posted".
+  De brieven volgen: `printing`, dan `dispatched` met `sent_at`, zodat
+  opvolging en `daysSinceLetter` vanaf de postdatum tellen.
+- **Annuleren** kan zolang de opdracht op "Ordered" staat, door de tenant of
+  het platform. Het totaal gaat terug op de wallet (`creditWallet`, categorie
+  `refund`) en de brieven staan weer op "To print". Maar één annulering of stap
+  wint: de status moet nog kloppen.
+
+Migratie 211: `abm_print_orders`. Stannps "Cancel" laat opdrachten van
+`mc-print` met rust. De drukkerij is een subverwerker: zorg voor een
+verwerkersovereenkomst, en noem haar in de verwerkersovereenkomst met je
+tenants.
+
 ## Fase 4: de cirkel sluiten
 
 Tabblad *Results*, per campagne:
@@ -274,7 +305,7 @@ laatste gaat het om de brief daarvóór, niet om de brief die je nu maakt.
 
 ## Migraties toepassen
 
-205 tot en met 209, op volgorde, met de hand (`npm run db:migrate` of de
+205 tot en met 211, op volgorde, met de hand (`npm run db:migrate` of de
 SQL-editor). Elke migratie kan twee keer draaien. De code werkt ook als een
 migratie nog ontbreekt: de campagnes en brieven blijven dan leeg, en `/go`
 slaat het bezoek op zonder campagnecode.
