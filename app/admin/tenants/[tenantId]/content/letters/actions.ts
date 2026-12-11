@@ -12,8 +12,9 @@ import { revalidatePath }      from "next/cache";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 import {
   listCampaigns, createCampaign, deleteCampaign, addRecipients, removeRecipients, renameCampaign, campaignCodeInUse,
-  listCampaignVisits, type AbmCampaign, type RecipientStatus,
+  listCampaignVisits, listCampaignSummaries, type AbmCampaign, type RecipientStatus,
 } from "@/lib/abm/letters/campaign-store";
+import type { CampaignSummary } from "@/lib/abm/letters/letter-lists";
 import { loadCampaignLetters, SKIP_LABELS } from "@/lib/abm/letters/campaign-letters";
 import {
   listLetterVariants, saveLetterVariant, deleteLetterVariant, getLetterSettings, saveLetterSettings,
@@ -38,6 +39,12 @@ const path = (tenantId: string) => `/admin/tenants/${tenantId}/content/letters`;
 export async function listCampaignsAction(tenantId: string): Promise<AbmCampaign[]> {
   await requireTenantAction(tenantId);
   return listCampaigns(tenantId);
+}
+
+/** One row per campaign with its counts, for the campaign list. */
+export async function listCampaignSummariesAction(tenantId: string): Promise<CampaignSummary[]> {
+  await requireTenantAction(tenantId);
+  return listCampaignSummaries(tenantId);
 }
 
 export async function createCampaignAction(

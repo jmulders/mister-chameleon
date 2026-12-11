@@ -9,6 +9,7 @@ import "server-only";
 import { getDb }  from "@/data/db";
 import { logger } from "@/lib/logger";
 import { normaliseCampaignCode } from "./letter-core";
+import { summarizeCampaigns, type CampaignSummary } from "./letter-lists";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function db(): any { return getDb() as any; }
@@ -244,4 +245,46 @@ export async function listCampaignVisits(tenantId: string, code: string): Promis
     if (error || !data) return [];
     return (data as { lead_id: string; visited_at: string }[]).map((r) => ({ leadId: String(r.lead_id), visitedAt: String(r.visited_at) }));
   } catch (err) { warn("listCampaignVisits failed", err); return []; }
+}
+
+// ── Campaign list ────────────────────────────────────────────────────────────
+
+/** Every row of a query, 1000 at a time (PostgREST caps a response at max_rows). */
+async function allRows<T>(query: (from: number, to: number) => Promise<{ data: T[] | null; error: unknown }>, cap = 50_000): Promise<T[]> {
+  const out: T[] = [];
+  for (let from = 0; from < cap; from += 1000) {
+    const { data, error } = await query(from, from + 999);
+    if (error || !data) break;
+    out.push(...data);
+    if (data.length < 1000) break;
+  }
+  return out;
+}
+
+/**
+ * One row per campaign with its counts, for the campaign list: two queries for
+ * the whole tenant instead of one per campaign.
+ */
+export async function listCampaignSummaries(tenantId: string): Promise<CampaignSummary[]> {
+  try {
+    const campaigns = await listCampaigns(tenantId);
+    if (campaigns.length === 0) return [];
+    const codes = campaigns.map((c) => c.code);
+    const [recipients, visits] = await Promise.all([
+      allRows<Record<string, unknown>>((from, to) => db().from("abm_campaign_recipients")
+        .select("campaign_id, status, exported_at, sent_at").eq("tenant_id", tenantId).order("id").range(from, to)),
+      allRows<Record<string, unknown>>((from, to) => db().from("abm_lead_visits")
+        .select("campaign_code, lead_id, visited_at").eq("tenant_id", tenantId).in("campaign_code", codes).order("id").range(from, to)),
+    ]);
+    return summarizeCampaigns(
+      campaigns,
+      recipients.map((r) => ({
+        campaignId: String(r.campaign_id),
+        status:     (r.status as RecipientStatus) ?? "selected",
+        exportedAt: (r.exported_at as string | null) ?? null,
+        sentAt:     (r.sent_at as string | null) ?? null,
+      })),
+      visits.map((v) => ({ code: String(v.campaign_code), leadId: String(v.lead_id), visitedAt: String(v.visited_at) })),
+    );
+  } catch (err) { warn("listCampaignSummaries failed", err); return []; }
 }

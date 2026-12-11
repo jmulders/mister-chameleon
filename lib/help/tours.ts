@@ -407,12 +407,12 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "content-letters", version: 1, section: "content-letters", title: "Rondleiding door Letters",
+    id: "content-letters", version: 2, section: "content-letters", title: "Rondleiding door Letters",
     steps: [
       {
         target: "content-letters-campaigns",
         title: "Campagnes",
-        body: "Een campagne is één verzending. De code komt in de QR-link, zo telt elke scan voor deze campagne.",
+        body: "Een campagne is één verzending. Zoek, filter en sorteer de lijst, en klik op een campagne om de brieven te zien. De code komt in de QR-link, zo telt elke scan voor die campagne.",
       },
       {
         target: "content-letters-add", section: "accounts",
