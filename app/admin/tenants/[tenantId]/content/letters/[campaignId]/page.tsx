@@ -9,17 +9,17 @@ import { notFound }            from "next/navigation";
 import { AdminPageHeader }     from "@/components/admin/AdminPageHeader";
 import { listAbmLeadsAction, getAbmNotifySettingsAction } from "@/app/admin/tenants/[tenantId]/audience/accounts/actions";
 import {
-  getCampaignDetailAction, listLetterVariantsAction, getLetterSettingsAction, getSendingInfoAction, getFollowUpSettingsAction,
+  getCampaignDetailAction, listCampaignsAction, listLetterVariantsAction, getLetterSettingsAction, getSendingInfoAction, getFollowUpSettingsAction,
 } from "../actions";
 import { CampaignPanel }       from "../_components/CampaignPanel";
 import { postalAddressOf }     from "@/lib/abm/letters/letter-core";
 
 export default async function CampaignPage({ params }: { params: Promise<{ tenantId: string; campaignId: string }> }) {
   const { tenantId, campaignId } = await params;
-  const [detail, leads, variants, settings, sendingInfo, followUp, notify] = await Promise.all([
+  const [detail, leads, variants, settings, sendingInfo, followUp, notify, campaigns] = await Promise.all([
     getCampaignDetailAction(tenantId, campaignId), listAbmLeadsAction(tenantId),
     listLetterVariantsAction(tenantId), getLetterSettingsAction(tenantId), getSendingInfoAction(tenantId),
-    getFollowUpSettingsAction(tenantId), getAbmNotifySettingsAction(tenantId),
+    getFollowUpSettingsAction(tenantId), getAbmNotifySettingsAction(tenantId), listCampaignsAction(tenantId),
   ]);
   if (!detail) notFound();
 
@@ -44,6 +44,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ tenan
         sendingInfo={sendingInfo}
         followUp={followUp}
         slackConfigured={!!notify.slackUrl}
+        campaigns={campaigns.map((c) => ({ id: c.id, name: c.name }))}
       />
     </div>
   );

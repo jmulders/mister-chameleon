@@ -59,6 +59,9 @@ function standardDraft(v: LetterVariant | undefined): Draft {
 const FIELD_LABEL: Record<string, string> = {
   companyIndustry: "industry", companySize: "company size", companyName: "company",
   countryCode: "country", region: "region", city: "city", companyType: "company type", industryGroup: "industry group",
+  // The letter before this one: a follow-up letter can respond to it.
+  letterScanned: "previous letter scanned", letterCampaign: "previous letter campaign",
+  letterVariant: "previous letter variant", daysSinceLetter: "days since previous letter",
 };
 
 /** A short, readable summary of a condition for the list. */

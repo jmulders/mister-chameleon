@@ -11,7 +11,9 @@ import { logger } from "@/lib/logger";
 import { getAbmNotifySettings, getAbmLeadById, listAbmAccountActivity } from "../abm-store";
 import { normaliseCampaignCode } from "./letter-core";
 import { orValue } from "@/data/postgrest-filter";
-import { campaignFunnel, dueForFollowUp, CONVERTED_STATUSES, type CampaignFunnel, type FunnelRecipient } from "./letter-funnel";
+import { campaignFunnel, dueForFollowUp, dueForNoScanFollowUp, followUpFromRow, DEFAULT_FOLLOW_UP, CONVERTED_STATUSES, type CampaignFunnel, type FunnelRecipient, type FollowUpMode, type FollowUpSettings } from "./letter-funnel";
+
+export { followUpFromRow, DEFAULT_FOLLOW_UP, type FollowUpMode, type FollowUpSettings } from "./letter-funnel";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function db(): any { return getDb() as any; }
@@ -170,27 +172,40 @@ export async function setLetterVariants(tenantId: string, variantByRecipient: Ma
 
 // ── Follow-up ────────────────────────────────────────────────────────────────
 
-export type FollowUpMode = "off" | "slack" | "email";
-
-export interface FollowUpSettings { mode: FollowUpMode; days: number }
+const FOLLOW_UP_COLUMNS = "letter_followup_mode, letter_followup_days, letter_followup_campaign_id, letter_noscan_enabled, letter_noscan_days, letter_noscan_campaign_id";
 
 export async function getFollowUpSettings(tenantId: string): Promise<FollowUpSettings> {
   try {
-    const { data } = await db().from("abm_settings").select("letter_followup_mode, letter_followup_days").eq("tenant_id", tenantId).maybeSingle();
-    const mode = data?.letter_followup_mode;
-    return {
-      mode: mode === "slack" || mode === "email" ? mode : "off",
-      days: typeof data?.letter_followup_days === "number" ? data.letter_followup_days : 3,
-    };
-  } catch { return { mode: "off", days: 3 }; }
+    const { data, error } = await db().from("abm_settings").select(FOLLOW_UP_COLUMNS).eq("tenant_id", tenantId).maybeSingle();
+    if (error) {
+      // Before migration 209: only mode and days exist.
+      const { data: old } = await db().from("abm_settings").select("letter_followup_mode, letter_followup_days").eq("tenant_id", tenantId).maybeSingle();
+      return followUpFromRow(old);
+    }
+    return followUpFromRow(data);
+  } catch { return { ...DEFAULT_FOLLOW_UP }; }
 }
 
+/** Saves the follow-up. A campaign id must be one of this tenant's; "letter" without a campaign is "off". */
 export async function saveFollowUpSettings(tenantId: string, s: FollowUpSettings): Promise<boolean> {
   try {
+    const ids = [s.letterCampaignId, s.noScanCampaignId].filter((x): x is string => !!x);
+    const { data: own } = ids.length
+      ? await db().from("abm_campaigns").select("id").eq("tenant_id", tenantId).in("id", ids)
+      : { data: [] };
+    const owned = new Set(((own ?? []) as { id: string }[]).map((r) => String(r.id)));
+    const letterCampaignId = s.letterCampaignId && owned.has(s.letterCampaignId) ? s.letterCampaignId : null;
+    const noScanCampaignId = s.noScanCampaignId && owned.has(s.noScanCampaignId) ? s.noScanCampaignId : null;
+    let mode: FollowUpMode = ["off", "slack", "email", "letter"].includes(s.mode) ? s.mode : "off";
+    if (mode === "letter" && !letterCampaignId) mode = "off";
     const { error } = await db().from("abm_settings").upsert({
       tenant_id: tenantId,
-      letter_followup_mode: ["off", "slack", "email"].includes(s.mode) ? s.mode : "off",
-      letter_followup_days: Math.max(1, Math.min(60, Math.round(s.days))),
+      letter_followup_mode:        mode,
+      letter_followup_days:        Math.max(1, Math.min(60, Math.round(s.days))),
+      letter_followup_campaign_id: letterCampaignId,
+      letter_noscan_enabled:       s.noScanEnabled && !!noScanCampaignId,
+      letter_noscan_days:          Math.max(3, Math.min(120, Math.round(s.noScanDays))),
+      letter_noscan_campaign_id:   noScanCampaignId,
       updated_at: new Date().toISOString(),
     }, { onConflict: "tenant_id" });
     return !error;
@@ -198,56 +213,113 @@ export async function saveFollowUpSettings(tenantId: string, s: FollowUpSettings
 }
 
 /**
- * Nightly: for every tenant with follow-up on, the scans of at least N days
- * ago that did not convert. Slack: one reminder to sales per lead. Email: the
- * letter_followup adaptive email (suppression respected, one per letter by its
- * dedupe key). Each letter is followed up once.
+ * Put a lead on the follow-up campaign as an automatic letter. The nightly
+ * send (sendAutoLetters) posts it when Stannp is connected; otherwise it waits
+ * in that campaign's print file. True when the lead is on it now (also when it
+ * already was).
  */
-export async function runFollowUps(deadline: number): Promise<{ reminded: number; emailed: number }> {
-  let reminded = 0, emailed = 0;
-  const { data: tenants } = await db().from("abm_settings").select("tenant_id, letter_followup_mode, letter_followup_days")
-    .in("letter_followup_mode", ["slack", "email"]);
-  for (const t of (tenants ?? []) as { tenant_id: string; letter_followup_mode: FollowUpMode; letter_followup_days: number }[]) {
-    if (Date.now() > deadline) break;
-    const { data } = await db().from("abm_campaign_recipients")
-      .select("id, lead_id, campaign_id, first_scan_at, followed_up_at")
-      .eq("tenant_id", t.tenant_id).not("first_scan_at", "is", null).is("followed_up_at", null).limit(200);
-    const rows = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
-      id: String(r.id), leadId: String(r.lead_id), campaignId: String(r.campaign_id),
-      firstScanAt: (r.first_scan_at as string | null) ?? null, followedUpAt: null as string | null,
-    }));
-    if (rows.length === 0) continue;
-    const converted = await convertedLeads(t.tenant_id);
-    const now = new Date().toISOString();
-    // Converted ones need no follow-up: mark them, so they are not looked at again.
-    const done = rows.filter((r) => converted.has(r.leadId)).map((r) => r.id);
-    if (done.length) await db().from("abm_campaign_recipients").update({ followed_up_at: now }).eq("tenant_id", t.tenant_id).in("id", done);
+async function queueFollowUpLetter(tenantId: string, campaignId: string, leadId: string): Promise<boolean> {
+  const { error } = await db().from("abm_campaign_recipients").upsert(
+    { tenant_id: tenantId, campaign_id: campaignId, lead_id: leadId, auto: true },
+    { onConflict: "campaign_id,lead_id", ignoreDuplicates: true },
+  );
+  return !error;
+}
 
-    const due = dueForFollowUp(rows, converted, t.letter_followup_days ?? 3);
-    const slackUrl = t.letter_followup_mode === "slack" ? (await getAbmNotifySettings(t.tenant_id)).slackUrl : null;
-    for (const r of due.slice(0, 25)) {
-      if (Date.now() > deadline) break;
-      const lead = await getAbmLeadById(r.leadId);
-      if (!lead || lead.tenantId !== t.tenant_id) continue;
-      let ok = false;
-      if (t.letter_followup_mode === "slack" && slackUrl) {
-        const p = lead.profile;
-        await postSlack(slackUrl, `📞 *Follow up* · ${p.company || "Unknown company"}${p.name ? ` · ${p.name}` : ""}\nScanned the letter ${t.letter_followup_days} days ago and has not converted yet.`);
-        ok = true; reminded++;
-      } else if (t.letter_followup_mode === "email") {
-        const email = (lead.profile.email || lead.contactEmail || "").trim();
-        if (email) {
-          const { sendAdaptiveEmail } = await import("@/lib/email/send-adaptive-email");
-          const res = await sendAdaptiveEmail({
-            tenantId: t.tenant_id, recipient: { email, leadId: lead.id }, templateKey: "letter_followup",
-            dedupeKey: `letter-followup:${r.id}`,
-          });
-          ok = res.ok;
-          if (res.ok && !res.skipped) emailed++;
-        } else ok = true; // nobody to email: nothing more will happen for this letter
+/**
+ * Nightly, for every tenant with a follow-up on:
+ * - a scan of at least N days ago that did not convert: one reminder to sales
+ *   in Slack, the letter_followup adaptive email (suppression respected, one
+ *   per letter by its dedupe key), or a second letter from a chosen campaign;
+ * - a letter nobody scanned within N days: a second letter from a chosen
+ *   campaign.
+ * Each letter is followed up once (followed_up_at).
+ */
+export async function runFollowUps(deadline: number): Promise<{ reminded: number; emailed: number; lettered: number }> {
+  let reminded = 0, emailed = 0, lettered = 0;
+  let { data: tenants, error } = await db().from("abm_settings").select(`tenant_id, ${FOLLOW_UP_COLUMNS}`)
+    .or("letter_followup_mode.in.(slack,email,letter),letter_noscan_enabled.eq.true");
+  if (error) {
+    // Before migration 209 the new columns do not exist: keep the Slack and email follow-up going.
+    ({ data: tenants, error } = await db().from("abm_settings").select("tenant_id, letter_followup_mode, letter_followup_days")
+      .in("letter_followup_mode", ["slack", "email"]));
+    if (error) { warn("runFollowUps: settings", error); return { reminded, emailed, lettered }; }
+  }
+  for (const raw of (tenants ?? []) as Record<string, unknown>[]) {
+    if (Date.now() > deadline) break;
+    const tenantId = String(raw.tenant_id);
+    const t = followUpFromRow(raw);
+    let converted: Set<string> | null = null;
+    const markDone = async (ids: string[]) => {
+      if (ids.length) await db().from("abm_campaign_recipients").update({ followed_up_at: new Date().toISOString() }).eq("tenant_id", tenantId).in("id", ids);
+    };
+
+    // ── Scanned, not converted ──────────────────────────────────────────────
+    if (t.mode !== "off" && !(t.mode === "letter" && !t.letterCampaignId)) {
+      const { data } = await db().from("abm_campaign_recipients")
+        .select("id, lead_id, campaign_id, first_scan_at, followed_up_at")
+        .eq("tenant_id", tenantId).not("first_scan_at", "is", null).is("followed_up_at", null).limit(200);
+      const rows = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+        id: String(r.id), leadId: String(r.lead_id), campaignId: String(r.campaign_id),
+        firstScanAt: (r.first_scan_at as string | null) ?? null, followedUpAt: null as string | null,
+      }));
+      if (rows.length) {
+        converted ??= await convertedLeads(tenantId);
+        // Converted ones need no follow-up, nor does a scan of the follow-up letter itself.
+        await markDone(rows.filter((r) => converted!.has(r.leadId) || (t.mode === "letter" && r.campaignId === t.letterCampaignId)).map((r) => r.id));
+        const due = dueForFollowUp(rows, converted, t.days)
+          .filter((r) => !(t.mode === "letter" && r.campaignId === t.letterCampaignId));
+        const slackUrl = t.mode === "slack" ? (await getAbmNotifySettings(tenantId)).slackUrl : null;
+        for (const r of due.slice(0, 25)) {
+          if (Date.now() > deadline) break;
+          const lead = await getAbmLeadById(r.leadId);
+          if (!lead || lead.tenantId !== tenantId) continue;
+          let ok = false;
+          if (t.mode === "slack" && slackUrl) {
+            const p = lead.profile;
+            await postSlack(slackUrl, `📞 *Follow up* · ${p.company || "Unknown company"}${p.name ? ` · ${p.name}` : ""}\nScanned the letter ${t.days} days ago and has not converted yet.`);
+            ok = true; reminded++;
+          } else if (t.mode === "email") {
+            const email = (lead.profile.email || lead.contactEmail || "").trim();
+            if (email) {
+              const { sendAdaptiveEmail } = await import("@/lib/email/send-adaptive-email");
+              const res = await sendAdaptiveEmail({
+                tenantId, recipient: { email, leadId: lead.id }, templateKey: "letter_followup",
+                dedupeKey: `letter-followup:${r.id}`,
+              });
+              ok = res.ok;
+              if (res.ok && !res.skipped) emailed++;
+            } else ok = true; // nobody to email: nothing more will happen for this letter
+          } else if (t.mode === "letter" && t.letterCampaignId) {
+            ok = await queueFollowUpLetter(tenantId, t.letterCampaignId, lead.id);
+            if (ok) lettered++;
+          }
+          if (ok) await markDone([r.id]);
+        }
       }
-      if (ok) await db().from("abm_campaign_recipients").update({ followed_up_at: new Date().toISOString() }).eq("tenant_id", t.tenant_id).eq("id", r.id);
+    }
+
+    // ── Never scanned ───────────────────────────────────────────────────────
+    if (t.noScanEnabled && t.noScanCampaignId && Date.now() < deadline) {
+      const { data } = await db().from("abm_campaign_recipients")
+        .select("id, lead_id, campaign_id, status, exported_at, sent_at, first_scan_at, followed_up_at")
+        .eq("tenant_id", tenantId).is("first_scan_at", null).is("followed_up_at", null)
+        .neq("campaign_id", t.noScanCampaignId)
+        .in("status", ["exported", "queued", "printing", "dispatched", "delivered"]).limit(500);
+      const rows = ((data ?? []) as Record<string, unknown>[]).map((r) => ({
+        id: String(r.id), leadId: String(r.lead_id), campaignId: String(r.campaign_id), status: String(r.status),
+        exportedAt: (r.exported_at as string | null) ?? null, sentAt: (r.sent_at as string | null) ?? null,
+        firstScanAt: null as string | null, followedUpAt: null as string | null,
+      }));
+      if (rows.length) {
+        converted ??= await convertedLeads(tenantId);
+        await markDone(rows.filter((r) => converted!.has(r.leadId)).map((r) => r.id));
+        for (const r of dueForNoScanFollowUp(rows, converted, t.noScanDays, t.noScanCampaignId).slice(0, 50)) {
+          if (Date.now() > deadline) break;
+          if (await queueFollowUpLetter(tenantId, t.noScanCampaignId, r.leadId)) { lettered++; await markDone([r.id]); }
+        }
+      }
     }
   }
-  return { reminded, emailed };
+  return { reminded, emailed, lettered };
 }

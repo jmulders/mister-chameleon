@@ -2,9 +2,11 @@
  * GET /api/cron/abm-letters — nightly, the last job of /api/cron/daily.
  *
  * 1. Asks Stannp how letters in transit are doing (a net under the webhook).
- * 2. Sends the automatic letters that named leads earned during the day
- *    (lib/abm/letters/letter-sending: queueAutoLetter → sendAutoLetters).
- * 3. Follows up scanned letters that did not convert (letter-results).
+ * 2. Follows up letters (letter-results): a scan without conversion (Slack,
+ *    email or a second letter) and a letter nobody scanned (a second letter).
+ * 3. Sends the automatic letters: leads that qualified during the day
+ *    (queueAutoLetter) and the follow-up letters of step 2, when Stannp is
+ *    connected (letter-sending: sendAutoLetters).
  *
  * Keeps itself to 20 seconds, so it can never eat the budget of the daily run.
  */
@@ -34,7 +36,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     const auto   = await sendAutoLetters(deadline);
     return NextResponse.json({
       ok: true, checked: status.checked, changed: status.changed,
-      reminded: follow.reminded, emailed: follow.emailed, sent: auto.sent, failed: auto.failed,
+      reminded: follow.reminded, emailed: follow.emailed, lettered: follow.lettered, sent: auto.sent, failed: auto.failed,
     });
   } catch (err) {
     logger.error("[cron/abm-letters] failed", { error: err instanceof Error ? err.message : String(err) });
