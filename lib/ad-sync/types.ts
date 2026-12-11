@@ -36,6 +36,13 @@ export interface AdSyncSegment {
    * first-party self-identified ABM leads (legitimate interest). Default true.
    */
   requireConsent?:   boolean;
+  /**
+   * Printed letters (ABM letters): only leads that got a letter of this
+   * campaign (its code), or of any campaign with "*". Used by extra audiences.
+   */
+  letterCampaign?:   string;
+  /** With letterCampaign: true = scanned that letter, false = never scanned it. */
+  letterScanned?:    boolean;
 }
 
 // ── Per-platform credentials ────────────────────────────────────────────────────
@@ -97,6 +104,8 @@ export interface PlatformSyncResult {
   membersSent:     number;   // members added this run
   membersRemoved?: number;   // members removed this run (reconcile / erasure)
   error?:          string;
+  /** The extra audience's name; absent for the main audience. */
+  audience?:       string;
 }
 
 /** One recorded push to one platform (row of ad_sync_runs), for the admin log. */
@@ -110,4 +119,6 @@ export interface AdSyncRun {
   trigger:        "cron" | "manual";
   error:          string | null;
   createdAt:      string;
+  /** The extra audience this run was for; null or absent = the main audience. */
+  audienceId?:    string | null;
 }

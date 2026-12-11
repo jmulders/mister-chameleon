@@ -34,7 +34,9 @@ import {
   removeAudienceHashes,
   logAdSyncRun,
   markAdSyncRan,
+  listExtraAudiences,
 } from "./ad-sync-store";
+import { audienceTargets, MAIN_AUDIENCE } from "./audiences";
 import type { AdPlatform, AdSyncSettings, AudienceMember, PlatformSyncResult } from "./types";
 
 export interface TenantSyncSummary {
@@ -97,7 +99,29 @@ function combine(
 }
 
 /**
- * Run the audience reconcile for a single tenant.
+ * Reconcile one platform list of one audience: diff against the snapshot, add
+ * and remove, update the snapshot, log the run.
+ */
+async function reconcilePlatform(
+  tenantId: string, audienceId: string, platform: AdPlatform, members: AudienceMember[], trigger: "cron" | "manual",
+  add: (m: AudienceMember[]) => Promise<PlatformSyncResult>,
+  remove: (hashes: string[]) => Promise<RemoveResult>,
+): Promise<PlatformSyncResult> {
+  const total = members.length;
+  const prev = await getAudienceHashes(tenantId, platform, audienceId);
+  const { addMembers, addHashes, removeHashes } = computeDiff(members, prev);
+  const added = addMembers.length ? await add(addMembers) : null;
+  const rem = removeHashes.length ? await remove(removeHashes) : { ok: true, removed: 0 };
+  if ((added ? added.ok && added.status !== "skipped" : false)) await addAudienceHashes(tenantId, platform, addHashes, audienceId);
+  if (rem.ok) await removeAudienceHashes(tenantId, platform, removeHashes, audienceId);
+  const r = combine(platform, total, added, rem);
+  await logAdSyncRun(tenantId, { platform, status: r.status, membersTotal: total, membersSent: r.membersSent, membersRemoved: r.membersRemoved ?? 0, trigger, error: r.error ?? null }, audienceId);
+  return r;
+}
+
+/**
+ * Run the audience reconcile for a single tenant: the main audience and every
+ * enabled extra audience (lib/ad-sync/audiences.ts), each into its own lists.
  *
  * @param settings  Pre-loaded config (pass to avoid a re-read); loaded when omitted.
  * @param trigger   "cron" | "manual" — recorded in the run log.
@@ -109,48 +133,28 @@ export async function runTenantAdSync(
 ): Promise<TenantSyncSummary> {
   const cfg = settings ?? (await getAdSyncSettings(tenantId));
   const results: PlatformSyncResult[] = [];
+  let mainTotal = 0;
 
-  // Resolve the segment once — the same members go to every platform.
-  const members = await resolveAudienceMembers(tenantId, cfg.segment);
-  const total = members.length;
-
-  // ── Google Ads ────────────────────────────────────────────────────────────
-  if (cfg.google) {
-    const prev = await getAudienceHashes(tenantId, "google");
-    const { addMembers, addHashes, removeHashes } = computeDiff(members, prev);
-    const add = addMembers.length ? await syncGoogleCustomerMatch(cfg.google, addMembers) : null;
-    const rem = removeHashes.length ? await removeGoogleCustomerMatch(cfg.google, removeHashes) : { ok: true, removed: 0 };
-    if ((add ? add.ok && add.status !== "skipped" : false)) await addAudienceHashes(tenantId, "google", addHashes);
-    if (rem.ok) await removeAudienceHashes(tenantId, "google", removeHashes);
-    const r = combine("google", total, add, rem);
-    results.push(r);
-    await logAdSyncRun(tenantId, { platform: "google", status: r.status, membersTotal: total, membersSent: r.membersSent, membersRemoved: r.membersRemoved ?? 0, trigger, error: r.error ?? null });
-  }
-
-  // ── Meta ──────────────────────────────────────────────────────────────────
-  if (cfg.meta) {
-    const prev = await getAudienceHashes(tenantId, "meta");
-    const { addMembers, addHashes, removeHashes } = computeDiff(members, prev);
-    const add = addMembers.length ? await syncMetaCustomAudience(cfg.meta, addMembers) : null;
-    const rem = removeHashes.length ? await removeMetaCustomAudience(cfg.meta, removeHashes) : { ok: true, removed: 0 };
-    if ((add ? add.ok && add.status !== "skipped" : false)) await addAudienceHashes(tenantId, "meta", addHashes);
-    if (rem.ok) await removeAudienceHashes(tenantId, "meta", removeHashes);
-    const r = combine("meta", total, add, rem);
-    results.push(r);
-    await logAdSyncRun(tenantId, { platform: "meta", status: r.status, membersTotal: total, membersSent: r.membersSent, membersRemoved: r.membersRemoved ?? 0, trigger, error: r.error ?? null });
-  }
-
-  // ── LinkedIn ──────────────────────────────────────────────────────────────
-  if (cfg.linkedin) {
-    const prev = await getAudienceHashes(tenantId, "linkedin");
-    const { addMembers, addHashes, removeHashes } = computeDiff(members, prev);
-    const add = addMembers.length ? await syncLinkedInDmpSegment(cfg.linkedin, addMembers) : null;
-    const rem = removeHashes.length ? await removeLinkedInDmpSegment(cfg.linkedin, removeHashes) : { ok: true, removed: 0 };
-    if ((add ? add.ok && add.status !== "skipped" : false)) await addAudienceHashes(tenantId, "linkedin", addHashes);
-    if (rem.ok) await removeAudienceHashes(tenantId, "linkedin", removeHashes);
-    const r = combine("linkedin", total, add, rem);
-    results.push(r);
-    await logAdSyncRun(tenantId, { platform: "linkedin", status: r.status, membersTotal: total, membersSent: r.membersSent, membersRemoved: r.membersRemoved ?? 0, trigger, error: r.error ?? null });
+  for (const t of audienceTargets(cfg, await listExtraAudiences(tenantId))) {
+    // Resolve the segment once per audience: the same members go to every platform.
+    const members = await resolveAudienceMembers(tenantId, t.segment);
+    if (t.audienceId === MAIN_AUDIENCE) mainTotal = members.length;
+    const tag = (r: PlatformSyncResult): PlatformSyncResult => (t.audienceId === MAIN_AUDIENCE ? r : { ...r, audience: t.name });
+    if (t.google) {
+      const g = t.google;
+      results.push(tag(await reconcilePlatform(tenantId, t.audienceId, "google", members, trigger,
+        (m) => syncGoogleCustomerMatch(g, m), (h) => removeGoogleCustomerMatch(g, h))));
+    }
+    if (t.meta) {
+      const mc = t.meta;
+      results.push(tag(await reconcilePlatform(tenantId, t.audienceId, "meta", members, trigger,
+        (m) => syncMetaCustomAudience(mc, m), (h) => removeMetaCustomAudience(mc, h))));
+    }
+    if (t.linkedin) {
+      const l = t.linkedin;
+      results.push(tag(await reconcilePlatform(tenantId, t.audienceId, "linkedin", members, trigger,
+        (m) => syncLinkedInDmpSegment(l, m), (h) => removeLinkedInDmpSegment(l, h))));
+    }
   }
 
   await markAdSyncRan(tenantId);
@@ -158,39 +162,44 @@ export async function runTenantAdSync(
   logger.info("[ad-sync] tenant sync complete", {
     tenantId,
     trigger,
-    members: total,
-    results: results.map((r) => `${r.platform}:${r.status}(+${r.membersSent}/-${r.membersRemoved ?? 0})`).join(", "),
+    members: mainTotal,
+    results: results.map((r) => `${r.audience ? `${r.audience}/` : ""}${r.platform}:${r.status}(+${r.membersSent}/-${r.membersRemoved ?? 0})`).join(", "),
   });
 
-  return { tenantId, membersTotal: total, results };
+  return { tenantId, membersTotal: mainTotal, results };
 }
 
 /**
  * Erasure: remove specific people (by raw email) from every configured platform
- * audience and forget them from the snapshot. Called from the Lead Base GDPR
- * delete path so a deleted lead is also purged from the ad platforms. Fail-open.
+ * list of every audience and forget them from the snapshot. Called from the
+ * Lead Base GDPR delete path so a deleted lead is also purged from the ad
+ * platforms. Fail-open.
  */
 export async function removeLeadsFromAudiences(tenantId: string, emails: string[]): Promise<void> {
   const hashes = Array.from(new Set(emails.map((e) => hashEmail(e)).filter((h): h is string => Boolean(h))));
   if (hashes.length === 0) return;
 
   const cfg = await getAdSyncSettings(tenantId);
-  try {
-    if (cfg.google) {
-      const r = await removeGoogleCustomerMatch(cfg.google, hashes);
-      if (r.ok) await removeAudienceHashes(tenantId, "google", hashes);
+  // Disabled extra audiences too: people pushed there earlier must go as well.
+  const extras = (await listExtraAudiences(tenantId)).map((a) => ({ ...a, enabled: true }));
+  for (const t of audienceTargets(cfg, extras)) {
+    try {
+      if (t.google) {
+        const r = await removeGoogleCustomerMatch(t.google, hashes);
+        if (r.ok) await removeAudienceHashes(tenantId, "google", hashes, t.audienceId);
+      }
+      if (t.meta) {
+        const r = await removeMetaCustomAudience(t.meta, hashes);
+        if (r.ok) await removeAudienceHashes(tenantId, "meta", hashes, t.audienceId);
+      }
+      if (t.linkedin) {
+        const r = await removeLinkedInDmpSegment(t.linkedin, hashes);
+        if (r.ok) await removeAudienceHashes(tenantId, "linkedin", hashes, t.audienceId);
+      }
+    } catch (err) {
+      logger.warn("[ad-sync] removeLeadsFromAudiences failed", {
+        tenantId, audienceId: t.audienceId, err: err instanceof Error ? err.message : String(err),
+      });
     }
-    if (cfg.meta) {
-      const r = await removeMetaCustomAudience(cfg.meta, hashes);
-      if (r.ok) await removeAudienceHashes(tenantId, "meta", hashes);
-    }
-    if (cfg.linkedin) {
-      const r = await removeLinkedInDmpSegment(cfg.linkedin, hashes);
-      if (r.ok) await removeAudienceHashes(tenantId, "linkedin", hashes);
-    }
-  } catch (err) {
-    logger.warn("[ad-sync] removeLeadsFromAudiences failed", {
-      tenantId, err: err instanceof Error ? err.message : String(err),
-    });
   }
 }

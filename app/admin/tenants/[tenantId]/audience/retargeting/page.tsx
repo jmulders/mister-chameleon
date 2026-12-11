@@ -6,9 +6,13 @@
  * at /admin/tenants/[tenantId]/audience/retargeting. See docs/lead-base-design.md.
  */
 
-import { getAdSyncSettingsAction, listAdSyncRunsAction, getConversionConfigAction } from "./actions";
+import {
+  getAdSyncSettingsAction, listAdSyncRunsAction, getConversionConfigAction,
+  listExtraAudiencesAction, listLetterCampaignOptionsAction,
+} from "./actions";
 import { AdminPageHeader } from "@/components/admin/AdminPageHeader";
 import { AdSyncClient } from "./_components/AdSyncClient";
+import { ExtraAudiences } from "./_components/ExtraAudiences";
 
 export default async function AdSyncPage({
   params,
@@ -16,10 +20,12 @@ export default async function AdSyncPage({
   params: Promise<{ tenantId: string }>;
 }) {
   const { tenantId } = await params;
-  const [settings, runs, conversions] = await Promise.all([
+  const [settings, runs, conversions, audiences, letterCampaigns] = await Promise.all([
     getAdSyncSettingsAction(tenantId),
     listAdSyncRunsAction(tenantId),
     getConversionConfigAction(tenantId),
+    listExtraAudiencesAction(tenantId),
+    listLetterCampaignOptionsAction(tenantId),
   ]);
 
   return (
@@ -38,7 +44,21 @@ export default async function AdSyncPage({
         another basis.
       </p>
 
-      <AdSyncClient tenantId={tenantId} initialSettings={settings} initialRuns={runs} initialConversions={conversions} />
+      <AdSyncClient
+        tenantId={tenantId}
+        initialSettings={settings}
+        initialRuns={runs}
+        initialConversions={conversions}
+        audienceNames={Object.fromEntries(audiences.map((a) => [a.id, a.name]))}
+      />
+
+      <ExtraAudiences
+        tenantId={tenantId}
+        initialAudiences={audiences}
+        letterCampaigns={letterCampaigns}
+        connected={{ google: !!settings.google, meta: !!settings.meta, linkedin: !!settings.linkedin }}
+        syncEnabled={settings.enabled}
+      />
     </div>
   );
 }

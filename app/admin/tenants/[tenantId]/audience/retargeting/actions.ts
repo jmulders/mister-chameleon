@@ -19,8 +19,14 @@ import {
   listAdSyncRuns,
   getConversionConfig,
   setConversionConfig,
+  listExtraAudiences,
+  saveExtraAudience,
+  deleteExtraAudience,
   type AdSyncRun,
+  type ExtraAudienceInput,
 } from "@/lib/ad-sync/ad-sync-store";
+import type { ExtraAudience } from "@/lib/ad-sync/audiences";
+import { listCampaigns } from "@/lib/abm/letters/campaign-store";
 import type { ConversionConfig } from "@/lib/ad-sync/conversion-types";
 import { resolveAudienceMembers } from "@/lib/ad-sync/segment";
 import { runTenantAdSync } from "@/lib/ad-sync/sync-engine";
@@ -187,4 +193,49 @@ export async function syncNowAction(
   const summary = await runTenantAdSync(tenantId, "manual");
   revalidatePath(path(tenantId));
   return { ok: true, membersTotal: summary.membersTotal, results: summary.results };
+}
+
+// ── Extra audiences (migration 210) ─────────────────────────────────────────────
+
+/** Allow-list a segment from the client: only known keys, of the right type. */
+function cleanSegment(s: AdSyncSegment): AdSyncSegment {
+  const out: AdSyncSegment = { requireConsent: s.requireConsent !== false };
+  if (typeof s.segmentKey === "string" && s.segmentKey.trim()) out.segmentKey = s.segmentKey.trim().slice(0, 80);
+  if (typeof s.letterCampaign === "string" && s.letterCampaign.trim()) out.letterCampaign = s.letterCampaign.trim().slice(0, 80);
+  if (out.letterCampaign && typeof s.letterScanned === "boolean") out.letterScanned = s.letterScanned;
+  return out;
+}
+
+export async function listExtraAudiencesAction(tenantId: string): Promise<ExtraAudience[]> {
+  await requireTenantAction(tenantId);
+  return listExtraAudiences(tenantId);
+}
+
+export async function saveExtraAudienceAction(
+  tenantId: string, input: ExtraAudienceInput,
+): Promise<{ ok: true; audience: ExtraAudience } | { ok: false; error: string }> {
+  await requireTenantAction(tenantId);
+  const res = await saveExtraAudience(tenantId, { ...input, segment: cleanSegment(input.segment) });
+  if (res.ok) revalidatePath(path(tenantId));
+  return res;
+}
+
+export async function deleteExtraAudienceAction(tenantId: string, id: string): Promise<{ ok: boolean }> {
+  await requireTenantAction(tenantId);
+  const ok = await deleteExtraAudience(tenantId, id);
+  revalidatePath(path(tenantId));
+  return { ok };
+}
+
+/** How many matchable people an extra audience's filter gives now (dry run). */
+export async function previewExtraAudienceAction(tenantId: string, segment: AdSyncSegment): Promise<{ count: number }> {
+  await requireTenantAction(tenantId);
+  const members = await resolveAudienceMembers(tenantId, cleanSegment(segment));
+  return { count: members.length };
+}
+
+/** The tenant's letter campaigns, for the audience filter. */
+export async function listLetterCampaignOptionsAction(tenantId: string): Promise<{ code: string; name: string }[]> {
+  await requireTenantAction(tenantId);
+  return (await listCampaigns(tenantId)).map((c) => ({ code: c.code, name: c.name }));
 }

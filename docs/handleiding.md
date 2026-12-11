@@ -553,7 +553,8 @@ Met Retargeting stuur je je leads door naar doelgroepen op Google Ads, Meta en L
 - Bij "Segment: which leads" kiezen wie meedoet via "Min. lead level", "Status", "Min. intent score" en "Min. hot score (0-100)". Sla op met "Save segment".
 - Per platform de gegevens van je advertentieaccount invullen. Klik "Save", controleer met "Test connection" en ontkoppel met "Disconnect".
 - Met "Conversion feedback to ad platforms" laat je een ingevuld formulier terugmelden aan het platform, zodat het beter kan bieden. Sla op met "Save conversion feedback".
-- Onder "Recent syncs" zie je per keer hoeveel leads zijn toegevoegd en verwijderd.
+- Onder "Extra audiences" maak je met "+ New audience" meer doelgroepen naast de hoofddoelgroep, elk met een eigen filter. Kies bij "Got a letter of" een briefcampagne (of "Any letter campaign") en bij "Scanned it" of iemand de brief scande. Met "Count people" zie je hoeveel mensen er nu in vallen. Maak eerst op het advertentieplatform een nieuwe, lege klantenlijst en vul de id daarvan in.
+- Onder "Recent syncs" zie je per keer hoeveel leads zijn toegevoegd en verwijderd, met de naam van de extra doelgroep erbij.
 
 **Let op**
 
@@ -563,6 +564,8 @@ Met Retargeting stuur je je leads door naar doelgroepen op Google Ads, Meta en L
 - Bij conversiefeedback gaat het gehashte e-mailadres mee. De klik-id (gclid of fbclid) gaat alleen mee als de bezoeker toestemming voor advertenties gaf.
 - "Disconnect" wist de gekoppelde gegevens van dat platform meteen.
 - Adressen op de [Suppression](#suppression) lijst doen nooit mee.
+- Gebruik voor elke extra doelgroep een eigen lijst. De synchronisatie voegt mensen toe en haalt ze weg, dus een lijst die je deelt met de hoofddoelgroep raakt door elkaar.
+- Een extra doelgroep verwijderen laat de lijst op het advertentieplatform staan. Verwijder die daar zelf, of gebruik hem opnieuw.
 
 ### Suppression {#suppression}
 
