@@ -7,7 +7,7 @@
  */
 
 import Link from "next/link";
-import { useEffect, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { PRINT_ORDER_LABEL, canCancelOrder, euros, orderTotalCents } from "@/lib/abm/letters/print-orders";
 import { ADMIN_LOCALE, ADMIN_TIME_ZONE } from "@/lib/admin-date";
 import {
@@ -23,27 +23,22 @@ function day(iso: string | null): string {
 }
 
 export function PrintOrderSection({
-  tenantId, campaignId, privacyMissing, onOrdered,
+  tenantId, campaignId, privacyMissing, info, onInfo, onOrdered,
 }: {
   tenantId:       string;
   campaignId:     string;
   privacyMissing: boolean;
+  /** Loaded by the Sending tab (SendingMethods), which shows the card and status. */
+  info:           PrintServiceInfo;
+  onInfo:         (i: PrintServiceInfo) => void;
   /** The letters changed: reload the campaign. */
   onOrdered:      () => void;
 }) {
-  const [info, setInfo] = useState<PrintServiceInfo | null>(null);
+  const setInfo = onInfo;
   const [confirm, setConfirm] = useState(false);
   const [cancelId, setCancelId] = useState<string | null>(null);
   const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
   const [pending, start] = useTransition();
-
-  useEffect(() => {
-    let live = true;
-    getPrintServiceInfoAction(tenantId, campaignId).then((i) => { if (live) setInfo(i); }).catch(() => undefined);
-    return () => { live = false; };
-  }, [tenantId, campaignId]);
-
-  if (!info || (!info.enabled && info.orders.length === 0)) return null;
 
   const total = orderTotalCents(info.toPrint, info.priceCents);
   const short = info.balanceCents !== null && info.balanceCents < total;
@@ -75,10 +70,9 @@ export function PrintOrderSection({
   }
 
   return (
-    <section className="space-y-3 rounded-lg border border-neutral-200 p-4" data-testid="letters-mc-print">
+    <section className="space-y-3" data-testid="letters-mc-print">
       <div>
-        <p className="text-sm font-semibold text-neutral-900">Printed and posted by Mister Chameleon</p>
-        <p className="mt-1 text-xs text-neutral-500">
+        <p className="text-sm text-neutral-600">
           We have the letters printed, put in an envelope and posted for you. You pay per letter from your credit
           {info.enabled ? ` (${euros(info.priceCents)} per letter, printing, envelope and postage)` : ""}.
           {info.note ? ` ${info.note}` : ""} You can cancel an order until printing starts; the amount then goes back on your credit.

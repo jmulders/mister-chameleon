@@ -138,3 +138,25 @@ describe("wiring", () => {
     for (const c of ["printone_api_key", "printone_campaign_id", "printone_design_id", "printone_design_version"]) assert.match(sql, new RegExp(`ADD COLUMN IF NOT EXISTS ${c}`));
   });
 });
+
+describe("the Sending tab", () => {
+  const ui = read("app/admin/tenants/[tenantId]/content/letters/_components/SendingMethods.tsx");
+  const p1 = read("app/admin/tenants/[tenantId]/content/letters/_components/PrintoneSection.tsx");
+
+  it("offers each way as a card with a status, and shows only the chosen one", () => {
+    for (const t of ['title: "Mister Chameleon"', 'title: "Your own print shop"', 'title: "Print.one"', 'title: "Stannp"']) assert.ok(ui.includes(t), t);
+    assert.match(ui, /role="radiogroup"/);
+    assert.match(ui, /\{way === "printone" && \(/);
+    assert.match(ui, /\{way === "stannp" && \(/);
+  });
+
+  it("opens on the way that is set up, and hides Mister Chameleon print when the platform does not offer it", () => {
+    assert.match(ui, /setWay\(p1Ready \? "printone" : sendingInfo\.stannpConfigured \? "stannp" : mcShown \? "mc" : "shop"\)/);
+    assert.match(ui, /const mcShown = !!mc && \(mc\.enabled \|\| mc\.orders\.length > 0\);/);
+  });
+
+  it("Print.one goes in numbered steps, and says what to do when the account has no campaign", () => {
+    for (const t of ["Connect your Print.one account", "Pick the Print.one campaign", "Make a free test letter", "Send the letters"]) assert.ok(p1.includes(t), t);
+    assert.match(p1, /Your Print\.one account has no campaign yet/);
+  });
+});
