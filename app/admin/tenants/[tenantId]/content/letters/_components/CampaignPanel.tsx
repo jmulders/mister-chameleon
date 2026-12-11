@@ -9,7 +9,7 @@ import Link from "next/link";
 import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { AbmCampaign } from "@/lib/abm/letters/campaign-store";
-import { readiness } from "@/lib/abm/letters/letter-core";
+import { readiness, PDF_PART_SIZE } from "@/lib/abm/letters/letter-core";
 import {
   LETTER_FILTERS, filterLetters, letterFilterCounts,
   type LetterFilter, type LetterSort,
@@ -17,7 +17,7 @@ import {
 import { usePagination, PaginationControls } from "@/components/admin/Pagination";
 import {
   deleteCampaignAction, getCampaignDetailAction, renameCampaignAction,
-  addRecipientsAction, removeRecipientsAction, cancelLetterAction,
+  addRecipientsAction, removeRecipientsAction, cancelLetterAction, markPostedAction,
   type CampaignDetail, type SendingInfo,
 } from "../actions";
 import { LetterTextTab } from "./LetterTextTab";
@@ -203,7 +203,7 @@ export function CampaignPanel({
       {tab === "letters" && (
         <LettersTab
           tenantId={tenantId} detail={detail} leads={leads} pending={busy} reload={reload}
-          printBase={`${api}/print-file`} previewBase={`${api}/preview`} ready={ready}
+          printBase={`${api}/print-file`} pdfBase={`${api}/print-pdf`} previewBase={`${api}/preview`} ready={ready}
           privacyMissing={!check.privacy} goToText={() => setTab("text")}
         />
       )}
@@ -224,7 +224,7 @@ export function CampaignPanel({
 }
 
 function LettersTab({
-  tenantId, detail, leads, pending, reload, printBase, previewBase, ready, privacyMissing, goToText,
+  tenantId, detail, leads, pending, reload, printBase, pdfBase, previewBase, ready, privacyMissing, goToText,
 }: {
   tenantId:       string;
   detail:         CampaignDetail;
@@ -232,6 +232,7 @@ function LettersTab({
   pending:        boolean;
   reload:         () => void;
   printBase:      string;
+  pdfBase:        string;
   previewBase:    string;
   ready:          number;
   privacyMissing: boolean;
@@ -245,7 +246,16 @@ function LettersTab({
   const [leadFilter, setLeadFilter] = useState("");
   const [note, setNote]       = useState<string | null>(null);
   const [excel, setExcel]     = useState(false);
-  const [warnPrivacy, setWarnPrivacy] = useState(false);
+  // The download waiting for "Download anyway" when the privacy line is missing.
+  const [warnPrivacy, setWarnPrivacy] = useState<null | (() => void)>(null);
+  const [makingPdf, setMakingPdf]     = useState<number | null>(null);
+  const [confirmPostAll, setConfirmPostAll] = useState(false);
+
+  // Printing through a print shop: one PDF per PDF_PART_SIZE letters.
+  const toPrint     = rows.filter((r) => !r.problem && (r.status === "selected" || r.status === "exported")).length;
+  const pdfParts    = Math.ceil(toPrint / PDF_PART_SIZE);
+  const inPrintFile = rows.filter((r) => r.status === "exported" && !r.providerStatus);
+  const checkedInPrintFile = inPrintFile.filter((r) => checked.has(r.recipientId)).map((r) => r.recipientId);
 
   // The list of letters: search, filter, sort, pages.
   const [search, setSearch] = useState("");
@@ -296,10 +306,46 @@ function LettersTab({
     });
   }
 
+  /** Run a download, after the privacy warning when the line is missing. */
+  function guarded(go: () => void) {
+    if (privacyMissing) { setWarnPrivacy(() => go); return; }
+    go();
+  }
+
   function download() {
-    if (privacyMissing && !warnPrivacy) { setWarnPrivacy(true); return; }
-    setWarnPrivacy(false);
-    window.location.href = printUrl;
+    guarded(() => { window.location.href = printUrl; });
+  }
+
+  /** Fetch one part of the print-ready PDF, save it, and show the new statuses. */
+  function downloadPdf(part: number) {
+    guarded(async () => {
+      setMakingPdf(part);
+      try {
+        const res = await fetch(`${pdfBase}?part=${part}`);
+        if (!res.ok) { setNote("Could not make the PDF. Try again."); return; }
+        const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `brieven-${campaign.code}.pdf`;
+        const url = URL.createObjectURL(await res.blob());
+        const a = document.createElement("a");
+        a.href = url; a.download = name; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10_000);
+        setNote(`${res.headers.get("x-letters") ?? ""} letters in ${name}.`);
+        reload();
+      } catch {
+        setNote("Could not make the PDF. Try again.");
+      } finally {
+        setMakingPdf(null);
+      }
+    });
+  }
+
+  function markPosted(ids: string[]) {
+    start(async () => {
+      const res = await markPostedAction(tenantId, campaign.id, ids);
+      setNote(`${res.posted} letter${res.posted === 1 ? "" : "s"} marked as posted.`);
+      setConfirmPostAll(false);
+      setChecked(new Set());
+      reload();
+    });
   }
 
   return (
@@ -318,14 +364,49 @@ function LettersTab({
       {warnPrivacy && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-md bg-amber-50 px-3 py-2 text-xs text-amber-900">
           <span>The letters have no privacy line yet (where the data came from, how to opt out).</span>
-          <button type="button" onClick={goToText} className="font-medium underline">Fill it in</button>
-          <button type="button" onClick={download} className="text-amber-800 underline">Download anyway</button>
+          <button type="button" onClick={() => { setWarnPrivacy(null); goToText(); }} className="font-medium underline">Fill it in</button>
+          <button type="button" onClick={() => { const go = warnPrivacy; setWarnPrivacy(null); go(); }} className="text-amber-800 underline">Download anyway</button>
         </div>
       )}
       <p className="text-xs text-neutral-500">
         A zip for the print shop: one row per letter with the address and the personal link, a QR code per letter, and a readme.
         Tick &quot;For Excel (Dutch)&quot; if you open the list in Dutch Excel. Leads without a postal address, paused leads and people who unsubscribed are left out.
       </p>
+
+      <div className="space-y-2 rounded-lg border border-neutral-200 p-3" data-testid="letters-print-shop">
+        <p className="text-sm font-medium text-neutral-900">Through a print shop</p>
+        <p className="text-xs text-neutral-500">
+          One PDF with every letter still to print, one A4 page each. The address sits in the window of a C5 or DL window envelope with the window on the left.
+          Send it to your print shop. Downloading marks the letters &quot;In print file&quot;. When the print shop has posted them, mark them as posted here: then the
+          follow-ups count from that day.
+        </p>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+          {toPrint === 0 ? (
+            <span className="text-xs text-neutral-500">No letters to print.</span>
+          ) : Array.from({ length: pdfParts }, (_, i) => i + 1).map((part) => (
+            <button key={part} type="button" onClick={() => downloadPdf(part)} disabled={makingPdf !== null} className={BTN2}>
+              {makingPdf === part ? "Making the PDF…" : pdfParts === 1
+                ? `Print-ready PDF (${toPrint} letter${toPrint === 1 ? "" : "s"})`
+                : `PDF part ${part} (${(part - 1) * PDF_PART_SIZE + 1}–${Math.min(part * PDF_PART_SIZE, toPrint)})`}
+            </button>
+          ))}
+          {inPrintFile.length > 0 && (checkedInPrintFile.length > 0 ? (
+            <button type="button" onClick={() => markPosted(checkedInPrintFile)} disabled={busy} className={BTN2}>
+              Mark {checkedInPrintFile.length} selected as posted
+            </button>
+          ) : confirmPostAll ? (
+            <span className="inline-flex flex-wrap items-center gap-2 text-xs">
+              <span className="text-neutral-600">Mark all {inPrintFile.length} letters in a print file as posted today?</span>
+              <button type="button" onClick={() => markPosted(inPrintFile.map((r) => r.recipientId))} disabled={busy} className="font-medium text-brand-700 hover:text-brand-900">Mark as posted</button>
+              <button type="button" onClick={() => setConfirmPostAll(false)} className="text-neutral-500 hover:text-neutral-900">Cancel</button>
+            </span>
+          ) : (
+            <button type="button" onClick={() => setConfirmPostAll(true)} className={BTN2}>
+              Mark all {inPrintFile.length} in print file as posted
+            </button>
+          ))}
+        </div>
+      </div>
 
       {picking && (
         <div className="space-y-3 rounded-lg border border-neutral-200 bg-neutral-50 p-4">

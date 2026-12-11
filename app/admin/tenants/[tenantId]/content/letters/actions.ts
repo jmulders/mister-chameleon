@@ -12,7 +12,7 @@ import { revalidatePath }      from "next/cache";
 import { requireTenantAction } from "@/lib/admin-auth/action-guard";
 import {
   listCampaigns, createCampaign, deleteCampaign, addRecipients, removeRecipients, renameCampaign, campaignCodeInUse,
-  listCampaignVisits, listCampaignSummaries, type AbmCampaign, type RecipientStatus,
+  listCampaignVisits, listCampaignSummaries, markPosted, type AbmCampaign, type RecipientStatus,
 } from "@/lib/abm/letters/campaign-store";
 import type { CampaignSummary } from "@/lib/abm/letters/letter-lists";
 import { loadCampaignLetters, SKIP_LABELS } from "@/lib/abm/letters/campaign-letters";
@@ -138,6 +138,14 @@ export async function addRecipientsAction(tenantId: string, campaignId: string, 
   const added = await addRecipients(tenantId, campaignId, leadIds.slice(0, 2000));
   revalidatePath(path(tenantId));
   return { added };
+}
+
+/** The print shop posted these letters: "In print file" → "In the post". */
+export async function markPostedAction(tenantId: string, campaignId: string, recipientIds: string[]): Promise<{ posted: number }> {
+  await requireTenantAction(tenantId);
+  const posted = await markPosted(tenantId, campaignId, recipientIds);
+  revalidatePath(path(tenantId));
+  return { posted };
 }
 
 export async function removeRecipientsAction(tenantId: string, campaignId: string, recipientIds: string[]): Promise<{ removed: number }> {

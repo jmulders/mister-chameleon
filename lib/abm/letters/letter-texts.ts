@@ -21,8 +21,8 @@ import type { AbmLead } from "../abm-store";
 import { loadLetterContext } from "./campaign-store";
 import { addressLines, type CampaignLetter, type CampaignLetters } from "./letter-core";
 import {
-  DEFAULT_LETTER, selectLetterVariant, letterTextsFor, privacyLine, renderLetterHtml, letterDate,
-  type LetterVariant, type LetterSettings, type LetterTexts,
+  DEFAULT_LETTER, selectLetterVariant, letterTextsFor, privacyLine, renderLetterHtml, renderLetterBatchHtml, letterDate,
+  type LetterVariant, type LetterSettings, type LetterTexts, type LetterPage,
 } from "./letter-template";
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -198,13 +198,35 @@ export async function renderLetter(
   const texts = opts.texts
     ?? (await letterTextsForCampaign(tenantId, { ...data, letters: [letter] }, opts.variants)).get(letter.recipient.id)
     ?? letterTextsFor(DEFAULT_LETTER, lead.profile, letter.links!);
+  return renderLetterHtml(await letterPageFor(letter, texts, settings));
+}
+
+/** The page data of one letter: address, texts, QR code, date. */
+async function letterPageFor(letter: CampaignLetter, texts: LetterTexts, settings: LetterSettings): Promise<LetterPage> {
+  const lead = letter.lead!;
   const qrSvg = await QRCode.toString(letter.links!.purl, { errorCorrectionLevel: "M", margin: 2, type: "svg" });
-  return renderLetterHtml({
+  return {
     addressLines: addressLines(lead.profile, letter.address!),
     texts,
     settings,
     privacy: privacyLine(settings, lead.profile),
     qrSvg,
     date: letterDate(),
-  });
+  };
+}
+
+/**
+ * Many letters of a campaign as one HTML document, one A4 page each, for the
+ * print-ready PDF. `texts` comes from letterTextsForCampaign (one rule pass).
+ */
+export async function renderLetterBatch(
+  tenantId: string, data: CampaignLetters, letters: readonly CampaignLetter[], texts: ReadonlyMap<string, LetterTexts>,
+): Promise<string> {
+  const settings = await getLetterSettings(tenantId);
+  const pages: LetterPage[] = [];
+  for (const l of letters) {
+    const t = texts.get(l.recipient.id) ?? letterTextsFor(DEFAULT_LETTER, l.lead!.profile, l.links!);
+    pages.push(await letterPageFor(l, t, settings));
+  }
+  return renderLetterBatchHtml(pages, `Brieven ${data.campaign.name}`);
 }
