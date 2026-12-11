@@ -549,6 +549,29 @@ export function createGa4HistoryEnricher(
 // ── Test helper ────────────────────────────────────────────────────────────────
 
 /**
+ * Google's token error in words, with what to do. Google sends `error` (e.g.
+ * invalid_grant) and `error_description` (the actual reason); the reason was
+ * dropped before, which left a bare "invalid_grant". Pure, unit-tested.
+ */
+export function googleAuthErrorMessage(data: { error?: string; error_description?: string } | null, status: number): string {
+  const code = data?.error ?? `HTTP ${status}`;
+  const why  = (data?.error_description ?? "").trim();
+  const base = `Service account authentication failed: ${code}${why ? ` (${why})` : ""}.`;
+  const d = why.toLowerCase();
+  let hint = "";
+  if (d.includes("invalid jwt signature")) {
+    hint = "This key no longer works: it was deleted or disabled in Google Cloud (Google also disables keys it finds published, for example on GitHub). Create a new JSON key for this service account under IAM › Service accounts › Keys and paste it above.";
+  } else if (d.includes("account not found") || d.includes("disabled")) {
+    hint = "The service account was deleted or disabled in Google Cloud. Enable it again, or make a new one with Viewer access to the GA4 property and paste its JSON key above.";
+  } else if (d.includes("iat") || d.includes("exp") || d.includes("short-lived")) {
+    hint = "Google rejected the time in the token: the server clock is off. Try again in a minute.";
+  } else if (code === "invalid_grant") {
+    hint = "Most often the key was deleted or disabled in Google Cloud. Create a new JSON key for this service account and paste it above.";
+  }
+  return hint ? `${base} ${hint}` : base;
+}
+
+/**
  * Minimal connectivity test for the GA4 Data API.
  *
  * Fetches metadata for the configured property (`getMetadata` endpoint) — a
@@ -576,12 +599,12 @@ export async function testGa4Connection(
       signal: AbortSignal.timeout(8_000),
       cache:  "no-store",
     });
-    const data = (await res.json()) as { access_token?: string; error?: string };
-    if (!res.ok || !data.access_token) {
+    const data = (await res.json().catch(() => null)) as { access_token?: string; error?: string; error_description?: string } | null;
+    if (!res.ok || !data?.access_token) {
       return {
         ok:        false,
         errorType: "auth",
-        message:   `Service account authentication failed: ${data.error ?? `HTTP ${res.status}`}`,
+        message:   googleAuthErrorMessage(data, res.status),
       };
     }
     accessToken = data.access_token;
