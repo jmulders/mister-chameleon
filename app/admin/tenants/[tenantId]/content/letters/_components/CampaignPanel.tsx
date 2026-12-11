@@ -74,7 +74,7 @@ function Check({ ok, children }: { ok: boolean; children: React.ReactNode }) {
 }
 
 export function CampaignPanel({
-  tenantId, initialDetail, leads, variants, initialSettings, sendingInfo, followUp, slackConfigured,
+  tenantId, initialDetail, leads, variants, initialSettings, sendingInfo, followUp, slackConfigured, campaigns,
 }: {
   tenantId:        string;
   initialDetail:   CampaignDetail;
@@ -84,6 +84,8 @@ export function CampaignPanel({
   sendingInfo:     SendingInfo;
   followUp:        FollowUpSettings;
   slackConfigured: boolean;
+  /** Every campaign of the tenant (follow-up letters pick one). */
+  campaigns:       { id: string; name: string }[];
 }) {
   const router = useRouter();
   const [detail, setDetail] = useState(initialDetail);
@@ -206,7 +208,7 @@ export function CampaignPanel({
         />
       )}
       {tab === "results" && (
-        <ResultsTab tenantId={tenantId} campaignId={campaign.id} initialFollowUp={followUp} slackConfigured={slackConfigured} />
+        <ResultsTab tenantId={tenantId} campaignId={campaign.id} initialFollowUp={followUp} slackConfigured={slackConfigured} campaigns={campaigns} />
       )}
       {tab === "sending" && (
         <SendingTab tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} initialInfo={sendingInfo} sendable={sendable} onSent={reload} />

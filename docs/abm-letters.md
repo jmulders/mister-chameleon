@@ -204,8 +204,27 @@ nachtelijke taak:
   Alleen aanzetten als je deze mensen mag mailen. In Nederland vraagt een
   e-mail aan iemands werkadres meestal vooraf toestemming, tenzij het al een
   klant is. De admin waarschuwt daarvoor.
+- **Brief:** een tweede brief uit een gekozen campagne (de vervolgcampagne).
+
+**Geen scan** (alle campagnes, standaard uit). Een brief die N dagen na het
+versturen (of exporteren) door niemand gescand is, krijgt één keer een tweede
+brief uit een gekozen campagne. Een teruggekomen brief niet: dan klopt het
+adres niet.
+
+Een tweede brief zet de lead als automatische brief op de vervolgcampagne. Met
+Stannp gekoppeld gaat hij dezelfde nacht de deur uit, binnen de maandlimiet
+(`sendAutoLetters` stuurt de automatische brieven van de automatische campagne
+en van beide vervolgcampagnes). Zonder Stannp staat hij daar als "To print"
+voor het volgende printbestand. Een brief van de vervolgcampagne zelf wordt
+niet opnieuw opgevolgd, dus er ontstaat geen keten. Met een variant met de
+conditie "Letter scanned" (de vorige brief) kan de tweede brief reageren op de
+eerste.
 
 Een lead die al converteerde, wordt overgeslagen en gemarkeerd.
+
+Migratie 209: modus `letter` en `letter_followup_campaign_id`, en
+`letter_noscan_enabled`, `letter_noscan_days` en `letter_noscan_campaign_id` in
+`abm_settings`. Zonder 209 blijven Slack en e-mail gewoon werken.
 
 Migratie 208: `letter_variant`, `first_scan_at` en `followed_up_at` op
 `abm_campaign_recipients`, en `letter_followup_mode` en `letter_followup_days`
@@ -235,7 +254,7 @@ laatste gaat het om de brief daarvóór, niet om de brief die je nu maakt.
 
 ## Migraties toepassen
 
-205 tot en met 208, op volgorde, met de hand (`npm run db:migrate` of de
+205 tot en met 209, op volgorde, met de hand (`npm run db:migrate` of de
 SQL-editor). Elke migratie kan twee keer draaien. De code werkt ook als een
 migratie nog ontbreekt: de campagnes en brieven blijven dan leeg, en `/go`
 slaat het bezoek op zonder campagnecode.

@@ -38,12 +38,14 @@ function row(n: FunnelNumbers) {
 }
 
 export function ResultsTab({
-  tenantId, campaignId, initialFollowUp, slackConfigured,
+  tenantId, campaignId, initialFollowUp, slackConfigured, campaigns,
 }: {
   tenantId:        string;
   campaignId:      string;
   initialFollowUp: FollowUpSettings;
   slackConfigured: boolean;
+  /** Every campaign of the tenant, to pick the one a follow-up letter comes from. */
+  campaigns:       { id: string; name: string }[];
 }) {
   const [results, setResults]   = useState<CampaignResults | null | undefined>(undefined);
   const [follow, setFollow]     = useState(initialFollowUp);
@@ -139,6 +141,7 @@ export function ResultsTab({
             ["off", "Nothing"],
             ["slack", "Remind sales in Slack, so someone calls or writes personally"],
             ["email", "Send the \"Letter follow-up\" email to the lead"],
+            ["letter", "Send a second letter"],
           ] as [FollowUpMode, string][]).map(([mode, label]) => (
             <label key={mode} className="flex items-start gap-2">
               <input type="radio" name="followup" checked={follow.mode === mode} onChange={() => setFollow({ ...follow, mode })} className="mt-0.5" />
@@ -155,12 +158,67 @@ export function ResultsTab({
         {follow.mode === "slack" && !slackConfigured && (
           <p className="text-xs text-amber-700">Slack is not set up yet, so nothing will be sent.</p>
         )}
-        <div className="flex items-end gap-3">
-          <div className="w-40"><label className="mb-1 block text-xs font-medium text-neutral-600">After (days)</label><input type="number" min={1} max={60} className={INPUT} value={follow.days} onChange={(e) => setFollow({ ...follow, days: Number(e.target.value) || 1 })} /></div>
-          <button type="button" onClick={saveFollow} disabled={pending} className={BTN2}>Save</button>
-          {msg && <span className="pb-2 text-xs text-neutral-500">{msg}</span>}
-        </div>
+        {follow.mode === "letter" && (
+          <CampaignPick
+            label="The second letter comes from campaign"
+            value={follow.letterCampaignId}
+            onChange={(id) => setFollow({ ...follow, letterCampaignId: id })}
+            campaigns={campaigns}
+          />
+        )}
+        <div className="w-40"><label className="mb-1 block text-xs font-medium text-neutral-600">After (days)</label><input type="number" min={1} max={60} className={INPUT} value={follow.days} onChange={(e) => setFollow({ ...follow, days: Number(e.target.value) || 1 })} /></div>
       </section>
+
+      <section className="space-y-3" data-testid="letters-noscan">
+        <p className="text-sm font-semibold text-neutral-800">Follow-up of a letter nobody scanned <span className="text-xs font-normal text-neutral-400">(all campaigns)</span></p>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={follow.noScanEnabled} onChange={(e) => setFollow({ ...follow, noScanEnabled: e.target.checked })} className="mt-0.5" />
+          <span>Send a second letter when nobody scanned the first one</span>
+        </label>
+        {follow.noScanEnabled && (
+          <div className="flex flex-wrap items-end gap-3">
+            <CampaignPick
+              label="The second letter comes from campaign"
+              value={follow.noScanCampaignId}
+              onChange={(id) => setFollow({ ...follow, noScanCampaignId: id })}
+              campaigns={campaigns}
+            />
+            <div className="w-40"><label className="mb-1 block text-xs font-medium text-neutral-600">After (days)</label><input type="number" min={3} max={120} className={INPUT} value={follow.noScanDays} onChange={(e) => setFollow({ ...follow, noScanDays: Number(e.target.value) || 21 })} /></div>
+          </div>
+        )}
+      </section>
+
+      {(follow.mode === "letter" || follow.noScanEnabled) && (
+        <p className="rounded-md bg-neutral-50 px-3 py-2 text-xs text-neutral-600">
+          A second letter puts the lead on that campaign. With Stannp connected (Sending) it goes out the same night, within the monthly limit.
+          Without Stannp it waits there as &quot;To print&quot; for your next print file. In the campaign&apos;s Letter text, a variant with the condition
+          &quot;Letter scanned&quot; is true or false lets the second letter respond to the first. Converted leads and letters that came back get no second letter.
+        </p>
+      )}
+      {((follow.mode === "letter" && !follow.letterCampaignId) || (follow.noScanEnabled && !follow.noScanCampaignId)) && (
+        <p className="text-xs text-amber-700">Pick the campaign the second letter comes from, or it stays off.</p>
+      )}
+      <div className="flex items-center gap-3">
+        <button type="button" onClick={saveFollow} disabled={pending} className={BTN2}>Save follow-up</button>
+        {msg && <span className="text-xs text-neutral-500">{msg}</span>}
+      </div>
+    </div>
+  );
+}
+
+function CampaignPick({ label, value, onChange, campaigns }: {
+  label:     string;
+  value:     string | null;
+  onChange:  (id: string | null) => void;
+  campaigns: { id: string; name: string }[];
+}) {
+  return (
+    <div className="min-w-0 sm:w-72">
+      <label className="mb-1 block text-xs font-medium text-neutral-600">{label}</label>
+      <select className={INPUT} value={value ?? ""} onChange={(e) => onChange(e.target.value || null)}>
+        <option value="">Choose a campaign…</option>
+        {campaigns.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+      </select>
     </div>
   );
 }

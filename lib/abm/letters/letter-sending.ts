@@ -25,6 +25,9 @@ import type { CampaignLetter } from "./letter-core";
 import { getLetterSettings, letterTextsForCampaign, listLetterVariants, renderLetter } from "./letter-texts";
 import { withPdfRenderer } from "./letter-pdf";
 import { setLetterVariants } from "./letter-results";
+import { autoSendCampaigns } from "./letter-funnel";
+
+export { autoSendCampaigns } from "./letter-funnel";
 import {
   stannpCreateLetter, stannpGetLetter, stannpCancelLetter, stannpBalance, mapStannpStatus,
   type StannpRecipient,
@@ -352,16 +355,28 @@ export async function syncLetterStatuses(deadline: number, max = 200): Promise<{
 
 export { queueAutoLetter } from "./auto-queue";
 
-/** Nightly: send the queued automatic letters of every tenant that has it on. */
+/**
+ * Nightly: send the queued automatic letters (a lead that just qualified, a
+ * follow-up letter) of every tenant with Stannp connected. Only the letters
+ * put there automatically: the ones the tenant added by hand wait for them.
+ */
 export async function sendAutoLetters(deadline: number): Promise<{ sent: number; failed: number }> {
-  const { data } = await db().from("abm_settings").select("tenant_id, letter_auto_campaign_id")
-    .eq("letter_auto_enabled", true).not("letter_auto_campaign_id", "is", null).not("stannp_api_key", "is", null);
+  let { data, error } = await db().from("abm_settings")
+    .select("tenant_id, letter_auto_enabled, letter_auto_campaign_id, letter_followup_mode, letter_followup_campaign_id, letter_noscan_enabled, letter_noscan_campaign_id")
+    .not("stannp_api_key", "is", null);
+  if (error) {
+    // Before migration 209: only the automatic campaign.
+    ({ data, error } = await db().from("abm_settings").select("tenant_id, letter_auto_enabled, letter_auto_campaign_id").not("stannp_api_key", "is", null));
+  }
   let sent = 0, failed = 0;
-  for (const row of (data ?? []) as { tenant_id: string; letter_auto_campaign_id: string }[]) {
-    if (Date.now() > deadline) break;
-    const r = await sendCampaignLetters(row.tenant_id, row.letter_auto_campaign_id, { test: false, autoOnly: true, limit: 10, deadline });
-    sent += r.sent; failed += r.failed;
-    if (r.errors.length) logger.warn("[abm-letters] auto send errors", { tenantId: row.tenant_id, errors: r.errors.slice(0, 5) });
+  for (const row of (data ?? []) as Record<string, unknown>[]) {
+    for (const campaignId of autoSendCampaigns(row)) {
+      if (Date.now() > deadline) return { sent, failed };
+      const tenantId = String(row.tenant_id);
+      const r = await sendCampaignLetters(tenantId, campaignId, { test: false, autoOnly: true, limit: 10, deadline });
+      sent += r.sent; failed += r.failed;
+      if (r.errors.length) logger.warn("[abm-letters] auto send errors", { tenantId, errors: r.errors.slice(0, 5) });
+    }
   }
   return { sent, failed };
 }

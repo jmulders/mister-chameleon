@@ -90,3 +90,74 @@ export function dueForFollowUp<T extends { leadId: string; firstScanAt: string |
   return rows.filter((r) =>
     r.firstScanAt && !r.followedUpAt && Date.parse(r.firstScanAt) <= cutoff && !convertedLeads.has(r.leadId));
 }
+
+/** A letter that reached the lead and can still be followed up (returned ones: the address is wrong). */
+const FOLLOWABLE = new Set(["exported", "queued", "printing", "dispatched", "delivered"]);
+
+/**
+ * Who is due a second letter because the first was never scanned: it went out
+ * at least `days` days ago, nobody scanned it, the lead did not convert, it was
+ * not followed up yet, and it is not itself a letter of the follow-up campaign
+ * (no endless chain). Pure; `now` injectable.
+ */
+export function dueForNoScanFollowUp<T extends {
+  leadId: string; campaignId: string; status: string;
+  exportedAt: string | null; sentAt: string | null; firstScanAt: string | null; followedUpAt: string | null;
+}>(rows: readonly T[], convertedLeads: ReadonlySet<string>, days: number, followUpCampaignId: string, now = Date.now()): T[] {
+  const cutoff = now - days * 86_400_000;
+  return rows.filter((r) => {
+    const out = r.sentAt ?? r.exportedAt;
+    return FOLLOWABLE.has(r.status) && !r.firstScanAt && !r.followedUpAt && !!out && Date.parse(out) <= cutoff
+      && !convertedLeads.has(r.leadId) && r.campaignId !== followUpCampaignId;
+  });
+}
+
+// ── Follow-up settings (pure) ────────────────────────────────────────────────
+
+export type FollowUpMode = "off" | "slack" | "email" | "letter";
+
+export interface FollowUpSettings {
+  /** What happens after a scan without conversion. */
+  mode:             FollowUpMode;
+  /** Days after the first scan. */
+  days:             number;
+  /** Mode "letter": the campaign the second letter comes from. */
+  letterCampaignId: string | null;
+  /** A letter nobody scanned gets a second letter. */
+  noScanEnabled:    boolean;
+  /** Days after the letter went out. */
+  noScanDays:       number;
+  /** The campaign that second letter comes from. */
+  noScanCampaignId: string | null;
+}
+
+export const DEFAULT_FOLLOW_UP: FollowUpSettings = {
+  mode: "off", days: 3, letterCampaignId: null, noScanEnabled: false, noScanDays: 21, noScanCampaignId: null,
+};
+
+export function followUpFromRow(r: Record<string, unknown> | null | undefined): FollowUpSettings {
+  if (!r) return { ...DEFAULT_FOLLOW_UP };
+  const mode = r.letter_followup_mode;
+  return {
+    mode:             mode === "slack" || mode === "email" || mode === "letter" ? mode : "off",
+    days:             typeof r.letter_followup_days === "number" ? r.letter_followup_days : 3,
+    letterCampaignId: (r.letter_followup_campaign_id as string | null) ?? null,
+    noScanEnabled:    r.letter_noscan_enabled === true,
+    noScanDays:       typeof r.letter_noscan_days === "number" ? r.letter_noscan_days : 21,
+    noScanCampaignId: (r.letter_noscan_campaign_id as string | null) ?? null,
+  };
+}
+
+/**
+ * The campaigns whose automatic letters the nightly job sends: the automatic
+ * campaign (when on) and the campaigns of the follow-up letters (when on).
+ * Pure.
+ */
+export function autoSendCampaigns(r: Record<string, unknown>): string[] {
+  const ids = [
+    r.letter_auto_enabled === true ? r.letter_auto_campaign_id : null,
+    r.letter_followup_mode === "letter" ? r.letter_followup_campaign_id : null,
+    r.letter_noscan_enabled === true ? r.letter_noscan_campaign_id : null,
+  ].filter((x): x is string => typeof x === "string" && x.length > 0);
+  return [...new Set(ids)];
+}
