@@ -37,15 +37,30 @@ async function call<T>(key: string, method: string, path: string, body: unknown,
   const text = await res.text();
   let json: unknown = null;
   try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
-  if (!res.ok) {
-    const j = (json ?? {}) as { message?: unknown; code?: unknown; error?: { message?: unknown; code?: unknown } };
-    const msg = typeof j.message === "string" ? j.message : typeof j.error?.message === "string" ? j.error.message
-      : Array.isArray(j.message) ? (j.message as unknown[]).join(", ") : `HTTP ${res.status}`;
-    const code = typeof j.code === "number" ? j.code : typeof j.error?.code === "number" ? j.error.code : null;
-    throw new PrintoneError(res.status, msg, code);
-  }
+  if (!res.ok) throw printoneErrorFrom(res.status, json);
   // v3 wraps payloads in { data }.
   return ((json as { data?: unknown } | null)?.data ?? json) as T;
+}
+
+/**
+ * The error of a failed answer. A "combined" error (e.g. 10003 "Could not
+ * create order") carries the real causes in `errors` ([{ message, code }]):
+ * those go into the message, since "Could not create order" alone says nothing.
+ */
+export function printoneErrorFrom(status: number, json: unknown): PrintoneError {
+  const j = (json ?? {}) as { message?: unknown; code?: unknown; errors?: unknown; error?: { message?: unknown; code?: unknown } };
+  const top = typeof j.message === "string" ? j.message : typeof j.error?.message === "string" ? j.error.message
+    : Array.isArray(j.message) ? (j.message as unknown[]).join(", ") : `HTTP ${status}`;
+  const num = (v: unknown) => (typeof v === "number" ? v : typeof v === "string" && /^\d+$/.test(v) ? Number(v) : null);
+  const causes = Array.isArray(j.errors)
+    ? (j.errors as Record<string, unknown>[]).map((e) => {
+        const m = typeof e?.message === "string" ? e.message : null;
+        const field = typeof e?.property === "string" ? e.property : typeof e?.field === "string" ? e.field : null;
+        return m ? (field && !m.includes(field) ? `${field}: ${m}` : m) : null;
+      }).filter((m): m is string => !!m)
+    : [];
+  const msg = causes.length ? `${top}: ${[...new Set(causes)].slice(0, 4).join("; ")}` : top;
+  return new PrintoneError(status, msg, num(j.code) ?? num(j.error?.code));
 }
 
 export interface PrintoneCampaign {

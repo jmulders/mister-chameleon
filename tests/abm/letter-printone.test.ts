@@ -160,3 +160,21 @@ describe("the Sending tab", () => {
     assert.match(p1, /Your Print\.one account has no campaign yet/);
   });
 });
+
+import { printoneErrorFrom } from "../../lib/abm/letters/printone.ts";
+
+describe("Print.one's combined errors", () => {
+  it("show the real causes next to 'Could not create order'", () => {
+    const e = printoneErrorFrom(400, {
+      status: 400, message: "Could not create order", code: 10003, uri: "https://api.print.one/v3/campaigns/x/items",
+      errors: [{ message: "You don't have a default postal stamp for country 'NL'", code: 10106 }, { message: "The merge variable qrImage is missing from the merge variables", code: 10027 }],
+    });
+    assert.equal(e.code, 10003);
+    assert.equal(e.message, "Could not create order: You don't have a default postal stamp for country 'NL'; The merge variable qrImage is missing from the merge variables");
+  });
+  it("reads a code sent as text, and a validation error's field", () => {
+    const e = printoneErrorFrom(400, { message: "Invalid input data", code: "10001", errors: [{ property: "recipient.postalCode", message: "must be a valid postal code" }] });
+    assert.equal(e.code, 10001);
+    assert.equal(e.message, "Invalid input data: recipient.postalCode: must be a valid postal code");
+  });
+});
