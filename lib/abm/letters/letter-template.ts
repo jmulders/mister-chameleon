@@ -87,10 +87,28 @@ export function selectLetterVariant(
   return DEFAULT_LETTER;
 }
 
-/** Fill a variant's texts for one lead. An empty text in the variant falls back to the default's. */
+/** Under the QR code when the lead has no short link to print. */
+export const QR_CAPTION_NO_LINK = "Scan de code met de camera van uw telefoon.";
+
+/** The priority of the tenant's own standard letter: after every other variant for all campaigns. */
+export const STANDARD_PRIORITY = 1_000_000;
+
+/** A stored variant that stands in for the built-in standard letter. */
+export function isStandardVariant(v: Pick<LetterVariant, "campaignId" | "condition" | "priority">): boolean {
+  return v.campaignId === null && v.condition === null && v.priority >= STANDARD_PRIORITY;
+}
+
+/**
+ * Fill a variant's texts for one lead. An empty text in the variant falls back
+ * to the default's. A caption that points to {vanityLink} while the lead has
+ * no short link becomes "scan the code" instead of a long /go/... address.
+ */
 export function letterTextsFor(variant: LetterVariant, profile: AbmLeadProfile, links: Pick<LeadLinks, "purl" | "vanityUrl">): LetterTexts {
-  const pick = (k: "headline" | "salutation" | "body" | "closing" | "qrCaption") =>
-    fillLetterFields((variant[k] || DEFAULT_LETTER[k]).trim(), profile, links);
+  const pick = (k: "headline" | "salutation" | "body" | "closing" | "qrCaption") => {
+    const raw = (variant[k] || DEFAULT_LETTER[k]).trim();
+    if (k === "qrCaption" && !links.vanityUrl && raw.includes("{vanityLink}")) return QR_CAPTION_NO_LINK;
+    return fillLetterFields(raw, profile, links);
+  };
   return {
     variant:    variant.label,
     headline:   pick("headline"),

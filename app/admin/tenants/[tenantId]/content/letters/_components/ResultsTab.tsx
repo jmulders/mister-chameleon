@@ -73,9 +73,9 @@ export function ResultsTab({
     <div className="space-y-8">
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
         <Tile label="Letters" value={f.letters} />
-        <Tile label="Out" value={f.out} sub="printed or posted" />
+        <Tile label="Printed or posted" value={f.out} sub="in a print file or sent" />
         <Tile label="Delivered" value={f.delivered} sub="by Stannp" />
-        <Tile label="Scanned" value={f.scanned} sub={`${pct(f.scanRate)} of out`} />
+        <Tile label="Scanned" value={f.scanned} sub={f.scanRate === null ? "nothing out yet" : `${pct(f.scanRate)} of the letters out`} />
         <Tile label="Converted" value={f.converted} sub="MQL or further" />
         <Tile label="To first scan" value={hours(f.medianHoursToScan)} sub="median" />
       </div>
@@ -95,7 +95,7 @@ export function ResultsTab({
           <div className="overflow-x-auto rounded-lg border border-neutral-200">
             <table className="w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
-                <tr>{["Variant", "Letters", "Out", "Scanned", "Scan rate", "Converted", "To first scan"].map((h) => <th key={h} className="px-3 py-2 font-medium">{h}</th>)}</tr>
+                <tr>{["Variant", "Letters", "Printed or posted", "Scanned", "Scan rate", "Converted", "To first scan"].map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {f.byVariant.map((v) => (
