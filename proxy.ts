@@ -83,6 +83,7 @@ import { planVisitorCookies } from "@/lib/consent/visitor-cookies";
 import { resolveAttribution } from "@/context/attribution";
 import {
   verifySession,
+  ADMIN_SESSION_ENDED,
   ADMIN_TOKEN_COOKIE,
 } from "@/lib/admin-auth/session";
 import {
@@ -419,8 +420,11 @@ export async function proxy(request: NextRequest): Promise<NextResponse> {
       // Public login/2fa route — if the user is already fully authenticated,
       // send them to the admin home so they don't have to go back manually.
       // Skip for Server Action requests (see exemption note above).
+      // Not for the ended route: it exists for tokens that are signed but no
+      // longer valid, which this JWT-only check cannot tell from good ones.
       if (
         !isServerAction &&
+        pathname !== ADMIN_SESSION_ENDED &&
         adminSession &&
         (!adminSession.twoFaEnabled || adminSession.twoFaVerified)
       ) {

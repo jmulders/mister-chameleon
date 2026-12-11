@@ -43,6 +43,31 @@ export const SESSION_MAX_AGE = 60 * 60 * 8;
 /** Pre-2FA pending session lifetime in seconds (10 minutes). */
 export const PRE_2FA_MAX_AGE = 60 * 10;
 
+/**
+ * Where the server sends a session that is signed correctly but no longer
+ * valid: its admin was deleted, or a password reset bumped session_epoch.
+ *
+ * Plain /admin/login does not work for those: the proxy only checks the JWT,
+ * finds it valid and sends the visitor straight back to /admin, whose layout
+ * sends them to the login page again, in an endless loop. A server component
+ * cannot clear a cookie, so this route handler does it, then shows the login
+ * page. The proxy lets it through without the "already signed in" bounce.
+ */
+export const ADMIN_SESSION_ENDED = "/admin/login/ended";
+
+/**
+ * Whether a signed session has ended, given the user's current session_epoch
+ * (null = the user no longer exists, or could not be read: fail closed).
+ * Pure, so the route and the tests share it.
+ */
+export function adminSessionEnded(
+  session: Pick<AdminSession, "epoch"> | null,
+  currentEpoch: number | null,
+): boolean {
+  if (!session) return true;
+  return currentEpoch === null || currentEpoch !== session.epoch;
+}
+
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 /**

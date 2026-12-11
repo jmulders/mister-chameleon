@@ -56,6 +56,8 @@ import { cookies }   from "next/headers";
 import { redirect }  from "next/navigation";
 import {
   verifySession,
+  adminSessionEnded,
+  ADMIN_SESSION_ENDED,
   ADMIN_TOKEN_COOKIE,
   type AdminSession,
 } from "./session";
@@ -139,10 +141,11 @@ export async function getRequiredAdminSession(): Promise<AdminSession> {
   // Session revocation: reject the token when its epoch no longer matches the
   // stored one (a password reset bumps session_epoch). A missing user (null)
   // also fails closed. This is the authoritative server-side gate; the Edge
-  // middleware stays JWT-only.
+  // middleware stays JWT-only, so it still thinks this token is good: the
+  // ended route clears it first, else /admin/login bounces back here forever.
   const currentEpoch = await getAdminSessionEpoch(session.sub);
-  if (currentEpoch === null || currentEpoch !== session.epoch) {
-    redirect("/admin/login");
+  if (adminSessionEnded(session, currentEpoch)) {
+    redirect(ADMIN_SESSION_ENDED);
   }
 
   return session;
