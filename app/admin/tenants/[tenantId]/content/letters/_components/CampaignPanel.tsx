@@ -23,6 +23,7 @@ import {
 import { LetterTextTab } from "./LetterTextTab";
 import { SendingTab } from "./SendingTab";
 import { PrintOrderSection } from "./PrintOrderSection";
+import { PrintoneSection } from "./PrintoneSection";
 import { ResultsTab } from "./ResultsTab";
 import { BTN, BTN2, INPUT, LABEL, SELECT, SortTh, fmtWhen } from "./list-ui";
 import type { FollowUpSettings } from "@/lib/abm/letters/letter-results";
@@ -218,10 +219,11 @@ export function CampaignPanel({
             <ul className="mt-1 list-disc space-y-0.5 pl-5 text-xs text-neutral-600">
               <li><strong>Mister Chameleon</strong> prints and posts them for you, paid per letter from your credit (below, when available).</li>
               <li><strong>Your own print shop</strong>: download the print-ready PDF or the print file on the <button type="button" onClick={() => setTab("letters")} className="text-brand-700 underline">Letters</button> tab and mark them posted afterwards.</li>
-              <li><strong>A print-and-mail service</strong> with your own account: Stannp is connected from here.</li>
+              <li><strong>A print-and-mail service</strong> with your own account: Print.one (Netherlands) or Stannp, connected from here.</li>
             </ul>
           </div>
           <PrintOrderSection tenantId={tenantId} campaignId={campaign.id} privacyMissing={!check.privacy} onOrdered={reload} />
+          <PrintoneSection tenantId={tenantId} campaignId={campaign.id} sendable={sendable} privacyMissing={!check.privacy} onSent={reload} />
           <p className="text-sm font-semibold text-neutral-900">Through Stannp</p>
           <SendingTab tenantId={tenantId} campaignId={campaign.id} campaignName={campaign.name} initialInfo={sendingInfo} sendable={sendable} onSent={reload} />
         </div>
@@ -505,7 +507,7 @@ function LettersTab({
                       <td className="hidden px-3 py-2 align-top text-neutral-700 md:table-cell">{r.company || "·"}</td>
                       <td className="px-3 py-2 align-top">
                         <span className={`whitespace-nowrap rounded px-1.5 py-0.5 text-xs ${STATUS_STYLE[r.status] ?? ""}`}>{STATUS_LABEL[r.status] ?? r.status}</span>
-                        {r.status === "queued" && r.provider === "stannp" && (
+                        {r.status === "queued" && (r.provider === "stannp" || r.provider === "printone") && (
                           <button
                             type="button"
                             onClick={() => start(async () => { const res = await cancelLetterAction(tenantId, r.recipientId); setNote(res.ok ? "Letter cancelled." : res.error ?? "Could not cancel."); reload(); })}

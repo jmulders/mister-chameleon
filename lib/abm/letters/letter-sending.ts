@@ -148,7 +148,8 @@ export function monthStartIso(now = new Date()): string {
 export async function realLettersThisMonth(tenantId: string): Promise<number> {
   try {
     const { count } = await db().from("abm_campaign_recipients").select("id", { count: "exact", head: true })
-      .eq("tenant_id", tenantId).eq("provider", "stannp").gte("sent_at", monthStartIso());
+      // Every letter a service printed and posted this month: Stannp and Print.one share the cap.
+      .eq("tenant_id", tenantId).in("provider", ["stannp", "printone"]).gte("sent_at", monthStartIso());
     return typeof count === "number" ? count : 0;
   } catch { return 0; }
 }

@@ -1,0 +1,258 @@
+/**
+ * ABM letters — Print.one client (print.one, Dutch print-and-mail API, v3).
+ * Pure apart from fetch, which is injectable for the tests.
+ *
+ * How Print.one works (docs.print.one/v3): a campaign (made in the Print.one
+ * app) holds designs; a design is handlebars HTML per page in a format such as
+ * LETTER_A4. Each letter is an item of the campaign: a recipient address plus
+ * merge variables. An item can be a draft first (free, with a PDF preview) and
+ * be sent or cancelled later. Auth: header x-api-key.
+ *
+ * Our letter goes as one design (letterDesignHtml) whose texts and QR code
+ * come in as merge variables per item, so a change of text never needs a new
+ * design. The QR code travels as a PNG data URI: Print.one's renderer never
+ * has to fetch it from our site (the Vercel firewall may challenge bots).
+ */
+
+export const PRINTONE_BASE = "https://api.print.one";
+
+/** Bump when letterDesignHtml changes: the design in Print.one is then replaced. */
+export const PRINTONE_DESIGN_VERSION = 1;
+
+export type Fetch = typeof fetch;
+
+export class PrintoneError extends Error {
+  constructor(readonly status: number, message: string, readonly code: number | null = null) {
+    super(message);
+    this.name = "PrintoneError";
+  }
+}
+
+async function call<T>(key: string, method: string, path: string, body: unknown, f: Fetch): Promise<T> {
+  const res = await f(`${PRINTONE_BASE}${path}`, {
+    method,
+    headers: { "x-api-key": key, accept: "application/json", ...(body !== undefined ? { "content-type": "application/json" } : {}) },
+    ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
+  });
+  const text = await res.text();
+  let json: unknown = null;
+  try { json = text ? JSON.parse(text) : null; } catch { /* not JSON */ }
+  if (!res.ok) {
+    const j = (json ?? {}) as { message?: unknown; code?: unknown; error?: { message?: unknown; code?: unknown } };
+    const msg = typeof j.message === "string" ? j.message : typeof j.error?.message === "string" ? j.error.message
+      : Array.isArray(j.message) ? (j.message as unknown[]).join(", ") : `HTTP ${res.status}`;
+    const code = typeof j.code === "number" ? j.code : typeof j.error?.code === "number" ? j.error.code : null;
+    throw new PrintoneError(res.status, msg, code);
+  }
+  // v3 wraps payloads in { data }.
+  return ((json as { data?: unknown } | null)?.data ?? json) as T;
+}
+
+export interface PrintoneCampaign {
+  id:     string;
+  name:   string;
+  status: string;
+  /** The product for the Netherlands (e.g. LETTER_A4), or null when unknown. */
+  nlProduct: string | null;
+}
+
+function campaignOf(c: Record<string, unknown>): PrintoneCampaign {
+  const dests = Array.isArray(c.destinations) ? (c.destinations as Record<string, unknown>[]) : [];
+  const nl = dests.find((d) => {
+    const dest = d.destination;
+    return Array.isArray(dest) ? dest.includes("NETHERLANDS") : dest === "NETHERLANDS";
+  });
+  return { id: String(c.id), name: String(c.name ?? c.id), status: String(c.status ?? ""), nlProduct: nl && typeof nl.product === "string" ? nl.product : null };
+}
+
+/** A campaign we can send our letters to: a letter for the Netherlands, not archived. */
+export function printoneCampaignProblem(c: PrintoneCampaign): string | null {
+  if (c.status === "archived" || c.status === "completed") return "This Print.one campaign is closed. Pick another one.";
+  if (c.nlProduct && c.nlProduct !== "LETTER_A4") return `This Print.one campaign sends ${c.nlProduct} to the Netherlands. Pick a campaign with the product Letter A4.`;
+  return null;
+}
+
+/** The account's campaigns (also proves the key works). */
+export async function printoneListCampaigns(key: string, f: Fetch = fetch): Promise<PrintoneCampaign[]> {
+  const data = await call<unknown>(key, "GET", "/v3/campaigns", undefined, f);
+  const list = Array.isArray(data) ? data : Array.isArray((data as { data?: unknown })?.data) ? (data as { data: unknown[] }).data : [];
+  return (list as Record<string, unknown>[]).map(campaignOf);
+}
+
+export async function printoneGetCampaign(key: string, campaignId: string, f: Fetch = fetch): Promise<PrintoneCampaign> {
+  return campaignOf(await call<Record<string, unknown>>(key, "GET", `/v3/campaigns/${encodeURIComponent(campaignId)}`, undefined, f));
+}
+
+/** Add our letter design (LETTER_A4) to a campaign as its default; returns the design id. */
+export async function printoneCreateLetterDesign(key: string, campaignId: string, f: Fetch = fetch): Promise<string> {
+  const d = await call<Record<string, unknown>>(key, "POST", `/v3/campaigns/${encodeURIComponent(campaignId)}/designs/NETHERLANDS`, {
+    name:    `Mister Chameleon brief v${PRINTONE_DESIGN_VERSION}`,
+    format:  "LETTER_A4",
+    labels:  ["mister-chameleon"],
+    options: { doubleSided: false },
+    pages:   [{ content: letterDesignHtml() }],
+    default: true,
+  }, f);
+  return String(d.id ?? d.templateId ?? "");
+}
+
+export interface PrintoneRecipient {
+  name:         string;
+  address:      string;
+  addressLine2?: string;
+  postalCode:   string;
+  city:         string;
+  country:      string;
+}
+
+export interface PrintoneItem { id: string; status: string; friendlyStatus: string }
+
+function itemOf(r: Record<string, unknown>): PrintoneItem {
+  return { id: String(r.id), status: String(r.status ?? ""), friendlyStatus: String(r.friendlyStatus ?? "") };
+}
+
+/** One letter: an item of the campaign. `draft` = not printed, free, with a PDF preview. */
+export async function printoneAddItem(
+  key: string, campaignId: string, item: { recipient: PrintoneRecipient; mergeVariables: Record<string, string>; draft: boolean }, f: Fetch = fetch,
+): Promise<PrintoneItem> {
+  return itemOf(await call<Record<string, unknown>>(key, "POST", `/v3/campaigns/${encodeURIComponent(campaignId)}/items`, item, f));
+}
+
+export async function printoneGetItem(key: string, campaignId: string, itemId: string, f: Fetch = fetch): Promise<PrintoneItem> {
+  return itemOf(await call<Record<string, unknown>>(key, "GET", `/v3/campaigns/${encodeURIComponent(campaignId)}/items/${encodeURIComponent(itemId)}`, undefined, f));
+}
+
+export async function printoneCancelItem(key: string, campaignId: string, itemId: string, f: Fetch = fetch): Promise<void> {
+  await call<unknown>(key, "POST", `/v3/campaigns/${encodeURIComponent(campaignId)}/items/${encodeURIComponent(itemId)}/cancel`, {}, f);
+}
+
+/** The PDF preview of an item (drafts too). */
+export async function printoneItemPreview(key: string, campaignId: string, itemId: string, f: Fetch = fetch): Promise<Uint8Array> {
+  const res = await f(`${PRINTONE_BASE}/v3/campaigns/${encodeURIComponent(campaignId)}/items/${encodeURIComponent(itemId)}/preview`, {
+    headers: { "x-api-key": key, accept: "application/pdf" },
+  });
+  if (!res.ok) throw new PrintoneError(res.status, `Preview failed (HTTP ${res.status})`);
+  const type = res.headers.get("content-type") ?? "";
+  if (type.includes("application/json")) {
+    // Some APIs answer with a link to the file instead of the file.
+    const j = await res.json() as { data?: { url?: string }; url?: string };
+    const url = j.data?.url ?? j.url;
+    if (!url) throw new PrintoneError(502, "Preview not ready yet");
+    const file = await f(url);
+    if (!file.ok) throw new PrintoneError(file.status, "Preview not ready yet");
+    return new Uint8Array(await file.arrayBuffer());
+  }
+  return new Uint8Array(await res.arrayBuffer());
+}
+
+/**
+ * Print.one's status in words to ours. The API documents status as free text,
+ * so this reads keywords; anything unknown keeps the letter where it is.
+ */
+export function mapPrintoneStatus(status: string, friendlyStatus = ""): "queued" | "printing" | "dispatched" | "delivered" | "cancelled" | "failed" | null {
+  const s = `${status} ${friendlyStatus}`.toLowerCase();
+  if (/cancel/.test(s)) return "cancelled";
+  if (/fail|error|reject|undeliver/.test(s)) return "failed";
+  if (/deliver/.test(s)) return "delivered";
+  if (/sent|shipped|dispatch|posted|verzonden|onderweg/.test(s)) return "dispatched";
+  if (/print|produc/.test(s)) return "printing";
+  if (/creat|schedul|process|queue|waiting|pending/.test(s)) return "queued";
+  return null;
+}
+
+// ── The letter design ────────────────────────────────────────────────────────
+
+/** The merge variables of one letter (all text; the renderer escapes them). */
+export interface LetterMergeVariables {
+  [k: string]: string;
+  sender:     string;
+  date:       string;
+  headline:   string;
+  salutation: string;
+  body:       string;
+  closing:    string;
+  signature:  string;
+  qrImage:    string;
+  qrCaption:  string;
+  privacy:    string;
+}
+
+/**
+ * Our letter as a Print.one design: the same layout as the preview (DIN 5008
+ * form B), without the address block: Print.one prints the recipient from the
+ * item. Every text is a {{variable}} (escaped by handlebars); line breaks stay
+ * through white-space: pre-line. The QR code is an image from qrImage.
+ */
+export function letterDesignHtml(): string {
+  return `<style>
+  * { box-sizing: border-box; }
+  .mc { position: relative; width: 210mm; height: 297mm; font-family: Helvetica, Arial, sans-serif; font-size: 10.5pt; line-height: 1.45; color: #1a1a1a; }
+  .mc .pre { white-space: pre-line; }
+  .mc .sender { position: absolute; top: 18mm; right: 20mm; width: 70mm; text-align: right; font-size: 8.5pt; color: #555; }
+  .mc .date { position: absolute; top: 98mm; left: 25mm; font-size: 9.5pt; color: #555; }
+  .mc .content { position: absolute; top: 108mm; left: 25mm; right: 20mm; }
+  .mc h1 { font-size: 15pt; line-height: 1.25; margin: 0 0 6mm; }
+  .mc p { margin: 0 0 3.5mm; }
+  .mc .closing { margin-top: 5mm; }
+  .mc .qr { position: absolute; bottom: 30mm; right: 20mm; width: 42mm; text-align: center; font-size: 8pt; color: #333; }
+  .mc .qr img { width: 32mm; height: 32mm; display: block; margin: 0 auto 2mm; }
+  .mc .privacy { position: absolute; bottom: 10mm; left: 25mm; right: 20mm; font-size: 7pt; color: #777; line-height: 1.35; }
+</style>
+<div class="mc">
+  <div class="sender pre">{{sender}}</div>
+  <div class="date">{{date}}</div>
+  <div class="content">
+    <h1>{{headline}}</h1>
+    <p>{{salutation}}</p>
+    <p class="pre">{{body}}</p>
+    <p class="closing pre">{{closing}}
+
+{{signature}}</p>
+  </div>
+  <div class="qr"><img src="{{qrImage}}" alt="QR">{{qrCaption}}</div>
+  <div class="privacy">{{privacy}}</div>
+</div>`;
+}
+
+/** The merge variables of one letter. Pure. */
+export function letterMergeVariables(args: {
+  texts:    { headline: string; salutation: string; body: string; closing: string; qrCaption: string };
+  sender:   string;
+  signature: string;
+  privacy:  string;
+  date:     string;
+  qrImage:  string;
+}): LetterMergeVariables {
+  return {
+    sender:     args.sender.trim(),
+    date:       args.date,
+    headline:   args.texts.headline,
+    salutation: args.texts.salutation,
+    body:       args.texts.body,
+    closing:    args.texts.closing,
+    signature:  args.signature.trim(),
+    qrImage:    args.qrImage,
+    qrCaption:  args.texts.qrCaption,
+    privacy:    args.privacy,
+  };
+}
+
+/**
+ * The recipient for Print.one from a lead and its address. Dutch business
+ * style: the company on the name line, the person as "t.a.v." below it.
+ */
+export function printoneRecipientOf(
+  profile: { company?: string | null; name?: string | null; firstName?: string | null },
+  address: { street: string; postalCode: string; city: string; country: string },
+): PrintoneRecipient {
+  const person  = (profile.name || profile.firstName || "").trim();
+  const company = (profile.company ?? "").trim();
+  return {
+    name:       company || person,
+    ...(company && person ? { addressLine2: `t.a.v. ${person}` } : {}),
+    address:    address.street,
+    postalCode: address.postalCode,
+    city:       address.city,
+    country:    address.country || "NL",
+  };
+}

@@ -250,6 +250,36 @@ Achter Mister Chameleon print kunnen meerdere drukkerijen staan (migratie 212,
   (inkoopprijs keer brieven, vastgelegd bij toewijzen), en het totaal over de
   geposte opdrachten.
 
+## Versturen via Print.one
+
+Print.one (print.one) is een Nederlandse print-and-mail-dienst met een API (v3,
+docs.print.one/v3). Een tenant koppelt een eigen account op het tabblad
+*Sending*, net als Stannp (migratie 213, `lib/abm/letters/printone.ts` en
+`printone-sending.ts`).
+
+- **Koppelen:** de API-sleutel (header `x-api-key`) wordt gecontroleerd door de
+  campagnes van het account op te halen, en daarna versleuteld opgeslagen.
+- **Campagne:** de tenant maakt bij Print.one een campagne met het product
+  Letter A4 voor Nederland en kiest die hier. Een gesloten campagne, of een met
+  een ander product, wordt geweigerd.
+- **Ontwerp:** wij zetten één ontwerp in die campagne (`letterDesignHtml`,
+  LETTER_A4, handlebars). Alle teksten en de QR-code (een PNG als data-URI, zodat
+  Print.one niets van onze site hoeft op te halen) gaan per brief mee als
+  merge-variabelen. Een andere tekst vraagt dus geen nieuw ontwerp. Het
+  adresvak laten we leeg: Print.one drukt de ontvanger van het item af.
+  `PRINTONE_DESIGN_VERSION` ophogen vervangt het ontwerp.
+- **Proefbrief:** gratis. De eerste brief wordt een concept-item, de PDF-preview
+  van Print.one komt terug als download, en het concept wordt geannuleerd.
+  Doe dit eerst: zo zie je of het adres in het venster valt.
+- **Versturen:** per brief een item (provider `printone`, provider_ref het
+  item-id), binnen de maandlimiet die Stannp en Print.one samen delen.
+- **Status:** de nachtelijke taak vraagt elk item op. De API noemt de status
+  vrije tekst, dus `mapPrintoneStatus` leest trefwoorden; een onbekende status
+  laat de brief staan waar hij is. "Cancel" werkt zolang Print.one niet begonnen is.
+
+Nog niet met een echt account geprobeerd: waar Print.one het adres op een A4
+zet en welke statuswoorden terugkomen. De proefbrief laat het eerste zien.
+
 ## Fase 4: de cirkel sluiten
 
 Tabblad *Results*, per campagne:
@@ -331,7 +361,7 @@ laatste gaat het om de brief daarvóór, niet om de brief die je nu maakt.
 
 ## Migraties toepassen
 
-205 tot en met 212, op volgorde, met de hand (`npm run db:migrate` of de
+205 tot en met 213, op volgorde, met de hand (`npm run db:migrate` of de
 SQL-editor). Elke migratie kan twee keer draaien. De code werkt ook als een
 migratie nog ontbreekt: de campagnes en brieven blijven dan leeg, en `/go`
 slaat het bezoek op zonder campagnecode.
