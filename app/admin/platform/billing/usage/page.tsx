@@ -329,7 +329,7 @@ export default async function PlatformBillingUsagePage() {
         {breakdown.length === 0 ? (
           <p className="text-sm text-neutral-400">No billable events recorded yet.</p>
         ) : (
-          <div className="overflow-hidden rounded-lg border border-neutral-200 bg-white">
+          <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-neutral-100 text-xs text-neutral-400 uppercase tracking-wide">

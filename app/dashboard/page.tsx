@@ -256,6 +256,7 @@ function RankTable({ title, label, rows, emptyNote, crossTenant }: RankTableProp
         {rows.length === 0 ? (
           <p className="px-4 py-6 text-sm text-neutral-400">{emptyNote}</p>
         ) : (
+          <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-left">
@@ -304,6 +305,7 @@ function RankTable({ title, label, rows, emptyNote, crossTenant }: RankTableProp
               })}
             </tbody>
           </table>
+          </div>
         )}
       </CardContent>
     </Card>

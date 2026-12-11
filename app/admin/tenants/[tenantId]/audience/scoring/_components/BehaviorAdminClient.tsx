@@ -81,7 +81,7 @@ function TabBar({ active, onChange }: { active: AdminTab; onChange: (t: AdminTab
     { id: "decay",     label: "Decay Profiles" },
   ];
   return (
-    <div data-tour="scoring-tabs" className="flex gap-1 overflow-x-auto border-b border-neutral-200 mb-6 [scrollbar-width:none]">
+    <div data-tour="scoring-tabs" className="mc-scroll-fade flex gap-1 overflow-x-auto border-b border-neutral-200 mb-6 [scrollbar-width:none]">
       {tabs.map((t) => (
         <button
           key={t.id}

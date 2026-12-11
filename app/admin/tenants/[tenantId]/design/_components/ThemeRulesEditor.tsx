@@ -692,10 +692,10 @@ export function ThemeRulesEditor({
           </p>
         </div>
       ) : (
-        <div data-tour="theme-switching-list" className="overflow-hidden rounded-lg border border-neutral-200">
+        <div data-tour="theme-switching-list" className="overflow-x-auto rounded-lg border border-neutral-200">
 
           {/* Table header */}
-          <div className="grid grid-cols-[2.5rem_4rem_1fr_11rem_5rem_2.5rem] items-center gap-x-3 border-b border-neutral-100 bg-neutral-50 px-4 py-2">
+          <div className="grid min-w-[40rem] grid-cols-[2.5rem_4rem_1fr_11rem_5rem_2.5rem] items-center md:min-w-0 gap-x-3 border-b border-neutral-100 bg-neutral-50 px-4 py-2">
             <span className="text-xs font-semibold uppercase tracking-wide text-neutral-400">#</span>
             <span className="text-xs font-semibold uppercase tracking-wide text-neutral-400">Type</span>
             <span className="text-xs font-semibold uppercase tracking-wide text-neutral-400">When</span>
@@ -714,7 +714,7 @@ export function ThemeRulesEditor({
             return (
               <div
                 key={row.ruleId}
-                className={`grid grid-cols-[2.5rem_4rem_1fr_11rem_5rem_2.5rem] items-center gap-x-3 border-b border-neutral-100 px-4 py-3 last:border-b-0 transition-opacity ${
+                className={`grid min-w-[40rem] grid-cols-[2.5rem_4rem_1fr_11rem_5rem_2.5rem] items-center md:min-w-0 gap-x-3 border-b border-neutral-100 px-4 py-3 last:border-b-0 transition-opacity ${
                   !row.enabled ? "opacity-50" : ""
                 }`}
               >

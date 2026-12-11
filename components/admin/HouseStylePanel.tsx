@@ -42,7 +42,7 @@ export function PresetSwatch({ colours }: { colours: readonly string[] }) {
 function CurrentAsset({ label, asset, dark, tenantId }: { label: string; asset: HouseStyleAsset | null; dark?: boolean; tenantId: string }) {
   return (
     <div className="flex items-center gap-2 text-xs text-neutral-700" data-testid="house-style-current-asset">
-      <span className="w-48">{label}</span>
+      <span className="w-28 shrink-0 sm:w-48">{label}</span>
       {asset ? (
         <>
           <span className={`inline-flex h-10 min-w-10 items-center justify-center rounded border px-2 ${dark ? "border-neutral-800 bg-neutral-900" : "border-neutral-200 bg-white"}`}>
@@ -193,9 +193,9 @@ export function HouseStylePanel({ tenantId, summary }: { tenantId: string; summa
           action={(form) => start(async () => setUpload(await uploadBrandAssetsAction(tenantId, form)))}
         >
           {[["logo", "Logo"], ["logo_dark", "Logo for dark backgrounds"], ["favicon", "Favicon"]].map(([name, label]) => (
-            <label key={name} className="flex items-center gap-2 text-xs text-neutral-700">
-              <span className="w-48">{label}</span>
-              <input type="file" name={name} accept={name === "favicon" ? ".svg,.png,.webp,.ico" : ".svg,.png,.webp"} className="text-xs" />
+            <label key={name} className="flex flex-col gap-1 text-xs text-neutral-700 sm:flex-row sm:items-center sm:gap-2">
+              <span className="sm:w-48 sm:shrink-0">{label}</span>
+              <input type="file" name={name} accept={name === "favicon" ? ".svg,.png,.webp,.ico" : ".svg,.png,.webp"} className="min-w-0 max-w-full text-xs" />
             </label>
           ))}
           <button type="submit" disabled={pending} className="rounded-md border border-neutral-300 px-3 py-1 text-xs font-medium text-neutral-800 hover:bg-neutral-50 disabled:opacity-50">

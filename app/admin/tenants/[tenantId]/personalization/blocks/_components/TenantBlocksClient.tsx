@@ -217,7 +217,7 @@ function BlockRow({
     <div className="space-y-1">
     <div
       className={[
-        "group flex items-center gap-3 rounded-lg border px-4 py-2.5 transition-colors",
+        "group flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border px-3 py-2.5 sm:flex-nowrap sm:px-4 transition-colors",
         canPreview ? "cursor-pointer" : "",
         resolved.status === "customized" || resolved.status === "own"
           ? "border-brand-200 bg-brand-50/30 hover:border-brand-300"
@@ -239,12 +239,12 @@ function BlockRow({
     >
 
       {displayName ? (
-        <span className="flex min-w-0 flex-1 items-baseline gap-2">
+        <span className="flex min-w-0 flex-1 items-baseline gap-2 max-sm:basis-full">
           <span className="truncate text-xs font-semibold text-neutral-800">{displayName}</span>
           <code className="hidden truncate text-[10px] font-mono text-neutral-400 sm:inline">{resolved.blockKey}</code>
         </span>
       ) : (
-        <code className="min-w-0 flex-1 truncate text-xs font-mono font-semibold text-neutral-800">
+        <code className="min-w-0 flex-1 truncate max-sm:basis-full text-xs font-mono font-semibold text-neutral-800">
           {resolved.blockKey}
         </code>
       )}
@@ -307,7 +307,7 @@ function BlockRow({
           <button
             type="button"
             onClick={(e) => { e.stopPropagation(); onEdit(resolved.tenantBlock!); }}
-            className="shrink-0 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 opacity-0 transition-all hover:border-brand-300 hover:text-brand-600 group-hover:opacity-100"
+            className="shrink-0 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 [@media(hover:hover)]:opacity-0 transition-all hover:border-brand-300 hover:text-brand-600 group-hover:opacity-100"
           >
             Edit
           </button>
@@ -317,7 +317,7 @@ function BlockRow({
               onClick={(e) => { e.stopPropagation(); handleReset(); }}
               disabled={resetting}
               title="Discard this tenant's customization and fall back to the platform default"
-              className="shrink-0 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-500 opacity-0 transition-all hover:border-red-300 hover:text-red-600 group-hover:opacity-100 disabled:opacity-40"
+              className="shrink-0 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-500 [@media(hover:hover)]:opacity-0 transition-all hover:border-red-300 hover:text-red-600 group-hover:opacity-100 disabled:opacity-40"
             >
               {resetting ? "…" : "Reset to default"}
             </button>
@@ -329,7 +329,7 @@ function BlockRow({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); handleCustomize(); }}
-          className="shrink-0 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 opacity-0 transition-all hover:border-brand-300 hover:text-brand-700 group-hover:opacity-100"
+          className="shrink-0 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 [@media(hover:hover)]:opacity-0 transition-all hover:border-brand-300 hover:text-brand-700 group-hover:opacity-100"
         >
           Customize
         </button>
@@ -339,7 +339,7 @@ function BlockRow({
         <button
           type="button"
           onClick={(e) => { e.stopPropagation(); handleCustomize(); }}
-          className="shrink-0 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700 opacity-0 transition-all hover:bg-amber-100 group-hover:opacity-100"
+          className="shrink-0 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-medium text-amber-700 [@media(hover:hover)]:opacity-0 transition-all hover:bg-amber-100 group-hover:opacity-100"
         >
           Create
         </button>

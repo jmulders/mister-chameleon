@@ -428,7 +428,7 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
       <nav
         ref={navRef}
         data-tour="tenant-nav"
-        className="flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-4 pt-2 [scrollbar-width:none] sm:px-6"
+        className="mc-scroll-fade flex min-w-0 flex-1 items-center gap-0.5 overflow-x-auto px-4 pt-2 [scrollbar-width:none] sm:px-6"
         aria-label={`${tenantId} workspace navigation`}
       >
         {groups.map((group) => {
@@ -460,7 +460,7 @@ export function TenantSubNav({ tenantId, tenantName, isAdvertiser = false, platf
       {/* Secondary sub-nav row — shown only when the active group has items */}
       {activeGroup.items.length > 0 && (
         <div className="flex items-center border-t border-neutral-100 bg-neutral-50/50">
-        <div ref={subNavRef} className="flex min-w-0 flex-1 items-center gap-0 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6">
+        <div ref={subNavRef} className="mc-scroll-fade flex min-w-0 flex-1 items-center gap-0 overflow-x-auto px-4 [scrollbar-width:none] sm:px-6">
           {activeGroup.items.map((item) => {
             const active = isSubItemActive(item);
             return (

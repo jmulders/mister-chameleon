@@ -486,7 +486,7 @@ export function PlansEditor({ plans }: PlansEditorProps) {
       </div>
 
       {/* ── Plans table ────────────────────────────────────────────────────────── */}
-      <div className="rounded-lg border border-neutral-200 bg-white overflow-hidden">
+      <div className="rounded-lg border border-neutral-200 bg-white overflow-x-auto">
         <table className="w-full text-sm">
           <thead>
             <tr className="border-b border-neutral-100 text-xs font-medium uppercase tracking-wide text-neutral-400">

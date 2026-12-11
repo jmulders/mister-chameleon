@@ -299,7 +299,7 @@ export function WebhookRulesManager({
       )}
 
       {rules.length > 0 && (
-        <div className="overflow-hidden rounded-lg border border-neutral-200">
+        <div className="overflow-x-auto rounded-lg border border-neutral-200">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500">

@@ -114,7 +114,7 @@ export default async function WebhooksOverviewPage({
 
       {/* ── Lead-qualification webhook ─────────────────────────────────────── */}
       <section data-tour="webhooks-lead" className="rounded-xl border border-neutral-200 bg-white p-5 shadow-sm">
-        <div className="flex items-start justify-between gap-4">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
           <div>
             <TypeBadge kind="lead" />
             <h2 className="mt-2 text-sm font-semibold text-neutral-900">CRM sync on lead qualification</h2>
@@ -124,12 +124,12 @@ export default async function WebhooksOverviewPage({
               retried up to 3 times.
             </p>
           </div>
-          <Link href={`${base}/audience/leads`} className="shrink-0 rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50">
+          <Link href={`${base}/audience/leads`} className="shrink-0 self-start rounded-md border border-neutral-300 bg-white px-3 py-1.5 text-xs font-medium text-neutral-800 hover:bg-neutral-50">
             Configure in Leads →
           </Link>
         </div>
 
-        <div className="mt-4 grid gap-3">
+        <div className="mt-4 grid grid-cols-[minmax(0,1fr)] gap-3">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-neutral-400">Destination</p>
             {leadQual.url
@@ -181,7 +181,7 @@ export default async function WebhooksOverviewPage({
             </Link>
           </div>
 
-          <div className="mt-4 overflow-hidden rounded-lg border border-neutral-200">
+          <div className="mt-4 overflow-x-auto rounded-lg border border-neutral-200">
             <table className="w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500">

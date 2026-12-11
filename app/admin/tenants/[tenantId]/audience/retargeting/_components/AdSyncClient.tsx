@@ -284,7 +284,8 @@ export function AdSyncClient({
           <p className="mt-2 text-xs text-neutral-400">No syncs run yet.</p>
         ) : (
           <>
-          <table className="mt-2 w-full text-xs">
+          <div className="mt-2 overflow-x-auto">
+          <table className="w-full text-xs">
             <thead>
               <tr className="text-left text-neutral-400">
                 <th className="py-1">Time</th><th>Platform</th><th>Status</th><th>Added</th><th>Removed</th><th>Segment</th><th>Trigger</th>
@@ -304,6 +305,7 @@ export function AdSyncClient({
               ))}
             </tbody>
           </table>
+          </div>
           <PaginationControls {...runsPager} label="syncs" />
           </>
         )}

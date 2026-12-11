@@ -296,7 +296,7 @@ export function SubmissionsClient({
           </p>
         </div>
       ) : (
-        <div className="rounded-xl border border-slate-700 bg-slate-800 overflow-hidden">
+        <div className="rounded-xl border border-slate-700 bg-slate-800 overflow-x-auto">
           <table className="w-full text-sm">
             <thead>
               <tr className="border-b border-slate-700 bg-slate-900/50">

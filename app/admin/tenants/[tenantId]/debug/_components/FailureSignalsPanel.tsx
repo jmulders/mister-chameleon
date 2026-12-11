@@ -75,7 +75,7 @@ export function FailureSignalsPanel({ summary, recent }: FailureSignalsPanelProp
 
       {/* Recent list */}
       {anyFailures && (
-        <div className="mt-4 overflow-hidden rounded-lg border border-neutral-200">
+        <div className="mt-4 overflow-x-auto rounded-lg border border-neutral-200">
           <table className="w-full text-left text-xs">
             <thead className="bg-neutral-50 text-neutral-500">
               <tr>

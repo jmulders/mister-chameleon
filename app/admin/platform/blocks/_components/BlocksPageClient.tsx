@@ -65,7 +65,7 @@ function BlockRow({
       <button
         type="button"
         onClick={() => onEdit(block)}
-        className="shrink-0 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 opacity-0 group-hover:opacity-100 hover:border-brand-300 hover:text-brand-600 transition-all"
+        className="shrink-0 rounded-md border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-medium text-neutral-600 [@media(hover:hover)]:opacity-0 group-hover:opacity-100 hover:border-brand-300 hover:text-brand-600 transition-all"
       >
         Edit
       </button>

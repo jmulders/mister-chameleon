@@ -185,7 +185,7 @@ export function CampaignPanel({
         </div>
       )}
 
-      <div role="tablist" aria-label="Campaign" data-tour="content-letters-tabs" className="-mx-1 flex gap-1 overflow-x-auto border-b border-neutral-200 px-1">
+      <div role="tablist" aria-label="Campaign" data-tour="content-letters-tabs" className="mc-scroll-fade -mx-1 flex gap-1 overflow-x-auto border-b border-neutral-200 px-1">
         {TABS.map(([id, label]) => (
           <button
             key={id}
