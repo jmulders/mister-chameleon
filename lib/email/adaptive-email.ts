@@ -33,6 +33,7 @@ import { makeUnsubscribeToken } from "./unsubscribe-token";
 import { sanitizeEmailHtml } from "./sanitize-email-html";
 import { resolvePublicBaseUrl } from "@/lib/base-url";
 import type { AbmLead } from "@/lib/abm/abm-store";
+import { loadLetterContext } from "@/lib/abm/letters/campaign-store";
 import type { EnrichmentOutput } from "@/enrichment/types";
 import { DEFAULT_LOCALE } from "@/lib/locale";
 
@@ -239,6 +240,9 @@ export async function renderAdaptiveEmail(params: {
   if (lead?.profile.company)     seed.companyName     = lead.profile.company;
   if (lead?.profile.industry)    seed.companyIndustry = lead.profile.industry;
   if (lead?.profile.companySize) seed.companySize     = lead.profile.companySize;
+  // The printed letter the lead got (letterScanned, letterVariant, …), so a
+  // rule can pick the email variant that follows up on it.
+  if (lead && lead.tenantId === params.tenantId) Object.assign(seed, await loadLetterContext(params.tenantId, lead.id) ?? {});
 
   const ctx = await buildDecisionContext({
     request,

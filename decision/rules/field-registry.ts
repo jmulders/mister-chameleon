@@ -485,6 +485,11 @@ export type RuleFieldKey =
   | "returningLeadStatus"
   | "priorVisitCount"
   | "daysSinceLastVisit"
+  // Enrichment — Printed letter (ABM letters)
+  | "letterCampaign"
+  | "letterScanned"
+  | "letterVariant"
+  | "daysSinceLetter"
   // Enrichment — Ads attribution
   | "adCampaign"
   | "adAdGroup"
@@ -1416,6 +1421,41 @@ export const FIELD_REGISTRY: Readonly<Record<RuleFieldKey, FieldDefinition>> = {
     kind:        "number",
     operators:   OPS_NUMBER,
     resolve:     (ctx) => ctx.enrichment?.daysSinceLastVisit ?? null,
+  },
+
+  // ── Enrichment — Printed letter (ABM letters) ────────────────────────────────
+
+  letterCampaign: {
+    label:       "Letter campaign",
+    description: "Code of the newest printed letter campaign sent to this known lead, e.g. \"brief-q1-2027\". Null when no letter went out.",
+    group:       "enrichment",
+    kind:        "nullable_string",
+    operators:   OPS_NULLABLE_STRING,
+    resolve:     (ctx) => ctx.enrichment?.letterCampaign ?? null,
+  },
+  letterScanned: {
+    label:       "Letter scanned",
+    description: "True when the known lead scanned the QR code of that letter, or typed its short link.",
+    group:       "enrichment",
+    kind:        "boolean",
+    operators:   OPS_BOOLEAN,
+    resolve:     (ctx) => ctx.enrichment?.letterScanned ?? null,
+  },
+  letterVariant: {
+    label:       "Letter variant",
+    description: "The text variant of that letter, e.g. \"Logistiek\" or \"Standaardbrief\".",
+    group:       "enrichment",
+    kind:        "nullable_string",
+    operators:   OPS_NULLABLE_STRING,
+    resolve:     (ctx) => ctx.enrichment?.letterVariant ?? null,
+  },
+  daysSinceLetter: {
+    label:       "Days since letter",
+    description: "Whole days since that letter went out (print file or post).",
+    group:       "enrichment",
+    kind:        "number",
+    operators:   OPS_NUMBER,
+    resolve:     (ctx) => ctx.enrichment?.daysSinceLetter ?? null,
   },
 
   // ── Enrichment — Ads attribution ──────────────────────────────────────────────

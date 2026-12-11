@@ -81,6 +81,7 @@ import { isBotUserAgent }          from "@/decision/context/detect-bot";
 import {
   resolveActiveKnownLead,
   injectKnownLeadContext,
+  letterContextForLead,
   forceKnownLeadSegment,
 } from "@/lib/abm/apply-known-lead";
 import { LEAD_COOKIE, readLeadCookie } from "@/lib/abm/lead-cookie";
@@ -487,6 +488,7 @@ export async function resolveSlugPageConfig(
         injectKnownLeadContext(
           postScenarioInput as unknown as import("@/decision/decision-context").DecisionContext,
           abmLead,
+          await letterContextForLead(abmLead),
         );
       }
     } catch {

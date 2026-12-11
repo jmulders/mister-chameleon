@@ -554,3 +554,50 @@ describe("campaign pages", () => {
     assert.ok(existsSync(new URL("../../app/admin/tenants/[tenantId]/content/letters/[campaignId]/page.tsx", import.meta.url)));
   });
 });
+
+import { letterContextFrom, type LetterContextRow } from "../../lib/abm/letters/letter-context.ts";
+import { FIELD_REGISTRY } from "../../decision/rules/field-registry.ts";
+
+describe("the letter as context for rules", () => {
+  const codes = new Map([["c1", "brief-q1"], ["c2", "brief-q2"]]);
+  const r = (o: Partial<LetterContextRow>): LetterContextRow =>
+    ({ campaignId: "c1", status: "exported", exportedAt: null, sentAt: null, firstScanAt: null, letterVariant: null, ...o });
+  const now = new Date("2026-12-11T12:00:00Z");
+
+  it("takes the newest letter that went out, with its scan, variant and age", () => {
+    const ctx = letterContextFrom([
+      r({ campaignId: "c1", status: "delivered", sentAt: "2026-10-01T09:00:00Z", firstScanAt: "2026-10-03T09:00:00Z", letterVariant: "Logistiek" }),
+      r({ campaignId: "c2", status: "exported", exportedAt: "2026-12-05T09:00:00Z", letterVariant: "Standaardbrief" }),
+    ], codes, now);
+    assert.deepEqual(ctx, { letterCampaign: "brief-q2", letterScanned: false, letterVariant: "Standaardbrief", daysSinceLetter: 6 });
+  });
+
+  it("ignores letters that never reached the lead", () => {
+    assert.equal(letterContextFrom([
+      r({ status: "selected" }), r({ status: "failed", sentAt: "2026-12-01T00:00:00Z" }), r({ status: "cancelled", sentAt: "2026-12-01T00:00:00Z" }),
+    ], codes, now), null);
+  });
+
+  it("for a follow-up letter, looks at the letter before it", () => {
+    const rows = [
+      r({ campaignId: "c1", status: "delivered", sentAt: "2026-10-01T09:00:00Z", firstScanAt: "2026-10-02T09:00:00Z" }),
+      r({ campaignId: "c2", status: "exported", exportedAt: "2026-12-05T09:00:00Z" }),
+    ];
+    assert.equal(letterContextFrom(rows, codes, now, "c2")?.letterCampaign, "brief-q1");
+    assert.equal(letterContextFrom(rows, codes, now, "c2")?.letterScanned, true);
+  });
+
+  it("the four variables are rule fields, and the site, email and letter variants load them", () => {
+    for (const k of ["letterCampaign", "letterScanned", "letterVariant", "daysSinceLetter"] as const) {
+      assert.ok(FIELD_REGISTRY[k], `${k} is a rule field`);
+      assert.equal(FIELD_REGISTRY[k].resolve({ enrichment: { [k]: "x" } } as never), "x");
+    }
+    const read = (p: string) => readFileSync(new URL(`../../${p}`, import.meta.url), "utf8");
+    for (const p of ["lib/pipeline/homepage-pipeline.ts", "lib/cms-page-decision.ts"]) {
+      assert.match(read(p), /abmLead,\s+await letterContextForLead\(abmLead\),/);
+    }
+    assert.match(read("lib/abm/apply-known-lead.ts"), /\.\.\.\(letter \?\? \{\}\),/);
+    assert.match(read("lib/email/adaptive-email.ts"), /await loadLetterContext\(params\.tenantId, lead\.id\)/);
+    assert.match(read("lib/abm/letters/letter-texts.ts"), /await loadLetterContext\(tenantId, lead\.id, campaignId\)/);
+  });
+});

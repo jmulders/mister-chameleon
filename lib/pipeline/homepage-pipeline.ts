@@ -71,6 +71,7 @@ import { applyAudienceSegments }    from "@/decision/decision-context";
 import {
   resolveActiveKnownLead,
   injectKnownLeadContext,
+  letterContextForLead,
   forceKnownLeadSegment,
 } from "@/lib/abm/apply-known-lead";
 import { LEAD_COOKIE, readLeadCookie } from "@/lib/abm/lead-cookie";
@@ -575,6 +576,7 @@ export async function runHomepagePipeline({ params, includeDebug = false }: Home
       injectKnownLeadContext(
         postScenarioInput as unknown as import("@/decision/decision-context").DecisionContext,
         abmLead,
+        await letterContextForLead(abmLead),
       );
     }
   } catch (err) {
