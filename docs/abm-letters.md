@@ -250,6 +250,29 @@ Achter Mister Chameleon print kunnen meerdere drukkerijen staan (migratie 212,
   (inkoopprijs keer brieven, vastgelegd bij toewijzen), en het totaal over de
   geposte opdrachten.
 
+## Print.one als drukker achter Mister Chameleon print
+
+Een drukkerij kan ook Print.one zelf zijn (migratie 214, `kind = 'printone'`):
+opdrachten gaan dan via de API van het eigen Print.one-account van het
+platform de deur uit, zonder dat iemand een PDF downloadt.
+
+- **Instellen** (Platform › Print orders › Print shops): type "Print.one",
+  API-sleutel (gecontroleerd en versleuteld opgeslagen, daarna alleen "stored"),
+  de Print.one-campagne (Letter A4, Nederland), de inkoopprijs per brief en de
+  datum van de verwerkersovereenkomst. Een e-mailadres is hier niet nodig.
+- **Proefbrief:** "Test letter" maakt met verzonnen gegevens een concept bij
+  Print.one, geeft de PDF-preview en annuleert het concept. Zo controleer je
+  het adres in het venster zonder klantdata.
+- **Versturen:** een opdracht voor zo'n drukkerij gaat de nacht na het bestellen
+  vanzelf naar Print.one (`pushDuePrintoneOrders`), zodat de tenant overdag nog
+  kan annuleren. "Send to Print.one" stuurt hem meteen. Elke brief krijgt één
+  item; het item-id staat in `fulfilment_ref`, dus een tweede poging verstuurt
+  niets dubbel. Staan alle brieven bij Print.one, dan gaat de opdracht naar
+  "Printing".
+- **Status:** de nachtelijke taak vraagt elk item op (`syncPrintoneShopOrders`).
+  Heeft Print.one alle brieven van een opdracht verstuurd, dan gaat de opdracht
+  naar "Posted" en de brieven naar "In the post".
+
 ## Versturen via Print.one
 
 Print.one (print.one) is een Nederlandse print-and-mail-dienst met een API (v3,
@@ -361,7 +384,7 @@ laatste gaat het om de brief daarvóór, niet om de brief die je nu maakt.
 
 ## Migraties toepassen
 
-205 tot en met 213, op volgorde, met de hand (`npm run db:migrate` of de
+205 tot en met 214, op volgorde, met de hand (`npm run db:migrate` of de
 SQL-editor). Elke migratie kan twee keer draaien. De code werkt ook als een
 migratie nog ontbreekt: de campagnes en brieven blijven dan leeg, en `/go`
 slaat het bezoek op zonder campagnecode.

@@ -145,7 +145,8 @@ async function ensureDesign(tenantId: string, row: Row): Promise<void> {
 
 // ── Letters ──────────────────────────────────────────────────────────────────
 
-async function itemFor(letter: CampaignLetter, texts: ReturnType<typeof letterTextsFor>, settings: Awaited<ReturnType<typeof getLetterSettings>>) {
+/** One letter as a Print.one item: recipient and merge variables (texts, QR code). Also used for Mister Chameleon print. */
+export async function printoneItemFor(letter: CampaignLetter, texts: ReturnType<typeof letterTextsFor>, settings: Awaited<ReturnType<typeof getLetterSettings>>) {
   const png = await QRCode.toBuffer(letter.links!.purl, { errorCorrectionLevel: "M", margin: 2, type: "png", width: 600 });
   return {
     recipient: printoneRecipientOf(letter.lead!.profile, letter.address!),
@@ -178,7 +179,7 @@ export async function printoneTestLetter(tenantId: string, campaignId: string): 
   const texts = (await letterTextsForCampaign(tenantId, { ...data, letters: [letter] })).get(letter.recipient.id)
     ?? letterTextsFor(DEFAULT_LETTER, letter.lead!.profile, letter.links!);
   try {
-    const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await itemFor(letter, texts, await getLetterSettings(tenantId))), draft: true });
+    const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await printoneItemFor(letter, texts, await getLetterSettings(tenantId))), draft: true });
     try {
       // A preview can take a moment to render.
       let pdf: Uint8Array | null = null;
@@ -216,7 +217,7 @@ export async function sendPrintoneLetters(tenantId: string, campaignId: string, 
     const rid = letter.recipient.id;
     const t = texts.get(rid) ?? letterTextsFor(DEFAULT_LETTER, letter.lead!.profile, letter.links!);
     try {
-      const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await itemFor(letter, t, settings)), draft: false });
+      const item = await printoneAddItem(r.row.key!, r.row.campaignId!, { ...(await printoneItemFor(letter, t, settings)), draft: false });
       await updateRecipient(tenantId, rid, {
         status: mapPrintoneStatus(item.status, item.friendlyStatus) ?? "queued", sentAt: new Date().toISOString(),
         provider: PRINTONE_PROVIDER, providerRef: item.id, providerStatus: item.friendlyStatus || item.status || "created", error: null,
