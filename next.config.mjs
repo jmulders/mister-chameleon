@@ -98,6 +98,13 @@ const nextConfig = {
     "@aws-sdk/client-s3",
     "@aws-sdk/credential-provider-node",
     "@smithy/node-http-handler",
+    // Headless Chrome for the letter PDFs (lib/abm/letters/letter-pdf.ts) and
+    // the demo importer's render. @sparticuz/chromium-min downloads and unpacks
+    // its Chromium at runtime from paths relative to its own files; bundled,
+    // that breaks and Chrome never starts. Next's built-in external list has
+    // @sparticuz/chromium but not the -min package.
+    "@sparticuz/chromium-min",
+    "puppeteer-core",
   ],
 
   // ── TypeScript ──────────────────────────────────────────────────────────────

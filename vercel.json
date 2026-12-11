@@ -1,8 +1,14 @@
 {
   "framework": "nextjs",
-  "regions": ["dub1"],
+  "regions": [
+    "dub1"
+  ],
   "functions": {
     "app/api/demo/mirror/route.ts": {
+      "memory": 1600,
+      "maxDuration": 60
+    },
+    "app/api/admin/tenants/[tenantId]/letters/[campaignId]/print-pdf/route.ts": {
       "memory": 1600,
       "maxDuration": 60
     }

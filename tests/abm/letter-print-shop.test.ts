@@ -79,3 +79,21 @@ describe("the print-shop route and posting", () => {
     assert.match(read("app/admin/tenants/[tenantId]/content/letters/actions.ts"), /export async function markPostedAction[\s\S]{0,200}requireTenantAction\(tenantId\)/);
   });
 });
+
+describe("headless Chrome on Vercel", () => {
+  it("is not bundled, so @sparticuz/chromium-min can unpack Chromium at runtime", () => {
+    const cfg = read("next.config.mjs");
+    assert.match(cfg, /"@sparticuz\/chromium-min",/);
+    assert.match(cfg, /"puppeteer-core",/);
+  });
+
+  it("the print-ready PDF route gets the memory Chrome needs", () => {
+    const v = JSON.parse(read("vercel.json"));
+    assert.equal(v.functions["app/api/admin/tenants/[tenantId]/letters/[campaignId]/print-pdf/route.ts"].memory, 1600);
+  });
+
+  it("a failed PDF says why, instead of a bare 500", () => {
+    assert.match(read("lib/abm/letters/letter-pdf.ts"), /throw new LetterPdfError\("launch", detail\)/);
+    assert.match(read("app/api/admin/tenants/[tenantId]/letters/[campaignId]/print-pdf/route.ts"), /NextResponse\.json\(\{ error: "Could not make the PDF", detail \}, \{ status: 500 \}\)/);
+  });
+});

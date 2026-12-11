@@ -326,7 +326,11 @@ function LettersTab({
       setMakingPdf(part);
       try {
         const res = await fetch(`${pdfBase}?part=${part}`);
-        if (!res.ok) { setNote("Could not make the PDF. Try again."); return; }
+        if (!res.ok) {
+          const why = await res.json().then((j: { detail?: string }) => j.detail).catch(() => null);
+          setNote(`Could not make the PDF${why ? `: ${why}` : ". Try again."}`);
+          return;
+        }
         const name = /filename="([^"]+)"/.exec(res.headers.get("content-disposition") ?? "")?.[1] ?? `brieven-${campaign.code}.pdf`;
         const url = URL.createObjectURL(await res.blob());
         const a = document.createElement("a");

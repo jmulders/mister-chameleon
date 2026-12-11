@@ -16,6 +16,7 @@ import { pdfPart }                   from "@/lib/abm/letters/letter-core";
 import { letterTextsForCampaign, renderLetterBatch } from "@/lib/abm/letters/letter-texts";
 import { setLetterVariants }         from "@/lib/abm/letters/letter-results";
 import { withPdfRenderer }           from "@/lib/abm/letters/letter-pdf";
+import { logger }                    from "@/lib/logger";
 
 export const runtime     = "nodejs";
 export const dynamic     = "force-dynamic";
@@ -37,7 +38,15 @@ export async function GET(
 
   const texts = await letterTextsForCampaign(tenantId, { ...data, letters: part.letters });
   const html  = await renderLetterBatch(tenantId, data, part.letters, texts);
-  const pdf   = await withPdfRenderer((render) => render(html));
+  let pdf: Uint8Array;
+  try {
+    pdf = await withPdfRenderer((render) => render(html));
+  } catch (err) {
+    // Say why, instead of a bare 500: the admin shows it, and nothing was marked.
+    const detail = err instanceof Error ? err.message : String(err);
+    logger.error("[print-pdf] could not make the PDF", { tenantId, campaignId, detail });
+    return NextResponse.json({ error: "Could not make the PDF", detail }, { status: 500 });
+  }
 
   const ids = part.letters.map((l) => l.recipient.id);
   await markExported(tenantId, ids);
