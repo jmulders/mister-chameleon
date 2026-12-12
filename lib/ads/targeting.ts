@@ -38,6 +38,8 @@ export interface AdTargeting {
    * Frequency cap: at most `impressions` times per visitor within `hours`. Not
    * targeting, but stored with it. Needs a recognisable visitor (consent); an
    * anonymous visitor cannot be counted, so the cap does not apply to them.
+   * Per publisher site and browser: mc_vid lives in the publisher's own
+   * storage, so the same person on two sites counts twice (by design).
    */
   frequencyCap?: { impressions: number; hours: number };
   /** Geo: ISO 3166-1 alpha-2 country codes to allow (case-insensitive). */

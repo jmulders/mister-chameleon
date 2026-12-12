@@ -1091,8 +1091,9 @@ function AdForm({ tenantId, pending, run, mode = "create", initial, adId, onDone
           </div>
           <p className="mt-2 text-[11px] text-neutral-400">
             Page topics: the ad only shows on a page about one of these, read from its title, headings, tags and
-            text. A topic matches as a whole word or phrase. 0 times means no limit. The limit counts visitors who
-            allowed personalisation; anonymous visitors cannot be recognised, so it does not apply to them.
+            text. A topic matches as a whole word or phrase. 0 times means no limit. The limit counts per publisher
+            site and per browser: visitors are not followed across sites. It only counts visitors who allowed
+            personalisation. Anonymous visitors cannot be recognised, so it does not apply to them.
           </p>
         </div>
 
