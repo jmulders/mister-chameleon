@@ -1078,6 +1078,8 @@ Hier beheer je je advertenties en zie je hoe ze presteren.
 - De code bij "Embed code for publishers" doorgeven aan een uitgever.
 - Bij "Approved publishers" een domein toevoegen met "Add + approve" en uitgevers goedkeuren of blokkeren met "Approve" en "Block".
 - Een advertentie maken bij "New ad". Vul onder meer "Name", "Slot", "Landing URL (click destination)" en de doelgroep in en klik op "Create ad".
+- Bij "Page and frequency" vul je onder "Page topics" onderwerpen in, zoals "elektrische auto" of "laadpaal". De advertentie verschijnt dan alleen op een pagina die daarover gaat. Het platform leest daarvoor de titel, omschrijving, koppen, tags en het begin van de tekst van de pagina waar het advertentieblok staat. Een onderwerp telt als heel woord of als hele zin. Hiervoor is geen toestemming van de bezoeker nodig, en het kost geen toeslag.
+- Bij "Show one visitor at most" stel je in hoe vaak één bezoeker deze advertentie mag zien, per uur, dag, week of 30 dagen. Met 0 geldt er geen grens.
 - Bij "Ads" een advertentie aanpassen met "Edit" of stilzetten met "Pause" en "Resume".
 - Resultaten bekijken bij "Performance" en "Ad-audience sessions".
 
@@ -1086,6 +1088,8 @@ Hier beheer je je advertenties en zie je hoe ze presteren.
 - Is je tegoed op, dan worden er geen advertenties getoond. Je vult het aan onder [Billing](#billing).
 - Alleen goedgekeurde domeinen kunnen je advertenties tonen.
 - De tarieven bij "Rate card" stelt de platformbeheerder in.
+- De frequentiegrens telt alleen bezoekers die toestemming voor personalisatie gaven. Een anonieme bezoeker krijgt bij elke pagina een nieuw kenmerk, dus die kan het platform niet herkennen.
+- Onderwerpen van de pagina tellen ook mee voor "Interest keywords", al bij het eerste bezoek.
 
 ### Publishers {#publishers}
 

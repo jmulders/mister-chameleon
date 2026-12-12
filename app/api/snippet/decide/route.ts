@@ -75,6 +75,7 @@
  *   6. Map variant fields → flat slot map keyed by data-mc-slot conventions
  */
 
+import { extractPageTopics } from "@/lib/ads/page-context";
 import { NextRequest, NextResponse, after } from "next/server";
 import { getDb }                     from "@/data/db";
 import { getTenantBySiteKey }        from "@/tenant/server";
@@ -420,11 +421,17 @@ async function handleDecide(request: NextRequest) {
     // cost. Runs in parallel with serving so it adds no latency to the ad
     // response; publisher domain is stored in metadata. Targeting still off (MVP).
     const adPageMeta = resolvePageMeta(context.path ?? "/");
+    const adMetaKeywords = Array.isArray(context.keywords)
+      ? context.keywords.map((k) => String(k).toLowerCase().trim()).filter(Boolean)
+      : [];
+    // Page reading: what this page is about, from its title, headings, tags and
+    // text (contextual, so no consent needed). Its top terms also go into the
+    // journey, so the visitor's interests build from real page topics.
+    const adPageTopics = extractPageTopics(context.page ?? null, adMetaKeywords);
     const adKeywords = Array.from(new Set([
-      ...(Array.isArray(context.keywords)
-        ? context.keywords.map((k) => String(k).toLowerCase().trim()).filter(Boolean)
-        : []),
+      ...adMetaKeywords,
       ...adPageMeta.keywords,
+      ...(adPageTopics?.terms.slice(0, 10) ?? []),
     ]));
 
     // Build the behavioural audience (prior interest/journey) and record this
@@ -487,6 +494,7 @@ async function handleDecide(request: NextRequest) {
       country:     adGeo.countryCode ?? null,
       region:      adGeo.region ?? null,
       company:     adCompany,
+      page:        adPageTopics,
     };
 
     // Record this ad-audience session into the tenant's own GA4 (Measurement
@@ -559,6 +567,9 @@ async function handleDecide(request: NextRequest) {
           originHost:   adOriginHost,
           platformBase: new URL(request.url).origin,
           sessionId:    adSessionId,
+          // Only a consented visitor keeps the same id between page views, so
+          // only then can a frequency cap count impressions.
+          visitorKnown: consentPersonalization,
           audience,
           ruleCtx:      adRuleCtx,
           tokens:       adTokens,

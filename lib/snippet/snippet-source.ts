@@ -621,6 +621,50 @@ export function buildSnippetSource(decideUrl: string): string {
         if (bk && !seenBlock[bk]) { seenBlock[bk] = 1; blockKeys.push(bk); }
       }
     } catch(e) {}
+
+    // Page reading (ads): what this page is about, for contextual targeting.
+    // Only when the page has a block slot, and only page text: title, meta
+    // description, headings, article tags/section and the start of the main
+    // text. Form fields, scripts and the snippet's own blocks are skipped.
+    // Sizes are capped here and again on the server (lib/ads/page-context.ts).
+    if (blockKeys.length) {
+      try {
+        var mcClean = function(t, max) { return String(t || '').replace(/\\s+/g, ' ').trim().slice(0, max); };
+        var mcMeta = function(sel) { var m = document.querySelector(sel); return m ? (m.getAttribute('content') || '') : ''; };
+        var page = {
+          title:       mcClean(mcMeta('meta[property="og:title"]') || document.title, 200),
+          description: mcClean(mcMeta('meta[name="description"]') || mcMeta('meta[property="og:description"]'), 400),
+          section:     mcClean(mcMeta('meta[property="article:section"]'), 80),
+          lang:        mcClean(document.documentElement.getAttribute('lang'), 12),
+          headings:    [],
+          tags:        [],
+          text:        ''
+        };
+        var hs = document.querySelectorAll('h1, h2');
+        for (var hi = 0; hi < hs.length && page.headings.length < 12; hi++) {
+          if (hs[hi].closest && hs[hi].closest('[data-mc-block]')) continue;
+          var ht = mcClean(hs[hi].textContent, 160);
+          if (ht) page.headings.push(ht);
+        }
+        var tagEls = document.querySelectorAll('meta[property="article:tag"]');
+        for (var ti = 0; ti < tagEls.length && page.tags.length < 20; ti++) {
+          var tg = mcClean(tagEls[ti].getAttribute('content'), 60);
+          if (tg) page.tags.push(tg);
+        }
+        // Main text: the article or main element, else the body. Paragraph text
+        // only, so menus, buttons and form values stay out.
+        var root = document.querySelector('article') || document.querySelector('main') || document.body;
+        var ps = root ? root.querySelectorAll('p') : [];
+        var txt = '';
+        for (var pi = 0; pi < ps.length && txt.length < 1500; pi++) {
+          if (ps[pi].closest && (ps[pi].closest('[data-mc-block]') || ps[pi].closest('form') || ps[pi].closest('nav') || ps[pi].closest('footer'))) continue;
+          var pt = mcClean(ps[pi].textContent, 1500);
+          if (pt) txt += (txt ? ' ' : '') + pt;
+        }
+        page.text = txt.slice(0, 1500);
+        context.page = page;
+      } catch(e) {}
+    }
   }
 
   // ── 4. Apply a decide response (content + block slots) ───────────────────────

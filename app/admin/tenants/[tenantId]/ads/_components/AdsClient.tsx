@@ -1050,6 +1050,52 @@ function AdForm({ tenantId, pending, run, mode = "create", initial, adId, onDone
           </div>
         </div>
 
+        {/* Page reading and frequency cap (12 Dec 2026). Page topics need no
+            consent and cost no fee: they describe the page, not the visitor. */}
+        <div className="md:col-span-2 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3">
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-semibold text-neutral-600">Page and frequency (optional)</span>
+            <span className="text-[11px] text-neutral-400">No consent or fee needed</span>
+          </div>
+          <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            <TokenField
+              label="Page topics"
+              tokens={form.targeting?.pageTopics ?? []}
+              onChange={(t) => setT({ pageTopics: t.length ? t.map((x) => x.toLowerCase()) : undefined })}
+              placeholder="electric car, charging"
+              suggestions={[]}
+              resolve={identityToken}
+              display={(v) => v}
+            />
+            <div>
+              <label className={label}>Show one visitor at most</label>
+              <div className="flex items-center gap-2">
+                <input type="number" min={0} max={100} className={input + " w-20"} aria-label="Times"
+                  value={form.targeting?.frequencyCap?.impressions ?? 0}
+                  onChange={(e) => {
+                    const n = Math.max(0, Math.min(100, Math.floor(Number(e.target.value) || 0)));
+                    setT({ frequencyCap: n > 0 ? { impressions: n, hours: form.targeting?.frequencyCap?.hours ?? 24 } : undefined });
+                  }} />
+                <span className="shrink-0 text-xs text-neutral-500">times per</span>
+                <select className={input} aria-label="Period"
+                  value={String(form.targeting?.frequencyCap?.hours ?? 24)}
+                  disabled={!form.targeting?.frequencyCap}
+                  onChange={(e) => form.targeting?.frequencyCap && setT({ frequencyCap: { ...form.targeting.frequencyCap, hours: Number(e.target.value) } })}>
+                  <option value="1">hour</option>
+                  <option value="24">day</option>
+                  <option value="168">week</option>
+                  <option value="720">30 days</option>
+                </select>
+              </div>
+            </div>
+          </div>
+          <p className="mt-2 text-[11px] text-neutral-400">
+            Page topics: the ad only shows on a page about one of these, read from its title, headings, tags and
+            text. A topic matches as a whole word or phrase. 0 times means no limit. The limit counts visitors who
+            allowed personalisation; anonymous visitors cannot be recognised, so it does not apply to them.
+          </p>
+        </div>
+
         <div className="md:col-span-2 rounded-lg border border-neutral-200 bg-neutral-50/60 p-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-semibold text-neutral-600">Behavioural targeting (optional)</span>

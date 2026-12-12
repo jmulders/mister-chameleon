@@ -64,5 +64,11 @@ meter); **CPC is available per campaign**. No auctions/CPA in the MVP.
 
 - Two-sided marketplace: publisher onboarding UI + revshare payouts.
 - Targeting UI (targeting works via the rules-condition JSON on an ad; no editor).
+  *Since added: a targeting editor on the ad form.*
 - Frequency capping, viewability, and fraud detection beyond the click-integrity check.
+  *Since 12 Dec 2026: page reading (contextual "Page topics", lib/ads/page-context.ts;
+  the snippet sends title, description, headings, tags and paragraph text when the
+  page has a block slot) and a per-ad frequency cap (targeting.frequencyCap,
+  counted on ad_events_freq_idx for consented visitors). Viewability and fraud
+  detection are still open.*
 - Auctions / CPA / dynamic pricing.

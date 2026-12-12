@@ -334,6 +334,35 @@ export async function recentImpressionExists(
   }
 }
 
+/**
+ * Frequency cap: when this visitor saw each of these ads in the last `hours`
+ * (impression times per ad id). Uses ad_events_freq_idx (session_id, ad_id,
+ * occurred_at). Empty on any failure, so a failed read never blocks an ad.
+ */
+export async function fetchRecentImpressions(
+  sessionId: string | null, adIds: readonly string[], hours: number,
+): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  if (!sessionId || adIds.length === 0 || hours <= 0) return out;
+  try {
+    const since = new Date(Date.now() - hours * 3_600_000).toISOString();
+    const { data } = await db()
+      .from("ad_events")
+      .select("ad_id, occurred_at")
+      .eq("session_id", sessionId)
+      .eq("event_type", "impression")
+      .in("ad_id", adIds as string[])
+      .gte("occurred_at", since)
+      .limit(1000);
+    for (const r of (data ?? []) as { ad_id: string; occurred_at: string }[]) {
+      const list = out.get(r.ad_id) ?? [];
+      list.push(r.occurred_at);
+      out.set(r.ad_id, list);
+    }
+  } catch { /* no cap rather than no ad */ }
+  return out;
+}
+
 /** Look up one ad (for the click endpoint → its click_url). */
 export async function getAdById(adId: string): Promise<Ad | null> {
   try {

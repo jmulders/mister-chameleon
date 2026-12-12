@@ -9,6 +9,8 @@
  * fields (non-strings are dropped), and caps what ends up in the database.
  */
 
+import { sanitizePageContext, type PageContext } from "@/lib/ads/page-context";
+
 export const MAX_PATH_LENGTH     = 512;
 export const MAX_UTM_LENGTH      = 200;
 export const MAX_KEYWORDS        = 50;
@@ -79,6 +81,12 @@ export interface DecideContext {
    * before it reaches rule evaluation.
    */
   customAttributes?: Record<string, unknown>;
+  /**
+   * What the page is about: title, description, headings, tags, section and
+   * the start of the main text. Sent only when the page has a block slot; read
+   * by the ad branch for contextual targeting (lib/ads/page-context.ts).
+   */
+  page?: PageContext;
 }
 
 function isPlainObject(v: unknown): v is Record<string, unknown> {
@@ -129,6 +137,9 @@ export function sanitizeDecideContext(raw: unknown): DecideContext {
   }
 
   if (isPlainObject(raw.customAttributes)) out.customAttributes = raw.customAttributes;
+
+  const page = sanitizePageContext(raw.page);
+  if (page) out.page = page;
 
   return out;
 }
