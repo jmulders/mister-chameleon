@@ -14,7 +14,7 @@
 import { renderBlockHtml }        from "@/lib/snippet/render-block-html";
 import { cssVarsFromTokenRef }    from "@/lib/snippet/block-slot";
 import type { CuratedBlockTokens } from "@/design-system/theme/block-token-set";
-import { matchesTargeting, parseAdTargeting, usesBehaviouralTargeting, usesGeoTargeting } from "./targeting";
+import { matchesTargeting, parseAdTargeting, usesBehaviouralTargeting, usesGeoTargeting, underFrequencyCap } from "./targeting";
 import type { AdAudience }        from "./targeting";
 import { evaluateCondition }      from "@/decision/rules/stored-rule";
 import type { RuleEvaluationContext } from "@/decision/rules/field-registry";
@@ -24,6 +24,7 @@ import { logger }                 from "@/lib/logger";
 import { selectAd }               from "./select-ad";
 import {
   fetchAdsForSlot,
+  fetchRecentImpressions,
   isPublisherApproved,
   isWalletServable,
   recordAdEvent,
@@ -118,6 +119,11 @@ export interface ServeAdsArgs {
   originHost:   string | null;  // publisher host (from Origin/Referer)
   platformBase: string;         // absolute base for the click redirect
   sessionId:    string | null;  // visitor mc_vid
+  /**
+   * True when sessionId is a stored visitor id (personalisation consent).
+   * Without it the id is new on every page view, so a frequency cap cannot count.
+   */
+  visitorKnown?: boolean;
   /** Behavioural profile for targeting (null = no profile → targeted ads skip). */
   audience?:    AdAudience | null;
   /** Cost-safe rule-evaluation context (built only when a rule-targeted ad exists). */
@@ -174,7 +180,17 @@ export async function serveAds(args: ServeAdsArgs): Promise<SlotMap> {
       const ads = await fetchAdsForSlot(args.tenantId, slotType);
       if (ads.length === 0) continue;
 
-      const ad = selectAd(ads, { now, matchTargeting });
+      // Frequency cap: how often this visitor saw each capped ad within its
+      // window. One read per slot, only when an ad here has a cap and the
+      // visitor is recognisable (an anonymous id is new on every page view).
+      const caps = new Map(ads.map((a) => [a.id, parseAdTargeting(a.targeting).frequencyCap] as const));
+      const capped = ads.filter((a) => caps.get(a.id));
+      const seen = args.visitorKnown && args.sessionId && capped.length > 0
+        ? await fetchRecentImpressions(args.sessionId, capped.map((a) => a.id), Math.max(...capped.map((a) => caps.get(a.id)!.hours)))
+        : new Map<string, string[]>();
+      const isFrequencyOk = (a: Ad) => underFrequencyCap(caps.get(a.id), seen.get(a.id) ?? [], now);
+
+      const ad = selectAd(ads, { now, matchTargeting, isFrequencyOk });
       if (!ad) continue;
 
       // Impression (deduped across the per-page slot burst).

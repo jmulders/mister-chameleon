@@ -11,6 +11,7 @@
  */
 
 import type { RuleCondition } from "@/decision/rules/stored-rule";
+import { pageMatchesTopics, type PageTopics } from "./page-context";
 
 export type AdFunnelStage =
   | "awareness" | "consideration" | "intent" | "high_intent" | "customer";
@@ -27,6 +28,18 @@ export interface AdTargeting {
   audience?: "any" | "new" | "returning";
   /** Minimum pageviews in the visitor's history. */
   minPageviews?: number;
+  /**
+   * Contextual: the page the slot is on must be about one of these topics (a
+   * word or phrase in its title, headings, tags or text). About the page, not
+   * the visitor: no consent or profile needed (page-context.ts).
+   */
+  pageTopics?: string[];
+  /**
+   * Frequency cap: at most `impressions` times per visitor within `hours`. Not
+   * targeting, but stored with it. Needs a recognisable visitor (consent); an
+   * anonymous visitor cannot be counted, so the cap does not apply to them.
+   */
+  frequencyCap?: { impressions: number; hours: number };
   /** Geo: ISO 3166-1 alpha-2 country codes to allow (case-insensitive). */
   countries?: string[];
   /** Firmographic: only serve to visitors matched to a company. */
@@ -56,6 +69,8 @@ export interface AdAudience {
   region:      string | null;
   /** Firmographic company match (IP→company), or null when unknown/unmatched. */
   company:     { name: string | null; industry: string | null; size: string | null } | null;
+  /** What the current page is about (read by the snippet), or null. */
+  page?:       PageTopics | null;
 }
 
 /** True when a spec uses any behavioural dimension (keywords/stage/audience/pageviews). */
@@ -80,6 +95,11 @@ export function usesFirmographicTargeting(t: AdTargeting | null | undefined): bo
     || (Array.isArray(t.companySizes) && t.companySizes.length > 0);
 }
 
+/** True when a spec uses contextual (page topic) targeting. */
+export function usesContextTargeting(t: AdTargeting | null | undefined): boolean {
+  return !!t && Array.isArray(t.pageTopics) && t.pageTopics.length > 0;
+}
+
 /** True when a spec carries an advanced RuleCondition tree. */
 export function usesRuleTargeting(t: AdTargeting | null | undefined): boolean {
   return !!t && !!t.rule && typeof t.rule === "object" && "type" in (t.rule as object);
@@ -88,7 +108,7 @@ export function usesRuleTargeting(t: AdTargeting | null | undefined): boolean {
 /** True when a targeting spec imposes no constraints (show to everyone). */
 export function isUntargeted(t: AdTargeting | null | undefined): boolean {
   return !usesBehaviouralTargeting(t) && !usesGeoTargeting(t)
-    && !usesFirmographicTargeting(t) && !usesRuleTargeting(t);
+    && !usesFirmographicTargeting(t) && !usesRuleTargeting(t) && !usesContextTargeting(t);
 }
 
 /**
@@ -103,6 +123,9 @@ export function matchesTargeting(
   if (isUntargeted(targeting)) return true;
   if (!audience) return false;
   const t = targeting as AdTargeting;
+
+  // Contextual (page topics) — needs a read page; no profile or consent.
+  if (usesContextTargeting(t) && !pageMatchesTopics(audience.page, t.pageTopics!)) return false;
 
   // Geo (country) — needs a resolved country.
   if (usesGeoTargeting(t)) {
@@ -129,7 +152,10 @@ export function matchesTargeting(
 
   if (Array.isArray(t.interestKeywords) && t.interestKeywords.length > 0) {
     const want = t.interestKeywords.map((k) => k.toLowerCase().trim()).filter(Boolean);
-    const have = new Set(audience.keywords.map((k) => k.toLowerCase().trim()));
+    // History up to this view, plus this page's own topics: the history read
+    // excludes the current view, so a first interest would otherwise count only
+    // from the next page on.
+    const have = new Set([...audience.keywords, ...(audience.page?.terms ?? [])].map((k) => k.toLowerCase().trim()));
     const ok = t.keywordMatch === "all"
       ? want.every((k) => have.has(k))
       : want.some((k) => have.has(k));
@@ -194,10 +220,41 @@ export function parseAdTargeting(raw: unknown): AdTargeting {
     const sz = r.companySizes.filter((x): x is string => typeof x === "string").map((x) => x.trim()).filter(Boolean);
     if (sz.length > 0) out.companySizes = sz;
   }
+  if (Array.isArray(r.pageTopics)) {
+    const pt = r.pageTopics.filter((x): x is string => typeof x === "string").map((x) => x.trim().toLowerCase().slice(0, 60)).filter(Boolean);
+    if (pt.length > 0) out.pageTopics = [...new Set(pt)].slice(0, 30);
+  }
+  const fc = parseFrequencyCap(r.frequencyCap);
+  if (fc) out.frequencyCap = fc;
   // Advanced rule: pass through when it looks like a RuleCondition node.
   // Structural validation happens at evaluation time (evaluateCondition).
   if (r.rule && typeof r.rule === "object" && "type" in (r.rule as object)) {
     out.rule = r.rule as RuleCondition;
   }
   return out;
+}
+
+/** A frequency cap from untrusted input: whole numbers, impressions 1..100, hours 1..720 (30 days). */
+export function parseFrequencyCap(raw: unknown): { impressions: number; hours: number } | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const n = Math.floor(Number(r.impressions)), h = Math.floor(Number(r.hours));
+  if (!Number.isFinite(n) || !Number.isFinite(h) || n < 1 || h < 1) return null;
+  return { impressions: Math.min(n, 100), hours: Math.min(h, 720) };
+}
+
+/**
+ * Frequency cap check. `seen` is when this visitor saw this ad (impression
+ * times). Ok when there is no cap, no recognisable visitor, or fewer than the
+ * cap within the window.
+ */
+export function underFrequencyCap(
+  cap: { impressions: number; hours: number } | undefined,
+  seen: readonly string[],
+  now: Date,
+): boolean {
+  if (!cap) return true;
+  const since = now.getTime() - cap.hours * 3_600_000;
+  const recent = seen.filter((t) => new Date(t).getTime() >= since).length;
+  return recent < cap.impressions;
 }
