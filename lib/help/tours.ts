@@ -302,7 +302,7 @@ export const TOURS: readonly Tour[] = [
       {
         target: "content-cms-overview",
         title: "Al je content op een rij",
-        body: "Per soort content zie je hoeveel er is: pagina's, formulieren, e-mails, bestanden en adaptieve blokken. Klik een kaart aan om erheen te gaan.",
+        body: "Per soort content zie je hoeveel er is: pagina's, formulieren, e-mails, brieven, bestanden en adaptieve blokken. Klik een kaart aan om erheen te gaan.",
       },
       {
         target: "content-cms-pages", section: "content-status",

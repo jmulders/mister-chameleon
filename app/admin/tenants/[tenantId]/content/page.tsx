@@ -271,6 +271,17 @@ export default async function TenantContentPage({
     pagesCard,
     { title: "Forms", value: fmt(counts.forms), sub: counts.submissions === null ? "Contact, application and more." : `${fmt(counts.submissions)} submissions in ${counts.windowDays} days.`, href: `${base}/content/forms`, cta: "Forms" },
     { title: "E-mails", value: fmt(counts.emailTemplates), sub: "The e-mails the site sends, with a variant per audience.", href: `${base}/content/email`, cta: "E-mails" },
+    {
+      title: "Letters",
+      value: fmt(counts.letterCampaigns),
+      sub: counts.letters === null
+        ? "Printed letters with a personal QR code, per campaign."
+        : counts.letters === 0
+          ? "Printed letters with a personal QR code. No letters yet."
+          : `${fmt(counts.letters)} letters, ${fmt(counts.lettersScanned)} scanned.`,
+      href: `${base}/content/letters`,
+      cta: "Letters",
+    },
     { title: "Files", value: fmt(counts.assets), sub: "Images and documents in the library.", href: `${base}/content/assets`, cta: "Files" },
     { title: "Adaptive blocks", value: fmt(counts.blocks), sub: counts.variants === null ? "Text per audience." : `${fmt(counts.variants)} variants for audiences.`, href: `${base}/personalization/blocks`, cta: "Adaptive blocks" },
   ];
@@ -339,7 +350,7 @@ export default async function TenantContentPage({
       </div>
 
       {/* One card per kind of content, with how much there is. */}
-      <div data-testid="content-overview" data-tour="content-cms-overview" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+      <div data-testid="content-overview" data-tour="content-cms-overview" className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         {cards.map((c) => (
           <a
             key={c.title}

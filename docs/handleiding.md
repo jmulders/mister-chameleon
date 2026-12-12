@@ -148,7 +148,7 @@ Kunnen je opgeslagen regels niet worden gelezen, dan kun je hier niets wijzigen.
 
 ## Content {#content}
 
-Onder Content beheer je alles rond de inhoud van je website. Denk aan de koppeling met je CMS, pagina's, formulieren, e-mails en beeldmateriaal. Welke onderdelen je gebruikt, hangt af van waar je pagina's staan. Werk je met een extern CMS zoals Statamic, Sanity of Storyblok, dan schrijf je de teksten daar.
+Onder Content beheer je alles rond de inhoud van je website. Denk aan de koppeling met je CMS, pagina's, formulieren, e-mails, brieven en beeldmateriaal. Welke onderdelen je gebruikt, hangt af van waar je pagina's staan. Werk je met een extern CMS zoals Statamic, Sanity of Storyblok, dan schrijf je de teksten daar.
 
 ### CMS {#content-cms}
 
@@ -156,7 +156,7 @@ Op Content zie je in een oogopslag welke content je site heeft: per soort een ka
 
 **Wat kun je hier doen**
 - Bekijk op de regel "CMS" welk CMS gekoppeld is en of de status "Connected" of "Connection failed" is.
-- De kaarten tonen hoeveel pagina's, formulieren (met inzendingen in de laatste 30 dagen), e-mails, bestanden en adaptieve blokken er zijn. Klik een kaart aan om erheen te gaan.
+- De kaarten tonen hoeveel pagina's, formulieren (met inzendingen in de laatste 30 dagen), e-mails, briefcampagnes (met hoeveel brieven er zijn en hoeveel ervan gescand zijn), bestanden en adaptieve blokken er zijn. Klik een kaart aan om erheen te gaan.
 - Klik "Open CMS" om je externe CMS in een nieuw tabblad te openen.
 - Bij het ingebouwde CMS zie je onder "Page Inventory" je pagina's. Ontbreekt de homepage, /about of /contact, dan meldt "Missing required pages" dat. Via "Full content stats →" ga je naar [Status](#content-status).
 - Beheer de varianten per type, met de tabs "Hero", "Proof", "CTA", "Feature", "Conversion" en "Notification". Klik "+ New variant" om er een te maken, klik een variant aan om hem te bewerken en klik "Save". "Seed defaults" vult startvarianten aan.
