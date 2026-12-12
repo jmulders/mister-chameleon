@@ -363,6 +363,21 @@ export async function fetchRecentImpressions(
   return out;
 }
 
+/** True when an impression with this exact dedup key was stored (viewability beacon). */
+export async function impressionRecorded(eventKey: string): Promise<boolean> {
+  try {
+    const { data } = await db()
+      .from("ad_events")
+      .select("id")
+      .eq("event_key", eventKey)
+      .eq("event_type", "impression")
+      .limit(1);
+    return Array.isArray(data) && data.length > 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Look up one ad (for the click endpoint → its click_url). */
 export async function getAdById(adId: string): Promise<Ad | null> {
   try {

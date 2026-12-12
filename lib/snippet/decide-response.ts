@@ -40,6 +40,11 @@ export interface BlockSlot {
     style?: Record<string, string>;
     data?:  Record<string, string>;
   };
+  /**
+   * Ads only: beacon the snippet calls once when at least half of the block
+   * has been in view for one second (lib/ads/viewability.ts).
+   */
+  viewUrl?: string;
 }
 
 export type SlotValue = string | BlockSlot;

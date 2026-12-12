@@ -45,4 +45,8 @@ export interface AdPublisher {
   revshare_pct:     number;
 }
 
-export type AdEventType = "impression" | "click";
+/**
+ * "viewable": at least half of the ad was in view for one second (the common
+ * display standard), measured by the snippet. Reporting only: never billed.
+ */
+export type AdEventType = "impression" | "click" | "viewable";

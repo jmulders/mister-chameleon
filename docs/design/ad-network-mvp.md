@@ -69,6 +69,9 @@ meter); **CPC is available per campaign**. No auctions/CPA in the MVP.
   *Since 12 Dec 2026: page reading (contextual "Page topics", lib/ads/page-context.ts;
   the snippet sends title, description, headings, tags and paragraph text when the
   page has a block slot) and a per-ad frequency cap (targeting.frequencyCap,
-  counted on ad_events_freq_idx for consented visitors). Viewability and fraud
-  detection are still open.*
+  counted on ad_events_freq_idx for consented visitors). Since 12 Dec 2026 also
+  viewability: the snippet reports when half the ad was in view for one
+  second (IntersectionObserver, tab visible), /api/ad/view stores one
+  "viewable" event per impression (lib/ads/viewability.ts), reported as
+  "In view"; never billed. Fraud detection is still open.*
 - Auctions / CPA / dynamic pricing.

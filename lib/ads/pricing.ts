@@ -12,7 +12,7 @@
  * CPC), so the "other" event costs nothing.
  */
 
-import type { Ad } from "./types";
+import type { Ad, AdEventType } from "./types";
 
 /**
  * Behavioural-targeting profiling fee, in cents (= wallet credits), charged once
@@ -48,7 +48,10 @@ export function clickCostCents(ad: Pick<Ad, "pricing_model" | "rate_cents">): nu
 /** The billable cost in cents for a given event type on this ad. */
 export function eventCostCents(
   ad: Pick<Ad, "pricing_model" | "rate_cents">,
-  eventType: "impression" | "click",
+  eventType: AdEventType,
 ): number {
-  return eventType === "impression" ? impressionCostCents(ad) : clickCostCents(ad);
+  if (eventType === "impression") return impressionCostCents(ad);
+  if (eventType === "click") return clickCostCents(ad);
+  return 0; // "viewable" is measured, never billed
+
 }
