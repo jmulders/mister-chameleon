@@ -133,7 +133,9 @@ Een blok met een eigen effect houdt dat. Daarna telt het effect van het bloktype
 Met Theme switching laat je bepaalde bezoekers een ander thema zien. Je koppelt een voorwaarde aan een thema. Gaat de voorwaarde af, dan ziet die bezoeker het gekoppelde thema zolang zijn bezoek duurt.
 
 **Wat kun je hier doen**
-- Bovenaan zie je "Default theme". Dat thema geldt als geen enkele koppeling past.
+- Bovenaan staat "When which style shows". Daar zie je per uur van een gewone week welke stijl een bezoeker krijgt, met de kleur van die stijl. Eronder staat per stijl hoeveel uur per week hij in beeld is, en hoeveel uur je eigen stijl te zien is. Beweeg over een vakje voor het uur en de regel. Het huidige uur heeft een rand.
+- Onder "Also, on top of the week" staan de koppelingen die niet aan de klok hangen, zoals feestdagen, vaste datums, campagnelinks of telefoons. Je ziet wanneer ze gelden en of ze dan voorgaan op de week. Staat er "on today", dan geldt die koppeling vandaag.
+- Daaronder zie je "Default theme". Dat thema geldt als geen enkele koppeling past.
 - Maak onder "Add mapping" een koppeling. Je hebt drie manieren.
   - Met "Raw condition" kies je bij "When this condition fires…" een eigen regel ("Your rules") of een ingebouwde voorwaarde ("Built-in conditions"), zoals "Christmas season", "Weekend" of "Mobile visitors". Kies bij "… apply this theme" het thema en klik "Add".
   - Met "Context Library" kies je een of meer bezoekersprofielen, eventueel met "Min. confidence". Geef een "Rule label" en "Priority", kies bij "Apply theme" het thema en klik "Add".
@@ -145,6 +147,7 @@ Koppelingen werken meteen op je live site. Verwijderen gebeurt zonder extra beve
 Een ingebouwde voorwaarde of een bezoekersprofiel wisselt alleen het thema. De inhoud die een bezoeker ziet, blijft door je eigen regels bepaald. Koppel je een thema aan een van je eigen regels, dan bepaalt die regel beide.
 Verwijder je een koppeling met een ingebouwde voorwaarde of een bezoekersprofiel, dan verdwijnt ook de regel die daarvoor was aangemaakt.
 Kunnen je opgeslagen regels niet worden gelezen, dan kun je hier niets wijzigen. Herstel ze eerst op [Rules](#rules).
+Het weekoverzicht geldt voor een gewone bezoeker: op een computer, zonder campagnelink en zonder bezoekersprofiel. Gaan de koppelingen samen over alle uren, dan komt je eigen stijl nooit in beeld. Zet er dan een of meer uit.
 
 ## Content {#content}
 

@@ -55,16 +55,16 @@ interface BuiltinTemplate {
 }
 
 const BUILTIN_TEMPLATES: BuiltinTemplate[] = [
-  { id: "christmas",    label: "Christmas season",            description: "December 23-26" },
-  { id: "valentines",   label: "Valentine's Day",             description: "February 13-14" },
-  { id: "halloween",    label: "Halloween",                   description: "October 30-31" },
-  { id: "new-year",     label: "New Year",                    description: "December 31 - January 1" },
+  { id: "christmas",    label: "Christmas season",            description: "1 to 30 December" },
+  { id: "valentines",   label: "Valentine's Day",             description: "12 to 14 February" },
+  { id: "halloween",    label: "Halloween",                   description: "25 to 31 October" },
+  { id: "new-year",     label: "New Year",                    description: "31 December to 3 January" },
   { id: "black-friday", label: "Black Friday / Cyber Monday", description: "Black Friday weekend" },
   { id: "night",        label: "Night time",                  description: "22:00-06:00 local time" },
   { id: "evening",      label: "Evening",                     description: "18:00-22:00 local time" },
-  { id: "morning",      label: "Morning",                     description: "06:00-10:00 local time" },
-  { id: "day",          label: "Daytime",                     description: "Ochtend + middag (06:00-18:00)" },
-  { id: "weekend",      label: "Weekend",                     description: "Zaterdag en zondag" },
+  { id: "morning",      label: "Morning",                     description: "06:00-12:00 local time" },
+  { id: "day",          label: "Daytime",                     description: "Morning and afternoon (06:00-18:00)" },
+  { id: "weekend",      label: "Weekend",                     description: "Saturday and Sunday" },
   { id: "any-campaign", label: "Any UTM campaign",            description: "Any visitor with a utm_campaign parameter" },
   { id: "mobile",       label: "Mobile visitors",             description: "Phones and tablets" },
 ];

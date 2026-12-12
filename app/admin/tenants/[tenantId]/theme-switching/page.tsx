@@ -13,6 +13,9 @@ import { normalizeThemeKey }   from "@/tenant";
 import { isThemePresetKey }    from "@/design-system/theme/presets";
 import { getTenantRulesAction } from "@/app/admin/tenants/[tenantId]/rules/actions";
 import { ThemeRulesEditor }     from "@/app/admin/tenants/[tenantId]/design/_components/ThemeRulesEditor";
+import { THEME_CATALOG }        from "@/design-system/theme/presets";
+import { buildThemeWeekSchedule } from "@/lib/design/theme-schedule";
+import { ThemeWeekOverview }    from "./_components/ThemeWeekOverview";
 
 export default async function ThemeSwitchingPage({
   params,
@@ -34,6 +37,21 @@ export default async function ThemeSwitchingPage({
   // "Modern SaaS" for frissel's custom look (owner, 8 Dec 2026).
   const ownLook      = !isThemePresetKey(safeThemeKey) && (safeThemeKey !== "default" || Boolean(tenant.design?.tokenOverrides));
   const defaultTheme = isThemePresetKey(safeThemeKey) ? safeThemeKey : ownLook ? null : "modern-saas";
+
+  // The week at a glance, from the same resolver the site uses.
+  const timezone = tenant.timezone ?? "Europe/Amsterdam";
+  const catalog  = defaultTheme ? THEME_CATALOG.find((e) => e.presetKey === defaultTheme) : undefined;
+  const schedule = rulesResult.ok && rulesResult.seed !== "invalid"
+    ? buildThemeWeekSchedule({
+        config:        rulesConfig,
+        tenantDefault: defaultTheme ?? "modern-saas",
+        own: {
+          label:  ownLook || !catalog ? "Your own style" : `Your style (${catalog.label})`,
+          swatch: tenant.design?.tokenOverrides?.color?.primary ?? catalog?.swatchColor ?? "#6366f1",
+        },
+        timezone,
+      })
+    : null;
 
   return (
     <div className="p-4 sm:p-8">
@@ -58,6 +76,8 @@ export default async function ThemeSwitchingPage({
           they are fixed in the Rules editor.
         </p>
       )}
+
+      {schedule && <ThemeWeekOverview schedule={schedule} timezone={timezone} />}
 
       <ThemeRulesEditor
         tenantId={tenantId}

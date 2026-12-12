@@ -229,6 +229,8 @@ describe("session limit: the colours stop with the content", () => {
       }
     };
     for (const dir of ["app", "lib", "components"]) walk(dir);
-    assert.deepEqual(callers.sort(), ["lib/theme/contextual-block-tokens.ts", "lib/theme/request-theme.ts"]);
+    // lib/design/theme-schedule.ts only simulates an ordinary week for the
+    // admin overview on Theme switching: no visitor, no cookie, nothing served.
+    assert.deepEqual(callers.sort(), ["lib/design/theme-schedule.ts", "lib/theme/contextual-block-tokens.ts", "lib/theme/request-theme.ts"]);
   });
 });

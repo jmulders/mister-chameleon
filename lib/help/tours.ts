@@ -267,8 +267,13 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "theme-switching", version: 1, section: "theme-switching", title: "Rondleiding door Theme switching",
+    id: "theme-switching", version: 2, section: "theme-switching", title: "Rondleiding door Theme switching",
     steps: [
+      {
+        target: "theme-week",
+        title: "Wanneer welke stijl",
+        body: "Hier zie je per uur van een gewone week welke stijl een bezoeker krijgt, en hoeveel uur je eigen stijl in beeld komt. Beweeg over een vakje voor het uur en de regel.",
+      },
       {
         target: "theme-switching-default",
         title: "Je standaardthema",
