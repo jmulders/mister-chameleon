@@ -466,7 +466,7 @@ export function AssetLibraryClient({
       {/* List view */}
       {viewMode === "list" && filtered.length > 0 && (
         <div data-tour="content-assets-library" className="overflow-x-auto rounded-xl border border-neutral-200">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50 text-left">
                 <th className="px-4 py-3 font-medium text-neutral-700 w-16">Preview</th>

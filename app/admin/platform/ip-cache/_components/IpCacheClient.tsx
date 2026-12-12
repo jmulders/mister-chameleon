@@ -187,7 +187,7 @@ export function IpCacheClient({ initial }: { initial: IpCacheOverview }) {
         </div>
       ) : (
         <div style={{ overflowX: "auto", border: "1px solid #e5e7eb", borderRadius: 10 }}>
-          <table style={{ width: "100%", borderCollapse: "collapse", minWidth: 1040 }}>
+          <table className="mc-stack" style={{ width: "100%", borderCollapse: "collapse", minWidth: 1040 }}>
             <thead>
               <tr style={{ borderBottom: "1px solid #e5e7eb", background: "#fafafa" }}>
                 <th style={th}>Company</th>

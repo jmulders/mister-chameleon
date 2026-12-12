@@ -296,7 +296,7 @@ export function SignupsClient({
           <p className="px-6 py-8 text-sm text-neutral-400">{emptyText}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full">
+            <table className="mc-stack w-full">
               <thead>
                 <tr className="border-b border-neutral-100">
                   <th className="py-3 pl-4 pr-4 text-left text-xs font-semibold uppercase tracking-wide text-neutral-400">Contact</th>

@@ -93,7 +93,7 @@ export function AdvertiserBilling({
       <div className={card}>
         <h3 className="text-base font-semibold text-neutral-900">Recent transactions</h3>
         <div className="mt-3 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead>
               <tr className="text-left text-xs text-neutral-500 border-b border-neutral-100">
                 <th className="py-2 pr-3">Date</th><th className="pr-3">Type</th><th className="pr-3">Reference</th><th className="pr-3">Note</th><th>Amount</th>

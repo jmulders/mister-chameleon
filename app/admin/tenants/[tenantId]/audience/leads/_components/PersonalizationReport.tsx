@@ -61,7 +61,7 @@ export function PersonalizationReport({
             causal lift of personalization.
           </p>
           <div className="overflow-x-auto rounded-md border border-neutral-200 bg-white">
-            <table className="w-full text-sm">
+            <table className="mc-stack w-full text-sm">
               <thead className="bg-neutral-50 text-xs text-neutral-500">
                 <tr>
                   <th className="px-3 py-2 text-left">Group</th>
@@ -97,7 +97,7 @@ export function PersonalizationReport({
           personalization impact (not a randomized holdout).
         </p>
         <div className="overflow-x-auto rounded-md border border-neutral-200">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead className="bg-neutral-50 text-xs text-neutral-500">
               <tr>
                 <th className="px-3 py-2 text-left">Group</th>
@@ -130,7 +130,7 @@ export function PersonalizationReport({
           <p className="text-xs text-neutral-400">No segment data yet.</p>
         ) : (
           <div className="overflow-x-auto rounded-md border border-neutral-200">
-            <table className="w-full text-sm">
+            <table className="mc-stack w-full text-sm">
               <thead className="bg-neutral-50 text-xs text-neutral-500">
                 <tr>
                   <th className="px-3 py-2 text-left">Segment</th>

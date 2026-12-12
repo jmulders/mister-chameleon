@@ -95,7 +95,7 @@ export function ResultsTab({
         <section className="space-y-2">
           <p className="text-sm font-semibold text-neutral-800">Per text variant</p>
           <div className="overflow-x-auto rounded-lg border border-neutral-200">
-            <table className="w-full text-sm">
+            <table className="mc-stack w-full text-sm">
               <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
                 <tr>{["Variant", "Letters", "Printed or posted", "Scanned", "Scan rate", "Converted", "To first scan"].map((h) => <th key={h} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr>
               </thead>

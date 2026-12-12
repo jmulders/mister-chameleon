@@ -285,7 +285,7 @@ export function AdSyncClient({
         ) : (
           <>
           <div className="mt-2 overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="mc-stack w-full text-xs">
             <thead>
               <tr className="text-left text-neutral-400">
                 <th className="py-1">Time</th><th>Platform</th><th>Status</th><th>Added</th><th>Removed</th><th>Segment</th><th>Trigger</th>

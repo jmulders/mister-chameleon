@@ -159,7 +159,7 @@ export default async function AdminUsersPage() {
       ) : (
         <Card padding="none">
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="mc-stack w-full text-left">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50">
                   {(["User", "Role", "Assigned tenants", "Status", "2FA", "Last login", ""] as const).map((h) => (

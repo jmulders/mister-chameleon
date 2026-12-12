@@ -108,7 +108,7 @@ function getAnomalyTip(anomaly: string): string {
 function StageTable({ stages }: { stages: BillingStageDebugEntry[] }) {
   return (
     <div className="mt-3 overflow-x-auto rounded border border-neutral-200">
-      <table className="w-full text-xs">
+      <table className="mc-stack w-full text-xs">
         <thead>
           <tr className="bg-neutral-50 text-neutral-500 uppercase tracking-wide text-[10px]">
             <th className="px-3 py-2 text-left font-semibold">Stage</th>

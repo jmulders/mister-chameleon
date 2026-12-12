@@ -99,7 +99,7 @@ export function PrintShops({ shops, onChange }: { shops: PrintShop[]; onChange: 
 
       {shops.length > 0 && (
         <div className="overflow-x-auto rounded-md border border-neutral-200">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
               <tr>{["Print shop", "Cost per letter", "Postcode areas", "Agreement", "Orders", ""].map((h, i) => <th key={i} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr>
             </thead>

@@ -287,7 +287,7 @@ function VariantToPageMap({
       {/* Active variants */}
       {active.length > 0 && (
         <div className="mb-6 overflow-x-auto rounded-lg border border-neutral-200 bg-white shadow-sm">
-          <table className="w-full border-collapse text-xs">
+          <table className="mc-stack w-full border-collapse text-xs">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50">
                 <th className="px-4 py-2.5 text-left font-semibold text-neutral-500 min-w-[200px]">Variant key</th>

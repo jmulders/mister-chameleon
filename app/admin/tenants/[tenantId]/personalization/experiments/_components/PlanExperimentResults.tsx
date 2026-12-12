@@ -66,7 +66,7 @@ export function PlanExperimentResults({ experiments, results, truncated }: Props
         </p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="mc-stack w-full min-w-[720px] text-sm">
             <thead>
               <tr className="text-left text-xs font-semibold uppercase tracking-wider text-neutral-500">
                 <th className="px-3 py-2" rowSpan={2}>Experiment</th>

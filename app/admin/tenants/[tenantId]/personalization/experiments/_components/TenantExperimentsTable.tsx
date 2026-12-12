@@ -220,7 +220,7 @@ export function TenantExperimentsTable({
       )}
 
       <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-        <table className="w-full border-collapse text-sm">
+        <table className="mc-stack w-full border-collapse text-sm">
           <thead>
             <tr className="border-b border-neutral-100 bg-neutral-50">
               <th className="w-8 px-3 py-3">

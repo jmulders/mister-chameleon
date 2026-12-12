@@ -330,7 +330,7 @@ export default async function PlatformBillingUsagePage() {
           <p className="text-sm text-neutral-400">No billable events recorded yet.</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-            <table className="w-full text-sm">
+            <table className="mc-stack w-full text-sm">
               <thead>
                 <tr className="border-b border-neutral-100 text-xs text-neutral-400 uppercase tracking-wide">
                   <th className="px-4 py-2.5 text-left font-medium">Enrichment type</th>
@@ -387,7 +387,7 @@ export default async function PlatformBillingUsagePage() {
               <p className="p-4 text-sm text-neutral-400">No usage events recorded yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+                <table className="mc-stack w-full text-xs">
                   <thead>
                     <tr className="border-b border-neutral-100 text-neutral-400 uppercase tracking-wide">
                       <th className="px-3 py-2 text-left font-medium">Time</th>
@@ -453,7 +453,7 @@ export default async function PlatformBillingUsagePage() {
               <p className="p-4 text-sm text-neutral-400">No ledger entries recorded yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+                <table className="mc-stack w-full text-xs">
                   <thead>
                     <tr className="border-b border-neutral-100 text-neutral-400 uppercase tracking-wide">
                       <th className="px-3 py-2 text-left font-medium">Time</th>

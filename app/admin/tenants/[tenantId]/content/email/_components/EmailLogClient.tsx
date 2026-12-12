@@ -110,7 +110,7 @@ export function EmailLogClient({ tenantId, initial, templateLabels }: {
 
           {/* From a tablet up: the table. */}
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-left text-sm">
+            <table className="mc-stack w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-xs uppercase tracking-wide text-neutral-500">
                   <th className="px-4 py-2 font-medium">When</th>

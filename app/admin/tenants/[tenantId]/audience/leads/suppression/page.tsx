@@ -60,7 +60,7 @@ export default async function SuppressionPage({
         {rows.length === 0 ? (
           <p className="mt-2 text-xs text-neutral-400">No suppressed addresses yet.</p>
         ) : (
-          <table className="mt-3 w-full text-sm">
+          <table className="mc-stack mt-3 w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
                 <th className="py-1.5">Email</th>

@@ -460,7 +460,7 @@ export function LeadBaseClient({
       ) : (
         <>
         <div data-tour="leads-table" className="overflow-x-auto rounded-lg border border-neutral-200">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead className="bg-neutral-50 text-xs text-neutral-500">
               <tr>
                 <th className="px-3 py-2 text-left"><input type="checkbox" checked={allSelected} onChange={toggleAll} /></th>

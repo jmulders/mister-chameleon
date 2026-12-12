@@ -1,3 +1,4 @@
+import { StackTableLabels } from "@/components/admin/StackTableLabels";
 import Link            from "next/link";
 import { cookies }     from "next/headers";
 import { AdminNav }    from "@/components/admin/AdminNav";
@@ -113,6 +114,7 @@ export default async function AdminLayout({
         {children}
       </AdminShell>
       <DialogHost />
+      <StackTableLabels />
     </div>
   );
 }

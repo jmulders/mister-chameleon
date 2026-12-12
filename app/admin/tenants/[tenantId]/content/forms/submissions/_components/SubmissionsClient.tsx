@@ -297,7 +297,7 @@ export function SubmissionsClient({
         </div>
       ) : (
         <div className="rounded-xl border border-slate-700 bg-slate-800 overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead>
               <tr className="border-b border-slate-700 bg-slate-900/50">
                 <th className="px-4 py-3 text-left text-xs font-medium text-slate-400 uppercase tracking-wider whitespace-nowrap">Date</th>

@@ -10,6 +10,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
+import { nextLauncherHidden } from "@/lib/admin/launcher-scroll";
 import { useRouter } from "next/navigation";
 import {
   cancelProposalAction,
@@ -59,6 +60,34 @@ const STATUS_LABEL: Record<ProposalView["status"], string> = {
   rejected:  "Niet uitgevoerd",
 };
 
+/**
+ * On a phone the round launcher covers the end of rows and buttons, so it
+ * steps aside while you scroll down and comes back when you scroll up
+ * (owner, 12 Dec 2026: "telefoonweergave afmaken"). Larger screens keep it.
+ */
+function useHideOnScrollDown(): boolean {
+  const [hidden, setHidden] = useState(false);
+  useEffect(() => {
+    const phone = window.matchMedia("(max-width: 639px)");
+    let lastY = window.scrollY;
+    let current = false;
+    let frame = 0;
+    const onScroll = () => {
+      if (frame) return;
+      frame = requestAnimationFrame(() => {
+        frame = 0;
+        const y = window.scrollY;
+        const next = nextLauncherHidden(lastY, y, current, phone.matches);
+        if (Math.abs(y - lastY) > 8) lastY = y;
+        if (next !== current) { current = next; setHidden(next); }
+      });
+    };
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => { window.removeEventListener("scroll", onScroll); if (frame) cancelAnimationFrame(frame); };
+  }, []);
+  return hidden;
+}
+
 export function AssistantPanel({ tenantId }: { tenantId: string }) {
   const router = useRouter();
   const [open, setOpen]               = useState(false);
@@ -72,6 +101,7 @@ export function AssistantPanel({ tenantId }: { tenantId: string }) {
   const [pending, startTransition]    = useTransition();
   const [seen, setSeen]               = useState(true);
   const endRef = useRef<HTMLDivElement>(null);
+  const launcherHidden = useHideOnScrollDown();
 
   // Load the latest conversation the first time the panel opens.
   useEffect(() => {
@@ -149,11 +179,14 @@ export function AssistantPanel({ tenantId }: { tenantId: string }) {
   return (
     <>
       {!open && (
-        // Above the rules editor's floating save bar (bottom-6 right-6).
+        // Above the rules editor's floating save bar (bottom-6 right-6). Smaller
+        // on a phone, and out of the way while scrolling down.
         <button
           type="button"
           onClick={openPanel}
-          className="group fixed bottom-24 right-6 z-40 flex h-14 items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 pl-4 pr-4 text-white shadow-lg shadow-brand-600/30 ring-1 ring-white/20 transition-all duration-200 hover:pr-5 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+          data-hidden={launcherHidden ? "" : undefined}
+          className={"group fixed bottom-20 right-4 z-40 flex h-12 items-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 pl-3 pr-3 text-white shadow-lg shadow-brand-600/30 ring-1 ring-white/20 transition-all duration-200 hover:pr-5 hover:shadow-xl focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500 sm:bottom-24 sm:right-6 sm:h-14 sm:pl-4 sm:pr-4"
+            + (launcherHidden ? " pointer-events-none translate-y-28 opacity-0" : "")}
           aria-label="Open de AI-assistent"
           data-testid="assistant-launcher"
         >

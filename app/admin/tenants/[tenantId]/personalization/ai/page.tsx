@@ -427,7 +427,7 @@ export default async function TenantDecisionsPage({
       ) : logs.length > 0 ? (
         <Card padding="none" className="mb-6">
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="mc-stack w-full text-left">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50">
                   {[
