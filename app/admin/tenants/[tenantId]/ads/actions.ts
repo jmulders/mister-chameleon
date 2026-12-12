@@ -81,7 +81,8 @@ function tenantRateOverride(tenant: unknown): TenantRateOverride | undefined {
   return (tenant as { adRateCard?: TenantRateOverride } | null)?.adRateCard;
 }
 
-export interface DayReport { date: string; impressions: number; clicks: number; spend_cents: number }
+/** viewables: impressions that were really in view (half the ad, one second). */
+export interface DayReport { date: string; impressions: number; clicks: number; viewables: number; spend_cents: number }
 
 /**
  * GA4-for-ads readiness, derived from the tenant's GA4 config. Secrets
@@ -106,7 +107,7 @@ export interface AdsOverview {
   walletBalance: number | null; // cents / credits
   publishers:    AdPublisher[];
   ads:           Ad[];
-  stats:         Array<{ ad_id: string; impressions: number; clicks: number; spend_cents: number }>;
+  stats:         Array<{ ad_id: string; impressions: number; clicks: number; viewables: number; spend_cents: number }>;
   /** Per-day totals across all ads (last 30 days), oldest → newest. Includes
       pending (not-yet-settled) impressions/clicks so counts are live. */
   report:        DayReport[];
@@ -168,20 +169,21 @@ export async function fetchAdsOverviewAction(tenantId: string): Promise<AdsOverv
 
   // Aggregate stats per ad AND per day from the daily rollup (last 30 days).
   const since = new Date(Date.now() - 30 * 86_400_000).toISOString().slice(0, 10);
+  // select("*"): works before and after migration 218 adds `viewables`.
   const { data: statRows } = await db()
     .from("ad_stats_daily")
-    .select("ad_id, date, impressions, clicks, spend_cents")
+    .select("*")
     .eq("ad_tenant_id", tenantId)
     .gte("date", since);
-  type Row = { ad_id: string; date: string; impressions: number; clicks: number; spend_cents: number };
-  const byAd  = new Map<string, { ad_id: string; impressions: number; clicks: number; spend_cents: number }>();
+  type Row = { ad_id: string; date: string; impressions: number; clicks: number; viewables?: number | null; spend_cents: number };
+  const byAd  = new Map<string, { ad_id: string; impressions: number; clicks: number; viewables: number; spend_cents: number }>();
   const byDay = new Map<string, DayReport>();
   for (const r of (statRows ?? []) as Row[]) {
-    const a = byAd.get(r.ad_id) ?? { ad_id: r.ad_id, impressions: 0, clicks: 0, spend_cents: 0 };
-    a.impressions += Number(r.impressions); a.clicks += Number(r.clicks); a.spend_cents += Number(r.spend_cents);
+    const a = byAd.get(r.ad_id) ?? { ad_id: r.ad_id, impressions: 0, clicks: 0, viewables: 0, spend_cents: 0 };
+    a.impressions += Number(r.impressions); a.clicks += Number(r.clicks); a.viewables += Number(r.viewables ?? 0); a.spend_cents += Number(r.spend_cents);
     byAd.set(r.ad_id, a);
-    const d = byDay.get(r.date) ?? { date: r.date, impressions: 0, clicks: 0, spend_cents: 0 };
-    d.impressions += Number(r.impressions); d.clicks += Number(r.clicks); d.spend_cents += Number(r.spend_cents);
+    const d = byDay.get(r.date) ?? { date: r.date, impressions: 0, clicks: 0, viewables: 0, spend_cents: 0 };
+    d.impressions += Number(r.impressions); d.clicks += Number(r.clicks); d.viewables += Number(r.viewables ?? 0); d.spend_cents += Number(r.spend_cents);
     byDay.set(r.date, d);
   }
 
@@ -205,11 +207,11 @@ export async function fetchAdsOverviewAction(tenantId: string): Promise<AdsOverv
     for (const d of agg.daily) {
       pendingImpressions += d.impressions;
       pendingClicks      += d.clicks;
-      const day = byDay.get(d.date) ?? { date: d.date, impressions: 0, clicks: 0, spend_cents: 0 };
-      day.impressions += d.impressions; day.clicks += d.clicks; day.spend_cents += d.spend_cents;
+      const day = byDay.get(d.date) ?? { date: d.date, impressions: 0, clicks: 0, viewables: 0, spend_cents: 0 };
+      day.impressions += d.impressions; day.clicks += d.clicks; day.viewables += d.viewables; day.spend_cents += d.spend_cents;
       byDay.set(d.date, day);
-      const a = byAd.get(d.ad_id) ?? { ad_id: d.ad_id, impressions: 0, clicks: 0, spend_cents: 0 };
-      a.impressions += d.impressions; a.clicks += d.clicks; a.spend_cents += d.spend_cents;
+      const a = byAd.get(d.ad_id) ?? { ad_id: d.ad_id, impressions: 0, clicks: 0, viewables: 0, spend_cents: 0 };
+      a.impressions += d.impressions; a.clicks += d.clicks; a.viewables += d.viewables; a.spend_cents += d.spend_cents;
       byAd.set(d.ad_id, a);
     }
   } catch { /* pending layer is best-effort — never break the report */ }
@@ -491,6 +493,8 @@ export interface PublisherBreakdownRow {
   publisher:   string;
   impressions: number;
   clicks:      number;
+  /** Impressions that were really in view. */
+  viewables:   number;
   /** clicks / impressions, 0..1. */
   ctr:         number;
   /** Which of this advertiser's ads ran on this publisher (impressions desc). */
@@ -505,7 +509,7 @@ export interface PublisherBreakdownResult {
   /** Distinct publisher rows after the publisher filter (for pagination). */
   totalRows:  number;
   /** Totals across the filtered set. */
-  totals:     { impressions: number; clicks: number; publishers: number };
+  totals:     { impressions: number; clicks: number; viewables: number; publishers: number };
   /** All distinct publishers in the period (unfiltered) — feeds the filter dropdown. */
   publishers: string[];
   /** Echo of the resolved period (days; 0 = all time). */
@@ -554,15 +558,16 @@ export async function fetchAdPublisherBreakdownAction(
     }
   } catch { /* labels are best-effort */ }
 
-  interface PubAgg { impressions: number; clicks: number; ads: Map<string, { impressions: number; clicks: number }> }
+  interface PubAgg { impressions: number; clicks: number; viewables: number; ads: Map<string, { impressions: number; clicks: number }> }
   const byPublisher = new Map<string, PubAgg>();
   for (const e of events) {
     const key = e.publisher_domain?.trim() || UNKNOWN_PUBLISHER;
-    const agg = byPublisher.get(key) ?? { impressions: 0, clicks: 0, ads: new Map() };
+    const agg = byPublisher.get(key) ?? { impressions: 0, clicks: 0, viewables: 0, ads: new Map() };
     const adKey  = e.ad_id ?? "(unknown)";
     const adAgg  = agg.ads.get(adKey) ?? { impressions: 0, clicks: 0 };
     if (e.event_type === "impression") { agg.impressions += 1; adAgg.impressions += 1; }
     else if (e.event_type === "click") { agg.clicks += 1; adAgg.clicks += 1; }
+    else if (e.event_type === "viewable") agg.viewables += 1;
     agg.ads.set(adKey, adAgg);
     byPublisher.set(key, agg);
   }
@@ -576,6 +581,7 @@ export async function fetchAdPublisherBreakdownAction(
       publisher,
       impressions: v.impressions,
       clicks:      v.clicks,
+      viewables:   v.viewables,
       ctr:         v.impressions > 0 ? v.clicks / v.impressions : 0,
       ads: [...v.ads.entries()]
         .map(([adId, a]) => ({
@@ -591,6 +597,7 @@ export async function fetchAdPublisherBreakdownAction(
   const totals = {
     impressions: all.reduce((s, r) => s + r.impressions, 0),
     clicks:      all.reduce((s, r) => s + r.clicks, 0),
+    viewables:   all.reduce((s, r) => s + r.viewables, 0),
     publishers:  all.length,
   };
   const start = (page - 1) * pageSize;

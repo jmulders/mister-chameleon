@@ -16,12 +16,14 @@ import { aggregateAdBilling } from "./aggregate-billing";
 import { logger }            from "@/lib/logger";
 import type { Ad } from "./types";
 
+import type { AdEventType } from "./types";
+
 interface EventRow {
   id: string;
   ad_tenant_id: string;
   ad_id: string;
   publisher_domain: string | null;
-  event_type: "impression" | "click";
+  event_type: AdEventType;
   occurred_at: string;
 }
 
@@ -126,17 +128,21 @@ export async function rollupAdBilling(limit = 5000): Promise<{ processed: number
 
   // 6. Upsert daily rollup (increment on top of any existing row).
   for (const d of daily.values()) {
+    // select("*"): works before and after migration 218 adds `viewables`.
     const { data: existing } = await db.from("ad_stats_daily")
-      .select("impressions, clicks, spend_cents")
+      .select("*")
       .eq("ad_id", d.ad_id).eq("publisher_domain", d.publisher_domain).eq("date", d.date)
       .maybeSingle();
     const base = (existing ?? { impressions: 0, clicks: 0, spend_cents: 0 }) as
-      { impressions: number; clicks: number; spend_cents: number };
+      { impressions: number; clicks: number; spend_cents: number; viewables?: number | null };
     await db.from("ad_stats_daily").upsert({
       ad_id: d.ad_id, ad_tenant_id: d.ad_tenant_id, publisher_domain: d.publisher_domain, date: d.date,
       impressions: Number(base.impressions) + d.impressions,
       clicks:      Number(base.clicks) + d.clicks,
       spend_cents: Number(base.spend_cents) + d.spend_cents,
+      // Only written once the column exists (a viewable row can only be
+      // stored after migration 218, so before it d.viewables is always 0).
+      ...(d.viewables > 0 || base.viewables != null ? { viewables: Number(base.viewables ?? 0) + d.viewables } : {}),
     }, { onConflict: "ad_id,publisher_domain,date" });
   }
 

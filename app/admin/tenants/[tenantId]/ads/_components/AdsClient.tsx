@@ -225,6 +225,7 @@ function PublisherBreakdownCard({ tenantId }: { tenantId: string }) {
             <Stat label="Impressions" value={data.totals.impressions.toLocaleString(ADMIN_LOCALE)} />
             <Stat label="Clicks"      value={data.totals.clicks.toLocaleString(ADMIN_LOCALE)} />
             <Stat label="CTR"         value={data.totals.impressions > 0 ? pct(data.totals.clicks / data.totals.impressions) : "—"} />
+            <Stat label="In view"     value={inViewText(data.totals.viewables ?? 0, data.totals.impressions)} />
           </div>
 
           {data.truncated && (
@@ -498,6 +499,12 @@ function Ga4StatusCard({ tenantId, status }: { tenantId: string; status: Ga4AdSt
   );
 }
 
+/** "62% (1,234)", or "—" before anything was measured. */
+function inViewText(viewables: number, impressions: number): string {
+  if (impressions <= 0 || viewables <= 0) return "—";
+  return `${Math.round((Math.min(viewables, impressions) / impressions) * 100)}% (${viewables.toLocaleString(ADMIN_LOCALE)})`;
+}
+
 function ReportCard({ report, pendingImpressions = 0, pendingClicks = 0, pendingSpendCents = 0, profilingSpentCents = 0, pendingProfilingCents = 0 }: {
   report: DayReport[];
   pendingImpressions?: number;
@@ -507,8 +514,8 @@ function ReportCard({ report, pendingImpressions = 0, pendingClicks = 0, pending
   pendingProfilingCents?: number;
 }) {
   const totals = report.reduce(
-    (t, d) => ({ impressions: t.impressions + d.impressions, clicks: t.clicks + d.clicks, spend_cents: t.spend_cents + d.spend_cents }),
-    { impressions: 0, clicks: 0, spend_cents: 0 },
+    (t, d) => ({ impressions: t.impressions + d.impressions, clicks: t.clicks + d.clicks, viewables: t.viewables + (d.viewables ?? 0), spend_cents: t.spend_cents + d.spend_cents }),
+    { impressions: 0, clicks: 0, viewables: 0, spend_cents: 0 },
   );
   const ctr = totals.impressions > 0 ? (totals.clicks / totals.impressions) * 100 : 0;
   const maxImpr = Math.max(1, ...report.map((d) => d.impressions));
@@ -534,6 +541,7 @@ function ReportCard({ report, pendingImpressions = 0, pendingClicks = 0, pending
         <Stat label="Impressions" value={totals.impressions.toLocaleString(ADMIN_LOCALE)} />
         <Stat label="Clicks" value={totals.clicks.toLocaleString(ADMIN_LOCALE)} />
         <Stat label="CTR" value={ctr.toFixed(2) + "%"} />
+        <Stat label="In view" value={inViewText(totals.viewables, totals.impressions)} />
         <Stat label="Ad spend" value={euros(totals.spend_cents)} />
         {hasProfiling && <Stat label="Targeting fees" value={euros(profilingTotal)} />}
       </div>
@@ -544,6 +552,12 @@ function ReportCard({ report, pendingImpressions = 0, pendingClicks = 0, pending
           This is deducted from the wallet at the next billing rollup.
         </p>
       )}
+
+      <p className="mt-2 text-xs text-neutral-400">
+        In view: the share of impressions where at least half of the ad was on screen for one second. An impression
+        counts as soon as the ad is placed, also when the visitor never scrolls to it. Billing stays on impressions and
+        clicks.
+      </p>
 
       {report.length === 0 ? (
         <p className="mt-4 text-sm text-neutral-400">No data yet. Impressions appear after the first served ad.</p>
@@ -563,7 +577,7 @@ function ReportCard({ report, pendingImpressions = 0, pendingClicks = 0, pending
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-neutral-500 border-b border-neutral-100">
-                  <th className="py-1.5 pr-3">Date</th><th className="pr-3">Impr.</th><th className="pr-3">Clicks</th><th className="pr-3">CTR</th><th>Spend</th>
+                  <th className="py-1.5 pr-3">Date</th><th className="pr-3">Impr.</th><th className="pr-3">In view</th><th className="pr-3">Clicks</th><th className="pr-3">CTR</th><th>Spend</th>
                 </tr>
               </thead>
               <tbody>
@@ -571,6 +585,7 @@ function ReportCard({ report, pendingImpressions = 0, pendingClicks = 0, pending
                   <tr key={d.date} className="border-b border-neutral-50">
                     <td className="py-1.5 pr-3">{d.date}</td>
                     <td className="pr-3">{d.impressions.toLocaleString(ADMIN_LOCALE)}</td>
+                    <td className="pr-3">{inViewText(d.viewables ?? 0, d.impressions)}</td>
                     <td className="pr-3">{d.clicks.toLocaleString(ADMIN_LOCALE)}</td>
                     <td className="pr-3">{d.impressions > 0 ? ((d.clicks / d.impressions) * 100).toFixed(1) + "%" : "—"}</td>
                     <td>{euros(d.spend_cents)}</td>

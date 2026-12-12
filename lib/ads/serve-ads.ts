@@ -11,6 +11,7 @@
  * Never throws: ad-serving must never break a page.
  */
 
+import { impressionKey, viewBeaconUrl } from "./viewability";
 import { renderBlockHtml }        from "@/lib/snippet/render-block-html";
 import { cssVarsFromTokenRef }    from "@/lib/snippet/block-slot";
 import type { CuratedBlockTokens } from "@/design-system/theme/block-token-set";
@@ -62,9 +63,6 @@ function injectClickTracking(slotType: string, creative: Record<string, unknown>
 }
 
 /** Build the deterministic dedup key for one impression (per visitor+ad+minute). */
-function impressionKey(adId: string, sessionId: string | null, minuteBucket: number): string {
-  return `imp:${adId}:${sessionId ?? "anon"}:${minuteBucket}`;
-}
 
 /**
  * Resolve the effective "inherit host style" flag for one creative: the
@@ -217,6 +215,9 @@ export async function serveAds(args: ServeAdsArgs): Promise<SlotMap> {
       const inherit = resolveAdInherit(ad.creative, args.inherit ?? false);
       const slot = buildAdSlot(slotType, creative, args.tokens, inherit);
       if (!slot) continue;
+      // Viewability: the snippet calls this once when half the ad has been in
+      // view for a second. Tied to this impression by the minute bucket.
+      slot.viewUrl = viewBeaconUrl(args.platformBase, ad.id, host, args.sessionId, minuteBucket);
       slots[slotType] = slot;
     }
 

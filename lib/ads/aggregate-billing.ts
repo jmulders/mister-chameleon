@@ -9,16 +9,17 @@
  * Units: cost is in cents; 1 wallet credit == 1 cent.
  *   CPM ad → impression costs rate/1000, click costs 0.
  *   CPC ad → click costs rate, impression costs 0.
+ *   "viewable" (measured in view) costs 0 under either model.
  */
 
 import { eventCostCents } from "./pricing";
-import type { Ad } from "./types";
+import type { Ad, AdEventType } from "./types";
 
 export interface AdEventLite {
   ad_id:            string;
   ad_tenant_id:     string;
   publisher_domain: string | null;
-  event_type:       "impression" | "click";
+  event_type:       AdEventType;
   occurred_at:      string;
 }
 
@@ -29,6 +30,8 @@ export interface DailyRow {
   date:             string;   // YYYY-MM-DD
   impressions:      number;
   clicks:           number;
+  /** Impressions that were really in view (half the ad, one second). */
+  viewables:        number;
   spend_cents:      number;
 }
 
@@ -62,9 +65,13 @@ export function aggregateAdBilling(
 
     const d = dailyMap.get(dk) ?? {
       ad_id: e.ad_id, ad_tenant_id: e.ad_tenant_id, publisher_domain: pub, date,
-      impressions: 0, clicks: 0, spend_cents: 0,
+      impressions: 0, clicks: 0, viewables: 0, spend_cents: 0,
     };
-    if (e.event_type === "impression") d.impressions += 1; else d.clicks += 1;
+    // Each type counts in its own column. "viewable" costs nothing (it was
+    // once folded into clicks by an else-branch; never again).
+    if (e.event_type === "impression") d.impressions += 1;
+    else if (e.event_type === "click") d.clicks += 1;
+    else if (e.event_type === "viewable") d.viewables += 1;
     d.spend_cents += cost;
     dailyMap.set(dk, d);
 

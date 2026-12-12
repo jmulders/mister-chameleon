@@ -755,7 +755,52 @@ export function buildSnippetSource(decideUrl: string): string {
         // ourselves and render explicitly.
         try { mcRenderTurnstile(c); } catch (e) { /* captcha optional */ }
       }
+      // Ads: report once when the block is really seen.
+      if (block.viewUrl) { try { mcWatchViewable(c, block.viewUrl); } catch (e) { /* measuring is optional */ } }
     }
+  }
+
+  // ── Ad viewability ───────────────────────────────────────────────────────────
+  // An ad counts as seen when at least half of it has been in view for one
+  // second without a break, while the tab is visible (the common display
+  // standard). Then the beacon is sent once; the server keeps one per
+  // impression. Without IntersectionObserver nothing is sent: unknown is not
+  // seen. Reporting only; billing does not depend on it.
+  function mcWatchViewable(el, url) {
+    // The same ad again: keep watching. A new ad in this block: start over.
+    if (el.__mcViewUrl === url) return;
+    if (el.__mcViewStop) { try { el.__mcViewStop(); } catch (e) {} }
+    if (typeof window.IntersectionObserver !== 'function') return;
+    el.__mcViewUrl = url;
+    var inView = false, timer = null, done = false;
+    var stop = function() {
+      done = true;
+      if (timer) { clearTimeout(timer); timer = null; }
+      try { observer.disconnect(); } catch (e) {}
+      try { document.removeEventListener('visibilitychange', onVis); } catch (e) {}
+    };
+    el.__mcViewStop = stop;
+    var send = function() {
+      if (done) return;
+      stop();
+      try {
+        if (navigator.sendBeacon && navigator.sendBeacon(url)) return;
+      } catch (e) {}
+      try { fetch(url, { method: 'POST', mode: 'no-cors', keepalive: true, credentials: 'omit' }); } catch (e) {}
+    };
+    var arm = function() {
+      if (done) return;
+      var visible = document.visibilityState !== 'hidden';
+      if (inView && visible) { if (!timer) timer = setTimeout(send, 1000); }
+      else if (timer) { clearTimeout(timer); timer = null; }
+    };
+    var onVis = function() { arm(); };
+    var observer = new window.IntersectionObserver(function(entries) {
+      for (var i = 0; i < entries.length; i++) inView = entries[i].isIntersecting && entries[i].intersectionRatio >= 0.5;
+      arm();
+    }, { threshold: [0, 0.5, 1] });
+    observer.observe(el);
+    document.addEventListener('visibilitychange', onVis);
   }
 
   function mcApplyResponse(data) {

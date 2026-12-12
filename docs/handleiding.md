@@ -1081,13 +1081,14 @@ Hier beheer je je advertenties en zie je hoe ze presteren.
 - Bij "Page and frequency" vul je onder "Page topics" onderwerpen in, zoals "elektrische auto" of "laadpaal". De advertentie verschijnt dan alleen op een pagina die daarover gaat. Het platform leest daarvoor de titel, omschrijving, koppen, tags en het begin van de tekst van de pagina waar het advertentieblok staat. Een onderwerp telt als heel woord of als hele zin. Hiervoor is geen toestemming van de bezoeker nodig, en het kost geen toeslag.
 - Bij "Show one visitor at most" stel je in hoe vaak één bezoeker deze advertentie mag zien, per uur, dag, week of 30 dagen. Met 0 geldt er geen grens.
 - Bij "Ads" een advertentie aanpassen met "Edit" of stilzetten met "Pause" en "Resume".
-- Resultaten bekijken bij "Performance" en "Ad-audience sessions".
+- Resultaten bekijken bij "Performance" en "Ad-audience sessions". "In view" laat zien welk deel van de vertoningen echt in beeld kwam: minstens de helft van de advertentie, minstens een seconde, terwijl het tabblad open stond. Je ziet het in totaal, per dag en per uitgever.
 
 **Let op**
 
 - Is je tegoed op, dan worden er geen advertenties getoond. Je vult het aan onder [Billing](#billing).
 - Alleen goedgekeurde domeinen kunnen je advertenties tonen.
 - De tarieven bij "Rate card" stelt de platformbeheerder in.
+- Een vertoning telt zodra de advertentie op de pagina staat, ook als de bezoeker er nooit naartoe scrolt. Je betaalt nog steeds per vertoning of per klik. "In view" is alleen ter informatie.
 - De frequentiegrens geldt per publisher-site en per browser. Het platform volgt bezoekers niet over sites heen: wie je advertentie op twee sites ziet, telt op elke site apart. Op een ander apparaat, in een andere browser of na het wissen van de browseropslag begint de telling opnieuw.
 - De frequentiegrens telt alleen bezoekers die toestemming voor personalisatie gaven. Een anonieme bezoeker krijgt bij elke pagina een nieuw kenmerk, dus die kan het platform niet herkennen.
 - Onderwerpen van de pagina tellen ook mee voor "Interest keywords", al bij het eerste bezoek.
