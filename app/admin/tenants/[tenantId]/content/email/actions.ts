@@ -16,6 +16,7 @@ import { sendAdaptiveBatch, MAX_BATCH_RECIPIENTS, type BatchSendSummary } from "
 import { selectBatchRecipients, collectFilterOptions, type BatchRecipient, type BatchAudienceFilters } from "@/lib/email/batch-select";
 import { listAbmLeads } from "@/lib/abm/abm-store";
 import { sanitizeEmailHtml } from "@/lib/email/sanitize-email-html";
+import { listEmailSends, type EmailLogFilter, type EmailLogPage } from "@/lib/email/email-log";
 
 export interface EmailPreviewResult {
   subject:    string;
@@ -66,6 +67,7 @@ export async function sendTestAdaptiveEmailAction(
     recipient:   { email: input.email.trim() || testTo },
     templateKey: input.templateKey as EmailTemplateKey,
     to:          testTo,
+    source:      "test",
   });
   if (!r.ok) return { ok: false, error: r.error };
   if (r.skipped) return { ok: false, error: r.skipped === "suppressed" ? "That test address is suppressed." : "Already sent." };
@@ -255,4 +257,19 @@ export async function setFormSubmitTriggerAction(
   await saveTenant({ ...tenant, adaptiveEmail: { onFormSubmit: { enabled: input.enabled, templateKey: input.templateKey } } } as any);
   revalidatePath(`/admin/tenants/${tenantId}/content/email`);
   return { ok: true };
+}
+
+// ── Sent log ───────────────────────────────────────────────────────────────────
+
+/** One page of the email log for the Sent tab. */
+export async function listEmailLogAction(
+  tenantId: string, filter: EmailLogFilter,
+): Promise<{ ok: true; data: EmailLogPage } | { ok: false; error: string }> {
+  const session = await getRequiredAdminSession();
+  await assertTenantAccess(session, tenantId);
+  try {
+    return { ok: true, data: await listEmailSends(tenantId, filter) };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : "Could not read the email log." };
+  }
 }

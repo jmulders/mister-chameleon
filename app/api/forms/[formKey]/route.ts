@@ -94,6 +94,9 @@ import {
 } from "@/context/form-location-context";
 import { sendConversion }                from "@/lib/ad-sync/conversion-engine";
 import { sendAdaptiveEmail }             from "@/lib/email/send-adaptive-email";
+import { randomUUID }                    from "node:crypto";
+import { logEmailSend }                  from "@/lib/email/email-log";
+import { formConfirmationKey }           from "@/lib/email/email-sources";
 import { subscribeJobAlert }             from "@/lib/job-alerts/store";
 import { EMAIL_TEMPLATE_KEYS, type EmailTemplateKey } from "@/lib/email/adaptive-email";
 import { getAdaptiveBlockByKey }         from "@/lib/adaptive-blocks/adaptive-blocks-store";
@@ -626,6 +629,21 @@ async function handlePost(
               senderName,
               ...(tenantFormSettings.replyTo ? { replyTo: tenantFormSettings.replyTo } : {}),
             });
+            // The plain confirmation goes in the email log too (Content › Email ›
+            // Sent), under "<form>_confirmation", so a tenant sees every email a
+            // submitter got.
+            const loggedStaticSend = async () => {
+              const r = await staticSend();
+              const to = r.ok ? r.sentTo : extractSubmittedEmail(validation.values);
+              if (tenantId && to && !(r.ok && r.skipped)) {
+                await logEmailSend({
+                  tenantId, templateKey: formConfirmationKey(formDef.key), recipient: to.trim().toLowerCase(),
+                  status: r.ok ? "sent" : "failed", error: r.ok ? null : r.error,
+                  subject: r.ok ? (r.subject ?? null) : null, source: "form_confirmation",
+                });
+              }
+              return r;
+            };
             // Adaptive confirmation: when the form type maps to an adaptive email
             // template (contact -> contact_followup, etc.) AND the tenant has
             // authored variants for it, send the confirmation through the adaptive
@@ -641,13 +659,14 @@ async function handlePost(
               if (block?.adaptiveVariants?.length && submitterEmail) {
                 const res = await sendAdaptiveEmail({
                   tenantId, recipient: { email: submitterEmail }, templateKey: templateKey as EmailTemplateKey,
+                  dedupeKey: `confirm:${randomUUID()}`, source: "form_confirmation",
                 });
-                result = res.ok ? { ok: true } : await staticSend();
+                result = res.ok ? { ok: true } : await loggedStaticSend();
               } else {
-                result = await staticSend();
+                result = await loggedStaticSend();
               }
             } else {
-              result = await staticSend();
+              result = await loggedStaticSend();
             }
             if (!result.ok) logger.warn("[forms] Confirmation failed", { formKey: effectiveKey, error: result.error });
           })()

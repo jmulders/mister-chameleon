@@ -211,17 +211,20 @@ Met een bewaartermijn worden oudere inzendingen elke dag automatisch verwijderd.
 
 ### Email {#content-email}
 
-Op Email stel je de persoonlijke e-mails in die je naar bekende leads stuurt. De inhoud past zich per ontvanger aan, met dezelfde blokken als op je website.
+Op Email regel je de e-mails die je site naar bezoekers en leads stuurt: wanneer elke e-mail verstuurd wordt, wat erin staat en wie hem kreeg. De inhoud past zich per ontvanger aan, met dezelfde blokken als op je website. De pagina heeft vier tabbladen.
 
 **Wat kun je hier doen**
-- Stel bij "Templates" per e-mail het "Subject", de "Preheader" en de blokken in. Voeg blokken toe met "+ Add block…", "+ Add text" of "+ Add HTML", haal ze weg met "Remove" en klik "Save templates". "Reset to default" zet een template terug.
-- Maak bij "Email variants" een variant met eigen onderwerp, voorbeeldtekst en blokken en klik "Add variant". Een regel op [Rules](#rules) bepaalt wie welke variant krijgt.
-- Kies een template, vul bij "Recipient email" een adres in en klik "Preview". Je ziet of het adres een bekende lead is ("known lead") of de standaardversie krijgt. Met "Send test" stuur je de e-mail naar een testadres.
-- Zet bij "Send automatically on form submit" het vinkje "Enabled" aan, kies een template en klik "Save". Wie een formulier invult, krijgt die e-mail dan automatisch, één keer per lead.
-- Stuur onder "Batch campaign (ABM)" een template naar een groep [Leads](#leads). Filter op "Industry" en "Company size", klik "Load audience", selecteer ontvangers en klik "Send campaign to".
+- **When** toont elke e-mail die automatisch verstuurd wordt. Per e-mail zie je wat hem laat versturen, of hij aan staat ("On", "Off" of "By hand"), waar je dat instelt en hoeveel er de afgelopen 30 dagen verstuurd zijn, mislukt of niet verstuurd. Dat zijn:
+  - de bevestiging per formulier. Die zet je aan of uit op [Forms](#content-forms);
+  - de opvolgmail na een formulier. Zet hier "On" aan, kies een e-mail en klik "Save". Wie voor het eerst een formulier invult, krijgt die één keer. Staat er ook een bevestiging aan, dan waarschuwt de pagina dat iemand twee e-mails krijgt;
+  - de opvolgmail na een brief, een paar dagen na een scan. Die stel je in op [Letters](#content-letters);
+  - een campagne, die je zelf verstuurt bij Send.
+- Bij **Templates** kies je bovenaan één e-mail. Daaronder stel je bij "Content" het "Subject", de "Preheader" en de blokken in. Voeg blokken toe met "+ Add block…", "+ Add text" of "+ Add HTML", haal ze weg met "Remove" en klik "Save". "Reset to default" zet de e-mail terug. Bij "Variants" maak je een versie met eigen onderwerp, voorbeeldtekst en blokken; een regel op [Rules](#rules) bepaalt wie welke variant krijgt. Bij "Preview and test" vul je een adres in en klik je "Preview". Je ziet of het adres een bekende lead is ("known lead") of de standaardversie krijgt. Met "Send test" stuur je die versie naar een testadres.
+- Bij **Send** stuur je een e-mail naar een groep [Leads](#leads). Filter op "Industry" en "Company size", klik "Load audience", selecteer ontvangers en klik "Send campaign to".
+- **Sent** toont elke e-mail die verstuurd is: wanneer, aan wie, welke e-mail en waarom (bevestiging, opvolgmail, campagne of test), het onderwerp en de status. "Not sent" betekent dat het adres op je [Suppression](#suppression)-lijst staat. Zoek op adres, filter op e-mail of status en blader met "Previous" en "Next".
 
 **Let op**
-Een campagne verstuurt echte e-mails en die kun je niet terughalen. Adressen op je [Suppression](#suppression)-lijst worden altijd overgeslagen en niemand krijgt dezelfde campagne twee keer. Verzending gebruikt de e-mailinstellingen op [Forms](#content-forms).
+Een campagne verstuurt echte e-mails en die kun je niet terughalen. Adressen op je [Suppression](#suppression)-lijst worden altijd overgeslagen en niemand krijgt dezelfde campagne twee keer. Verzending gebruikt de e-mailinstellingen op [Forms](#content-forms). E-mails aan je eigen team, zoals een melding van een nieuwe inzending, staan niet op deze pagina.
 
 ### Letters {#content-letters}
 

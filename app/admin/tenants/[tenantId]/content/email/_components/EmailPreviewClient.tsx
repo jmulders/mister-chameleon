@@ -16,7 +16,7 @@ const btn = "inline-flex items-center rounded-lg bg-indigo-600 px-3.5 py-2 text-
 
 const btnGhost = "inline-flex items-center rounded-md border border-neutral-300 px-3.5 py-2 text-sm font-medium text-neutral-700 hover:bg-neutral-50 disabled:opacity-50";
 
-function BatchCampaignCard({ tenantId, templates }:
+export function BatchCampaignCard({ tenantId, templates }:
   { tenantId: string; templates: { key: string; label: string }[] }) {
   const [tpl, setTpl]         = useState(templates[0]?.key ?? "");
   const [industry, setInd]    = useState("");
@@ -64,10 +64,11 @@ function BatchCampaignCard({ tenantId, templates }:
 
   return (
     <div data-tour="content-email-campaign" className={card}>
-      <h3 className="text-base font-semibold text-neutral-900">Batch campaign (ABM)</h3>
+      <h3 className="text-base font-semibold text-neutral-900">Campaign</h3>
       <p className="mt-1 text-sm text-neutral-600">
-        Send a template to your known leads at once. Each email is personalised per recipient;
-        suppression and per-campaign de-dupe are always applied, so a re-run won&apos;t double-mail.
+        Send one email to a group of your known leads at once. Each email is personalised per recipient.
+        Suppressed addresses are skipped, and sending the same campaign twice does not mail anyone twice.
+        These are real emails: they cannot be called back. Every send shows up under Sent.
       </p>
 
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -180,10 +181,11 @@ function BatchCampaignCard({ tenantId, templates }:
   );
 }
 
-export function EmailPreviewClient({ tenantId, templates, formSubmit }:
-  { tenantId: string; templates: { key: string; label: string }[]; formSubmit: { enabled: boolean; templateKey: string } }) {
+/** Preview one template for a recipient, and send that version to a test inbox. */
+export function PreviewCard({ tenantId, templates, initialTemplate }:
+  { tenantId: string; templates: { key: string; label: string }[]; initialTemplate?: string }) {
   const [email, setEmail]       = useState("");
-  const [templateKey, setTpl]   = useState(templates[0]?.key ?? "");
+  const [templateKey, setTpl]   = useState(initialTemplate ?? templates[0]?.key ?? "");
   const [res, setRes]           = useState<EmailPreviewResult | null>(null);
   const [err, setErr]           = useState<string | null>(null);
   const [pending, start]        = useTransition();
@@ -204,34 +206,28 @@ export function EmailPreviewClient({ tenantId, templates, formSubmit }:
     setSendMsg(null);
     startSend(async () => {
       const r = await sendTestAdaptiveEmailAction(tenantId, { email, templateKey, testTo });
-      setSendMsg(r.ok ? { ok: true, text: `Sent to ${testTo}.` } : { ok: false, text: r.error });
-    });
-  };
-
-  const [trigOn, setTrigOn]     = useState(formSubmit.enabled);
-  const [trigTpl, setTrigTpl]   = useState(formSubmit.templateKey || (templates[0]?.key ?? ""));
-  const [trigMsg, setTrigMsg]   = useState<{ ok: boolean; text: string } | null>(null);
-  const [trigSaving, startTrig] = useTransition();
-
-  const saveTrigger = () => {
-    setTrigMsg(null);
-    startTrig(async () => {
-      const r = await setFormSubmitTriggerAction(tenantId, { enabled: trigOn, templateKey: trigTpl });
-      setTrigMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
+      setSendMsg(r.ok ? { ok: true, text: `Sent to ${testTo}. It shows up under Sent as a test.` } : { ok: false, text: r.error });
     });
   };
 
   return (
     <div className="space-y-4">
       <div data-tour="content-email-preview" className={card}>
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-          <div className="sm:col-span-1">
-            <label className={label}>Template</label>
-            <select className={input} value={templateKey} onChange={(e) => setTpl(e.target.value)}>
-              {templates.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-            </select>
-          </div>
-          <div className="sm:col-span-2">
+        <h3 className="text-base font-semibold text-neutral-900">Preview and test</h3>
+        <p className="mt-1 text-sm text-neutral-600">
+          See the email a recipient would get. If the address belongs to a known lead, what you know about them
+          personalises the content; otherwise you see the default version.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-4 sm:grid-cols-3">
+          {templates.length > 1 && (
+            <div className="sm:col-span-1">
+              <label className={label}>Email</label>
+              <select className={input} value={templateKey} onChange={(e) => { setTpl(e.target.value); setRes(null); }}>
+                {templates.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+              </select>
+            </div>
+          )}
+          <div className={templates.length > 1 ? "sm:col-span-2" : "sm:col-span-3"}>
             <label className={label}>Recipient email</label>
             <div className="flex gap-2">
               <input className={input} type="email" placeholder="lead@company.com" value={email}
@@ -242,10 +238,6 @@ export function EmailPreviewClient({ tenantId, templates, formSubmit }:
             </div>
           </div>
         </div>
-        <p className="mt-2 text-xs text-neutral-400">
-          If the email matches a known lead (captured via a form), its firmographics personalise the content;
-          otherwise you see the default variant.
-        </p>
         {err && <p className="mt-3 text-sm text-red-600">{err}</p>}
       </div>
 
@@ -280,31 +272,39 @@ export function EmailPreviewClient({ tenantId, templates, formSubmit }:
           </div>
         </div>
       )}
+    </div>
+  );
+}
 
-      <div data-tour="content-email-auto" className={card}>
-        <h3 className="text-base font-semibold text-neutral-900">Send automatically on form submit</h3>
-        <p className="mt-1 text-sm text-neutral-600">
-          When on, a form submitter is emailed the chosen template after their submission is captured
-          (deduped per lead, a repeat submitter isn&apos;t re-mailed). Opt-in; off by default.
-        </p>
-        <div className="mt-3 space-y-3">
-          <label className="flex items-center gap-2 text-sm text-neutral-700">
-            <input type="checkbox" checked={trigOn} onChange={(e) => setTrigOn(e.target.checked)} /> Enabled
-          </label>
-          <div className="flex flex-wrap items-end gap-3">
-            <div className="min-w-[200px] flex-1 sm:max-w-xs">
-              <label className={label}>Template</label>
-              <select className={input} value={trigTpl} onChange={(e) => setTrigTpl(e.target.value)} disabled={!trigOn}>
-                {templates.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
-              </select>
-            </div>
-            <button className={btn} disabled={trigSaving} onClick={saveTrigger}>{trigSaving ? "Saving…" : "Save"}</button>
-          </div>
-        </div>
-        {trigMsg && <p className={"mt-2 text-sm " + (trigMsg.ok ? "text-green-700" : "text-red-600")}>{trigMsg.text}</p>}
+/** The follow-up after a form: on/off and which email, on the When tab. */
+export function FormFollowUpCard({ tenantId, templates, formSubmit }:
+  { tenantId: string; templates: { key: string; label: string }[]; formSubmit: { enabled: boolean; templateKey: string } }) {
+  const [trigOn, setTrigOn]     = useState(formSubmit.enabled);
+  const [trigTpl, setTrigTpl]   = useState(formSubmit.templateKey || (templates[0]?.key ?? ""));
+  const [trigMsg, setTrigMsg]   = useState<{ ok: boolean; text: string } | null>(null);
+  const [trigSaving, startTrig] = useTransition();
+
+  const saveTrigger = () => {
+    setTrigMsg(null);
+    startTrig(async () => {
+      const r = await setFormSubmitTriggerAction(tenantId, { enabled: trigOn, templateKey: trigTpl });
+      setTrigMsg(r.ok ? { ok: true, text: "Saved." } : { ok: false, text: r.error });
+    });
+  };
+
+  return (
+    <div data-tour="content-email-auto" className="flex flex-wrap items-end gap-3">
+      <label className="flex items-center gap-2 pb-2 text-sm text-neutral-700">
+        <input type="checkbox" checked={trigOn} onChange={(e) => setTrigOn(e.target.checked)} /> On
+      </label>
+      <div className="min-w-0 flex-1 sm:max-w-xs">
+        <label className={label}>Email</label>
+        <select className={input} value={trigTpl} onChange={(e) => setTrigTpl(e.target.value)} disabled={!trigOn}>
+          {templates.map((t) => <option key={t.key} value={t.key}>{t.label}</option>)}
+        </select>
       </div>
-
-      <BatchCampaignCard tenantId={tenantId} templates={templates} />
+      <button className={btn} disabled={trigSaving} onClick={saveTrigger}>{trigSaving ? "Saving…" : "Save"}</button>
+      {trigMsg && <p className={"basis-full text-sm " + (trigMsg.ok ? "text-green-700" : "text-red-600")}>{trigMsg.text}</p>}
     </div>
   );
 }

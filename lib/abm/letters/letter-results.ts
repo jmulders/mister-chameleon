@@ -356,7 +356,7 @@ export async function runFollowUps(deadline: number): Promise<{ reminded: number
               const { sendAdaptiveEmail } = await import("@/lib/email/send-adaptive-email");
               const res = await sendAdaptiveEmail({
                 tenantId, recipient: { email, leadId: lead.id }, templateKey: "letter_followup",
-                dedupeKey: `letter-followup:${r.id}`,
+                dedupeKey: `letter-followup:${r.id}`, source: "letter_followup",
               });
               ok = res.ok;
               if (res.ok && !res.skipped) emailed++;

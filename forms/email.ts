@@ -132,7 +132,8 @@ export function withSenderName(from: string, name?: string): string {
  * Never throws — callers check ok rather than catching.
  */
 export type EmailDispatchResult =
-  | { ok: true }
+  /** skipped: nothing was sent (not configured, no address). sentTo/subject: what went out, for the email log. */
+  | { ok: true; skipped?: boolean; sentTo?: string; subject?: string }
   | { ok: false; error: string };
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -306,7 +307,7 @@ export async function dispatchSubmitterConfirmation(
         `but no emailRouting.confirmation configured — skipping confirmation.`,
       );
     }
-    return { ok: true };
+    return { ok: true, skipped: true };
   }
 
   const to = values[routing.emailField];
@@ -315,7 +316,7 @@ export async function dispatchSubmitterConfirmation(
       formKey:    formDef.key,
       emailField: routing.emailField,
     });
-    return { ok: true };
+    return { ok: true, skipped: true };
   }
 
   const from    = withSenderName(resolveFromAddress(routing.from, config.tenantTransport, config.platformEmailConfig), config.senderName);
@@ -324,10 +325,11 @@ export async function dispatchSubmitterConfirmation(
     ? interpolateTemplate(routing.body, values)
     : `Thank you for your submission.\n\nWe will be in touch shortly.`;
 
-  return sendMail(
+  const res = await sendMail(
     { from, to: [to], ...(config.replyTo ? { replyTo: config.replyTo } : {}), subject, text, brand: config.brand ?? null },
     resolveTransportConfig(config.tenantTransport, config.platformEmailConfig),
   );
+  return res.ok ? { ok: true, sentTo: String(to), subject } : { ok: false, error: res.error ?? "send failed" };
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
