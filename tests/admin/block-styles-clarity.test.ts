@@ -13,10 +13,13 @@ const page   = readFileSync("app/admin/tenants/[tenantId]/design/_components/Des
 const editor = readFileSync("app/admin/tenants/[tenantId]/design/_components/SiteDesignTokensEditor.tsx", "utf8");
 
 describe("Block styles: two parts, Motion on its own tab", () => {
-  it("has a contents bar with all blocks, single blocks, and a link to the Motion tab", () => {
+  it("shows one part at a time, all blocks or single blocks, with a link to the Motion tab", () => {
     const all = page.indexOf('id="bs-all"'), sets = page.indexOf('id="bs-sets"');
     assert.ok(all > 0 && sets > all);
-    assert.match(page, /href=\{`#\$\{id\}`\}/);
+    // Part tabs (12 Dec 2026) instead of the anchor bar; the hash still picks the part.
+    assert.match(page, /<PartTabs label="Block styles" parts=\{BS_PARTS\}/);
+    assert.match(page, /hidden=\{bsPart !== "bs-all"\}/);
+    assert.match(page, /window\.addEventListener\("hashchange", read\)/);
     assert.match(page, /<a href="\?tab=motion" data-tour="design-block-styles-motion"/);
     assert.doesNotMatch(page, /id="bs-motion"/);
   });
@@ -44,6 +47,7 @@ describe("All blocks editor", () => {
   });
 
   it("folds the groups, opens the common ones, and counts what is set", () => {
+    assert.match(editor, /BASIC_GROUPS\.map\(\(group, gi\)/);
     assert.match(editor, /<details\s+key=\{group\.title\}\s+open=\{OPEN_GROUPS\.has/);
     assert.match(editor, /const OPEN_GROUPS = new Set\(\["primary \/ accent", "text", "buttons"\]\)/);
     assert.match(editor, /`\$\{setCount\} of \$\{group\.fields\.length\} set`/);

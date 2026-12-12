@@ -147,6 +147,13 @@ html[data-scenario-launcher] { --floating-offset-right: 44px; }
     color: var(--text);
   }
 
+  /* Placeholder colour from Design › Block styles › Forms (theme default:
+     --text-subtle). Nothing read --form-input-placeholder before (12 Dec 2026). */
+  [data-site] :where(input, textarea)::placeholder {
+    color: var(--form-input-placeholder);
+    opacity: 1;
+  }
+
   /*
    * Link colour reset — use the tenant theme brand colour for all bare <a> elements.
    *

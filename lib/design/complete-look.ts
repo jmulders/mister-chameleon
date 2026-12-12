@@ -93,3 +93,32 @@ export function buildCompleteLookDesign(
     defaultTokens: Object.keys(derived).length > 0 ? derived : undefined,
   };
 }
+
+/** The site-wide block tokens that carry the fonts (Design › Typography owns them). */
+export const BLOCK_TYPOGRAPHY_KEYS = ["headingFont", "headingWeight", "headingTracking", "fontSans"] as const;
+
+/**
+ * Keep the fonts in the site-wide block tokens in step with Design ›
+ * Typography. Applying a look copies the fonts into design.defaultTokens, which
+ * render on the blocks' own wrapper and so win over the theme: a font picked
+ * on Typography afterwards changed the header but not the blocks (owner,
+ * 12 Dec 2026: "kan je controleren of typography ook echt werkt").
+ *
+ * With own fonts on, the font keys follow the typography overrides; with theme
+ * fonts (or none set) they are removed, so the blocks follow the theme. The
+ * other tokens are left alone. Undefined in, undefined out.
+ */
+export function syncBlockTypography(
+  defaultTokens: CuratedBlockTokens | undefined,
+  overrides: TenantTokenOverrides | undefined,
+  ownFonts: boolean,
+): CuratedBlockTokens | undefined {
+  if (!defaultTokens) return defaultTokens;
+  const next = { ...defaultTokens } as Record<string, string>;
+  for (const k of BLOCK_TYPOGRAPHY_KEYS) delete next[k];
+  if (ownFonts && overrides?.typography) {
+    const derived = blockTokensFromOverrides({ typography: overrides.typography } as TenantTokenOverrides) as Record<string, string>;
+    for (const k of BLOCK_TYPOGRAPHY_KEYS) if (derived[k]) next[k] = derived[k];
+  }
+  return Object.keys(next).length > 0 ? (next as CuratedBlockTokens) : undefined;
+}

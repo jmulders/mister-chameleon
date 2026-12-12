@@ -16,7 +16,7 @@
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import type { BlockTokenSet, CuratedBlockTokens } from "@/design-system/theme/block-token-set";
-import { BLOCK_TOKEN_GROUPS, VALID_SURFACE_ROLES } from "@/design-system/theme/block-token-set";
+import { BLOCK_TOKEN_GROUPS, VALID_SURFACE_ROLES, type BlockTokenGroup } from "@/design-system/theme/block-token-set";
 import { EXAMPLE_SITE_DESIGN_TOKENS } from "@/design-system/theme/block-token-set-examples";
 import { detectTokenPayloadKind, wrongBoxMessage } from "@/design-system/theme/token-import-detect";
 import { saveDefaultTokensAction } from "@/app/admin/tenants/[tenantId]/actions";
@@ -113,6 +113,40 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
     });
   }
 
+  const [typeGroup, setTypeGroup] = useState<string>(TYPE_GROUPS[0]?.title ?? "");
+  const countSet = (group: BlockTokenGroup) => group.fields.filter((f) => (tokens[f.key] ?? "") !== "").length;
+
+  const renderFields = (group: BlockTokenGroup) => (
+    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: "0.625rem", marginTop: "0.625rem" }}>
+      {group.fields.map((f) => {
+        const raw = tokens[f.key] ?? "";
+        return (
+          <label key={f.key} style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
+            <span style={{ fontSize: "0.6875rem", color: "#6b7280" }}>{f.label}</span>
+            {f.kind === "surface" ? (
+              <select value={raw} onChange={(e) => updateToken(f.key, e.target.value)} style={inputStyle}>
+                {SURFACE_OPTIONS.map((o) => <option key={o} value={o}>{o === "" ? "Follow the theme" : o}</option>)}
+              </select>
+            ) : f.kind === "color" ? (
+              <div style={{ display: "flex", gap: "0.375rem", alignItems: "center" }}>
+                <input type="color" value={isColorish(raw) ? raw : "#ffffff"}
+                  onChange={(e) => updateToken(f.key, e.target.value)}
+                  aria-label={`${f.label} colour`}
+                  style={{ width: "34px", height: "30px", padding: 0, border: "1px solid #d1d5db", borderRadius: "4px", cursor: "pointer", flexShrink: 0 }} />
+                <input value={raw} onChange={(e) => updateToken(f.key, e.target.value)}
+                  placeholder="theme"
+                  style={{ ...inputStyle, fontFamily: "ui-monospace, monospace" }} />
+              </div>
+            ) : (
+              <input value={raw} onChange={(e) => updateToken(f.key, e.target.value)}
+                placeholder={f.placeholder ?? "theme"} style={inputStyle} />
+            )}
+          </label>
+        );
+      })}
+    </div>
+  );
+
   const fieldCount = Object.keys(tokens).length;
   const dirty      = stableJson(tokens) !== stableJson((initialTokens ?? {}) as Record<string, string>);
 
@@ -188,11 +222,13 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
         </div>
       )}
 
-      {/* Token fields, one fold per group. The groups people change most are
-          open; a group with values shows how many. */}
+      {/* 1. Colours and shapes every block shares: one fold per group, the
+          common ones open, each with how many values it has. */}
+      <h5 style={subhead}>Colours and shapes</h5>
+      <p style={subtext}>Shared by every block: background, text, the brand colour, buttons, cards and corners.</p>
       <div style={{ border: "1px solid #e5e7eb", borderRadius: "0.625rem" }}>
-        {BLOCK_TOKEN_GROUPS.map((group, gi) => {
-          const setCount = group.fields.filter((f) => (tokens[f.key] ?? "") !== "").length;
+        {BASIC_GROUPS.map((group, gi) => {
+          const setCount = countSet(group);
           return (
             <details
               key={group.title}
@@ -208,38 +244,52 @@ export function SiteDesignTokensEditor({ tenantId, initialTokens, tokenSets }: S
                   <span key={f.key} aria-hidden style={{ width: 12, height: 12, borderRadius: 3, background: tokens[f.key], border: "1px solid rgba(0,0,0,.1)" }} />
                 ))}
               </summary>
-              <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(210px, 1fr))", gap: "0.625rem", marginTop: "0.625rem" }}>
-                {group.fields.map((f) => {
-                  const raw = tokens[f.key] ?? "";
-                  return (
-                    <label key={f.key} style={{ display: "flex", flexDirection: "column", gap: "0.2rem" }}>
-                      <span style={{ fontSize: "0.6875rem", color: "#6b7280" }}>{f.label}</span>
-                      {f.kind === "surface" ? (
-                        <select value={raw} onChange={(e) => updateToken(f.key, e.target.value)} style={inputStyle}>
-                          {SURFACE_OPTIONS.map((o) => <option key={o} value={o}>{o === "" ? "Follow the theme" : o}</option>)}
-                        </select>
-                      ) : f.kind === "color" ? (
-                        <div style={{ display: "flex", gap: "0.375rem", alignItems: "center" }}>
-                          <input type="color" value={isColorish(raw) ? raw : "#ffffff"}
-                            onChange={(e) => updateToken(f.key, e.target.value)}
-                            aria-label={`${f.label} colour`}
-                            style={{ width: "34px", height: "30px", padding: 0, border: "1px solid #d1d5db", borderRadius: "4px", cursor: "pointer", flexShrink: 0 }} />
-                          <input value={raw} onChange={(e) => updateToken(f.key, e.target.value)}
-                            placeholder="theme"
-                            style={{ ...inputStyle, fontFamily: "ui-monospace, monospace" }} />
-                        </div>
-                      ) : (
-                        <input value={raw} onChange={(e) => updateToken(f.key, e.target.value)}
-                          placeholder={f.placeholder ?? "theme"} style={inputStyle} />
-                      )}
-                    </label>
-                  );
-                })}
-              </div>
+              {renderFields(group)}
             </details>
           );
         })}
       </div>
+
+      {/* 2. What only one kind of block uses: pick the block, see its fields
+          (owner, 12 Dec 2026: one long list was hard to use). */}
+      <h5 style={{ ...subhead, marginTop: "1.75rem" }}>Per block type</h5>
+      <p style={subtext}>Colours for one kind of block. An empty field uses the colours above.</p>
+      <div role="tablist" aria-label="Block type" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: "0.75rem" }}>
+        {TYPE_GROUPS.map((g) => {
+          const on = g.title === typeGroup;
+          const n  = countSet(g);
+          return (
+            <button
+              key={g.title}
+              type="button"
+              role="tab"
+              aria-selected={on}
+              onClick={() => setTypeGroup(g.title)}
+              style={{
+                padding: "0.375rem 0.75rem", borderRadius: 999, fontSize: "0.8125rem", cursor: "pointer",
+                border: `1px solid ${on ? "#a5b4fc" : "#e5e7eb"}`, background: on ? "#eef2ff" : "#fff",
+                color: on ? "#4338ca" : "#4b5563", fontWeight: on ? 600 : 500,
+              }}
+            >
+              {TYPE_LABELS[g.title] ?? g.title}{n > 0 ? ` · ${n}` : ""}
+            </button>
+          );
+        })}
+      </div>
+      {TYPE_GROUPS.filter((g) => g.title === typeGroup).map((g) => (
+        <div key={g.title} role="tabpanel" style={{ border: "1px solid #e5e7eb", borderRadius: "0.625rem", padding: "0.25rem 1rem 0.875rem" }}>
+          {renderFields(g)}
+        </div>
+      ))}
+
+      {/* 3. Fonts belong to Typography; this editor no longer shows them, so
+          there is one place for them (the values are kept in step on save). */}
+      <p style={{ ...subtext, marginTop: "1.25rem" }}>
+        Fonts are set on <a href="?tab=typography" style={{ color: "#4f46e5", fontWeight: 600 }}>Typography</a>.
+        {(tokens.headingFont || tokens.fontSans) && (
+          <> Now: {tokens.headingFont && <>headings {fontName(tokens.headingFont)}</>}{tokens.headingFont && tokens.fontSans && ", "}{tokens.fontSans && <>text {fontName(tokens.fontSans)}</>}.</>
+        )}
+      </p>
     </div>
   );
 }
@@ -251,6 +301,23 @@ function stableJson(o: Record<string, string>): string {
 
 /** Groups open on arrival: the ones people change most. */
 const OPEN_GROUPS = new Set(["primary / accent", "text", "buttons"]);
+
+/** Groups for one kind of block: shown one at a time, as tabs. */
+const TYPE_GROUP_TITLES = new Set(["hero", "proof / testimonials", "feature grid", "cta section", "forms"]);
+const TYPE_LABELS: Record<string, string> = { "Proof / testimonials": "Proof", "CTA section": "CTA" };
+/** Fonts live on Design › Typography. */
+const FONT_GROUP_TITLE = "typography";
+
+const TYPE_GROUPS  = BLOCK_TOKEN_GROUPS.filter((g) => TYPE_GROUP_TITLES.has(g.title.toLowerCase()));
+const BASIC_GROUPS = BLOCK_TOKEN_GROUPS.filter((g) => !TYPE_GROUP_TITLES.has(g.title.toLowerCase()) && g.title.toLowerCase() !== FONT_GROUP_TITLE);
+
+/** "'Sora', system-ui, sans-serif" → "Sora". */
+function fontName(stack: string): string {
+  return (stack.split(",")[0] ?? stack).replace(/['"]/g, "").trim();
+}
+
+const subhead: React.CSSProperties = { fontSize: "0.8125rem", fontWeight: 700, color: "#111827", margin: "0 0 0.125rem" };
+const subtext: React.CSSProperties = { fontSize: "0.75rem", color: "#6b7280", margin: "0 0 0.625rem" };
 
 const menuItem: React.CSSProperties = {
   textAlign: "left", fontSize: "0.75rem", padding: "0.4rem 0.5rem", borderRadius: 6,
