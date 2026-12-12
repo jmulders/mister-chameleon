@@ -72,9 +72,9 @@ Op Customize bouw je een eigen look of stem je het thema tot in detail af.
 **Let op**
 Een look uit de Preset builder, een geïmporteerd bestand of een toegepaste set vervangt je huidige look in één keer, net als een preset. Ook de stijl van je blokken wordt dan opnieuw uit die look afgeleid. Bewaar je huidige look eerst als set als je terug wilt kunnen. Alles wat je hier opslaat, staat direct live.
 
-### Layout {#design-layout}
+### Header & footer {#design-layout}
 
-Op Layout kies je de vorm van je header en footer en stel je je logo's in. Kleuren regel je hier niet. Die staan op [Customize](#design-customize).
+Op Header & footer (tot december 2026 heette dit tabblad Layout) kies je de vorm van je header en footer en stel je je logo's in. Kleuren regel je hier niet. Die staan op [Customize](#design-customize).
 
 **Wat kun je hier doen**
 - Kies bij "Header variant" tussen "Minimal", "Flyout", "Mega" en "Transparent". Transparent zweeft zonder achtergrond over de bovenkant van je pagina.
@@ -103,27 +103,27 @@ Op Typography bepaal je de lettertypes van je site. Standaard komen ze uit het a
 
 **Let op**
 De schakelaar slaat direct op. Een override blijft staan als je later een ander thema kiest. Wil je weer de lettertypes van het thema, gebruik dan "Reset to theme defaults".
+De lettertypes gelden ook in je blokken. Een thema dat [Theme switching](#theme-switching) op een bepaald moment toont, brengt wel zijn eigen lettertypes mee. Staat er zo'n regel aan, dan zie je je eigen lettertypes alleen buiten die momenten.
 
 ### Block styles {#design-block-styles}
 
-Op Block styles stel je de stijl in die al je contentblokken en adaptieve blokken overnemen. Je kunt ook afwijkende stijlen per blok klaarzetten. Beweging staat op een eigen tabblad: [Motion](#design-motion).
+Op Block styles stel je de stijl in die al je contentblokken en adaptieve blokken overnemen. Bovenaan kies je een van twee delen. Lettertypes staan op [Typography](#design-typography), beweging op [Motion](#design-motion).
 
 **Wat kun je hier doen**
-- Vul onder "Site design tokens" kleuren, typografie, kaarten, knoppen en meer in. Deze gelden voor elk blok op je site. Begin eventueel met "Start from a token set…" of "Load tokens into editor". Klik "Save site tokens". Met "Clear all" en opslaan vallen je blokken terug op het thema.
-- Maak onder "Block token sets" herbruikbare stijlen, zoals een donkere sectie. Klik "+ Add set", vul "Name", "Key (slug)" en eventueel een omschrijving in en klik "Save token sets". Met "Load example sets" krijg je uitgewerkte voorbeelden.
-- Gebruik "Import / export JSON" om tokens als bestand te bewaren of te laden.
+- Bij **All blocks** vul je onder "Colours and shapes" de kleuren, knoppen, kaarten en hoeken in die elk blok deelt. De groepen die je het vaakst aanpast staan open, en per groep zie je hoeveel waarden er zijn ingevuld. Onder "Per block type" kies je een blok, zoals Hero, Proof, Feature grid, CTA of Forms, en vul je de kleuren van alleen dat blok in. Een leeg veld volgt het thema. Klik "Save". Onder "More" vind je een voorbeeld, "Start from a variation…", importeren en exporteren als JSON en "Clear all values".
+- Bij **Single blocks** maak je herbruikbare stijlen, zoals een donkere sectie. Klik "+ Add set", vul "Name", "Key (slug)" en eventueel een omschrijving in en klik "Save token sets". Met "Load example sets" krijg je uitgewerkte voorbeelden.
 
 **Let op**
-Een block token set doet pas iets als je de key aan een blok koppelt. Dat doe je in het veld "Token set" bij een pagina op [Pages](#content-pages) of bij een blok op [Adaptive blocks](#blocks). "Remove" bij een set geldt pas na "Save token sets".
+Een stijl voor één blok doet pas iets als je de key aan een blok koppelt. Dat doe je in het veld "Token set" bij een pagina op [Pages](#content-pages) of bij een blok op [Adaptive blocks](#blocks). "Remove" bij een set geldt pas na "Save token sets".
 
 ### Motion {#design-motion}
 
-Op Motion stel je in hoe blokken binnenkomen en opvallen.
+Op Motion stel je in hoe blokken binnenkomen en opvallen. Bovenaan kies je een van drie delen.
 
 **Wat kun je hier doen**
-- Kies onder "Per block type" een effect voor elk blok van een type, bijvoorbeeld "Count up (numbers)" bij Stats zodat de cijfers optellen. Kies een effect, klik "Add effect" en dan "Save" bij die rij. Elke rij slaat apart op.
-- Kies onder "Effects for all blocks" de effecten voor elk blok zonder eigen effect en zonder effect voor zijn type, en klik "Save default effects".
-- Maak onder "Named effect sets" een set met een naam die je aan een los blok geeft in de paginabouwer of de blokeditor, of verwijder er een met "Delete".
+- Bij **Per block type** kies je een bloktype, links in de lijst of op je telefoon in de keuzelijst, en geef je elk blok van dat type een effect, bijvoorbeeld "Count up (numbers)" bij Stats zodat de cijfers optellen. Kies een effect, klik "Add effect" en dan "Save". Elk type slaat apart op. Het getal achter een type is het aantal effecten, en bovenaan staan de types die al een effect hebben.
+- Bij **All blocks** kies je de effecten voor elk blok zonder eigen effect en zonder effect voor zijn type, en klik je "Save default effects".
+- Bij **Effect sets** maak je een set met een naam die je aan een los blok geeft in de paginabouwer of de blokeditor, of verwijder je er een met "Delete".
 
 **Let op**
 Een blok met een eigen effect houdt dat. Daarna telt het effect van het bloktype, en pas daarna de effecten voor alle blokken. Per groep (binnenkomst, accent, doorlopend) geldt één effect. Geavanceerde effecten staan standaard uit en spelen nooit bij bezoekers die minder beweging hebben ingesteld.

@@ -51,7 +51,7 @@ function CurrentAsset({ label, asset, dark, tenantId }: { label: string; asset: 
           </span>
           <span className="text-neutral-500">
             {asset.source === "design"
-              ? <Link href={`/admin/tenants/${tenantId}/design?tab=layout`} className="text-indigo-600 hover:underline">Design → Layout</Link>
+              ? <Link href={`/admin/tenants/${tenantId}/design?tab=layout`} className="text-indigo-600 hover:underline">Design → Header &amp; footer</Link>
               : "CMS site settings"}
           </span>
         </>
@@ -183,7 +183,7 @@ export function HouseStylePanel({ tenantId, summary }: { tenantId: string; summa
             <CurrentAsset label="Logo for dark backgrounds" asset={summary.logoDark} dark tenantId={tenantId} />
             <CurrentAsset label="Favicon" asset={summary.favicon} tenantId={tenantId} />
             {(summary.logo?.source === "design" || summary.logoDark?.source === "design") && (
-              <p className="text-[11px] text-neutral-500">A logo set under Design → Layout wins over one uploaded to the CMS here.</p>
+              <p className="text-[11px] text-neutral-500">A logo set under Design → Header &amp; footer wins over one uploaded to the CMS here.</p>
             )}
           </div>
         )}

@@ -6,7 +6,7 @@
  *
  *   Presets    — complete-look presets, grouped by category
  *   Builder    — compose a custom look with a live preview
- *   Layout     — header / footer structural variants
+ *   Header & footer (id "layout") — header / footer shape, menu, decoration, logos
  *   Typography — font stacks, role mapping, and sizing controls
  *   Advanced   — full token editor (colors, radius, spacing, …) + JSON import
  *
@@ -33,7 +33,7 @@
 
 "use client";
 
-import { useState, useTransition } from "react";
+import { useEffect, useState, useTransition } from "react";
 import { BlockTypeEffectsEditor } from "@/components/admin/effects/BlockTypeEffectsEditor";
 import type { CSSProperties }      from "react";
 import { useSearchParams, useRouter } from "next/navigation";
@@ -85,9 +85,11 @@ const TABS: readonly TabDef[] = [
     description: "Build a custom look, import/save token sets, and fine-tune every token",
   },
   {
+    // "Layout" until 12 Dec 2026 (owner: "is dat logisch?"). The tab holds the
+    // header, footer, menu, decoration and logos; the id stays for old links.
     id:          "layout",
-    label:       "Layout",
-    description: "Header and footer structural variants",
+    label:       "Header & footer",
+    description: "Header and footer shape, menu, decoration and logos",
   },
   {
     id:          "typography",
@@ -549,6 +551,68 @@ function CurrentlyAppliedCard({
   );
 }
 
+// ── Parts inside a tab ────────────────────────────────────────────────────────
+//
+// Block styles and Motion each show one part at a time (owner, 12 Dec 2026:
+// "een lange lijst"). The part follows the URL hash (#bs-sets, #motion-sets…),
+// so links into a part keep working and the browser back button too.
+
+function useHashPart<T extends string>(parts: readonly { id: T }[], fallback: T): [T, (id: T) => void] {
+  const [part, setPart] = useState<T>(fallback);
+  useEffect(() => {
+    const read = () => {
+      const h = window.location.hash.slice(1);
+      const hit = parts.find((p) => p.id === h);
+      if (hit) setPart(hit.id);
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, [parts]);
+  const choose = (id: T) => {
+    setPart(id);
+    history.replaceState(null, "", `${window.location.pathname}${window.location.search}#${id}`);
+  };
+  return [part, choose];
+}
+
+function PartTabs<T extends string>({ label, parts, active, onChoose, tourTarget }: {
+  label: string; parts: readonly { id: T; title: string; sub: string }[]; active: T; onChoose: (id: T) => void; tourTarget: string;
+}) {
+  return (
+    <div role="tablist" aria-label={label} data-tour={tourTarget} className="mb-6 grid grid-cols-1 gap-2 sm:auto-cols-fr sm:grid-flow-col">
+      {parts.map((p) => (
+        <button
+          key={p.id}
+          type="button"
+          role="tab"
+          aria-selected={active === p.id}
+          aria-controls={`part-${p.id}`}
+          onClick={() => onChoose(p.id)}
+          className={`rounded-lg border px-3 py-2 text-left text-xs transition-colors ${
+            active === p.id ? "border-indigo-300 bg-indigo-50 ring-1 ring-indigo-200" : "border-neutral-200 bg-white hover:border-indigo-200"
+          }`}
+        >
+          <span className={`block font-semibold ${active === p.id ? "text-indigo-700" : "text-neutral-800"}`}>{p.title}</span>
+          <span className="text-neutral-500">{p.sub}</span>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+const BS_PARTS = [
+  { id: "bs-all",  title: "All blocks",       sub: "colours, buttons, cards, per block type" },
+  { id: "bs-sets", title: "Single blocks",    sub: "a variation you give to one block" },
+] as const;
+const MOTION_PARTS = [
+  { id: "motion-type", title: "Per block type", sub: "every block of one type, e.g. Count up on Stats" },
+  { id: "motion-all",  title: "All blocks",     sub: "for blocks without an effect of their own" },
+  { id: "motion-sets", title: "Effect sets",    sub: "a named set you give to one block" },
+] as const;
+type BsPart     = (typeof BS_PARTS)[number]["id"];
+type MotionPart = (typeof MOTION_PARTS)[number]["id"];
+
 export function DesignPageClient({
   tenantId,
   activeTheme,
@@ -560,6 +624,8 @@ export function DesignPageClient({
   // Driven by the shared sub-nav links (?tab=…); "theme" when absent/unknown.
   const tabParam  = useSearchParams().get("tab");
   const activeTab: DesignTab = isDesignTab(tabParam) ? tabParam : "theme";
+  const [bsPart, setBsPart]         = useHashPart<BsPart>(BS_PARTS, "bs-all");
+  const [motionPart, setMotionPart] = useHashPart<MotionPart>(MOTION_PARTS, "motion-type");
 
   // ── Typography override state ─────────────────────────────────────────────
   //
@@ -736,28 +802,14 @@ export function DesignPageClient({
 
       {/* ── Block styles (site default + per-block token sets + effects) ─────── */}
       <TabPanel key={panelKey("block-styles")} id="block-styles" active={activeTab}>
-        {/* Two parts, in the order people look for them (owner, 8 Dec 2026: the
-            tab read as one long list of tokens). Motion has its own tab now. */}
-        <nav aria-label="Block styles sections" className="mb-6 flex flex-wrap gap-2 text-xs">
-          {[
-            ["bs-all",    "1. All blocks",         "colours, buttons, cards, fonts"],
-            ["bs-sets",   "2. Single blocks",      "a variation for one block"],
-          ].map(([id, title, sub]) => (
-            <a key={id} href={`#${id}`} className="rounded-lg border border-neutral-200 bg-white px-3 py-2 hover:border-indigo-300 hover:bg-indigo-50/40">
-              <span className="block font-semibold text-neutral-800">{title}</span>
-              <span className="text-neutral-500">{sub}</span>
-            </a>
-          ))}
-          <a href="?tab=motion" data-tour="design-block-styles-motion" className="rounded-lg border border-dashed border-neutral-300 px-3 py-2 hover:border-indigo-300 hover:bg-indigo-50/40">
-            <span className="block font-semibold text-neutral-800">Motion →</span>
-            <span className="text-neutral-500">how blocks appear, on its own tab</span>
-          </a>
-        </nav>
+        {/* Two parts, one at a time (owner, 8 and 12 Dec 2026: the tab read as
+            one long list of tokens). Motion has its own tab. */}
+        <PartTabs label="Block styles" parts={BS_PARTS} active={bsPart} onChoose={setBsPart} tourTarget="design-block-styles-parts" />
 
-        <section id="bs-all" className="scroll-mt-24" data-tour="design-block-styles-site">
+        <section id="bs-all" role="tabpanel" hidden={bsPart !== "bs-all"} className="scroll-mt-24" data-tour="design-block-styles-site">
           <TabSectionHeader
-            title="1. All blocks"
-            description="The colours, buttons, cards and fonts every block on the site uses. Set it once here; an empty field follows the theme."
+            title="All blocks"
+            description="The colours, buttons, cards and corners every block on the site uses, and the colours of single kinds of block. Set it once here; an empty field follows the theme."
           />
           <SiteDesignTokensEditor
             tenantId={tenantId}
@@ -766,35 +818,41 @@ export function DesignPageClient({
           />
         </section>
 
-        <section id="bs-sets" className="scroll-mt-24" data-tour="design-block-styles-sets" style={{ marginTop: "2.5rem" }}>
+        <section id="bs-sets" role="tabpanel" hidden={bsPart !== "bs-sets"} className="scroll-mt-24" data-tour="design-block-styles-sets">
           <TabSectionHeader
-            title="2. Variations for single blocks"
+            title="Variations for single blocks"
             description="A named variation, such as a dark section or soft cards, that you give to one block. It changes nothing until a block uses it: in the page builder (Token set) or under Adaptive blocks, Edit, Design tokens."
           />
           <BlockTokenSetsEditor tenantId={tenantId} initialSets={design.blockTokenSets} />
         </section>
 
+        <p className="mt-8 text-xs text-neutral-500">
+          How blocks appear and move is on{" "}
+          <a href="?tab=motion" data-tour="design-block-styles-motion" className="font-semibold text-indigo-600 hover:underline">Motion →</a>
+        </p>
       </TabPanel>
 
       {/* ── Motion (per block type, all blocks, named sets) ──────────────────── */}
       <TabPanel key={panelKey("motion")} id="motion" active={activeTab}>
-        <section>
-          <TabSectionHeader
-            title="Motion"
-            description="How blocks appear and draw attention. A block's own effect wins over its type, its type over the effects for all blocks. Visitors who asked for less motion never get the advanced effects."
-          />
-          {/* Per block type first: this is where numbers count up (Stats). */}
-          <div data-tour="design-motion-type" className="mb-8">
-            <h4 className="text-[13px] font-bold text-neutral-900">Per block type</h4>
-            <p className="mt-0.5 mb-3 text-xs text-neutral-500">
-              Every block of a type gets this effect, for example Count up on Stats so the numbers count. A block
-              with an effect of its own keeps that. Each row saves on its own.
-            </p>
-            <BlockTypeEffectsEditor tenantId={tenantId} initial={design.blockTypeEffects ?? {}} />
-          </div>
-          <div>
-            <EffectsEditor tenantId={tenantId} effectSets={effectSets} defaultEffects={design.defaultEffects} />
-          </div>
+        <TabSectionHeader
+          title="Motion"
+          description="How blocks appear and draw attention. A block's own effect wins over its type, its type over the effects for all blocks. Visitors who asked for less motion never get the advanced effects."
+        />
+        <PartTabs label="Motion" parts={MOTION_PARTS} active={motionPart} onChoose={setMotionPart} tourTarget="design-motion-parts" />
+
+        {/* Per block type first: this is where numbers count up (Stats). */}
+        <section id="motion-type" role="tabpanel" hidden={motionPart !== "motion-type"} data-tour="design-motion-type">
+          <p className="mb-3 text-xs text-neutral-500">
+            Every block of a type gets this effect, for example Count up on Stats so the numbers count. A block
+            with an effect of its own keeps that. Pick a type, then Save; each type saves on its own.
+          </p>
+          <BlockTypeEffectsEditor tenantId={tenantId} initial={design.blockTypeEffects ?? {}} />
+        </section>
+        <section id="motion-all" role="tabpanel" hidden={motionPart !== "motion-all"}>
+          <EffectsEditor tenantId={tenantId} effectSets={effectSets} defaultEffects={design.defaultEffects} show="defaults" />
+        </section>
+        <section id="motion-sets" role="tabpanel" hidden={motionPart !== "motion-sets"}>
+          <EffectsEditor tenantId={tenantId} effectSets={effectSets} defaultEffects={design.defaultEffects} show="sets" />
         </section>
       </TabPanel>
     </div>

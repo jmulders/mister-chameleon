@@ -177,7 +177,7 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "design-layout", version: 1, section: "design-layout", title: "Rondleiding door Layout",
+    id: "design-layout", version: 2, section: "design-layout", title: "Rondleiding door Header & footer",
     steps: [
       {
         target: "design-layout-header",
@@ -227,42 +227,42 @@ export const TOURS: readonly Tour[] = [
     ],
   },
   {
-    id: "design-block-styles", version: 2, section: "design-block-styles", title: "Rondleiding door Block styles",
+    id: "design-block-styles", version: 3, section: "design-block-styles", title: "Rondleiding door Block styles",
     steps: [
+      {
+        target: "design-block-styles-parts",
+        title: "Twee delen",
+        body: "All blocks geldt voor elk blok op je site. Bij Single blocks maak je een afwijkende stijl die je aan één blok geeft.",
+      },
       {
         target: "design-block-styles-site",
         title: "Stijl voor alle blokken",
-        body: "Wat je hier invult, geldt voor elk blok op je site. Een leeg veld volgt het thema. Klik op Save om het op te slaan.",
-      },
-      {
-        target: "design-block-styles-sets", section: "content-pages",
-        title: "Afwijkende stijlen",
-        body: "Maak met + Add set een herbruikbare stijl, zoals een donkere sectie, en klik op Save token sets. Een set doet pas iets als je hem aan een blok koppelt.",
+        body: "Bovenaan staan de kleuren en vormen die elk blok deelt. Daaronder kies je een bloktype, zoals Hero of Forms, voor de kleuren van alleen dat blok. Een leeg veld volgt het thema. Klik op Save.",
       },
       {
         target: "design-block-styles-motion", section: "design-motion",
         title: "Beweging",
-        body: "Hoe blokken binnenkomen en opvallen stel je in op het tabblad Motion.",
+        body: "Lettertypen stel je in op Typography, beweging op Motion.",
       },
     ],
   },
   {
-    id: "design-motion", version: 1, section: "design-motion", title: "Rondleiding door Motion",
+    id: "design-motion", version: 2, section: "design-motion", title: "Rondleiding door Motion",
     steps: [
+      {
+        target: "design-motion-parts",
+        title: "Drie delen",
+        body: "Per block type geeft elk blok van een type een effect. All blocks geldt voor blokken zonder eigen effect. Een effect set geef je aan één los blok.",
+      },
       {
         target: "design-motion-type",
         title: "Per bloktype",
-        body: "Geef elk blok van een type hetzelfde effect, zoals optellende cijfers bij Stats. Een blok met een eigen effect houdt dat. Elke rij slaat apart op.",
+        body: "Kies links een type, zoals Stats, en geef het een effect, bijvoorbeeld optellende cijfers. Het getal achter een type is het aantal effecten. Klik op Save; elk type slaat apart op.",
       },
       {
         target: "design-motion-defaults",
         title: "Voor alle blokken",
-        body: "Deze effecten krijgt elk blok zonder eigen effect en zonder effect voor zijn type. Klik op Save default effects.",
-      },
-      {
-        target: "design-motion-sets",
-        title: "Benoemde sets",
-        body: "Maak een set effecten met een naam en geef die aan een los blok in de paginabouwer of de blokeditor. Geavanceerde effecten spelen nooit bij bezoekers die minder beweging hebben ingesteld.",
+        body: "Bij All blocks kies je de effecten voor elk blok zonder eigen effect en zonder effect voor zijn type. Klik op Save default effects.",
       },
     ],
   },

@@ -111,45 +111,88 @@ export function BlockTypeEffectsEditor({
   initial:  EffectMap;
 }) {
   const [status, setStatus] = useState<{ kind: "ok" | "error"; text: string } | null>(null);
+  // One type at a time (owner, 12 Dec 2026: the Motion tab was one long list of
+  // ~40 types). Every row stays mounted, hidden when not chosen, so a draft in
+  // one type survives picking another.
+  const [selected, setSelected] = useState<string>(ADAPTIVE_TYPES[0]!.key);
 
-  const rowFor = (t: TypeEntry) => (
-    <TypeRow
-      key={t.key}
-      tenantId={tenantId}
-      blockType={t.key}
-      label={t.label}
-      initial={initial[t.key] ?? []}
-      onSaved={setStatus}
-    />
-  );
+  const groups: readonly { label: string; types: readonly TypeEntry[] }[] = [
+    { label: "Adaptive blocks", types: ADAPTIVE_TYPES },
+    ...CONTENT_GROUPS.map((g) => ({ label: g.label, types: g.types })),
+  ];
+  const all = groups.flatMap((g) => g.types);
+  const count = (key: string) => (initial[key] ?? []).length;
+  const withEffects = all.filter((t) => count(t.key) > 0);
 
   return (
-    <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+    <div className="flex flex-col gap-3">
       {/* The explanation sits above this editor on the Motion tab (it was said twice). */}
       {status && (
-        <div style={{ fontSize: 12, color: status.kind === "ok" ? "#15803d" : "#b91c1c" }}>{status.text}</div>
+        <div className={`text-xs ${status.kind === "ok" ? "text-green-700" : "text-red-700"}`}>{status.text}</div>
       )}
 
-      <div>
-        <h4 style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "#6b7280", margin: "0 0 8px" }}>
-          Adaptive blocks
-        </h4>
-        <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-          {ADAPTIVE_TYPES.map(rowFor)}
-        </div>
-      </div>
+      <p className="text-xs text-neutral-500">
+        {withEffects.length === 0
+          ? "No block type has an effect of its own yet."
+          : <>With an effect of their own: {withEffects.map((t, i) => (
+              <span key={t.key}>{i > 0 && ", "}
+                <button type="button" className="font-medium text-indigo-600 hover:underline" onClick={() => setSelected(t.key)}>{t.label}</button>
+              </span>
+            ))}.</>}
+      </p>
 
-      <div>
-        <h4 style={{ fontSize: 12, fontWeight: 700, textTransform: "uppercase", letterSpacing: "0.04em", color: "#6b7280", margin: "4px 0 8px" }}>
-          Content blocks
-        </h4>
-        <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          {CONTENT_GROUPS.map((g) => (
-            <div key={g.category}>
-              <div style={{ fontSize: 11, fontWeight: 600, color: "#9ca3af", margin: "0 0 6px" }}>{g.label}</div>
-              <div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
-                {g.types.map(rowFor)}
-              </div>
+      {/* Phone: pick the type from a list. */}
+      <label className="md:hidden">
+        <span className="mb-1 block text-xs font-medium text-neutral-600">Block type</span>
+        <select
+          value={selected}
+          onChange={(e) => setSelected(e.target.value)}
+          className="w-full rounded-md border border-neutral-300 bg-white px-2.5 py-2 text-sm"
+        >
+          {groups.map((g) => (
+            <optgroup key={g.label} label={g.label}>
+              {g.types.map((t) => <option key={t.key} value={t.key}>{t.label}{count(t.key) ? ` (${count(t.key)})` : ""}</option>)}
+            </optgroup>
+          ))}
+        </select>
+      </label>
+
+      <div className="md:grid md:grid-cols-[13rem_minmax(0,1fr)] md:gap-4">
+        {/* From a tablet up: the types as a list beside the editor. */}
+        <nav aria-label="Block types" className="hidden max-h-[32rem] overflow-y-auto rounded-lg border border-neutral-200 p-1.5 md:block">
+          {groups.map((g) => (
+            <div key={g.label} className="mb-1.5 last:mb-0">
+              <div className="px-2 pb-0.5 pt-1.5 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">{g.label}</div>
+              {g.types.map((t) => (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setSelected(t.key)}
+                  aria-current={selected === t.key ? "true" : undefined}
+                  className={`flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
+                    selected === t.key ? "bg-indigo-50 font-semibold text-indigo-700" : "text-neutral-700 hover:bg-neutral-50"
+                  }`}
+                >
+                  <span className="truncate">{t.label}</span>
+                  {count(t.key) > 0 && (
+                    <span className="ml-2 shrink-0 rounded-full bg-indigo-100 px-1.5 text-[10px] font-semibold text-indigo-700">{count(t.key)}</span>
+                  )}
+                </button>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="mt-3 md:mt-0">
+          {all.map((t) => (
+            <div key={t.key} hidden={t.key !== selected}>
+              <TypeRow
+                tenantId={tenantId}
+                blockType={t.key}
+                label={t.label}
+                initial={initial[t.key] ?? []}
+                onSaved={setStatus}
+              />
             </div>
           ))}
         </div>

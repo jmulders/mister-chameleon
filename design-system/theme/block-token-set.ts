@@ -221,7 +221,6 @@ export const BLOCK_TOKEN_GROUPS: readonly BlockTokenGroup[] = [
     title: "Radius",
     fields: [
       { key: "radiusInteractive", label: "Interactive radius", kind: "text", vars: ["--radius-interactive"], placeholder: "8px" },
-      { key: "radiusPopover",     label: "Popover radius",     kind: "text", vars: ["--radius-popover"], placeholder: "12px" },
     ],
   },
   {
@@ -232,7 +231,7 @@ export const BLOCK_TOKEN_GROUPS: readonly BlockTokenGroup[] = [
       { key: "subheadingWeight", label: "Subheading weight", kind: "text", vars: ["--font-subheading-weight"], placeholder: "600" },
       { key: "headingTracking",  label: "Heading tracking", kind: "text", vars: ["--block-heading-tracking"], placeholder: "-0.01em" },
       { key: "fontSans",         label: "Body font",      kind: "text", vars: ["--font-sans"], placeholder: "'Inter', system-ui, sans-serif" },
-      { key: "fontSerif",        label: "Serif font",     kind: "text", vars: ["--font-serif"], placeholder: "'Georgia', serif" },
+      { key: "fontSerif",        label: "Accent font (quote marks)", kind: "text", vars: ["--font-serif"], placeholder: "'Georgia', serif" },
     ],
   },
   {
@@ -435,6 +434,18 @@ export function blockTokensToStyle(
   if (typeof secBg === "string" && typeof secText === "string") {
     const ratio = contrastRatio(secText, secBg);
     if (ratio !== null && ratio < 4.5) style["--btn-secondary-text"] = readableText(secBg);
+  }
+
+  // Feature grid cards read --block-feature-card-* (the block style profile's
+  // card treatment, set at the theme level). The Feature card fields set those
+  // too, so a value here reaches every card variant (12 Dec 2026: the fields
+  // only reached one variant, and the border none).
+  if (typeof tokens.featureGridCardBg === "string" && tokens.featureGridCardBg.trim()) {
+    style["--block-feature-card-bg"] = tokens.featureGridCardBg;
+  }
+  if (typeof tokens.featureGridCardBorder === "string" && tokens.featureGridCardBorder.trim()) {
+    style["--block-feature-card-border"]       = `1px solid ${tokens.featureGridCardBorder}`;
+    style["--block-feature-card-border-color"] = tokens.featureGridCardBorder;
   }
 
   // The badge is the same pair and gets the same rule.

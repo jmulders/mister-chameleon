@@ -616,7 +616,7 @@ export function FeatureGridBlock({ data, variant: rawVariant, surface }: Feature
                     style={{
                       padding:      "var(--block-card-padding)",
                       background:   "var(--feature-grid-card-bg)",
-                      border:       "1px solid var(--border)",
+                      border:       "1px solid var(--block-feature-card-border-color, var(--border))",
                       borderRadius: "var(--card-radius)",
                     }}
                   >

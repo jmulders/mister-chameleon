@@ -28,11 +28,13 @@ const btnPrimary = "rounded-lg bg-indigo-600 px-3 py-1.5 text-sm font-semibold t
 // ── Main editor ────────────────────────────────────────────────────────────────
 
 export function EffectsEditor({
-  tenantId, effectSets, defaultEffects,
+  tenantId, effectSets, defaultEffects, show = "both",
 }: {
   tenantId: string;
   effectSets: EffectSet[];
   defaultEffects?: readonly BlockEffectConfig[];
+  /** One part only: the Motion tab shows them on their own sub-tabs. */
+  show?: "both" | "defaults" | "sets";
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -86,7 +88,7 @@ export function EffectsEditor({
         <div style={{ fontSize: 12, color: status.kind === "ok" ? "#15803d" : "#b91c1c" }}>{status.text}</div>
       )}
 
-      <section data-tour="design-motion-defaults">
+      {show !== "sets" && <section data-tour="design-motion-defaults">
         <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Effects for all blocks</h4>
         <p style={{ fontSize: 12, color: "#6b7280", margin: "0 0 10px" }}>
           For every block without an effect of its own or of its type. A block can still get a named set below.
@@ -119,9 +121,9 @@ export function EffectsEditor({
             {pending ? "Saving..." : "Save default effects"}
           </button>
         </div>
-      </section>
+      </section>}
 
-      <section data-tour="design-motion-sets">
+      {show !== "defaults" && <section data-tour="design-motion-sets">
         <h4 style={{ fontSize: 13, fontWeight: 700, margin: "0 0 4px" }}>Named effect sets</h4>
         <p style={{ fontSize: 12, color: "#6b7280", margin: "0 0 10px" }}>
           A set of effects you give to one block by its name, in the page builder or the block editor.
@@ -157,7 +159,7 @@ export function EffectsEditor({
             )}
           </div>
         </div>
-      </section>
+      </section>}
     </div>
   );
 }

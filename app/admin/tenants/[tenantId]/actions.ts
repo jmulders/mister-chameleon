@@ -8,6 +8,7 @@
 
 "use server";
 
+import { syncBlockTypography } from "@/lib/design/complete-look";
 import { rethrowNextInternal } from "@/lib/server-action-guard";
 
 import { cookies }        from "next/headers";
@@ -1445,7 +1446,15 @@ export async function saveVisualTokensAction(
     ...(fields.clearTokenOverrides ? { brandLayer: keptBrandLayer(current.design) } : {}),
   };
 
-  const updated: TenantSettings = { ...current, design: updatedDesign };
+  // Fonts changed on Typography: the site-wide block tokens carry a copy of
+  // the fonts from the applied look, and those win on the blocks. Keep them in
+  // step, or the blocks keep the old font (syncBlockTypography).
+  const fontsTouched = touchedGroups.has("typography") || fields.typographyOverrideEnabled !== undefined || !!fields.clearTokenOverrides;
+  const designToSave: TenantDesignSettings = fontsTouched
+    ? { ...updatedDesign, defaultTokens: syncBlockTypography(updatedDesign.defaultTokens, updatedDesign.tokenOverrides, updatedDesign.typographyOverrideEnabled === true) }
+    : updatedDesign;
+
+  const updated: TenantSettings = { ...current, design: designToSave };
   const saveResult = await saveTenant(updated);
 
   if (!saveResult.ok) {
