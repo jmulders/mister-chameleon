@@ -180,7 +180,7 @@ export function TenantUsersTables({
               </tbody>
             </table>
           </div>
-          <div className="px-4">
+          <div className="px-4 pb-4">
             <PaginationControls {...assignedPager} label="users" />
           </div>
         </Card>
@@ -218,7 +218,7 @@ export function TenantUsersTables({
             </tbody>
           </table>
         </div>
-        <div className="px-4">
+        <div className="px-4 pb-4">
           <PaginationControls {...superPager} label="superadmins" />
         </div>
       </Card>

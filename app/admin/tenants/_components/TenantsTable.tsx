@@ -259,7 +259,7 @@ export function TenantsTable({ tenants, superAdmin = false }: { tenants: TenantS
         </tbody>
       </table>
 
-      <div className="px-5">
+      <div className="px-4 pb-4 sm:px-5">
         <PaginationControls {...pager} label="tenants" />
       </div>
     </div>

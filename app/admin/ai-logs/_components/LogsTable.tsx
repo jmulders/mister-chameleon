@@ -184,7 +184,7 @@ export function LogsTable({ logs }: { logs: AiDecisionLogRow[] }) {
         </table>
       </div>
 
-      <div className="px-4">
+      <div className="px-4 pb-4">
         <PaginationControls {...pager} label="logs" />
       </div>
 
