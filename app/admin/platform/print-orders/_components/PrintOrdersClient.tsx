@@ -164,7 +164,7 @@ export function PrintOrdersClient({ initialService, initialOrders, initialShops 
         )}
         {usable.length === 0 && <p className="text-xs text-amber-700">No print shop can take orders yet: add one below the service settings, with its email and the date of the data processing agreement.</p>}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
               <tr>{["Ordered", "Tenant", "Campaign", "Letters", "Amount", "Print shop", "Margin", "Status", "PDF", ""].map((h, i) => <th key={i} className="whitespace-nowrap px-3 py-2 font-medium">{h}</th>)}</tr>
             </thead>

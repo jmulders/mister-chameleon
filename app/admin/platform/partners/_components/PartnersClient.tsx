@@ -35,7 +35,7 @@ export function PartnersClient({ overview }: { overview: PartnersOverview }) {
         </p>
       ) : (
         <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white">
-          <table className="w-full min-w-[56rem] text-sm">
+          <table className="mc-stack w-full min-w-[56rem] text-sm">
             <thead className="border-b border-neutral-200 bg-neutral-50 text-left text-xs font-semibold text-neutral-500">
               <tr>
                 <th className="px-4 py-2.5">Partner</th>

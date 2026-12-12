@@ -43,7 +43,7 @@ export function TenantPublishersClient({ tenantId, initial }: { tenantId: string
         <p data-tour="publishers-table" className="text-sm text-neutral-400">No publisher activity yet. Rows appear once this advertiser&apos;s ads are served on a publisher site.</p>
       ) : (
         <div data-tour="publishers-table" className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-left text-xs text-neutral-500">
                 <th className="py-2 pr-3">Publisher</th>

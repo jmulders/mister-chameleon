@@ -70,7 +70,7 @@ export default async function PerformancePage({
         {channels.length === 0 ? (
           <p className="mt-4 text-xs text-neutral-400">No data yet. The breakdown appears here as soon as visitors arrive.</p>
         ) : (
-          <table className="mt-4 w-full text-sm">
+          <table className="mc-stack mt-4 w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-200 text-left text-xs text-neutral-500">
                 <th className="py-2">Channel</th>

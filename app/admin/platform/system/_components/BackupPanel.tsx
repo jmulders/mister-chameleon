@@ -163,7 +163,7 @@ export function BackupPanel({ initialBackups }: BackupPanelProps) {
         <p className="text-sm text-neutral-500">No backups yet. Click "Create Backup" to make your first snapshot.</p>
       ) : (
         <div className="rounded-xl border border-neutral-200 bg-white overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="mc-stack w-full text-xs">
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50">
                 <th className="px-4 py-2.5 text-left font-semibold text-neutral-500 uppercase tracking-wider">Version</th>

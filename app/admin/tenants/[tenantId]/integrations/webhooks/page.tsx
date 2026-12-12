@@ -50,7 +50,7 @@ function DeliveriesTable({ deliveries }: { deliveries: WebhookDelivery[] }) {
   }
   return (
     <div className="mt-3 overflow-x-auto">
-      <table className="w-full text-left text-xs">
+      <table className="mc-stack w-full text-left text-xs">
         <thead>
           <tr className="border-b border-neutral-200 text-neutral-500">
             <th className="py-1.5 pr-3 font-medium">When</th>
@@ -182,7 +182,7 @@ export default async function WebhooksOverviewPage({
           </div>
 
           <div className="mt-4 overflow-x-auto rounded-lg border border-neutral-200">
-            <table className="w-full text-left text-sm">
+            <table className="mc-stack w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50 text-xs text-neutral-500">
                   <th className="px-3 py-2 font-medium">Rule (trigger)</th>

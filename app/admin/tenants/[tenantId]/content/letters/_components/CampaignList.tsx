@@ -82,7 +82,7 @@ export function CampaignList({ tenantId, campaigns }: { tenantId: string; campai
       ) : (
         <div className="rounded-lg border border-neutral-200 bg-white">
           <div className="overflow-x-auto">
-            <table className="w-full text-sm" data-testid="letters-campaigns">
+            <table className="mc-stack w-full text-sm" data-testid="letters-campaigns">
               <thead className="bg-neutral-50 text-left text-xs text-neutral-500">
                 <tr>
                   <SortTh col="name" label="Campaign" sort={sort} dir={dir} onSort={onSort} />

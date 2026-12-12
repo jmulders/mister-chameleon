@@ -430,7 +430,7 @@ export default async function TenantContentPage({
             </div>
           ) : (
             <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-              <table className="w-full text-left text-sm">
+              <table className="mc-stack w-full text-left text-sm">
                 <thead className="border-b border-neutral-200 bg-neutral-50">
                   <tr>
                     <th className="px-4 py-2.5 text-xs font-semibold text-neutral-500">Title</th>

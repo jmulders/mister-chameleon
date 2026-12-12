@@ -186,7 +186,7 @@ export default async function PlatformBillingPage() {
       {/* ── Tenant table ────────────────────────────────────────────────────── */}
       <div className="rounded-lg border border-neutral-200 bg-white">
         <div className="overflow-x-auto">
-          <table className="w-full">
+          <table className="mc-stack w-full">
             <thead>
               <tr className="border-b border-neutral-100 text-xs text-neutral-400 uppercase tracking-wide">
                 <th className="px-5 py-3 text-left font-medium">Tenant</th>

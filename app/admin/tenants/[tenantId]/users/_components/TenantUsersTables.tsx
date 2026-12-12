@@ -163,7 +163,7 @@ export function TenantUsersTables({
       ) : (
         <Card padding="none" className="mb-6">
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="mc-stack w-full text-left">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50">
                   {(["User", "Status", "2FA", "Last login", ""] as const).map((h) => (
@@ -201,7 +201,7 @@ export function TenantUsersTables({
 
       <Card padding="none">
         <div className="overflow-x-auto">
-          <table className="w-full text-left">
+          <table className="mc-stack w-full text-left">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50">
                 {(["User", "Role", "2FA", "Last login", ""] as const).map((h) => (

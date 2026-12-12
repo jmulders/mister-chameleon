@@ -805,7 +805,7 @@ function FeatureBreakdownTable({ rows }: { rows: EnrichmentUsageSummaryRow[] }) 
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="mc-stack w-full text-sm">
         <thead>
           <tr className="border-b border-neutral-200 text-left text-xs font-medium text-neutral-400">
             <th className="pb-2 pr-4">Feature</th>
@@ -1231,7 +1231,7 @@ function PlatformInvoicesCard({ tenantId, invoices }: { tenantId: string; invoic
         <p className="text-sm text-neutral-400">No invoices yet.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead>
               <tr className="text-left text-xs font-medium text-neutral-500">
                 <th className="py-2 pr-3">Number</th>
@@ -1816,7 +1816,7 @@ function LedgerTable({ entries }: { entries: WalletLedgerEntry[] }) {
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full text-sm">
+      <table className="mc-stack w-full text-sm">
         <thead>
           <tr className="border-b border-neutral-200 text-left text-xs font-medium text-neutral-400">
             <th className="pb-2 pr-4">Date</th>
@@ -2837,7 +2837,7 @@ function DebugPanel({ tenantId, wallet, enrichmentUsageSummary, reloadAttempts, 
       {reloadAttempts.length > 0 && (
         <Card>
           <SectionTitle>Last auto-reload attempts</SectionTitle>
-          <table className="w-full text-xs">
+          <table className="mc-stack w-full text-xs">
             <thead>
               <tr className="text-left text-neutral-400">
                 <th className="pb-1 pr-4">Date</th>
@@ -3374,7 +3374,7 @@ function StripePaymentsTab({
           Payment History
         </SectionTitle>
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-left text-xs font-medium uppercase tracking-wide text-neutral-400">
                 <th className="pb-2 pr-4">Invoice</th>
@@ -4081,7 +4081,7 @@ function SessionsTab({
             from purchased bonus credits (above the plan cap).
           </div>
         ) : (
-          <table className="w-full text-sm border-collapse">
+          <table className="mc-stack w-full text-sm border-collapse">
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50 text-left text-xs font-semibold text-neutral-500 uppercase tracking-wide">
                 <th className="px-5 py-3">Date</th>

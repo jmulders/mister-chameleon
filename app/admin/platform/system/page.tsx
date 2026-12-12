@@ -138,7 +138,7 @@ export default async function SystemPage() {
       <Section title="Environments">
         <div className="space-y-4">
           <div className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="mc-stack w-full text-left">
               <thead>
                 <tr className="border-b border-neutral-200">
                   <th className="pb-2 pr-6 text-xs font-semibold uppercase tracking-wide text-neutral-500">Environment</th>

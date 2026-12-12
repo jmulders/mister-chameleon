@@ -301,7 +301,7 @@ export function UsageDashboardClient({
           <p className="text-sm text-neutral-400">No usage data for this period.</p>
         ) : (
           <div className="overflow-x-auto rounded-lg border border-neutral-200 bg-white">
-            <table className="w-full text-xs">
+            <table className="mc-stack w-full text-xs">
               <thead>
                 <tr className="border-b border-neutral-100 text-[10px] text-neutral-400 uppercase tracking-wide">
                   <th className="px-4 py-2.5 text-left font-medium">Enrichment type</th>
@@ -381,7 +381,7 @@ export function UsageDashboardClient({
               <p className="p-4 text-sm text-neutral-400">No events match the active filters.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+                <table className="mc-stack w-full text-xs">
                   <thead>
                     <tr className="border-b border-neutral-100 text-[10px] text-neutral-400 uppercase tracking-wide">
                       <th className="px-3 py-2 w-4"></th>
@@ -415,7 +415,7 @@ export function UsageDashboardClient({
               <p className="p-4 text-sm text-neutral-400">No ledger entries recorded yet.</p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-xs">
+                <table className="mc-stack w-full text-xs">
                   <thead>
                     <tr className="border-b border-neutral-100 text-[10px] text-neutral-400 uppercase tracking-wide">
                       <th className="px-3 py-2 text-left font-medium">Time</th>

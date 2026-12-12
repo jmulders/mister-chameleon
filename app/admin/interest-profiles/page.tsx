@@ -229,7 +229,7 @@ function ProfileTable({
 }) {
   return (
     <div className="overflow-x-auto rounded-xl border border-neutral-200 bg-white shadow-sm">
-      <table className="w-full text-left">
+      <table className="mc-stack w-full text-left">
         <thead>
           <tr className="border-b border-neutral-200 bg-neutral-50">
             <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">

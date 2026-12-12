@@ -172,7 +172,7 @@ export default async function TenantPagesPage({
       ) : (
         <Card padding="none">
           <div data-tour="content-pages-table" className="overflow-x-auto">
-            <table className="w-full text-left">
+            <table className="mc-stack w-full text-left">
               <thead>
                 <tr className="border-b border-neutral-200 bg-neutral-50">
                   <th className="px-4 py-3 text-xs font-semibold uppercase tracking-wider text-neutral-500">

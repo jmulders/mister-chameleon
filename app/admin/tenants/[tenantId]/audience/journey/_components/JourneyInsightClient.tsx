@@ -508,7 +508,7 @@ function SessionSelector({
               {stageFilter !== "all" ? ` · ${STAGE_LABELS[stageFilter as JourneyFunnelStage]}` : ""}
             </p>
             <div className="max-h-[32rem] overflow-auto rounded-lg border border-neutral-200">
-              <table className="w-full text-left text-xs" data-testid="journey-session-table">
+              <table className="mc-stack w-full text-left text-xs" data-testid="journey-session-table">
                 <thead className="sticky top-0 z-10 bg-neutral-50 text-[11px] uppercase tracking-wide text-neutral-500">
                   <tr>
                     <th className="px-3 py-2 font-medium">Date &amp; time</th>

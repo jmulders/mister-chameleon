@@ -43,7 +43,7 @@ export function PublishersClient({ initial }: { initial: PublishersOverview }) {
         <p className="text-sm text-neutral-400">No publisher activity yet, rows appear once ads are served on a publisher site.</p>
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead>
               <tr className="border-b border-neutral-100 text-left text-xs text-neutral-500">
                 <th className="py-2 pr-3">Publisher</th>

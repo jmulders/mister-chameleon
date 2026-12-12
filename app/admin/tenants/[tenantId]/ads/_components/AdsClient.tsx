@@ -237,7 +237,7 @@ function PublisherBreakdownCard({ tenantId }: { tenantId: string }) {
             <p className="mt-4 text-sm text-neutral-400">No impressions in this period.</p>
           ) : (
             <div className="mt-4 overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className="mc-stack w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
                     <th className="py-2 pr-4">Publisher</th>
@@ -560,7 +560,7 @@ function ReportCard({ report, pendingImpressions = 0, pendingClicks = 0, pending
             })}
           </svg>
           <div className="mt-3 max-h-48 overflow-y-auto">
-            <table className="w-full text-sm">
+            <table className="mc-stack w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-neutral-500 border-b border-neutral-100">
                   <th className="py-1.5 pr-3">Date</th><th className="pr-3">Impr.</th><th className="pr-3">Clicks</th><th className="pr-3">CTR</th><th>Spend</th>
@@ -1338,7 +1338,7 @@ function AdsListCard({ tenantId, initial, pending, run }:
     <div data-tour="ads-list" className={card}>
       <h3 className="text-base font-semibold text-neutral-900">Ads</h3>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className="mc-stack w-full text-sm">
           <thead>
             <tr className="text-left text-xs text-neutral-500 border-b border-neutral-100">
               <th className="py-2 pr-3">Name</th><th className="pr-3">Slot</th><th className="pr-3">Pricing</th>

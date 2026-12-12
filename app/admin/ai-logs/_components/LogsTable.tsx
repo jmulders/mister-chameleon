@@ -153,7 +153,7 @@ export function LogsTable({ logs }: { logs: AiDecisionLogRow[] }) {
   return (
     <Card padding="none">
       <div className="overflow-x-auto">
-        <table className="w-full text-left">
+        <table className="mc-stack w-full text-left">
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-50">
               {[

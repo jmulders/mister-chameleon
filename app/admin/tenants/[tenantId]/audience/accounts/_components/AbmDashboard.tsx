@@ -126,7 +126,7 @@ export function AbmDashboard({ rows, baseUrl, hotThreshold = 60 }: { rows: AbmDa
         <p className="text-sm text-neutral-500">No accounts match this filter.</p>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-neutral-200">
-          <table className="w-full text-sm">
+          <table className="mc-stack w-full text-sm">
             <thead className="bg-neutral-50 text-xs text-neutral-500">
               <tr>
                 <th className="px-3 py-2 text-left">Account</th>

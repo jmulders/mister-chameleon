@@ -82,7 +82,7 @@ export default function IntentContextInspectorPage() {
         </p>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-xs border border-neutral-200 rounded-lg overflow-hidden">
+          <table className="mc-stack w-full text-xs border border-neutral-200 rounded-lg overflow-hidden">
             <thead className="bg-neutral-50 text-left">
               <tr>
                 <th className="px-3 py-2 font-medium text-neutral-700 border-b border-neutral-200">Key</th>
@@ -153,7 +153,7 @@ function IntentTypeCard({ definition }: { definition: typeof INTENT_DEFINITIONS[
 
       {/* Signal table */}
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="mc-stack w-full text-xs">
           <thead className="bg-neutral-50">
             <tr>
               <th className="px-4 py-2 font-medium text-neutral-500 text-left">Signal</th>

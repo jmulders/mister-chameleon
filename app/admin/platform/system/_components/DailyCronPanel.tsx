@@ -76,7 +76,7 @@ export function DailyCronPanel({ record, nowMs }: { record: DailyRunRecord | nul
 
       {record && (
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="mc-stack w-full text-left text-sm">
             <thead>
               <tr className="border-b border-neutral-200 text-xs uppercase tracking-wide text-neutral-500">
                 <th className="py-2 pr-4 font-medium">Job</th>

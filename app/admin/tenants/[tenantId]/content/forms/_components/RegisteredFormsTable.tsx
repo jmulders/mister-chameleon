@@ -83,7 +83,7 @@ export function RegisteredFormsTable({
 
       {/* ── Table ───────────────────────────────────────────────────────── */}
       <div className="overflow-x-auto">
-        <table className="w-full text-xs">
+        <table className="mc-stack w-full text-xs">
           <thead className="bg-neutral-50 text-left border-b border-neutral-200">
             <tr>
               <th className="px-4 py-2.5 font-medium text-neutral-700">Key</th>

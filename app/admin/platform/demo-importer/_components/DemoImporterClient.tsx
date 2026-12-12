@@ -642,7 +642,7 @@ function RecentRunsTable({ runs: initialRuns }: { runs: RecentRunSummary[] }) {
         </div>
       ) : (
         <div className="rounded-xl border border-neutral-200 bg-white shadow-sm overflow-x-auto">
-          <table className="w-full text-xs">
+          <table className="mc-stack w-full text-xs">
             <thead>
               <tr className="border-b border-neutral-100 bg-neutral-50">
                 <th className="px-4 py-2.5 text-left font-semibold text-neutral-500 uppercase tracking-wider">URL</th>
