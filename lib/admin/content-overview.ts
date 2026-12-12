@@ -24,6 +24,11 @@ export interface ContentCounts {
   assets:         number | null;
   blocks:         number | null;
   variants:       number | null;
+  /** Letter campaigns (Content › Letters). */
+  letterCampaigns: number | null;
+  /** Letters on those campaigns, and how many of them were scanned. */
+  letters:        number | null;
+  lettersScanned: number | null;
   windowDays:     number;
 }
 
@@ -31,7 +36,10 @@ export async function getContentCounts(tenantId: string, windowDays = 30): Promi
   const since = new Date(Date.now() - windowDays * 86_400_000).toISOString();
   const db = getDb() as unknown as SupabaseClient;
 
-  const [submissions, assets, blocks] = await Promise.all([
+  const count = (q: PromiseLike<{ error: unknown; count: number | null }>) =>
+    Promise.resolve(q).then((r) => (r.error ? null : r.count ?? 0)).catch(() => null);
+
+  const [submissions, assets, blocks, letterCampaigns, letters, lettersScanned] = await Promise.all([
     listFormSubmissions(db, { tenantId, from: since, limit: 1, offset: 0 })
       .then((r) => (r.ok ? r.data.total : null))
       .catch(() => null),
@@ -39,6 +47,9 @@ export async function getContentCounts(tenantId: string, windowDays = 30): Promi
       .then((r) => (r.error ? null : r.count ?? 0))
       .catch(() => null),
     listAdaptiveBlocks(tenantId, false).catch(() => null),
+    count(db.from("abm_campaigns").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId)),
+    count(db.from("abm_campaign_recipients").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId)),
+    count(db.from("abm_campaign_recipients").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).not("first_scan_at", "is", null)),
   ]);
 
   return {
@@ -48,6 +59,9 @@ export async function getContentCounts(tenantId: string, windowDays = 30): Promi
     assets,
     blocks:         blocks ? blocks.length : null,
     variants:       blocks ? blocks.reduce((n, b) => n + (b.adaptiveVariants?.length ?? 0), 0) : null,
+    letterCampaigns,
+    letters,
+    lettersScanned,
     windowDays,
   };
 }

@@ -13,8 +13,8 @@ const page    = readFileSync("app/admin/tenants/[tenantId]/content/page.tsx", "u
 const counter = readFileSync("lib/admin/content-overview.ts", "utf8");
 
 describe("Content overview", () => {
-  it("has a card for pages, forms, e-mails, files and adaptive blocks", () => {
-    for (const t of ["Forms", "E-mails", "Files", "Adaptive blocks"]) assert.match(page, new RegExp(`title: "${t}"`));
+  it("has a card for pages, forms, e-mails, letters, files and adaptive blocks", () => {
+    for (const t of ["Forms", "E-mails", "Letters", "Files", "Adaptive blocks"]) assert.match(page, new RegExp(`title: "${t}"`));
     assert.match(page, /const cards: OverviewCard\[\] = \[\s*pagesCard,/);
     assert.match(page, /data-testid="content-overview"/);
   });
@@ -26,6 +26,14 @@ describe("Content overview", () => {
   it("shows the CMS in one status line and drops the moved-blocks card and footer", () => {
     assert.match(page, /data-testid="content-cms-status"/);
     assert.doesNotMatch(page, /is now managed on its own page|Footer note|Your content editing environment/);
+  });
+
+  it("counts letter campaigns, letters and scans for the tenant, best-effort", () => {
+    assert.match(page, /href: `\$\{base\}\/content\/letters`/);
+    assert.match(page, /value: fmt\(counts\.letterCampaigns\)/);
+    assert.match(counter, /from\("abm_campaigns"\)\.select\("id", \{ count: "exact", head: true \}\)\.eq\("tenant_id", tenantId\)/);
+    assert.match(counter, /from\("abm_campaign_recipients"\)[^\n]*\.not\("first_scan_at", "is", null\)/);
+    assert.match(counter, /r\.error \? null : r\.count \?\? 0/);
   });
 
   it("shows no number for a count that could not be read", () => {
