@@ -174,3 +174,10 @@ describe("the snippet reads the page", () => {
     assert.equal(b.context.page, undefined);
   });
 });
+
+describe("frequency cap is explained as per site", () => {
+  it("form and manual say it counts per publisher site", () => {
+    assert.match(readFileSync("app/admin/tenants/[tenantId]/ads/_components/AdsClient.tsx", "utf8"), /per publisher\s+site and per browser/);
+    assert.match(readFileSync("docs/handleiding.md", "utf8"), /De frequentiegrens geldt per publisher-site en per browser/);
+  });
+});

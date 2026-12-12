@@ -1088,6 +1088,7 @@ Hier beheer je je advertenties en zie je hoe ze presteren.
 - Is je tegoed op, dan worden er geen advertenties getoond. Je vult het aan onder [Billing](#billing).
 - Alleen goedgekeurde domeinen kunnen je advertenties tonen.
 - De tarieven bij "Rate card" stelt de platformbeheerder in.
+- De frequentiegrens geldt per publisher-site en per browser. Het platform volgt bezoekers niet over sites heen: wie je advertentie op twee sites ziet, telt op elke site apart. Op een ander apparaat, in een andere browser of na het wissen van de browseropslag begint de telling opnieuw.
 - De frequentiegrens telt alleen bezoekers die toestemming voor personalisatie gaven. Een anonieme bezoeker krijgt bij elke pagina een nieuw kenmerk, dus die kan het platform niet herkennen.
 - Onderwerpen van de pagina tellen ook mee voor "Interest keywords", al bij het eerste bezoek.
 
