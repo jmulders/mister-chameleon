@@ -16,8 +16,8 @@ const btnGhost = "inline-flex items-center rounded-md border border-neutral-300 
 
 interface Draft { subject: string; preheader: string; blocks: EmailBlockEntry[] }
 
-export function EmailTemplatesClient({ tenantId, overview }:
-  { tenantId: string; overview: EmailTemplatesOverview }) {
+export function EmailTemplatesClient({ tenantId, overview, only }:
+  { tenantId: string; overview: EmailTemplatesOverview; /** Show just this template (the others are kept as they are on save). */ only?: string }) {
   const [drafts, setDrafts] = useState<Record<string, Draft>>(() => {
     const out: Record<string, Draft> = {};
     for (const t of overview.templates) out[t.key] = { subject: t.subject, preheader: t.preheader, blocks: [...t.blocks] };
@@ -67,9 +67,9 @@ export function EmailTemplatesClient({ tenantId, overview }:
 
   return (
     <div data-tour="content-email-templates" className={card}>
-      <h3 className="text-base font-semibold text-neutral-900">Templates</h3>
+      <h3 className="text-base font-semibold text-neutral-900">Content</h3>
       <p className="mt-1 text-sm text-neutral-600">
-        Set the subject, preheader, and which blocks each email uses (and in what order).
+        Set the subject, preheader, and which blocks this email uses (and in what order).
         Adaptive blocks pull their content from Adaptive blocks; add a <strong>Text</strong> block for plain copy
         or an <strong>HTML</strong> block (WYSIWYG: text, tables, images, links) in between; <strong>footer</strong> adds the unsubscribe line.
         Use <code className="rounded bg-neutral-100 px-1 text-xs">{"{name}"}</code> and{" "}
@@ -77,7 +77,7 @@ export function EmailTemplatesClient({ tenantId, overview }:
       </p>
 
       <div className="mt-4 space-y-5">
-        {overview.templates.map((t) => {
+        {overview.templates.filter((t) => !only || t.key === only).map((t) => {
           const d = drafts[t.key];
           const available = overview.allowedBlocks.filter((b) => !d.blocks.includes(b));
           return (
@@ -140,7 +140,7 @@ export function EmailTemplatesClient({ tenantId, overview }:
       </div>
 
       <div className="mt-4 flex items-center gap-3">
-        <button className={btn} disabled={pending} onClick={save}>{pending ? "Saving…" : "Save templates"}</button>
+        <button className={btn} disabled={pending} onClick={save}>{pending ? "Saving…" : "Save"}</button>
         {msg && <span className={"text-sm " + (msg.ok ? "text-green-700" : "text-red-600")}>{msg.text}</span>}
       </div>
     </div>

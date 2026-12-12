@@ -75,6 +75,7 @@ export async function sendAdaptiveBatch(params: SendBatchParams): Promise<BatchS
         templateKey: params.templateKey,
         // Idempotent per (tenant, template, recipient, campaign).
         dedupeKey:   `batch:${campaignId}`,
+        source:      "campaign",
       });
 
       if (res.ok) {

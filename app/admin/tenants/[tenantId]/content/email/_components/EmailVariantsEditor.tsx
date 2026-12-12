@@ -44,24 +44,26 @@ interface Props {
   blockKeys:       string[];
   templates:       EmailTemplateMeta[];
   initialVariants: Record<string, EmailVariantEntry[]>;
+  /** Show just this template. */
+  only?:           string;
 }
 
 const input =
   "w-full rounded-lg border border-neutral-200 px-3 py-2 text-sm text-neutral-900 " +
   "focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:ring-offset-1";
 
-export function EmailVariantsEditor({ tenantId, blockKeys, templates, initialVariants }: Props) {
+export function EmailVariantsEditor({ tenantId, blockKeys, templates, initialVariants, only }: Props) {
   return (
     <div data-tour="content-email-variants" className="rounded-xl border border-neutral-200 bg-white overflow-hidden">
       <div className="px-5 py-4 border-b border-neutral-100">
-        <h2 className="text-sm font-semibold text-neutral-900">Email variants</h2>
+        <h2 className="text-sm font-semibold text-neutral-900">Variants</h2>
         <p className="text-xs text-neutral-500 mt-0.5">
-          Alternative subject, preview text, and block set per template. Target a variant per recipient
-          with a rule in the rules builder. Without a rule, the resolved template is used.
+          An alternative subject, preview text and block set. A rule in the rules builder picks the variant
+          per recipient. Without a rule, the content above is used.
         </p>
       </div>
       <div className="divide-y divide-neutral-100">
-        {templates.map((t) => (
+        {templates.filter((t) => !only || t.key === only).map((t) => (
           <TemplateVariants
             key={t.key}
             tenantId={tenantId}

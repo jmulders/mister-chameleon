@@ -8,7 +8,8 @@
  *     the email_sends unique constraint (retries are skipped);
  *   - a `to` override lets you deliver to a test inbox while personalising for
  *     the real recipient.
- * Every attempt is logged to email_sends. Never throws.
+ * Every attempt is logged to email_sends (email-log.ts), suppressed ones as
+ * "not sent". Never throws.
  *
  * This is the seam a form-submit trigger calls. Kept separate from the render
  * core so pure preview/render paths don't pull the mail transport (nodemailer).
@@ -16,8 +17,6 @@
 
 import "server-only";
 
-import { getDb } from "@/data/db";
-import { logger } from "@/lib/logger";
 import { renderAdaptiveEmail, type EmailRecipient, type EmailTemplateKey } from "./adaptive-email";
 import { sendMail, resolveTransportConfig } from "@/forms/mail-transport";
 import { loadTenantEmailTransport } from "@/forms/load-tenant-email-transport";
@@ -26,9 +25,8 @@ import { getPlatformEmailSettings } from "@/platform/platform-store";
 import { listSuppressedEmails } from "@/lib/lead-base/suppression-store";
 import { resolveEmailConfig } from "@/lib/config";
 import { serverEnv } from "@/lib/env";
-
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function db(): any { return getDb() as any; }
+import { logEmailSend, reserveEmailSend } from "./email-log";
+import type { EmailSource } from "./email-sources";
 
 const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 
@@ -45,6 +43,8 @@ export interface SendAdaptiveEmailParams {
   to?:         string;
   /** Idempotency key (e.g. a submission id). Repeated sends with it are skipped. */
   dedupeKey?:  string;
+  /** Why it is sent, for the log on Content › Email › Sent. */
+  source?:     EmailSource;
 }
 
 export type SendAdaptiveEmailResult =
@@ -55,20 +55,27 @@ export async function sendAdaptiveEmail(params: SendAdaptiveEmailParams): Promis
   const to = (params.to?.trim() || params.recipient.email.trim()).toLowerCase();
   if (!to || !EMAIL_RE.test(to)) return { ok: false, error: "Invalid recipient email." };
 
-  // Suppression — always respected.
+  // Suppression — always respected. Logged as "not sent", so the log shows why
+  // someone did not get the email.
   try {
     const suppressed = await listSuppressedEmails(params.tenantId);
-    if (suppressed.has(to)) return { ok: true, skipped: "suppressed" };
+    if (suppressed.has(to)) {
+      await logEmailSend({
+        tenantId: params.tenantId, templateKey: params.templateKey, recipient: to,
+        status: "skipped", error: "On the suppression list", source: params.source, leadId: params.recipient.leadId ?? null,
+      });
+      return { ok: true, skipped: "suppressed" };
+    }
   } catch { /* if the suppression read fails, proceed rather than block */ }
 
   // Idempotency: reserve the row first when a dedupeKey is given. A unique
   // violation means this (tenant, template, recipient, key) was already sent.
   if (params.dedupeKey) {
-    const { error } = await db().from("email_sends").insert({
-      tenant_id: params.tenantId, template_key: params.templateKey,
-      recipient_email: to, dedupe_key: params.dedupeKey, status: "pending",
+    const r = await reserveEmailSend({
+      tenantId: params.tenantId, templateKey: params.templateKey, recipient: to,
+      status: "pending", dedupeKey: params.dedupeKey, source: params.source, leadId: params.recipient.leadId ?? null,
     });
-    if (error) return { ok: true, skipped: "duplicate" };
+    if (r === "duplicate") return { ok: true, skipped: "duplicate" };
   }
 
   // Render.
@@ -122,21 +129,11 @@ export async function sendAdaptiveEmail(params: SendAdaptiveEmailParams): Promis
 }
 
 async function logSend(
-  params: SendAdaptiveEmailParams, to: string, status: string, error: string | null, subject: string | null,
+  params: SendAdaptiveEmailParams, to: string, status: "sent" | "failed", error: string | null, subject: string | null,
 ): Promise<void> {
-  try {
-    if (params.dedupeKey) {
-      await db().from("email_sends")
-        .update({ status, error, subject })
-        .eq("tenant_id", params.tenantId).eq("template_key", params.templateKey)
-        .eq("recipient_email", to).eq("dedupe_key", params.dedupeKey);
-    } else {
-      await db().from("email_sends").insert({
-        tenant_id: params.tenantId, template_key: params.templateKey,
-        recipient_email: to, subject, status, error,
-      });
-    }
-  } catch (e) {
-    logger.debug("[email] logSend failed", { error: String(e) });
-  }
+  await logEmailSend({
+    tenantId: params.tenantId, templateKey: params.templateKey, recipient: to,
+    status, error, subject, dedupeKey: params.dedupeKey ?? null,
+    source: params.source, leadId: params.recipient.leadId ?? null,
+  });
 }

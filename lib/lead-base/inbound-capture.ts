@@ -107,6 +107,7 @@ export async function captureInboundLead(args: {
           recipient:   { email, leadId: lead.id },
           templateKey: trigger.templateKey as EmailTemplateKey,
           dedupeKey:   lead.id,
+          source:      "form_followup",
         });
       }
     } catch { /* trigger is best-effort */ }
